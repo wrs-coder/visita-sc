@@ -1,4 +1,5 @@
 // Diálogo "Relatório executivo completo" da visita (usado no Dashboard e na
+import { fieldModalityText } from "@/lib/enum-labels";
 // página /relatorio/$visitId). Reutiliza a mesma engine premium em pdf-lib
 // (`generateVisitWeekPdf`) das abas da Semana da Visita, em vez do antigo
 // `window.print()` — que produzia apenas um "print" da tela.
@@ -200,7 +201,7 @@ export function FullVisitReportDialog({
           blocks: rows(fm).map((f) => ({
             heading: `${fmtDay(f.event_date)}${f.period ? ` · ${s(f.period)}` : ""}${fmtTime(f.meeting_time) ? ` · ${fmtTime(f.meeting_time)}` : ""}`,
             lines: [
-              kv("Modalidade", s(f.modality)),
+              kv("Modalidade", fieldModalityText(s(f.modality), s(f.modality_other))),
               kv("Local", s(f.meeting_location)),
               kv(
                 "Território",
@@ -255,7 +256,7 @@ export function FullVisitReportDialog({
             lines: [
               kv("Tema", s(x.theme)),
               kv("Local", s(x.location)),
-              kv("Reunião com o SC", x.super_meeting_at ? fmtDateTime(x.super_meeting_at) : null),
+              kv("Reunião com o SC", piWeekday == null && x.super_meeting_at ? fmtDateTime(x.super_meeting_at) : null),
               kv("Oração inicial", s(x.opening_prayer)),
               kv("Oração final", s(x.closing_prayer)),
             ].filter((l): l is string => !!l),

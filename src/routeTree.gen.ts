@@ -49,6 +49,7 @@ import { Route as CadastroIndexRouteImport } from './routes/cadastro.index'
 import { Route as CadastroAnciaoRouteImport } from './routes/cadastro.anciao'
 import { Route as CadastroSuperintendenteRouteImport } from './routes/cadastro.superintendente'
 import { Route as ConfirmarTokenRouteImport } from './routes/confirmar.$token'
+import { Route as FerramentasFerramentaRouteImport } from './routes/ferramentas.$ferramenta'
 import { Route as RelogioCodeRouteImport } from './routes/relogio.$code'
 import { Route as VisitanteIndexRouteImport } from './routes/visitante.index'
 import { Route as VisitantePainelRouteImport } from './routes/visitante.painel'
@@ -258,6 +259,11 @@ const ConfirmarTokenRoute = ConfirmarTokenRouteImport.update({
   path: '/confirmar/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FerramentasFerramentaRoute = FerramentasFerramentaRouteImport.update({
+  id: '/ferramentas/$ferramenta',
+  path: '/ferramentas/$ferramenta',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RelogioCodeRoute = RelogioCodeRouteImport.update({
   id: '/relogio/$code',
   path: '/relogio/$code',
@@ -328,6 +334,7 @@ export interface FileRoutesByFullPath {
   '/cadastro/anciao': typeof CadastroAnciaoRoute
   '/cadastro/superintendente': typeof CadastroSuperintendenteRoute
   '/confirmar/$token': typeof ConfirmarTokenRoute
+  '/ferramentas/$ferramenta': typeof FerramentasFerramentaRoute
   '/relogio/$code': typeof RelogioCodeRoute
   '/visitante/painel': typeof VisitantePainelRoute
   '/cadastro/': typeof CadastroIndexRoute
@@ -374,6 +381,7 @@ export interface FileRoutesByTo {
   '/cadastro/anciao': typeof CadastroAnciaoRoute
   '/cadastro/superintendente': typeof CadastroSuperintendenteRoute
   '/confirmar/$token': typeof ConfirmarTokenRoute
+  '/ferramentas/$ferramenta': typeof FerramentasFerramentaRoute
   '/relogio/$code': typeof RelogioCodeRoute
   '/visitante/painel': typeof VisitantePainelRoute
   '/cadastro': typeof CadastroIndexRoute
@@ -423,6 +431,7 @@ export interface FileRoutesById {
   '/cadastro/anciao': typeof CadastroAnciaoRoute
   '/cadastro/superintendente': typeof CadastroSuperintendenteRoute
   '/confirmar/$token': typeof ConfirmarTokenRoute
+  '/ferramentas/$ferramenta': typeof FerramentasFerramentaRoute
   '/relogio/$code': typeof RelogioCodeRoute
   '/visitante/painel': typeof VisitantePainelRoute
   '/cadastro/': typeof CadastroIndexRoute
@@ -472,6 +481,7 @@ export interface FileRouteTypes {
     | '/cadastro/anciao'
     | '/cadastro/superintendente'
     | '/confirmar/$token'
+    | '/ferramentas/$ferramenta'
     | '/relogio/$code'
     | '/visitante/painel'
     | '/cadastro/'
@@ -518,6 +528,7 @@ export interface FileRouteTypes {
     | '/cadastro/anciao'
     | '/cadastro/superintendente'
     | '/confirmar/$token'
+    | '/ferramentas/$ferramenta'
     | '/relogio/$code'
     | '/visitante/painel'
     | '/cadastro'
@@ -566,6 +577,7 @@ export interface FileRouteTypes {
     | '/cadastro/anciao'
     | '/cadastro/superintendente'
     | '/confirmar/$token'
+    | '/ferramentas/$ferramenta'
     | '/relogio/$code'
     | '/visitante/painel'
     | '/cadastro/'
@@ -588,6 +600,7 @@ export interface RootRouteChildren {
   CadastroAnciaoRoute: typeof CadastroAnciaoRoute
   CadastroSuperintendenteRoute: typeof CadastroSuperintendenteRoute
   ConfirmarTokenRoute: typeof ConfirmarTokenRoute
+  FerramentasFerramentaRoute: typeof FerramentasFerramentaRoute
   RelogioCodeRoute: typeof RelogioCodeRoute
   CadastroIndexRoute: typeof CadastroIndexRoute
   ApiPublicPingRoute: typeof ApiPublicPingRoute
@@ -876,6 +889,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConfirmarTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ferramentas/$ferramenta': {
+      id: '/ferramentas/$ferramenta'
+      path: '/ferramentas/$ferramenta'
+      fullPath: '/ferramentas/$ferramenta'
+      preLoaderRoute: typeof FerramentasFerramentaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/relogio/$code': {
       id: '/relogio/$code'
       path: '/relogio/$code'
@@ -1012,6 +1032,7 @@ const rootRouteChildren: RootRouteChildren = {
   CadastroAnciaoRoute: CadastroAnciaoRoute,
   CadastroSuperintendenteRoute: CadastroSuperintendenteRoute,
   ConfirmarTokenRoute: ConfirmarTokenRoute,
+  FerramentasFerramentaRoute: FerramentasFerramentaRoute,
   RelogioCodeRoute: RelogioCodeRoute,
   CadastroIndexRoute: CadastroIndexRoute,
   ApiPublicPingRoute: ApiPublicPingRoute,

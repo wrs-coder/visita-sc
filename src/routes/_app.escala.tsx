@@ -1,4 +1,6 @@
 import { cn } from "@/lib/utils";
+import { ModalityOtherPicker } from "@/components/ModalityOtherPicker";
+import { MINISTRY_MODALITIES, splitMinistryModality, joinMinistryModality, ministryModalityLabel } from "@/lib/ministry-modality";
 import { EldersSubtitle, countFilled, emptyRing } from "@/components/templates/TemplateChrome";
 import { VisitDayPills, useVisitDay } from "@/components/visit-week/VisitDayPills";
 import { VisitProgramTabs } from "@/components/visit-week/VisitProgramTabs";
@@ -8,6 +10,8 @@ import { useTranslation } from "react-i18next";
 import { useActiveVisit } from "@/hooks/use-active-visit";
 import { supabase } from "@/integrations/supabase/client";
 import { readWithMirror } from "@/lib/local-first";
+import { createPendingPatches } from "@/lib/pending-patches";
+import { patchMirrorRow } from "@/lib/local-db";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,6 +39,7 @@ interface Row {
   meeting_time: string | null;
   acompanhante: string | null;
   acompanhante_for: string | null;
+  ministry_modality?: string | null;
   contact_phone: string | null;
   is_active: boolean;
 }
@@ -46,6 +51,7 @@ function Page() {
   const dateLocale = getDateLocale(i18n.language);
   const isSuper = role === "superintendent";
   const [rows, setRows] = useState<Row[]>([]);
+  const pending = useMemo(() => createPendingPatches(), []);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [editEnabled, setEditEnabled] = useState(false);
   const editAllowed = !isSuper || editEnabled;
@@ -58,7 +64,7 @@ function Page() {
         table: "field_assignments",
         remote: () => supabase
           .from("field_assignments")
-          .select("id,visit_id,event_date,period,meeting_point,meeting_time,acompanhante,acompanhante_for,contact_phone,is_active")
+          .select("id,visit_id,event_date,period,meeting_point,meeting_time,acompanhante,acompanhante_for,contact_phone,is_active,ministry_modality")
           .eq("visit_id", visit.id)
           .order("event_date")
           .order("period") as never,
@@ -67,7 +73,7 @@ function Page() {
           String(a.event_date).localeCompare(String(b.event_date)) ||
           String(a.period).localeCompare(String(b.period)),
       });
-      setRows(res.rows as Row[]);
+      setRows(pending.overlay(res.rows as Row[]));
     };
     load();
     const ch = supabase
@@ -77,16 +83,18 @@ function Page() {
     return () => {
       supabase.removeChannel(ch);
     };
-  }, [visit]);
+  }, [visit, pending]);
 
   const update = useCallback(async (id: string, patch: Partial<Row>) => {
     setSavingId(id);
     setRows((r) => r.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+    pending.set(id, patch);
     const { error, queued } = await offlineUpdate("field_assignments", patch, { id });
     setSavingId(null);
-    if (error) toast.error(error.message);
-    else if (queued) toast.success(t("common.savedOffline"));
-  }, [t]);
+    if (error) { pending.drop(id); toast.error(error.message); return; }
+    void patchMirrorRow("field_assignments", id, patch);
+    if (queued) toast.success(t("common.savedOffline"));
+  }, [t, pending]);
 
   const add = async (date: string, period: string) => {
     if (!visit) return;
@@ -190,6 +198,10 @@ function RowCard({ row: r, isSuper, saving, update, remove }: { row: Row; isSupe
   const [acompanhante, setAcompanhante] = useState(r.acompanhante ?? "");
   const [acompanhante_for, setAcompanhanteFor] = useState(r.acompanhante_for ?? "");
   const [contact_phone, setContactPhone] = useState(r.contact_phone ?? "");
+  const [modKey, setModKey] = useState(splitMinistryModality(r.ministry_modality).key);
+  const [modOther, setModOther] = useState(splitMinistryModality(r.ministry_modality).other);
+  const modValue = joinMinistryModality(modKey, modOther);
+  const modOrig = joinMinistryModality(splitMinistryModality(r.ministry_modality).key, splitMinistryModality(r.ministry_modality).other);
 
   useEffect(() => {
     setMeetingPoint(r.meeting_point ?? "");
@@ -197,14 +209,17 @@ function RowCard({ row: r, isSuper, saving, update, remove }: { row: Row; isSupe
     setAcompanhante(r.acompanhante ?? "");
     setAcompanhanteFor(r.acompanhante_for ?? "");
     setContactPhone(r.contact_phone ?? "");
-  }, [r.id, r.meeting_point, r.meeting_time, r.acompanhante, r.acompanhante_for, r.contact_phone]);
+    setModKey(splitMinistryModality(r.ministry_modality).key);
+    setModOther(splitMinistryModality(r.ministry_modality).other);
+  }, [r.id, r.meeting_point, r.meeting_time, r.acompanhante, r.acompanhante_for, r.contact_phone, r.ministry_modality]);
 
   const dirty =
     meeting_point !== (r.meeting_point ?? "") ||
     meeting_time !== (r.meeting_time ?? "") ||
     acompanhante !== (r.acompanhante ?? "") ||
     acompanhante_for !== (r.acompanhante_for ?? "") ||
-    contact_phone !== (r.contact_phone ?? "");
+    contact_phone !== (r.contact_phone ?? "") ||
+    modValue !== modOrig;
 
   const everSaved = !!(r.meeting_point || r.acompanhante || r.contact_phone);
 
@@ -216,6 +231,7 @@ function RowCard({ row: r, isSuper, saving, update, remove }: { row: Row; isSupe
       acompanhante: acompanhante || null,
       acompanhante_for: acompanhante_for || null,
       contact_phone: contact_phone || null,
+      ministry_modality: modValue,
     });
   };
 
@@ -237,6 +253,14 @@ function RowCard({ row: r, isSuper, saving, update, remove }: { row: Row; isSupe
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2">
+          <div className="col-span-2">
+            <label className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">Modalidade</label>
+            {isSuper ? (
+              <ModalityOtherPicker className="mt-0.5" scope="ministry" options={MINISTRY_MODALITIES} value={modKey} other={modOther} onChange={(k, o) => { setModKey(k); setModOther(o); }} />
+            ) : (
+              <Input readOnly value={ministryModalityLabel(modValue)} className="h-9 mt-0.5" />
+            )}
+          </div>
           <div className="col-span-2">
             <label className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">{t("fieldStudies.time")}</label>
             <Input type="time" value={meeting_time} readOnly={!isSuper} disabled={!isSuper} onChange={(e) => setMeetingTime(e.target.value)} className="h-9 mt-0.5" />

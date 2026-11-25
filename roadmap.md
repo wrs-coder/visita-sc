@@ -58,3 +58,39 @@
 - [x] Tempo por tópico dentro das configurações do cronômetro
 - [x] Ajuda atualizada
 - [x] Versão 6.0.1 (versionCode 50) sem "O que há de novo"
+
+- [x] Conversor S-21 em /ferramentas/S21_Export/ (sem código, edição antes de gerar, totais pioneiros/anciãos/servos)
+- [x] Conversor S-21: horas só para pioneiros/P.A., ano 2026/2027 = 2027, exportação TSWin (Active.xml)
+- [x] Conversor S-21: Circuit Manager (.json) e planilha Hourglass corrigida (meses, Regular, células vazias)
+- [x] Analisador de congregações em /ferramentas/Analisador/ (grupos, pioneiros, resumo, listas, anotações, PDF, salvar/abrir)
+
+## Analisador (24/11)
+- [x] Ano de serviço pelo cartão (2026/2027 = 2027), pílulas de ano
+- [x] Grupos em pílulas, Pioneiros reg. à parte, anotações por resumo
+- [x] Trocar cartão (⟳) e reimportar atualiza
+- [x] Importar pastas dos grupos (nome da pasta = grupo)
+- [x] Tocar no nome da lista abre o cartão mês a mês
+- [x] Analisador (24/11): pílulas em ordem + "Encerrar análise", sem cartão <50 h no resumo, totais mensais, meta anual 600 h dos pioneiros, importar .json (Circuit Manager) e .xml (TSWin)
+
+## Melhorias Visita SC (25/11)
+- [x] (01) Balão bíblico: palavras juntas em Provérbios
+- [x] (02) Companhia (Ministério) com modalidade + Outro
+- [x] (03) Campo: modalidade Outro
+- [x] (04) Pastoreio: SC edita dias e horários só nesta visita; salvamento e releitura conferidos, mantendo os modelos
+- [x] Sugestão: lembrar textos de "Outro"
+- [x] Sugestão: selo "editado nesta visita" (já existia nas informações do modelo)
+
+## Auditoria de horários e pedidos seguintes
+- [x] Mapear edição, salvamento e exibição do dia/horário dos pioneiros; diagnóstico em .lovable/reviews/horarios-pioneiros.md
+- [x] Padronizar horários dos pioneiros (cópia antiga sincronizada, relatórios sem horário duplicado, sem meia-noite forçada, aviso de erro ao salvar)
+- [x] Corrigir impressão do relatório da visita (no app abre o PDF)
+- [ ] Aumentar fonte dos campos do Pastoreio dos anciãos; aguarda mockup aprovado
+- [x] SP-172: horário salvo não volta (Estudos/Refeições); reaplicar modelo não duplica turnos
+- [ ] SP-172: aviso quando a visita não inclui domingo; aguarda mockup aprovado
+
+## Preparação Play Store — 6.0.2
+- [x] Atualizar versão para 6.0.2 e versionCode 51.
+- [x] Novidades aprovadas: Pastoreio e Companhia/Serviço de campo; aviso automático só para SC.
+- [x] Conferência obrigatória de isolamento em todos os comandos de empacotamento Android.
+- [x] 960 testes aprovados; aviso e botão Entendi conferidos na conta do SC (393×752 e 1366×900); verificação automática sem erros.
+- [ ] Gerar e inspecionar AAB assinado; depende do ambiente Android e da chave de upload local.
