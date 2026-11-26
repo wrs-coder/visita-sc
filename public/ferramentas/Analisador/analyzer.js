@@ -4,6 +4,11 @@
   var NEW_PUB = /novo\s+publicador|in[ií]cio\s+como\s+publicador|iniciou\s+como\s+publicador|come[cç]ou\s+a\s+pregar/i;
 
   function S() { return root.S21; }
+  // Hoje do aparelho (testes podem fixar com setToday). O mês atual nunca é avaliado: relatórios ainda não entregues.
+  var TODAY = null;
+  function setToday(d) { TODAY = d ? new Date(d) : null; }
+  function closedMonth() { var d = TODAY || new Date(), y = d.getFullYear(), m = d.getMonth(); if (m === 0) { y--; m = 12; } return y + "-" + String(m).padStart(2, "0"); }
+  function capMonth(k) { var c = closedMonth(); return !k || k > c ? c : k; }
   function ym(y, m) { return y + "-" + String(m).padStart(2, "0"); }
   function addMonths(k, n) { var t = +k.slice(0, 4) * 12 + (+k.slice(5, 7) - 1) + n; return ym(Math.floor(t / 12), (t % 12) + 1); }
   function monthsBetween(from, to) { var out = []; if (!from || !to || from > to) return out; for (var k = from; k <= to; k = addMonths(k, 1)) out.push(k); return out; }
@@ -12,11 +17,21 @@
   function shared(m) { return !!(m && (m.participated || (m.hours || 0) > 0 || (m.studies || 0) > 0)); }
   function hasData(m) { return !!(m && (m.participated || m.auxiliary || m.studies != null || m.hours != null || m.comments)); }
   function fullName(p) { return [p.firstname, p.middlename, p.lastname].join(" ").replace(/\s+/g, " ").trim() || p.file || "Sem nome"; }
+  // Preserva o formato já usado pelo leitor S-21 e pelos exportadores.
+  function statusOf(p) { return p.special === "fm" ? "FieldMissionary" : p.special === "sp" ? "Special Pioneer" : p.status; }
+  function setStatus(p, status) {
+    p.special = status === "FieldMissionary" ? "fm" : status === "Special Pioneer" ? "sp" : "";
+    p.status = p.special ? "Regular Pioneer" : status;
+    p.notes = (p.notes || []).filter(function (n) { return n !== "Marcado como pioneiro especial" && n !== "Marcado como missionário em campo"; });
+    return p;
+  }
+  function exportTiles(tiles, opts) { return tiles.filter(function (t) { return t.key !== "apptNoStudies" || !opts || opts.apptNoStudies !== false; }); }
 
   /** Meses em que algum cartão tem relatório (meses depois disso ainda não aconteceram). */
   function reportedMonths(cards) {
     var set = {};
-    cards.forEach(function (p) { p.months.forEach(function (m) { if (m.month && hasData(m)) set[m.month] = true; }); });
+    var c = closedMonth();
+    cards.forEach(function (p) { p.months.forEach(function (m) { if (m.month && m.month <= c && hasData(m)) set[m.month] = true; }); });
     return Object.keys(set).sort();
   }
 
@@ -44,7 +59,10 @@
   /** Últimos n meses com relatório na congregação (pode atravessar dois anos de serviço). */
   function lastMonths(cards, n) {
     var r = reportedMonths(cards); if (!r.length) return { from: "", to: "" };
-    var to = r[r.length - 1]; return { from: addMonths(to, -(n - 1)), to: to };
+    // Os n meses antes do mês atual do aparelho; dados antigos (sem relatório nessa janela) usam o último mês com relatório.
+    var to = closedMonth();
+    if (!r.some(function (k) { return k > addMonths(to, -n) && k <= to; })) to = r[r.length - 1];
+    return { from: addMonths(to, -(n - 1)), to: to };
   }
   /** Anos de serviço tocados por um período. */
   function periodYears(from, to) { var s = {}; monthsBetween(from, to).forEach(function (k) { s[yearOfMonth(k)] = true; }); return Object.keys(s).map(Number).sort(); }
@@ -73,7 +91,7 @@
     var rule = opts.studyRule || "last";
     var start = opts.from ? opts.from + "-01" : "", end = opts.to ? opts.to + "-31" : "";
     var c = { elder: 0, ms: 0, bap: 0, unbap: 0, newUnbap: 0 };
-    var L = { aux: [], newBap: [], irregular: [], apptAux: [], studies: [], rpLow: [], newUnbap: [] };
+    var L = { elder: [], ms: [], bap: [], unbap: [], aux: [], newBap: [], irregular: [], apptAux: [], studies: [], apptNoStudies: [], rpLow: [], newUnbap: [] };
 
     people(cards).forEach(function (h) {
       if (opts.area && opts.area !== "all" && h.area !== opts.area) return;
@@ -82,6 +100,11 @@
       if (p.appt === "Elder") c.elder++;
       if (p.appt === "MS") c.ms++;
       if (unbap) c.unbap++; else c.bap++;
+      var role = p.appt === "Elder" ? "Ancião" : p.appt === "MS" ? "Servo ministerial" : "";
+      var person = Object.assign({ detail: role }, base);
+      if (p.appt === "Elder") L.elder.push(person);
+      if (p.appt === "MS") L.ms.push(person);
+      L[unbap ? "unbap" : "bap"].push(person);
 
       var mine = live.filter(function (k) { return !!h.months[k]; });
       var at = function (k) { return h.months[k] && h.months[k].m; };
@@ -119,16 +142,17 @@
       else if (rule === "last3") { var last3 = live.slice(-3); ok = last3.length > 0 && last3.every(function (k) { return withSt.indexOf(k) >= 0; }); }
       else ok = withSt.length >= 3;
       if (ok) L.studies.push(Object.assign({ months: withSt, detail: "Estudos: " + withSt.map(function (k) { return label(k) + " (" + at(k).studies + ")"; }).join(", ") }, base));
+      else if (role && mine.length) L.apptNoStudies.push(Object.assign({ detail: role + " · Não atende ao critério de estudos selecionado" }, base));
 
       // Pioneiros regulares abaixo de 50 horas
-      var low = mine.filter(function (k) { return cardAt(k).status === "Regular Pioneer" && (at(k).hours || 0) < 50; });
+      var low = mine.filter(function (k) { return statusOf(cardAt(k)) === "Regular Pioneer" && (at(k).hours || 0) < 50; });
       if (low.length) L.rpLow.push(Object.assign({ months: low, detail: low.map(function (k) { var hr = at(k).hours; return label(k) + ": " + (hr == null ? "sem horas" : hr + " h"); }).join(", ") }, base));
     });
 
     Object.keys(L).forEach(function (k) { L[k].sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); }); });
     return {
       months: live,
-      counts: { elder: c.elder, ms: c.ms, bap: c.bap, unbap: c.unbap, newUnbap: c.newUnbap, aux: L.aux.length, newBap: L.newBap.length, irregular: L.irregular.length, apptAux: L.apptAux.length, studies: L.studies.length, rpLow: L.rpLow.length },
+      counts: { elder: c.elder, ms: c.ms, bap: c.bap, unbap: c.unbap, newUnbap: c.newUnbap, aux: L.aux.length, newBap: L.newBap.length, irregular: L.irregular.length, apptAux: L.apptAux.length, studies: L.studies.length, apptNoStudies: L.apptNoStudies.length, rpLow: L.rpLow.length },
       lists: L
     };
   }
@@ -197,34 +221,48 @@
 
   /**
    * Meta anual de pioneiro regular (600 h = 50 h/mês, set–ago).
-   * Começou no ano: meta = 50 × meses do início até agosto. Início = mês com "pioneiro regular" na observação, senão o primeiro mês com horas.
-   * upTo = último mês com relatório na congregação dentro do ano (ou o informado).
+   * Início como PR = primeiro mês com horas sem tique de auxiliar e sem observação de especial/missionário
+   * (só pioneiros e missionários relatam horas). Depois do início, meses com 0 h continuam contando.
+   * upTo = último mês com relatório na congregação dentro do ano (ou o informado); ano encerrado pelo mês do aparelho = até agosto.
    */
-  function pioneerYear(cards, year, upTo) {
+  var NOT_RP = /especial|mission[aá]ri/i;
+  function prStart(h, mine) {
+    var s = mine.filter(function (k) { var m = h.months[k].m; return (m.hours || 0) > 0 && !m.auxiliary && !NOT_RP.test(m.comments || ""); })[0];
+    return s || mine[0];
+  }
+  function pioneerYear(cards, year, upTo, noPrev) {
     var from = (year - 1) + "-09", to = year + "-08", all = monthsBetween(from, to);
     var rep = reportedMonths(cards).filter(function (k) { return k >= from && k <= to; });
+    var closed = closedMonth() >= to;
     var last = upTo && upTo >= from ? (upTo > to ? to : upTo) : rep[rep.length - 1];
     var out = [];
     people(cards).forEach(function (h) {
-      var mine = all.filter(function (k) { return h.months[k] && h.months[k].p.status === "Regular Pioneer"; });
+      var mine = all.filter(function (k) { return h.months[k] && statusOf(h.months[k].p) === "Regular Pioneer"; });
       if (!mine.length) return;
       var at = function (k) { return h.months[k].m; };
-      var noted = mine.filter(function (k) { return /pioneir[oa]\s+regular/i.test(at(k).comments || ""); })[0];
-      var withH = mine.filter(function (k) { return (at(k).hours || 0) > 0; })[0];
-      var start = noted || withH || mine[0];
-      if (start < mine[0]) start = mine[0];
+      var start = prStart(h, mine);
       var span = monthsBetween(start, to), elapsed = last && last >= start ? monthsBetween(start, last) : [];
       var done = elapsed.reduce(function (s, k) { return s + ((h.months[k] && at(k).hours) || 0); }, 0);
-      var low = elapsed.filter(function (k) { return h.months[k] && h.months[k].p.status === "Regular Pioneer" && (at(k).hours || 0) < 50; })
-        .map(function (k) { return { month: k, hours: at(k).hours == null ? null : at(k).hours, comments: String(at(k).comments || "").trim() }; });
+      var low = elapsed.filter(function (k) { return !h.months[k] || (at(k).hours || 0) < 50; })
+        .map(function (k) { return { month: k, hours: h.months[k] && at(k).hours != null ? at(k).hours : null, comments: h.months[k] ? String(at(k).comments || "").trim() : "" }; });
+      var fullYear = closed && last === to;
+      var shortYear = fullYear && start === from && done < 600;
       var goalYear = 50 * span.length, goalNow = 50 * elapsed.length, left = span.length - elapsed.length;
       out.push({
         id: h.main.id, name: h.name, area: h.area, start: start, late: start > from,
         months: elapsed.length, done: done, goalYear: goalYear, goalNow: goalNow, diff: done - goalNow,
         avg: elapsed.length ? Math.round(done / elapsed.length * 10) / 10 : 0,
-        need: left > 0 ? Math.max(0, Math.ceil((goalYear - done) / left)) : 0, left: left, low: low
+        need: left > 0 ? Math.max(0, Math.ceil((goalYear - done) / left)) : 0, left: left, low: low,
+        fullYear: fullYear, shortYear: shortYear, missing: shortYear ? Math.round((600 - done) * 10) / 10 : 0,
+        prevMissing: 0, prevLow: []
       });
     });
+    if (!noPrev) {
+      // Alerta do ano anterior aparece também no card do ano selecionado.
+      var prev = {};
+      pioneerYear(cards, year - 1, null, true).list.forEach(function (x) { if (x.shortYear) prev[normName(x.name)] = x; });
+      out.forEach(function (x) { var p = prev[normName(x.name)]; if (p) { x.prevMissing = p.missing; x.prevLow = p.low; } });
+    }
     out.sort(function (a, b) { return a.diff - b.diff || a.name.localeCompare(b.name, "pt"); });
     return { year: year, upTo: last || "", list: out };
   }
@@ -366,7 +404,7 @@
    * Retorna { idDoCartão: { inactive, risk, streak, reason, flagNote, manual, key } }.
    */
   function inactiveMap(cards, upTo, overrides) {
-    var rep = reportedMonths(cards), last = upTo || rep[rep.length - 1], out = {}, ov = overrides || {};
+    var rep = reportedMonths(cards), last = capMonth(upTo || rep[rep.length - 1]), out = {}, ov = overrides || {};
     people(cards).forEach(function (h) {
       var key = normName(h.name);
       var flag = h.cards.some(function (p) { return INATIVO.test(cardText(p)); });
@@ -380,34 +418,44 @@
   }
 
   var TILES = [
-    { key: "elder", label: "Anciãos" },
-    { key: "ms", label: "Servos ministeriais" },
-    { key: "bap", label: "Publicadores batizados", hint: "inclui anciãos, servos e pioneiros" },
-    { key: "unbap", label: "Publicadores não batizados" },
-    { key: "newUnbap", label: "Novos publicadores não batizados" },
+    { key: "elder", label: "Anciãos", list: true },
+    { key: "ms", label: "Servos ministeriais", list: true },
+    { key: "bap", label: "Publicadores batizados", hint: "inclui anciãos, servos e pioneiros", list: true },
+    { key: "unbap", label: "Publicadores não batizados", list: true },
+    { key: "newUnbap", label: "Novos publicadores não batizados", list: true },
     { key: "aux", label: "Pioneiros auxiliares diferentes", list: true },
     { key: "newBap", label: "Novos batizados", list: true },
     { key: "irregular", label: "Irregulares", list: true },
     { key: "apptAux", label: "Anciãos e servos como P.A.", list: true },
-    { key: "studies", label: "Dirigem estudos", list: true }
+    { key: "studies", label: "Dirigem estudos", list: true },
+    { key: "apptNoStudies", label: "Anciãos e servos sem estudos", list: true }
   ];
   /** Resumo próprio da área dos pioneiros regulares. */
   var RP_TILES = [
-    { key: "elderRp", label: "Anciãos – Pioneiros Regulares" },
-    { key: "msRp", label: "Servos ministeriais – Pioneiros Regulares" },
+    { key: "elderRp", label: "Anciãos – Pioneiros Regulares", list: true },
+    { key: "msRp", label: "Servos ministeriais – Pioneiros Regulares", list: true },
     { key: "studies", label: "Dirigem estudos", list: true },
     { key: "irregular", label: "Irregulares", list: true },
-    { key: "below", label: "Abaixo da média", hint: "atrás da meta anual de 600 h", list: true }
+    { key: "below", label: "Abaixo da média", hint: "atrás da meta anual de 600 h", list: true },
+    { key: "short600", label: "Não completaram 600 h no ano anterior", list: true },
+    { key: "apptNoStudies", label: "Anciãos e servos sem estudos", list: true }
   ];
   /** Análise da área "rp": analyze + pioneiros abaixo da meta do ano de serviço. */
   function analyzeRp(cards, opts, year) {
     var r = analyze(cards, Object.assign({}, opts, { area: "rp" }));
-    var below = year ? pioneerYear(cards, year).list.filter(function (x) { return x.area === "rp" && x.diff < 0; }).map(function (x) {
+    var goals = year ? pioneerYear(cards, year).list : [];
+    var short600 = goals.filter(function (x) { return x.area === "rp" && (x.shortYear || x.prevMissing); }).map(function (x) {
+      return { id: x.id, name: x.name, area: x.area, detail: "Faltou " + String(x.shortYear ? x.missing : x.prevMissing).replace(".", ",") + " h" };
+    });
+    short600.sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); });
+    r.lists.short600 = short600; r.counts.short600 = short600.length;
+    var below = year ? goals.filter(function (x) { return x.area === "rp" && x.diff < 0; }).map(function (x) {
       return { id: x.id, name: x.name, area: x.area, detail: "Faltam " + (Math.round(-x.diff * 10) / 10) + " h · média " + x.avg + " h/mês" };
     }) : [];
     below.sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); });
     r.lists.below = below;
     r.counts.elderRp = r.counts.elder; r.counts.msRp = r.counts.ms; r.counts.below = below.length;
+    r.lists.elderRp = r.lists.elder; r.lists.msRp = r.lists.ms;
     return r;
   }
   /** Possíveis pioneiros regulares: não marcados como PR, não inativos, com meses entre 35 h e 50 h (50 não entra). */
@@ -429,6 +477,7 @@
     { key: "any3", label: "Relatou estudos em pelo menos 3 meses do período" }
   ];
 
-  var api = { MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates };
+  var api = { MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates };
+  api.statusOf = statusOf; api.setStatus = setStatus; api.exportTiles = exportTiles;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
