@@ -1,8 +1,8 @@
 import { appConfirm } from "@/components/ui/app-dialogs";
 // Anexos de um cartão: foto/PDF ficam no aparelho; o SC liga "Enviar" para os anciãos verem.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { FileText, ImageIcon, Link2, Loader2, Paperclip, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, ImageIcon, Link2, Loader2, Paperclip, Plus, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { pickFile } from "@/lib/share";
 import { viewerStore } from "./attachment-viewer-store";
@@ -18,11 +18,17 @@ export interface AgendaAttachmentApi {
 
 const ICON = { photo: ImageIcon, pdf: FileText, link: Link2 } as const;
 
+/** Aberto/recolhido dos anexos na leitura: só neste aparelho, por tópico. */
+export const agendaAttachOpenKey = (cardId: string) => `agenda.attachOpen.${cardId}`;
+
 export function AgendaAttachments({ card, editable, api, onChange, offline }: {
   card: AgendaCard; editable: boolean; api?: AgendaAttachmentApi; offline: boolean;
   onChange: (attachments: AgendaAttachment[]) => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => { try { setExpanded(localStorage.getItem(agendaAttachOpenKey(card.id)) === "1"); } catch { /* sem armazenamento */ } }, [card.id]);
+  const toggleExpanded = () => setExpanded((v) => { const n = !v; try { localStorage.setItem(agendaAttachOpenKey(card.id), n ? "1" : "0"); } catch { /* ok */ } return n; });
   const isPrivate = card.type === "private";
   const list = editable ? card.attachments : card.attachments.filter((a) => a.kind === "link" || a.cloudPath);
   if (!editable && !list.length) return null;
@@ -85,6 +91,35 @@ export function AgendaAttachments({ card, editable, api, onChange, offline }: {
     await dropLocal(a.id);
     onChange(card.attachments.filter((x) => x.id !== a.id));
   };
+
+  if (!editable) {
+    const Chevron = expanded ? ChevronDown : ChevronRight;
+    return (
+      <div className="overflow-hidden rounded-2xl border bg-muted/30">
+        <button type="button" onClick={toggleExpanded} aria-expanded={expanded} className="flex w-full items-center gap-2 px-3 py-2.5 text-left active:bg-muted">
+          <Paperclip className="h-4 w-4 shrink-0 text-primary" />
+          <span className="flex-1 text-sm font-medium">Anexos ({list.length})</span>
+          <Chevron className="h-4 w-4 shrink-0 text-muted-foreground" />
+        </button>
+        {expanded ? (
+          <div className="divide-y border-t">
+            {list.map((a) => {
+              const Icon = ICON[a.kind];
+              return (
+                <button key={a.id} type="button" onClick={() => void open(a)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left min-w-0 active:bg-muted">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                    {busy === a.id ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <Icon className="h-4 w-4 text-primary" />}
+                  </span>
+                  <span className="min-w-0 flex-1 break-words text-sm">{a.title}</span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-1.5">

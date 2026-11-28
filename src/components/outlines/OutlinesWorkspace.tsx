@@ -2948,10 +2948,10 @@ export function FullscreenOutline({
   useEffect(() => {
     const prev = document.body.style.overflowX;
     document.body.style.overflowX = "hidden";
-    document.body.classList.add("overscroll-x-none");
+    document.body.classList.add("overscroll-x-none", "outline-fs-open");
     return () => {
       document.body.style.overflowX = prev;
-      document.body.classList.remove("overscroll-x-none");
+      document.body.classList.remove("overscroll-x-none", "outline-fs-open");
     };
   }, []);
 
@@ -3013,7 +3013,7 @@ export function FullscreenOutline({
       </div>
 
       {note.attachments && note.attachments.length > 0 && (
-        <OutlineAttachmentsBar attachments={note.attachments} readOnly />
+        <OutlineAttachmentsBar attachments={note.attachments} readOnly strip />
       )}
       <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-6">
         <div

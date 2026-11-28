@@ -471,7 +471,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
     const Icon = CARD_ICON[c.type];
     const editable = canCard(c);
     return (
-      <section key={c.id} className={`space-y-2 rounded-2xl p-3 ${c.type === "private" || c.hidden ? "border border-dashed border-primary/40 bg-primary/5" : "bg-muted/30"}`}>
+      <section key={c.id} className={`${reading ? "space-y-3 p-4" : "space-y-2 p-3"} rounded-2xl ${c.type === "private" || c.hidden ? "border border-dashed border-primary/40 bg-primary/5" : "bg-muted/30"}`}>
         <div className="flex items-center gap-2 min-w-0">
           <Icon className="h-4 w-4 text-primary shrink-0" />
           <span className="flex-1 min-w-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground break-words">{CARD_TYPE_LABEL[c.type]}</span>
@@ -712,11 +712,11 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
           ) : null}
           {([["Oração inicial", "prayerOpen", data.auto.openingPrayer ?? ""], ["Oração recomendação", "prayerRec", ""], ["Oração final", "prayerClose", data.auto.closingPrayer ?? ""], ["Ata [Sfg 1:6]", "minutesTaker", ""]] as const)
             .filter(([, k]) => (k === "prayerRec" ? prayerRecShown(p, data.auto) : k === "minutesTaker" ? p.showMinutes : true)).map(([label, k, fb]) => (
-            <div key={k} className="flex items-center gap-2 min-w-0 py-1">
-              <Label className="w-32 shrink-0 text-xs text-muted-foreground">{label}</Label>
+            <div key={k} className={`flex items-center gap-2 min-w-0 ${canPerm(p.prayersPerm) ? "py-1" : "justify-between border-b border-border/60 py-2 last:border-b-0"}`}>
+              <Label className={`${canPerm(p.prayersPerm) ? "w-32" : ""} shrink-0 text-xs text-muted-foreground`}>{label}</Label>
               {canPerm(p.prayersPerm)
                 ? <Input value={p[k]} placeholder={fb || "—"} onChange={(e) => patch({ [k]: e.target.value } as Partial<AgendaPayload>)} className="h-9" maxLength={120} />
-                : <span className="text-sm break-words">{p[k] || fb || "—"}</span>}
+                : <span className="min-w-0 text-right text-sm font-semibold break-words">{p[k] || fb || "—"}</span>}
             </div>
           ))}
           <div className="flex items-center justify-between border-t pt-2 mt-1">

@@ -60,21 +60,31 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose }: { data: 
       </header>
       <AgendaTopicRow visitId={data.visitId} list={list} className="mx-3 mt-2" />
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
-        <div className="text-center space-y-1">
-          {payload.headerVerses ? <BibleRefText text={payload.headerVerses} className="text-xs text-primary" /> : null}
-          <p className="text-sm text-muted-foreground">{[data.congregation, formatMeetingWhen(v.meetingAt), data.auto.location].filter(Boolean).join(" · ")}</p>
-          <p className="text-sm">
-            Oração inicial: <b>{v.prayerOpen || "—"}</b>
-            {prayerRecShown(payload, data.auto) ? <> · Recomendação: <b>{payload.prayerRec || "—"}</b></> : null}
-            {" "}· Final: <b>{v.prayerClose || "—"}</b>{payload.showMinutes ? <> · Ata: <b>{payload.minutesTaker || "—"}</b></> : null}
-          </p>
+        <div className="space-y-3">
+          <div className="text-center space-y-1">
+            {payload.headerVerses ? <BibleRefText text={payload.headerVerses} className="text-sm font-medium text-primary" /> : null}
+            <p className="text-sm text-muted-foreground">{[data.congregation, formatMeetingWhen(v.meetingAt), data.auto.location].filter(Boolean).join(" · ")}</p>
+          </div>
+          <dl className="mx-auto max-w-md divide-y rounded-2xl border bg-card text-sm">
+            {([
+              ["Oração inicial", v.prayerOpen, true],
+              ["Oração recomendação", payload.prayerRec, prayerRecShown(payload, data.auto)],
+              ["Oração final", v.prayerClose, true],
+              ["Ata", payload.minutesTaker, !!payload.showMinutes],
+            ] as const).filter((r) => r[2]).map(([label, value]) => (
+              <div key={label} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="min-w-0 truncate text-right font-semibold">{value || "—"}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
         {list.map(({ block: b, n }, i) => {
           const cards = b.cards.filter(visibleCard);
           return (
             <section key={b.id} ref={(el) => { refs.current[i] = el; }} className={`scroll-mt-4 space-y-3 rounded-2xl p-4 ${i === idx ? "bg-primary/5 ring-1 ring-primary/30" : "bg-muted/30"}`} onClick={() => setIdx(i)}>
-              <div className="flex items-baseline gap-2">
-                <span className="text-xl font-bold text-primary">{n}.</span>
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base font-bold text-primary">{n}</span>
                 <h3 className="flex-1 min-w-0 text-lg font-semibold break-words">{b.title}</h3>
                 {b.minutes ? <span className="text-sm text-muted-foreground shrink-0">{b.minutes} min</span> : null}
               </div>
@@ -82,7 +92,7 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose }: { data: 
                 const body = cardBody(c, n);
                 if (!body.length) return null;
                 return (
-                  <div key={c.id} className="space-y-2">
+                  <div key={c.id} className="space-y-3 border-t border-border/60 pt-3 first-of-type:border-t-0 first-of-type:pt-0">
                     {cards.length > 1 ? <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{CARD_TYPE_LABEL[c.type]}</p> : null}
                     {body}
                   </div>

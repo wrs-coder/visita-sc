@@ -34,6 +34,8 @@ interface Props {
   floating?: boolean;
   /** Chave da posição salva da boia neste aparelho. */
   floatKey?: string;
+  /** Faixa de miniaturas que abrem com um toque (Tela cheia), sem balão nem folha. */
+  strip?: boolean;
 }
 
 const BAR_HEIGHT = "h-10"; // 2.5rem — bate com o desconto do editor.
@@ -114,7 +116,7 @@ function AttachmentThumb({
   );
 }
 
-export function OutlineAttachmentsBar({ attachments, readOnly = false, onRemove, className, floating = false, floatKey = "outlineAttachments.floatPos" }: Props) {
+export function OutlineAttachmentsBar({ attachments, readOnly = false, onRemove, className, floating = false, floatKey = "outlineAttachments.floatPos", strip = false }: Props) {
   const { t } = useTranslation();
   const [lightbox, setLightbox] = useState<NoteAttachment | null>(null);
   const [videoLightbox, setVideoLightbox] = useState<NoteAttachment | null>(null);
@@ -155,6 +157,27 @@ export function OutlineAttachmentsBar({ attachments, readOnly = false, onRemove,
     </>
   );
 
+  if (strip) {
+    return (
+      <>
+        <div className={cn("flex items-start gap-3 overflow-x-auto border-b px-4 py-2 [scrollbar-width:none]", className)} role="list" aria-label={`${label} (${attachments.length})`}>
+          {attachments.map((a) => (
+            <div key={a.id} role="listitem" className="flex w-16 shrink-0 flex-col items-center">
+              <AttachmentThumb attachment={a} onOpen={(missing) => void handleClick(a, missing)} />
+              <span className={cn("mt-1 w-full truncate text-center text-[11px] leading-tight", missingNotice === a.id ? "text-destructive" : "text-foreground/80")} title={a.title}>
+                {missingNotice === a.id
+                  ? t("personalOutlines.attachments.unavailableShort", { defaultValue: "Indisponível" })
+                  : a.title || t("personalOutlines.attachments.link", { defaultValue: "Link" })}
+              </span>
+            </div>
+          ))}
+        </div>
+        {lightbox && <AttachmentLightbox open attachment={lightbox} onClose={() => setLightbox(null)} />}
+        {videoLightbox && <AttachmentVideoLightbox open attachment={videoLightbox} onClose={() => setVideoLightbox(null)} />}
+      </>
+    );
+  }
+
   return (
     <>
       {/* Balão compacto (igual ao contador de textos bíblicos): abre a folha com os anexos. */}
@@ -165,6 +188,7 @@ export function OutlineAttachmentsBar({ attachments, readOnly = false, onRemove,
           mode="whole"
           onTap={() => setSheetOpen(true)}
           hidden={sheetOpen}
+          className="outline-fs-hide"
         >
           <button
             type="button"
@@ -211,11 +235,13 @@ export function OutlineAttachmentsBar({ attachments, readOnly = false, onRemove,
                   }}
                   aria-label={t("common.remove", { defaultValue: "Remover" })}
                   className={cn(
-                    "absolute -top-1 right-1 h-5 w-5 rounded-full bg-background border shadow",
-                    "flex items-center justify-center text-muted-foreground hover:text-destructive",
+                    "absolute -top-2 right-0 h-8 w-8 flex items-start justify-end p-1",
+                    "text-muted-foreground hover:text-destructive",
                   )}
                 >
-                  <X className="h-3 w-3" />
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full border bg-background shadow-sm">
+                    <X className="h-2.5 w-2.5" />
+                  </span>
                 </button>
               )}
 

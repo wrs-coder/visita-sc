@@ -291,7 +291,7 @@ export function FieldNoteFullscreenDialog({
 
 
         {note?.attachments && note.attachments.length > 0 && (
-          <OutlineAttachmentsBar attachments={note.attachments} readOnly floating />
+          <OutlineAttachmentsBar attachments={note.attachments} readOnly strip />
         )}
 
 

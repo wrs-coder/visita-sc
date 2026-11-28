@@ -4,7 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { FileText, ImageIcon, Loader2, Minus, Plus, X, ChevronDown } from "lucide-react";
 import { useViewerDoc, viewerStore, type ViewerDoc } from "./attachment-viewer-store";
 
-type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage>; destroy: () => Promise<void> };
+type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage>; destroy?: () => Promise<void>; loadingTask?: { destroy?: () => Promise<void> } };
+
+/** pdf.js 6 não tem mais destroy() no documento: desliga pela tarefa de carga, sem nunca quebrar a tela. */
+export function releasePdf(doc: PdfDoc | null): void {
+  if (!doc) return;
+  try {
+    const task = doc.loadingTask;
+    const r = typeof task?.destroy === "function" ? task.destroy() : typeof doc.destroy === "function" ? doc.destroy() : undefined;
+    if (r && typeof (r as Promise<void>).catch === "function") (r as Promise<void>).catch(() => undefined);
+  } catch { /* nada a liberar */ }
+}
 type PdfPage = { getViewport: (o: { scale: number }) => { width: number; height: number }; render: (o: { canvasContext: CanvasRenderingContext2D; viewport: unknown }) => { promise: Promise<void> } };
 
 async function loadPdf(blob: Blob): Promise<PdfDoc> {
@@ -83,8 +93,8 @@ function ViewerBody({ doc }: { doc: ViewerDoc }) {
   useEffect(() => {
     if (doc.kind === "photo") { const u = URL.createObjectURL(doc.blob); setPhoto(u); return () => URL.revokeObjectURL(u); }
     let d: PdfDoc | null = null; let dead = false;
-    loadPdf(doc.blob).then((p) => { if (dead) void p.destroy(); else { d = p; setPdf(p); } }).catch(() => setErr(true));
-    return () => { dead = true; if (d) void d.destroy(); };
+    loadPdf(doc.blob).then((p) => { if (dead) releasePdf(p); else { d = p; setPdf(p); } }).catch(() => setErr(true));
+    return () => { dead = true; releasePdf(d); };
   }, [doc.blob, doc.kind]);
   // Volta para a página onde estava ao reabrir.
   useEffect(() => {

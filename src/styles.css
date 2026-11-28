@@ -811,3 +811,6 @@ html.page-scrollbar-visible::-webkit-scrollbar-thumb { background: color-mix(in 
 @supports (overflow-x: clip) {
   html.outline-sticky main { overflow-x: clip; }
 }
+
+/* Tela cheia do esboço: boias de anexos dos modos edição/esboço ficam escondidas por trás. */
+body.outline-fs-open .outline-fs-hide { display: none !important; }

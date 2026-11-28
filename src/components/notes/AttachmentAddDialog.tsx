@@ -5,6 +5,7 @@
  * Sempre exige um "Tema/Título" curto.
  */
 import { useEffect, useRef, useState } from "react";
+import { fileBaseName } from "@/lib/attachment-title";
 import { useTranslation } from "react-i18next";
 import { ImagePlus, Link as LinkIcon, PlayCircle, FileText, Loader2, Video } from "lucide-react";
 import {
@@ -37,6 +38,12 @@ interface Props {
   noteId: string;
   onClose: () => void;
   onAdd: (attachment: NoteAttachment) => void;
+}
+
+/** Tema vazio recebe o nome do arquivo (sem extensão); nunca troca o que já foi escrito. */
+export function titleFromFileName(current: string, fileName: string): string {
+  if (current.trim()) return current;
+  return fileBaseName(fileName).slice(0, 60);
 }
 
 export function AttachmentAddDialog({ open, mode, noteId, onClose, onAdd }: Props) {
@@ -184,7 +191,11 @@ export function AttachmentAddDialog({ open, mode, noteId, onClose, onAdd }: Prop
                 ref={inputRef}
                 type="file"
                 accept={mode === "videoFile" ? "video/*" : "image/*"}
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null;
+                  setFile(f);
+                  if (f) setTitle((cur) => titleFromFileName(cur, f.name));
+                }}
                 className="block w-full text-sm text-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-primary-foreground hover:file:bg-primary/90"
               />
               {file && (
