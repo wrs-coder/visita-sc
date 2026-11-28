@@ -1,20 +1,97 @@
-# Modo sem internet do Visita SC — investigar e corrigir
+# Anexos da Pauta e dos Esboços
 
-## O que já conferi
-- Nos últimos dias não mudei a parte do app que guarda as telas para uso sem internet. A única mudança (23/11) foi fazer o app **ignorar** as páginas das ferramentas (Conversor S-21 e Analisador), para elas não ocuparem espaço.
-- O Analisador tem seu próprio guardador de telas, mas ele só apaga coisas dele mesmo; não apaga as cópias do Visita SC.
-- A versão 6.0.2 mudou só as novidades, o bloqueio das ferramentas no pacote Android e o título da tela de entrada.
-- Ainda **não sei a causa**. Não vou adivinhar: o primeiro passo é reproduzir o erro.
+O plano anterior (modo sem internet) foi deixado de lado, como você pediu.
 
-## Passos
-1. **Reproduzir** num celular simulado: entrar, tocar em Sincronizar no Perfil, desligar a internet e abrir o Dashboard, a Agenda, os Esboços, a Visita e o Pastoreio. Anotar qual tela mostra "página não exibida".
-2. **Conferir no iPad (navegador/atalho na tela)**: se as telas abertas ficam guardadas e se a tela de entrada consegue abrir sem internet.
-3. **Conferir no Android (app da Play Store)**: se o pacote 6.0.2 leva todas as telas dentro dele, e se a nova conferência de versão deixou alguma tela de fora.
-4. **Corrigir só a causa encontrada**, sem mudar o visual nem como os dados são guardados.
-5. **Teste guardião**: um teste que falha se uma tela principal deixar de abrir sem internet depois da sincronização.
-6. Se a correção for no app Android, preparar versão 6.0.3 (versionCode 52).
+## O que encontrei
+- **Erro "l.destroy is not a function":** ao fechar um PDF, o app tenta "desligar" o leitor de PDF de um jeito que a versão nova do leitor não aceita mais. Por isso aparece "Algo deu errado".
+- **Dois balões nos Esboços em tela cheia:** a tela cheia mostra o seu balão de anexos **e** o balão flutuante do modo esboço, que continua por trás. Ao tocar, a folha de anexos abre **atrás** da tela cheia: nada aparece e o app parece travar.
+- **Pauta:** os anexos sempre ficam abertos e não mostram quantos são.
+
+## (01) Pauta — anexos recolhíveis com contador
+Leitura e tela cheia (recolhido por padrão, toque para abrir):
+
+```text
+┌─────────────────────────────┐
+│ 3. Assuntos locais          │
+│ Texto do tópico com espaço  │
+│ confortável entre linhas.   │
+│                             │
+│ ┌─────────────────────────┐ │
+│ │ 📎 Anexos (3)         ▸ │ │
+│ └─────────────────────────┘ │
+└─────────────────────────────┘
+        toque em "Anexos"
+┌─────────────────────────────┐
+│ ┌─────────────────────────┐ │
+│ │ 📎 Anexos (3)         ▾ │ │
+│ ├─────────────────────────┤ │
+│ │ 📄 Carta da filial    › │ │
+│ │ 🖼 Foto do quadro     › │ │
+│ │ 🔗 jw.org/...         › │ │
+│ └─────────────────────────┘ │
+└─────────────────────────────┘
+```
+- Aberto/recolhido fica lembrado só no aparelho, por tópico.
+- No modo Montar (edição) continua tudo como hoje.
+
+## (02) Pauta — fechar anexo sem erro
+- Fechar ou minimizar um PDF/foto não mostra mais "Algo deu errado". Abrir de novo continua na mesma página.
+
+## (03) Pauta — Leitura e tela cheia mais elegantes
+```text
+┌─────────────────────────────┐
+│ ✕   ▶ 00:12:40   ⏸         │
+├─────────────────────────────┤
+│        Fil. 2:3,4           │
+│  Nova Jacareí · Sáb 19:30   │
+│                             │
+│  Oração inicial   João      │
+│  Oração final     Pedro     │
+│  Ata              Marcos    │
+│                             │
+│ ┌─────────────────────────┐ │
+│ │ 1  Recomendações        │ │
+│ │                         │ │
+│ │ 1.1 Carlos Silva        │ │
+│ │     Família · Grupo 3   │ │
+│ │ ─────────────────────── │ │
+│ │ 1.2 Ana Souza           │ │
+│ └─────────────────────────┘ │
+│ ┌─────────────────────────┐ │
+│ │ 2  Links          🔗    │ │
+│ │ ○ Vídeo da reunião    › │ │
+│ └─────────────────────────┘ │
+└─────────────────────────────┘
+```
+- Orações e ata em linhas de "rótulo / nome" em vez de uma frase corrida.
+- Cada tópico num cartão com número em destaque, espaçamento regular, links e ícones alinhados à direita com seta ›.
+- Mesmos textos e dados; só muda a arrumação.
+
+## (04) Esboços — tela cheia com anexos a um toque
+- **Sem balões** na tela cheia (o balão fica só nos modos edição e esboço).
+- Logo abaixo do título, uma faixa de miniaturas que abre com um toque:
+
+```text
+┌─────────────────────────────┐
+│ 📄 Discurso da visita    ✕  │
+│ −  100%  +                  │
+├─────────────────────────────┤
+│ 📎 ┌────┐ ┌────┐ ┌────────┐ │
+│    │ 🖼 │ │ 📄 │ │🔗 link │ │
+│    └────┘ └────┘ └────────┘ │
+├─────────────────────────────┤
+│ 1. Introdução               │
+│    Texto do esboço...       │
+└─────────────────────────────┘
+```
+- Foto/PDF/vídeo/link abrem por cima da tela cheia, e ao fechar volta ao ponto onde estava.
+
+## O que não muda
+Conteúdo da pauta, respostas dos anciãos, envio, cronômetros, anexos salvos e o modo edição dos esboços.
 
 ## Detalhes técnicos
-- Arquivos a revisar: `public/sw.js` (navegação NetworkFirst e fallback de HTML), `src/components/PwaRegister.tsx`, `src/lib/offline-prefetch.ts`, `offline-shells`, `scripts/build-app-shell.mjs` e `scripts/check-shell-fresh.mjs` (casca `dist-app`).
-- Hipóteses a testar: cópias HTML ligadas a arquivos de versão anterior após publicar; casca Android sem alguma rota; sincronização que grava dados mas não as telas.
-- Playwright com `context.set_offline(True)` após a sincronização.
+- `AttachmentViewer.tsx`: guardar o `loadingTask` do pdf.js 6 e chamar `loadingTask.destroy()` (com checagem `typeof === "function"` e try/catch) em vez de `doc.destroy()`.
+- `AgendaAttachments.tsx`: cabeçalho recolhível (`<details>`/Collapsible) com contador quando `editable=false`; estado em localStorage por visita+cartão.
+- `ElderAgendaFullscreen.tsx` e modo Leitura em `ElderAgendaView.tsx`: só classes Tailwind/tokens (grid rótulo/valor, cartões `rounded-2xl`, `space-y`), sem mudar dados.
+- `OutlinesWorkspace.tsx`: não renderizar o `OutlineAttachmentsBar floating` enquanto `fullscreen` está ativo; em `FullscreenOutline` trocar o balão por faixa de miniaturas (novo modo `strip` no `OutlineAttachmentsBar`) e garantir lightbox/folha com z-index acima de `z-[100]`.
+- Testes: fechar visualizador sem erro; tela cheia do esboço sem balão; contador de anexos. Conferência com Playwright em 393×687.
