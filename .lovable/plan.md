@@ -86,6 +86,18 @@ Leitura e tela cheia (recolhido por padrão, toque para abrir):
 ```
 - Foto/PDF/vídeo/link abrem por cima da tela cheia, e ao fechar volta ao ponto onde estava.
 
+## (05) Esboços — título automático e "x" menor
+- Ao escolher uma foto ou vídeo, o campo **Tema/Título** já vem preenchido com o nome do arquivo (sem ".jpg", ".mp4", e com "_" virando espaço). Você pode apagar ou mudar antes de salvar. Se já tiver escrito algo, não é trocado.
+- O "x" das miniaturas fica menor e mais discreto, no canto, sem perder a facilidade de tocar:
+
+```text
+ hoje            depois
+┌──────(✕)     ┌──────┐·
+│  🖼   │       │  🖼  ⓧ   (pequeno, no canto)
+└──────┘       └──────┘
+ Foto           Foto
+```
+
 ## O que não muda
 Conteúdo da pauta, respostas dos anciãos, envio, cronômetros, anexos salvos e o modo edição dos esboços.
 
@@ -94,4 +106,6 @@ Conteúdo da pauta, respostas dos anciãos, envio, cronômetros, anexos salvos e
 - `AgendaAttachments.tsx`: cabeçalho recolhível (`<details>`/Collapsible) com contador quando `editable=false`; estado em localStorage por visita+cartão.
 - `ElderAgendaFullscreen.tsx` e modo Leitura em `ElderAgendaView.tsx`: só classes Tailwind/tokens (grid rótulo/valor, cartões `rounded-2xl`, `space-y`), sem mudar dados.
 - `OutlinesWorkspace.tsx`: não renderizar o `OutlineAttachmentsBar floating` enquanto `fullscreen` está ativo; em `FullscreenOutline` trocar o balão por faixa de miniaturas (novo modo `strip` no `OutlineAttachmentsBar`) e garantir lightbox/folha com z-index acima de `z-[100]`.
-- Testes: fechar visualizador sem erro; tela cheia do esboço sem balão; contador de anexos. Conferência com Playwright em 393×687.
+- `AttachmentAddDialog.tsx`: no `onChange` do arquivo, se o Tema estiver vazio, preencher com `fileBaseName(file.name).slice(0,60)`.
+- `OutlineAttachmentsBar.tsx`: botão remover com círculo visual de 16px (ícone 10px) e área de toque de 32px transparente.
+- Testes: título vindo do nome do arquivo sem sobrescrever o já digitado; fechar visualizador sem erro; tela cheia do esboço sem balão; contador de anexos. Conferência com Playwright em 393×687.
