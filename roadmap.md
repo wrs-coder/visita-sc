@@ -113,3 +113,5 @@
 - [x] Atualizar Ajuda, testar e conferir telas em celular/tablet.
 
 - Verificado: PDF de 3 páginas abre/minimiza/reabre/fecha; imagem e vídeo locais abrem a um toque nas telas cheias (393×752 e 820×1180); 992 testes passaram. Android/iPad físicos não disponíveis neste ambiente.
+
+- [ ] Visita SC: importar arquivo do Analisador para a Pauta (card "Informações da congregação") — aguarda pedido do Wanderson; precisa de versão nova na Play Store.
