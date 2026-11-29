@@ -12,7 +12,7 @@ async function loadPdf(blob: Blob, signal: AbortSignal): Promise<PdfDoc> {
   const worker = (await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")).default;
   pdfjs.GlobalWorkerOptions.workerSrc = worker;
   const data = new Uint8Array(await blob.arrayBuffer());
-  signal.throwIfAborted();
+  if (signal.aborted) throw new DOMException("PDF opening cancelled", "AbortError");
   const task = pdfjs.getDocument({ data });
   const abort = () => releasePdf(task);
   signal.addEventListener("abort", abort, { once: true });

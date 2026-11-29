@@ -102,8 +102,10 @@
 - [ ] Gerar e inspecionar AAB assinado; depende do ambiente Android e da chave de upload local.
 
 ## Anexos da Pauta e Esboços (28/11)
-- [ ] Pauta: anexos recolhíveis com contador e fechar PDF sem erro.
-- [ ] Pauta: organizar textos, links e ícones em Leitura e tela cheia.
-- [ ] Esboços: sem balões nas duas telas cheias, miniaturas a um toque.
-- [ ] Nome do arquivo preenche Tema/Título; remover com x menor.
-- [ ] Atualizar Ajuda, testar e conferir telas em celular/tablet.
+- [x] Pauta: anexos recolhíveis com contador e fechar PDF sem erro.
+- [x] Pauta: organizar textos, links e ícones em Leitura e tela cheia.
+- [x] Esboços: sem balões nas duas telas cheias, miniaturas a um toque.
+- [x] Nome do arquivo preenche Tema/Título; remover com x menor.
+- [x] Atualizar Ajuda, testar e conferir telas em celular/tablet.
+
+- Verificado: PDF de 3 páginas abre/minimiza/reabre/fecha; imagem e vídeo locais abrem a um toque nas telas cheias (393×752 e 820×1180); 992 testes passaram. Android/iPad físicos não disponíveis neste ambiente.

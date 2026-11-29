@@ -30,8 +30,8 @@ export function AgendaAttachments({ card, editable, api, onChange, offline, incl
   const { t } = useTranslation();
   const [busy, setBusy] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
-  useEffect(() => { try { setExpanded(localStorage.getItem(agendaAttachOpenKey(card.id)) === "1"); } catch { /* sem armazenamento */ } }, [card.id]);
-  const toggleExpanded = () => setExpanded((v) => { const n = !v; try { localStorage.setItem(agendaAttachOpenKey(card.id), n ? "1" : "0"); } catch { /* ok */ } return n; });
+  useEffect(() => { try { setExpanded(localStorage.getItem(agendaAttachOpenKey(card.id)) === "1"); } catch (error) { console.warn("[AgendaAttachments] Cannot read display preference", error); } }, [card.id]);
+  const toggleExpanded = () => setExpanded((v) => { const n = !v; try { localStorage.setItem(agendaAttachOpenKey(card.id), n ? "1" : "0"); } catch (error) { console.warn("[AgendaAttachments] Cannot save display preference", error); } return n; });
   const isPrivate = card.type === "private";
   const list = editable || includeLocal ? card.attachments : card.attachments.filter((a) => a.kind === "link" || a.cloudPath);
   if (!editable && !list.length) return null;
@@ -108,7 +108,7 @@ export function AgendaAttachments({ card, editable, api, onChange, offline, incl
             {list.map((a) => {
               const Icon = ICON[a.kind];
               return (
-                <Button key={a.id} variant="ghost" onClick={() => void open(a)} className="h-auto w-full justify-start gap-3 rounded-none px-3 py-2.5 text-left min-w-0 active:bg-muted">
+                <Button key={a.id} variant="ghost" onClick={() => void open(a)} className="h-auto w-full justify-start gap-3 rounded-none px-3 py-2.5 text-left min-w-0 whitespace-normal active:bg-muted">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
                     {busy === a.id ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <Icon className="h-4 w-4 text-primary" />}
                   </span>

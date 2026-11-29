@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { appConfirm } from "@/components/ui/app-dialogs";
 // Tela da "Pauta – Reunião com Anciãos", montada em blocos.
 // SC: renomeia, reordena, oculta, apaga e adiciona blocos, escolhe quem edita cada um, define um prazo
@@ -91,12 +92,12 @@ export function AgendaLinkRow({ item }: { item: AgendaLinkItem }) {
   const { icon: Icon, label } = LINK_KIND_UI[item.kind];
   const parts = shownParts(item);
   return (
-    <div className="flex items-center gap-3 min-w-0 py-2">
+    <div className="flex items-start gap-3 min-w-0 py-2.5">
       <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 shrink-0"><Icon className="h-4 w-4 text-primary" aria-label={label} /></span>
-      <span className="flex-1 min-w-0 text-sm break-words">
+      <span className="flex-1 min-w-0 text-sm leading-7 break-words">
         {parts.length ? parts.map((pt, k) => (
           <span key={pt.id}>{k ? <span className="text-muted-foreground"> | </span> : null}
-            {pt.url ? <button type="button" onClick={() => void openAllLinks([pt.url])} className="text-primary underline underline-offset-2 text-left">{pt.title}</button> : pt.title}
+            {pt.url ? <Button variant="link" onClick={() => void openAllLinks([pt.url])} className="h-auto max-w-full whitespace-normal px-0 py-0 text-left text-primary"><span className="break-words">{pt.title}</span><ChevronRight className="h-3.5 w-3.5 shrink-0" /></Button> : pt.title}
           </span>
         )) : <span className="text-muted-foreground">{label}</span>}
       </span>
