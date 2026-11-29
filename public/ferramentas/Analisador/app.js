@@ -270,14 +270,15 @@
       '<div class="pillrow dpills" role="group" aria-label="Tipo de designação">' + pills + "</div>" +
       '<button class="dfilter" data-dfilter="' + t + '"><span>Filtros · ' + esc(DESIG_NAMES[t]) + "</span><span>" + (nf ? nf + (nf === 1 ? " ativo" : " ativos") : "nenhum") + " ›</span></button>" +
       (other ? '<p class="muted small dother">Outro: ' + esc(other) + "</p>" : "") +
-      (body || '<p class="muted small">Ninguém encontrado com essas regras.</p>') + "</details>";
+      (body || '<p class="muted small">Ninguém encontrado com essas regras.</p>') + decidedHtml(t, id) + (id === "all" ? recsHtml() : "") + "</details>";
   }
   function desigDecide(type, key, act) {
     var d = desigData(), x = d[type].filter(function (c) { return c.key === key; })[0]; if (!x) return;
     state.desigDecisions = state.desigDecisions || { ms: {}, el: {} };
     (state.desigDecisions[type] = state.desigDecisions[type] || {})[key] = act;
+    var meta = decMeta()[type + ":" + key] = { name: x.name, area: x.area }; lastNote = null;
     if (act === "pot") { addNote(x.area, x.name + " — tem potencial para " + (type === "ms" ? "servo ministerial" : "ancião") + " (" + x.why + ")"); say("Anotação registrada nas observações de " + areaName(x.area) + "."); }
-    touch(); render();
+    meta.note = lastNote; touch(); render();
   }
   function openFilters(t) {
     var f = Object.assign({}, A.desigDefaults()[t], (state.desigFilters || {})[t] || {});
@@ -311,16 +312,50 @@
       touch(); $("sheet").close(); render();
     }
   });
-  function addNote(target, line) {
+  function addNote(target, line) { lastNote = { target: target, line: line };
     function join(t) { t = (t || "").replace(/\s+$/, ""); return t ? t + "\n" + line : line; }
     if (target === "rp") state.pioneersNote = join(state.pioneersNote);
     else { var g = state.groups.filter(function (x) { return x.id === target; })[0]; if (g) g.note = join(g.note); else state.notes = join(state.notes); }
+  }
+  var lastNote = null;
+  function decMeta() { return (state.decMeta = state.decMeta || {}); }
+  function removeNote(n) {
+    if (!n) return;
+    function cut(t) { var ls = String(t || "").split("\n"), i = ls.lastIndexOf(n.line); if (i >= 0) ls.splice(i, 1); return ls.join("\n"); }
+    if (n.target === "rp") state.pioneersNote = cut(state.pioneersNote);
+    else { var g = state.groups.filter(function (x) { return x.id === n.target; })[0]; if (g) g.note = cut(g.note); else state.notes = cut(state.notes); }
+  }
+  var ACT_LABEL = { mark: "Marcado como PR", pot: "Tem potencial", ign: "Ignorado" };
+  function undoDecision(type, key) {
+    var mk = type + ":" + key, m = decMeta()[mk] || {};
+    if (type === "pr") { if (state.prDecisions) delete state.prDecisions[key]; }
+    else if (state.desigDecisions && state.desigDecisions[type]) delete state.desigDecisions[type][key];
+    removeNote(m.note);
+    (m.prev || []).forEach(function (pv) { state.cards.forEach(function (p) { if (p.id === pv.id) { p.status = pv.status; p.area = pv.area; } }); });
+    delete decMeta()[mk];
+    say("Decisão desfeita."); recalc(); touch(); render();
+  }
+  function decidedHtml(type, id) {
+    var src = type === "pr" ? state.prDecisions || {} : (state.desigDecisions || {})[type] || {};
+    var rows = Object.keys(src).filter(function (k) { var m = decMeta()[type + ":" + k]; return id === "all" || !m || !m.area || m.area === id; }).map(function (k) {
+      var m = decMeta()[type + ":" + k] || {};
+      return '<div class="decrow" data-undot="' + type + '" data-undok="' + esc(k) + '"><span><strong>' + esc(m.name || k) + "</strong><small>" + esc(ACT_LABEL[src[k]] || src[k]) + '</small></span><button class="soft" data-undo>Desfazer</button></div>';
+    });
+    if (!rows.length) return "";
+    return '<details class="decided"><summary>Já decididos (' + rows.length + ")</summary>" + rows.join("") + "</details>";
+  }
+  function recsHtml() {
+    var ks = Object.keys(state.recs || {}).filter(function (k) { return state.recs[k] && state.recs[k].purpose; }); if (!ks.length) return "";
+    return '<details class="decided"><summary>Recomendados para a Pauta (' + ks.length + ")</summary>" + ks.map(function (k) { var r = state.recs[k];
+      return '<div class="decrow"><span><strong>' + esc(r.name || k) + "</strong><small>" + (r.purpose === "elder" ? "Ancião" : "Servo") + '</small></span><button class="soft" data-recrm="' + esc(k) + '">Remover</button></div>'; }).join("") + "</details>";
   }
   function prDecide(key, act) {
     var x = A.prCandidates(state.cards, INFO, {}).filter(function (c) { return c.key === key; })[0]; if (!x) return;
     var why = " (" + x.months.length + (x.months.length === 1 ? " mês" : " meses") + " entre 35 h e 50 h)";
     state.prDecisions = state.prDecisions || {}; state.prDecisions[key] = act;
+    var meta = decMeta()["pr:" + key] = { name: x.name, area: x.area, prev: [] }; lastNote = null;
     if (act === "mark") {
+      state.cards.forEach(function (p) { if (A.fullName(p).toLowerCase() === key) meta.prev.push({ id: p.id, status: p.status, area: p.area }); });
       state.cards.forEach(function (p) { if (A.fullName(p).toLowerCase() === key) { p.status = "Regular Pioneer"; p.area = "rp"; } });
       addNote("rp", x.name + " — ajustado(a) como Pioneiro Regular" + why);
       say(x.name + " agora está em Pioneiros regulares. Anotação registrada.");
@@ -328,6 +363,7 @@
       addNote(x.area, x.name + " — tem potencial para pioneiro regular" + why);
       say("Anotação registrada nas observações de " + areaName(x.area) + ".");
     }
+    meta.note = lastNote;
     fixPeriod(); recalc(); touch(); render();
   }
   /** Geral: todas as pessoas, separadas por grupo, Pioneiros regulares e Inativos. */
@@ -819,6 +855,8 @@
       var dt = el.closest("[data-dtab]"); if (dt) { desigTab[id] = dt.dataset.dtab; render(); return; }
       var dfl = el.closest("[data-dfilter]"); if (dfl) { openFilters(dfl.dataset.dfilter); return; }
       var db = el.closest("[data-d]"); if (db) { var it = db.closest("[data-dkey]"); desigDecide(it.dataset.dtype, it.dataset.dkey, db.dataset.d); return; }
+      var ub = el.closest("[data-undo]"); if (ub) { var ur = ub.closest("[data-undot]"); undoDecision(ur.dataset.undot, ur.dataset.undok); return; }
+      var rr = el.closest("[data-recrm]"); if (rr) { delete state.recs[rr.dataset.recrm]; say("Retirado da Pauta."); touch(); render(); return; }
       var prb = el.closest("[data-pr]"); if (prb) { prDecide(prb.closest("[data-prkey]").dataset.prkey, prb.dataset.pr); return; }
       if (el.closest("[data-markrp]")) { var mc = state.cards.filter(function (x) { return x.id === el.closest(".card").dataset.id; })[0]; if (mc) { mc.status = "Regular Pioneer"; recalc(); touch(); render(); } return; }
       if (el.closest("[data-markall]")) { state.cards.forEach(function (x) { if (x.area === "rp" && !x.special) x.status = "Regular Pioneer"; }); recalc(); touch(); render(); return; }
@@ -838,10 +876,11 @@
       }
       if (el.closest("[data-delgroup]")) {
         var n = cardsOf(id).length;
-        if (!confirm(n ? "Remover o grupo e os " + n + " cartões dele?" : "Remover este grupo?")) return;
-        state.groups = state.groups.filter(function (g) { return g.id !== id; });
-        state.cards = state.cards.filter(function (p) { return p.area !== id; });
-        state.active = "all"; fixPeriod(); recalc(); touch(); render(); return;
+        askConfirm(n ? "Remover o grupo e os " + n + " cartões dele?" : "Remover este grupo?", function () {
+          state.groups = state.groups.filter(function (g) { return g.id !== id; });
+          state.cards = state.cards.filter(function (p) { return p.area !== id; });
+          state.active = "all"; fixPeriod(); recalc(); touch(); render();
+        }, "Remover"); return;
       }
       var cy = el.closest("[data-cyear]");
       if (cy) { var pk = el.closest("[data-pk]").dataset.pk; openYear[pk] = cy.dataset.cyear; openPeople[pk] = true; render(); return; }
@@ -850,7 +889,7 @@
       if (el.closest("[data-replace]")) { replaceId = el.closest(".card").dataset.id; $("pdfOne").click(); return; }
       if (el.matches("[data-rm]")) {
         var c = el.closest(".card");
-        if (confirm("Remover este cartão?")) { state.cards = state.cards.filter(function (p) { return p.id !== c.dataset.id; }); fixPeriod(); recalc(); touch(); render(); }
+        askConfirm("Remover este cartão?", function () { state.cards = state.cards.filter(function (p) { return p.id !== c.dataset.id; }); fixPeriod(); recalc(); touch(); render(); }, "Remover");
       }
       return;
     }
@@ -912,7 +951,7 @@
     dirty = false; say("");
   });
   $("open").addEventListener("click", function () {
-    if (dirty && state.cards.length && !confirm("Abrir outra análise? O que não foi salvo nesta será perdido.")) return;
+    if (dirty && state.cards.length) { askConfirm("Abrir outra análise? O que não foi salvo nesta será perdido.", function () { $("openFile").click(); }, "Abrir outra"); return; }
     $("openFile").click();
   });
   $("openFile").addEventListener("change", async function (e) {
@@ -933,12 +972,12 @@
         return p;
       });
       var yr = d.year ? Number(d.year) : A.yearOfMonth(d.period && d.period.to);
-      state = { congregation: String(d.congregation || ""), period: d.period || { from: "", to: "" }, studyRule: d.studyRule || "last", year: yr, preset: d.preset || (d.period && d.period.from ? "custom" : "6m"), active: "all", groups: groups, pioneersNote: String(d.pioneersNote || ""), notes: String(d.notes || ""), done: d.done && typeof d.done === "object" ? d.done : {}, prDecisions: d.prDecisions && typeof d.prDecisions === "object" ? d.prDecisions : {}, notInactive: d.notInactive && typeof d.notInactive === "object" ? d.notInactive : {}, desigFilters: Object.assign(A.desigDefaults(), d.desigFilters && typeof d.desigFilters === "object" ? d.desigFilters : {}), desigDecisions: Object.assign({ ms: {}, el: {} }, d.desigDecisions && typeof d.desigDecisions === "object" ? d.desigDecisions : {}), totals: Object.assign({ pub: {}, aux: {}, rp: {} }, d.totals && typeof d.totals === "object" ? d.totals : {}), s88: d.s88 && typeof d.s88 === "object" ? d.s88 : {}, recs: d.recs && typeof d.recs === "object" ? d.recs : {}, cards: cards };
+      state = { congregation: String(d.congregation || ""), period: d.period || { from: "", to: "" }, studyRule: d.studyRule || "last", year: yr, preset: d.preset || (d.period && d.period.from ? "custom" : "6m"), active: "all", groups: groups, pioneersNote: String(d.pioneersNote || ""), notes: String(d.notes || ""), done: d.done && typeof d.done === "object" ? d.done : {}, prDecisions: d.prDecisions && typeof d.prDecisions === "object" ? d.prDecisions : {}, notInactive: d.notInactive && typeof d.notInactive === "object" ? d.notInactive : {}, desigFilters: Object.assign(A.desigDefaults(), d.desigFilters && typeof d.desigFilters === "object" ? d.desigFilters : {}), desigDecisions: Object.assign({ ms: {}, el: {} }, d.desigDecisions && typeof d.desigDecisions === "object" ? d.desigDecisions : {}), totals: Object.assign({ pub: {}, aux: {}, rp: {} }, d.totals && typeof d.totals === "object" ? d.totals : {}), s88: d.s88 && typeof d.s88 === "object" ? d.s88 : {}, decMeta: d.decMeta && typeof d.decMeta === "object" ? d.decMeta : {}, recs: d.recs && typeof d.recs === "object" ? d.recs : {}, cards: cards };
       if (d.active) state.active = String(d.active);
       openAreas = {}, openYear = {}, openPeople = {}; fixPeriod(); recalc(); scheduleSave();
   }
   $("clear").addEventListener("click", function () {
-    askConfirm("Limpar grupos, cartões e anotações deste aparelho?", doClear);
+    askConfirm("Limpar grupos, cartões e anotações deste aparelho?", doClear, "Limpar tudo");
   });
   function doClear() {
     state = blank(); openAreas = {}, openYear = {}, openPeople = {}; dirty = false; recalc(); say(""); render();
@@ -952,7 +991,7 @@
     function tx(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction("kv", mode), st = t.objectStore("kv"), q = fn(st); t.oncomplete = function () { res(q && q.result); }; t.onerror = function () { rej(t.error); }; }); }); }
     return { get: function () { return tx("readonly", function (s) { return s.get("state"); }); }, put: function (v) { return tx("readwrite", function (s) { s.put(v, "state"); }); }, del: function () { return tx("readwrite", function (s) { s.delete("state"); }); } };
   })();
-  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, totals: state.totals, s88: state.s88, recs: state.recs, cards: state.cards }; }
+  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, recs: state.recs, cards: state.cards }; }
   function scheduleSave() {
     clearTimeout(saveT);
     saveT = setTimeout(function () {
@@ -1299,7 +1338,7 @@
     d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("button")) closeMenu(d); });
   });
   var confirmFn = null;
-  function askConfirm(text, fn) { $("confirmText").textContent = text; confirmFn = fn; openMenu("confirmDlg"); }
+  function askConfirm(text, fn, ok) { $("confirmText").textContent = text; $("confirmYes").textContent = ok || "Confirmar"; confirmFn = fn; openMenu("confirmDlg"); }
   $("confirmYes").addEventListener("click", function () { var f = confirmFn; confirmFn = null; if (f) f(); });
   function setTop(open, save) {
     $("topFull").hidden = !open; $("topBar").classList.toggle("mini", !open);
@@ -1308,10 +1347,15 @@
   }
   setTop((function () { try { return localStorage.getItem("analisador.topOpen") !== "0"; } catch (e) { return true; } })(), false);
   $("topToggle").addEventListener("click", function () { setTop($("topFull").hidden, true); if (!$("topFull").hidden) window.scrollTo({ top: 0, behavior: "smooth" }); });
-  var autoMini = false;
+  var autoMini = false, lockUntil = 0;
   window.addEventListener("scroll", function () {
-    if (window.scrollY > 260 && !$("topFull").hidden && !autoMini) { autoMini = true; setTop(false, false); }
-    else if (window.scrollY < 20 && autoMini) { autoMini = false; setTop(true, false); }
+    if (Date.now() < lockUntil) return;
+    var y = window.scrollY;
+    if (y > 260 && !$("topFull").hidden && !autoMini) {
+      var h0 = $("topBar").offsetHeight; autoMini = true; setTop(false, false);
+      // keep content still: page got shorter by the collapsed part
+      window.scrollTo(0, Math.max(261, y - (h0 - $("topBar").offsetHeight))); lockUntil = Date.now() + 450;
+    } else if (y <= 0 && autoMini) { autoMini = false; setTop(true, false); lockUntil = Date.now() + 450; }
   }, { passive: true });
 
   (async function boot() {

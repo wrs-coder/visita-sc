@@ -189,3 +189,9 @@ dialog.menu #folderBox{background:var(--card)}dialog.menu #folderBox p{margin:0;
 dialog.menu > :nth-last-child(2){border-radius:0 0 14px 14px;border-bottom:0}
 .mcancel{display:block;width:100%;margin-top:8px;background:var(--card);color:var(--accent);font:inherit;font-weight:700;border:0;border-radius:14px;min-height:52px;cursor:pointer}
 .topbar h1{font-size:22px}
+.decided{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.decided>summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;list-style:none}
+.decided>summary::before{content:"▸ "}.decided[open]>summary::before{content:"▾ "}
+.decrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.decrow span{display:flex;flex-direction:column;min-width:0}.decrow small{color:var(--muted)}
+.decrow button{flex:none}
