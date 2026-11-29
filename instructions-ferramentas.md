@@ -66,3 +66,6 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 ### Analisador — regras combinadas (29/11/2026)
 - "Potenciais designações" (em cada grupo e no Geral) tem pílulas Pioneiros / Servos / Anciãos. Regras fixas: PR = as do alerta de possível PR; Servo = batizado, 18+, masculino, sem designação, não inativo; Ancião = servo ministerial, masculino. Filtros adicionais (idade, anos de batismo, P.A., dirige estudos com a regra do Resumo, "Outro" só anotação) valem para todos os grupos e ficam salvos com a análise. Data que falta nunca exclui: aparece "sem data".
 - S-88 e S-21 de totais (nome do cartão "Publicadores", "Pioneiros auxiliares", "Pioneiros regulares") não viram pessoas: ficam guardados à parte. No S-88 os quadros de cima são fim de semana e os de baixo meio de semana. Assistência e Conferência dos totais aparecem só no Geral, no período analisado.
+
+### Exceção aprovada (29/11/2026) — Ponte Rápida
+- Só quando o usuário toca "📡 Enviar sem fio", o Analisador envia um pacote **criptografado no próprio aparelho** para `/api/public/drop` do Visita SC (no máximo 10 min, uma leitura, apagado ao receber). Fora disso nada sai do aparelho. O formato fica igual em `app.js` e `src/lib/transfer-drop.ts`; mudar um exige mudar o outro.

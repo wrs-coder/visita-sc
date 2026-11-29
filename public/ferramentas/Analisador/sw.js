@@ -1,12 +1,13 @@
 // Analisador — modo sem internet próprio (escopo só /ferramentas/Analisador/).
 // Independente do public/sw.js do app VisitaSC. Página: rede primeiro; arquivos: cópia + atualização.
-const CACHE = "analisador-v16";
+const CACHE = "analisador-v17";
 const PAGE = "/ferramentas/Analisador/";
 const FILES = [
   PAGE,
   "/ferramentas/Analisador/style.css",
   "/ferramentas/Analisador/analyzer.js",
   "/ferramentas/Analisador/app.js",
+  "/ferramentas/Analisador/qrcode.min.js",
   "/ferramentas/Analisador/manifest.webmanifest",
   "/ferramentas/Analisador/icon-192.png",
   "/ferramentas/Analisador/icon-512.png",
@@ -15,7 +16,7 @@ const FILES = [
   "/ferramentas/S21_Export/converter.js",
 ];
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => (f === PAGE || /\.(png|webmanifest)$/.test(f) || f.endsWith("pdf-lib.min.js") ? f : f + "?v=16")))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => (f === PAGE || /\.(png|webmanifest)$/.test(f) || f.endsWith("pdf-lib.min.js") ? f : f + "?v=17")))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
