@@ -1,60 +1,57 @@
-# Ponte Rápida (QR Code / código) e "Abrir direto" — Analisador e Visita SC
+# Pauta: recolher/expandir em tudo e agrupar a Análise da congregação
 
-O arquivo `.visitasc` e o "Abrir análise salva" (arquivo .json) continuam iguais. A Ponte Rápida e o compartilhamento são opções a mais.
+## O que muda (em palavras simples)
 
-## O que muda para você
+1. Todo cartão dentro de um tópico ganha a setinha de recolher/expandir, igual aos Anexos: Fontes de matéria, Anotações, Recomendações, Assunto local, Respostas dos anciãos, Nota privada e Análise da congregação. Recolhido, mostra só o título e um resumo curto (ex.: "3 links", "2 anexos").
+2. Cartões do Analisador no mesmo tópico ficam juntos sob um título "Análise da congregação", com um subcartão para cada parte (Resumo dos grupos, Totais mensais, Pioneiros regulares...), cada um recolhível.
+   Se o tópico tiver só um cartão do Analisador, o título é o próprio nome dele (ex.: "Totais mensais"), sem "Análise da congregação".
+3. Também recolhem: cada tópico (onde ainda faltar) e a faixa de pílulas do topo (Anciãos · Pauta · Refeições...). Recolhida, vira uma linha fina com o nome da tela atual e a setinha.
 
-1. **Analisador no computador → Visita SC no celular/tablet** (Pauta)
-2. **Analisador no computador → Analisador no celular** (novo: "Abrir análise salva" também recebe sem fio)
-3. **Mesmo aparelho**: botão "Compartilhar / Abrir no app" com a folha nativa do sistema
+A escolha de aberto/fechado fica só no seu aparelho. Nada do que foi salvo ou enviado aos anciãos muda, e pautas antigas abrem igual.
 
-## Mockups
+## Prévia
 
 ```text
- COMPUTADOR — Analisador               CELULAR — Analisador
-┌───────────────────────────────┐     ┌───────────────────────────┐
-│ 📤 Back-up            ▾       │     │ 📁 Nova análise      ▾    │
-│  ├ ⬇ Arquivo Circuit Manager  │     │  ├ 📂 Abrir análise salva │
-│  ├ 💾 Salvar análise          │     │  │   ├ Escolher arquivo   │
-│  └ 📡 Enviar sem fio          │     │  │   └ 📡 Receber sem fio │
-│     ├ Análise completa        │     │  ├ 📁 Importar pastas     │
-│     └ Para a Pauta .visitasc  │     │  └ ⬆ Arquivo .json/.xml   │
-└───────────────────────────────┘     └───────────────────────────┘
+┌───────────────────────────────┐
+│ Pauta · Visita    ▾ recolher  │  ← faixa das pílulas
+│ (Anciãos)(Pauta)(Refeições)…  │
+├───────────────────────────────┤
+│ 3. Análise da congregação   ▾ │  ← tópico
+│ ┌───────────────────────────┐ │
+│ │ 📖 FONTES DE MATÉRIA    ▸ │ │  recolhido
+│ │    3 links · 1 anexo      │ │
+│ └───────────────────────────┘ │
+│ ┌───────────────────────────┐ │
+│ │ 📊 ANÁLISE DA CONGREG.  ▾ │ │  cartão-mãe
+│ │ ┌───────────────────────┐ │ │
+│ │ │ Resumo dos grupos   ▾ │ │ │
+│ │ │ (G1)(G2)(G3)(Geral)   │ │ │
+│ │ └───────────────────────┘ │ │
+│ │ ┌───────────────────────┐ │ │
+│ │ │ Totais mensais (10) ▸ │ │ │
+│ │ └───────────────────────┘ │ │
+│ │ ┌───────────────────────┐ │ │
+│ │ │ Pioneiros regulares ▸ │ │ │
+│ │ └───────────────────────┘ │ │
+│ └───────────────────────────┘ │
+├───────────────────────────────┤
+│ 5. Recomendações            ▾ │
+│ ┌───────────────────────────┐ │
+│ │ 📊 TOTAIS MENSAIS       ▸ │ │  ← sozinho no tópico:
+│ └───────────────────────────┘ │     leva só o seu nome
+└───────────────────────────────┘
 
- COMPUTADOR (tela de envio)            CELULAR — Visita SC › Pauta
-┌───────────────────────────────┐     ┌───────────────────────────┐
-│ 📡 Enviar sem fio          ✕  │     │ Preparar pauta            │
-│   ┌───────────┐               │     │ [ Importar .visitasc ]    │
-│   │ █▀▀█ ▀█▀  │  ou digite:   │     │ [ 📡 Receber sem fio ]    │
-│   │ █▄▄█ ▄▀▄  │   749 182     │     ├───────────────────────────┤
-│   └───────────┘               │     │  📷 Aponte para o QR Code │
-│ Válido por 10 min · 1 uso     │     │  ┌─────────────────────┐  │
-│ ● Aguardando o celular…       │     │  │      [câmera]       │  │
-│ ✅ Recebido! (some sozinho)   │     │  └─────────────────────┘  │
-└───────────────────────────────┘     │  ou código: [___ ___]     │
-                                      │        [ Receber ]        │
-                                      └───────────────────────────┘
+Topo recolhido:
+┌───────────────────────────────┐
+│ Pauta                       ▸ │
+└───────────────────────────────┘
 ```
-
-Depois de receber, segue exatamente o fluxo que já existe (escolher seções, tópico e vincular recomendados na Pauta; ou abrir a análise no Analisador).
-
-## Segurança
-
-- Os dados são **criptografados no computador** antes de sair; o servidor só guarda um pacote ilegível.
-- QR Code: a chave vai dentro do QR, nunca chega ao servidor.
-- Código de 6 dígitos: pacote apaga após **1 leitura**, **10 minutos** ou **5 tentativas erradas**.
-- Sem internet nos dois aparelhos, a Ponte não funciona — aí usa-se o arquivo, como hoje.
-
-## Pontos de atenção
-
-- **Play Store:** a câmera no Android exige a permissão de câmera e nova versão (6.0.3). Digitar o código funciona sem câmera. No site/iPad (PWA) funciona após publicar.
-- **Isolamento:** o Analisador continua fora do APK; só o "receptor" e um ponto de troca temporário entram no Visita SC.
 
 ## Detalhes técnicos
 
-- Tabela `transfer_drops` (id, code_hash, ciphertext, kind 'visitasc'|'analise', attempts, expires_at, created_at); RLS fechado, acesso só por rotas do servidor.
-- Rotas públicas `src/routes/api/public/drop.ts`: POST cria (limite de tamanho ~2 MB, rate limit por IP), GET por id+code apaga após entregar; limpeza de expirados na própria rota.
-- Criptografia AES-GCM (WebCrypto). QR = `https://visitasc.com.br/r#<id>.<chave>`. Código: chave derivada do código com PBKDF2 + salt; força bruta barrada pelo limite de tentativas no servidor.
-- Analisador (`public/ferramentas/Analisador`): itens novos nos menus Back-up e Nova análise, gerador de QR embutido local, leitor com `BarcodeDetector` e fallback leve; `navigator.share({files})` para mesmo aparelho; bump de cache v15→v16; testes guardiões das ferramentas mantidos.
-- Visita SC: botão "Receber sem fio" no modo Preparar da Pauta reutilizando `analysis-import.ts` (mesma validação); diálogo próprio (sem caixas do navegador); permissão CAMERA no AndroidManifest.
-- Testes: expiração, uso único, limite de tentativas, payload adulterado rejeitado.
+- `ElderAgendaView.tsx` `cardView`: cabeçalho vira botão com chevron (aria-expanded); estado em localStorage `visita-sc:agenda-card-closed` (mapa por card id). Corpo escondido com `hidden`, nunca desmontado (rascunhos e editores sobrevivem). Resumo curto calculado do próprio cartão.
+- Agrupamento só na exibição: no render do bloco, cartões `analysis` consecutivos (mesmo bloco) com 2+ itens são envolvidos por um cartão-mãe "Análise da congregação"; cada subcartão usa `section.title` (com contagem, como hoje). Com 1 só, o rótulo do cartão passa a ser `section.title`. `CARD_TYPE_LABEL` e dados salvos não mudam; vale também para modo leitura, tela cheia (`ElderAgendaFullscreen.tsx`) e lista do modo Preparar. Recolher interno atual do `AnalysisCard` é substituído pelo do subcartão (mesmo id, preferência antiga migrada na leitura).
+- Tópicos: conferir em leitura, edição e tela cheia que todos usam o toggle existente (`openKey`); completar onde faltar.
+- `visit-week/VisitProgramTabs.tsx`: botão de recolher a faixa de pílulas, estado em localStorage `visita-sc:program-tabs-closed`; recolhida mostra a pílula ativa. Afeta todas as telas da visita, sem mudar rotas.
+- PDF da pauta não muda (recolher é só da tela).
+- Testes: helper puro `groupAnalysisCards(cards)` com teste (2+ → grupo; 1 → título próprio; tópicos diferentes separados). Conferência em Playwright 393px: recolher/expandir cartão, grupo e faixa do topo. Registrar regra no AGENTS.md.
