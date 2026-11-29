@@ -6,7 +6,7 @@
   function uid(prefix) { seq++; return prefix + Date.now().toString(36) + seq; }
 
   var state = blank(), dirty = false, addTo = null, replaceId = null, openAreas = {}, openYear = {}, openPeople = {};
-  function blank() { return { congregation: "", period: { from: "", to: "" }, studyRule: "last", year: null, preset: "6m", active: "all", groups: [{ id: "g1", name: "Grupo 1", overseer: "", note: "" }], pioneersNote: "", notes: "", done: {}, prDecisions: {}, notInactive: {}, cards: [] }; }
+  function blank() { return { congregation: "", period: { from: "", to: "" }, studyRule: "last", year: null, preset: "6m", active: "all", groups: [{ id: "g1", name: "Grupo 1", overseer: "", note: "" }], pioneersNote: "", notes: "", done: {}, prDecisions: {}, notInactive: {}, desigFilters: A.desigDefaults(), desigDecisions: { ms: {}, el: {} }, totals: { pub: {}, aux: {}, rp: {} }, s88: {}, cards: [] }; }
   var INFO = {}, view = [], pend = {};
   function touch() { dirty = true; scheduleSave(); }
   function effArea(p) { var i = INFO[p.id]; return i && i.inactive ? "in" : p.area; }
@@ -39,8 +39,11 @@
         else if (f instanceof PDFLib.PDFTextField) fields[n] = f.getText() || "";
       } catch (e) {}
     });
+    if (A.isS88(fields)) return { special: "s88", data: A.parseS88(fields) };
     if (!("900_1_Text_SanSerif" in fields)) throw new Error("sem campos");
-    return fixDates(S.fromFields(fields, file.name), fields);
+    var card = S.fromFields(fields, file.name), tot = A.totalsFromCard(card);
+    if (tot) return { special: "totals", data: tot };
+    return fixDates(card, fields);
   }
   /** Datas em qualquer formato (inclusive por extenso) → aaaa-mm-dd; o que não for entendido vira aviso. */
   function fixDates(p, fields) {
@@ -57,17 +60,27 @@
   function cardKey(p) { return [A.fullName(p).toLowerCase(), p.birth || "", S.serviceYearEnd(p.serviceYear) || p.serviceYear].join("|"); }
 
   /** Coloca um cartão lido: se a mesma pessoa e o mesmo ano já existem, atualiza. */
-  var importWarns = [];
+  var importWarns = [], importInfo = [];
   function placeCard(p, area) {
     var old = state.cards.filter(function (q) { return cardKey(q) === cardKey(p); })[0];
     if (old) { var rw = A.replaceWarning(old, p); if (rw) importWarns.push(A.fullName(p) + ": " + rw); p.id = old.id; p.area = old.area; state.cards[state.cards.indexOf(old)] = p; return "upd"; }
     p.id = uid("c"); p.area = area; state.cards.push(p); return "ok";
   }
+  /** S-88 e S-21 de totais não viram pessoas: ficam guardados à parte, mês a mês (reimportar atualiza). */
+  function placeSpecial(rd) {
+    if (rd.special === "s88") { state.s88 = state.s88 || {}; Object.keys(rd.data).forEach(function (k) { state.s88[k] = Object.assign({}, state.s88[k] || {}, rd.data[k]); }); importInfo.push("S-88 (assistência)"); return; }
+    state.totals = state.totals || { pub: {}, aux: {}, rp: {} };
+    var t = state.totals[rd.data.kind] = state.totals[rd.data.kind] || {};
+    Object.keys(rd.data.months).forEach(function (k) { t[k] = rd.data.months[k]; });
+    importInfo.push("S-21 de totais: " + { pub: "Publicadores", aux: "Pioneiros auxiliares", rp: "Pioneiros regulares" }[rd.data.kind]);
+  }
   async function readInto(files, area, inactive) {
     var bad = [], upd = 0, ok = 0;
     for (var i = 0; i < files.length; i++) {
       try {
-        var rd = await readPdf(files[i]); if (inactive) rd.inactiveFlag = true;
+        var rd = await readPdf(files[i]);
+        if (rd.special) { placeSpecial(rd); continue; }
+        if (inactive) rd.inactiveFlag = true;
         if (placeCard(rd, area) === "upd") upd++; else ok++;
       } catch (e) { bad.push(files[i].name); }
     }
@@ -83,12 +96,13 @@
   async function addFiles(files, area) {
     var data = files.filter(function (f) { return isData(f.name); });
     if (data.length) { previewImport(files.map(function (f) { return { path: f.name, file: f }; }), area); return; }
-    importWarns = [];
+    importWarns = []; importInfo = [];
     var r = await readInto(files, area), bad = r.bad, upd = r.upd, ok = r.ok;
-    if (ok || upd) touch();
+    if (ok || upd || importInfo.length) touch();
     var parts = [];
     if (bad.length) parts.push("Não lidos (sem campos preenchíveis): " + bad.join(", "));
     if (upd || ok) parts.unshift((ok ? ok + (ok === 1 ? " novo" : " novos") : "") + (ok && upd ? ", " : "") + (upd ? upd + (upd === 1 ? " atualizado" : " atualizados") : ""));
+    if (importInfo.length) { var uniq = importInfo.filter(function (x, i) { return importInfo.indexOf(x) === i; }); parts.push("Lidos à parte: " + uniq.join(", ")); }
     if (importWarns.length) parts.push("⚠ " + importWarns.join(" · "));
     say(parts.join(" · "));
     fixPeriod(); recalc(); render();
@@ -96,7 +110,9 @@
   async function replaceCard(id, file) {
     var old = state.cards.filter(function (q) { return q.id === id; })[0]; if (!old) return;
     try {
-      var p = await readPdf(file); p.id = old.id; p.area = old.area;
+      var p = await readPdf(file);
+      if (p.special) { say("Esse arquivo não é o S-21 de uma pessoa. Use “Importar S-21” para S-88 ou cartões de totais."); return; }
+      p.id = old.id; p.area = old.area;
       state.cards[state.cards.indexOf(old)] = p; touch(); say("Cartão atualizado: " + A.fullName(p));
     } catch (e) { say("Não lido (sem campos preenchíveis): " + file.name); }
     fixPeriod(); recalc(); render();
@@ -185,7 +201,7 @@
       (g ? '<input data-g="name" value="' + esc(g.name) + '" aria-label="Nome do grupo" placeholder="Nome do grupo">' +
         '<input data-g="overseer" value="' + esc(g.overseer) + '" aria-label="Superintendente do grupo" placeholder="Superintendente do grupo">' : "") +
       '<span class="count">' + count + "</span></div>" +
-      unmarkedHtml(id) + prHtml(id) + riskHtml(id) +
+      unmarkedHtml(id) + desigHtml(id) + riskHtml(id) +
       (id === "in" ? '<p class="muted small">Quem está 6 meses seguidos ou mais sem pregar até o último mês do período analisado. Não conta nos grupos de campo. Volta ao grupo de origem ao recalcular, se voltar a pregar.</p>' : "") +
       '<div class="arow">' + (id === "in" ? "" : '<button class="soft" data-add>⬆ Importar S-21</button>') + '<button class="soft" data-view aria-expanded="' + open + '"' + (list.length ? "" : " disabled") + ">" + (open ? "Ocultar cartões" : "Ver cartões") + "</button></div>" +
       '<div class="cards"' + (open && list.length ? "" : " hidden") + ">" + (open ? (function () { var ps = A.people(list).sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); }); return moveBar(id, ps) + ps.map(personRow).join(""); })() : "") + "</div>" +
@@ -221,6 +237,78 @@
         '<div class="practs"><button class="primary" data-pr="mark">Marcar como Pioneiro Regular</button><button class="soft" data-pr="pot">Tem potencial para PR</button><button class="link" data-pr="ign">Ignorar</button></div></div>';
     }).join("") + "</div>";
   }
+  // ---------- Potenciais designações ----------
+  var desigTab = {};
+  var DESIG_NAMES = { pr: "Pioneiros regulares", ms: "Servos ministeriais", el: "Anciãos" };
+  function desigData() {
+    var dd = state.desigDecisions || {};
+    return A.designations(view, INFO, state.desigFilters, { pr: state.prDecisions || {}, ms: dd.ms || {}, el: dd.el || {} }, { from: state.period.from, to: state.period.to, studyRule: state.studyRule });
+  }
+  function activeFilters(t) {
+    var f = (state.desigFilters || {})[t] || {}, n = 0;
+    Object.keys(f).forEach(function (k) { if (k !== "other" && f[k] !== "" && f[k] !== false && f[k] != null) n++; });
+    return n;
+  }
+  function desigHtml(id) {
+    if (id === "rp" || id === "in" || !state.cards.length) return "";
+    var d = desigData(), mine = function (l) { return l.filter(function (x) { return id === "all" || x.area === id; }); };
+    var lists = { pr: mine(d.pr), ms: mine(d.ms), el: mine(d.el) };
+    var total = lists.pr.length + lists.ms.length + lists.el.length;
+    var t = desigTab[id] || (lists.pr.length ? "pr" : lists.ms.length ? "ms" : lists.el.length ? "el" : "pr");
+    var pills = A.DESIG_TYPES.map(function (x) { return '<button class="pill" data-dtab="' + x.key + '" aria-pressed="' + (x.key === t) + '">' + x.label + " " + lists[x.key].length + "</button>"; }).join("");
+    var nf = activeFilters(t), other = ((state.desigFilters || {})[t] || {}).other || "";
+    var body = lists[t].map(function (x) {
+      var sub = esc(areaName(x.area)) + " · " + esc(x.why) + (x.months ? " (" + esc(x.months.map(function (m) { return A.label(m).split(" ")[0].slice(0, 3).toLowerCase(); }).join(", ")) + ")" : "") + (x.flags.length ? ' · <span class="dflag">' + esc(x.flags.join(", ")) + "</span>" : "");
+      var acts = t === "pr" ? '<button class="primary" data-pr="mark">Marcar como Pioneiro Regular</button><button class="soft" data-pr="pot">Tem potencial para PR</button><button class="link" data-pr="ign">Ignorar</button>'
+        : '<button class="soft" data-d="pot">Tem potencial para ' + (t === "ms" ? "servo" : "ancião") + '</button><button class="link" data-d="ign">Ignorar</button>';
+      return '<div class="pritem" ' + (t === "pr" ? 'data-prkey="' : 'data-dtype="' + t + '" data-dkey="') + esc(x.key) + '"><button class="item tap" data-person="' + esc(x.id) + '"><strong>' + esc(x.name) + "</strong><small>" + sub + "</small></button>" +
+        '<div class="practs">' + acts + "</div></div>";
+    }).join("");
+    return '<div class="risk prcand desig"><strong>✦ Potenciais designações (' + total + ")</strong>" +
+      '<div class="pillrow dpills" role="group" aria-label="Tipo de designação">' + pills + "</div>" +
+      '<button class="dfilter" data-dfilter="' + t + '"><span>Filtros · ' + esc(DESIG_NAMES[t]) + "</span><span>" + (nf ? nf + (nf === 1 ? " ativo" : " ativos") : "nenhum") + " ›</span></button>" +
+      (other ? '<p class="muted small dother">Outro: ' + esc(other) + "</p>" : "") +
+      (body || '<p class="muted small">Ninguém encontrado com essas regras.</p>') + "</div>";
+  }
+  function desigDecide(type, key, act) {
+    var d = desigData(), x = d[type].filter(function (c) { return c.key === key; })[0]; if (!x) return;
+    state.desigDecisions = state.desigDecisions || { ms: {}, el: {} };
+    (state.desigDecisions[type] = state.desigDecisions[type] || {})[key] = act;
+    if (act === "pot") { addNote(x.area, x.name + " — tem potencial para " + (type === "ms" ? "servo ministerial" : "ancião") + " (" + x.why + ")"); say("Anotação registrada nas observações de " + areaName(x.area) + "."); }
+    touch(); render();
+  }
+  function openFilters(t) {
+    var f = Object.assign({}, A.desigDefaults()[t], (state.desigFilters || {})[t] || {});
+    var fixed = { pr: ["Mês com 35 h a 50 h", "Não é pioneiro regular", "Não está inativo"], ms: ["Batizado", "18 anos ou mais", "Masculino", "Não é ancião nem servo"], el: ["É servo ministerial", "Masculino", "Não é ancião"] }[t];
+    var num = function (k, ph) { return '<input type="number" inputmode="numeric" min="0" max="120" data-f="' + k + '" value="' + esc(f[k]) + '" placeholder="' + ph + '">'; };
+    var row = function (lbl, inner) { return '<div class="frow"><span>' + lbl + '</span><div class="fval">' + inner + "</div></div>"; };
+    var tog = function (k, lbl) { return '<label class="frow ftog"><span>' + lbl + '</span><input type="checkbox" data-f="' + k + '"' + (f[k] ? " checked" : "") + "></label>"; };
+    var html = '<p class="flab">Regras fixas (sempre)</p><div class="fgroup">' + fixed.map(function (x) { return '<div class="frow"><span>✓ ' + esc(x) + "</span></div>"; }).join("") + "</div>" +
+      '<p class="flab">Regras adicionais</p><div class="fgroup">' + row("Idade", num("ageMin", "mín") + "<i>a</i>" + num("ageMax", "máx")) +
+      (t === "pr" ? row("Anos de batismo", num("bapMin", "mín") + "<i>a</i>" + num("bapMax", "máx")) + tog("aux", "Serviu como P.A. no período") : "") +
+      (t === "ms" ? row("Serviu como P.A.", ["", "6", "12"].map(function (v) { return '<button class="pill" data-faux="' + v + '" aria-pressed="' + (String(f.aux || "") === v) + '">' + (v ? v + " m" : "—") + "</button>"; }).join("")) : "") +
+      (t === "el" ? tog("aux", "Serviu como P.A. nos últimos 12 meses") : "") +
+      tog("studies", "Dirige estudos bíblicos") + "</div>" +
+      '<label class="flab" for="fOther">Outro (anotação, não filtra)</label><input id="fOther" class="fother" data-f="other" value="' + esc(f.other) + '" placeholder="Ex.: conferir disponibilidade">' +
+      '<p class="muted small">Quem não tem data de nascimento ou batismo não é excluído: aparece com “sem data” para você conferir. “Dirige estudos” usa a regra escolhida no Resumo.</p>' +
+      '<div class="factions"><button class="soft" data-fclear>Limpar</button><button class="primary" data-fapply>Aplicar</button></div>';
+    $("sheetTitle").textContent = "Filtros · " + DESIG_NAMES[t];
+    $("sheetBody").innerHTML = '<div class="filters" data-ftype="' + t + '">' + html + "</div>";
+    lastList = null; showSheet();
+  }
+  $("sheetBody").addEventListener("click", function (e) {
+    var box = e.target.closest(".filters"); if (!box) return;
+    var t = box.dataset.ftype, ax = e.target.closest("[data-faux]");
+    if (ax) { box.querySelectorAll("[data-faux]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === ax)); }); return; }
+    if (e.target.closest("[data-fclear]")) { state.desigFilters = state.desigFilters || A.desigDefaults(); state.desigFilters[t] = A.desigDefaults()[t]; touch(); $("sheet").close(); render(); return; }
+    if (e.target.closest("[data-fapply]")) {
+      var f = A.desigDefaults()[t];
+      box.querySelectorAll("[data-f]").forEach(function (el) { f[el.dataset.f] = el.type === "checkbox" ? el.checked : el.value.trim(); });
+      var on = box.querySelector('[data-faux][aria-pressed="true"]'); if (on) f.aux = on.dataset.faux;
+      state.desigFilters = state.desigFilters || A.desigDefaults(); state.desigFilters[t] = f;
+      touch(); $("sheet").close(); render();
+    }
+  });
   function addNote(target, line) {
     function join(t) { t = (t || "").replace(/\s+$/, ""); return t ? t + "\n" + line : line; }
     if (target === "rp") state.pioneersNote = join(state.pioneersNote);
@@ -249,7 +337,7 @@
       var ppl = A.people(list).sort(function (x, y) { return x.name.localeCompare(y.name, "pt"); });
       return '<p class="divider">' + esc(a.name) + " (" + ppl.length + ")</p>" + ppl.map(personHtml).join("");
     }).join("") : "";
-    return '<div class="area" data-a="all">' + prHtml("all") + riskHtml("all") + '<div class="arow"><button class="soft" data-view aria-expanded="' + open + '">' + (open ? "Ocultar cartões" : "Ver cartões") + "</button></div>" +
+    return '<div class="area" data-a="all">' + desigHtml("all") + riskHtml("all") + '<div class="arow"><button class="soft" data-view aria-expanded="' + open + '">' + (open ? "Ocultar cartões" : "Ver cartões") + "</button></div>" +
       '<div class="cards"' + (open ? "" : " hidden") + ">" + body + "</div></div>";
   }
 
@@ -318,6 +406,33 @@
     }).join("");
     $("totalsTable").innerHTML = "<thead>" + head + "</thead><tbody>" + body + "</tbody>";
     $("totalsTitle").textContent = "Totais mensais — " + (state.active === "all" ? "Geral" : areaName(state.active));
+  }
+
+  // ---------- S-88 e conferência dos S-21 de totais (só no Geral) ----------
+  function shortM(k) { return A.label(k).split(" ")[0].toLowerCase() + " " + k.slice(2, 4); }
+  function dash(v) { return v == null ? "—" : String(v).replace(".", ","); }
+  function hasTotals() { var t = state.totals || {}; return ["pub", "aux", "rp"].some(function (k) { return t[k] && Object.keys(t[k]).length; }); }
+  function renderExtras() {
+    var geral = state.active === "all" && state.cards.length, per = { from: state.period.from, to: state.period.to };
+    var att = geral && state.s88 && Object.keys(state.s88).length ? A.attendance(state.s88, view, per) : null;
+    $("attBox").hidden = !(att && att.has);
+    if (att && att.has) {
+      $("attTable").innerHTML = '<thead><tr><th></th><th>Fim sem.</th><th>Meio sem.</th><th>Publ.</th><th>Estudos</th></tr></thead><tbody>' +
+        '<tr class="avg"><th>Média</th><td><b>' + dash(att.avg.we) + "</b></td><td><b>" + dash(att.avg.mw) + "</b></td><td><b>" + dash(att.avg.pubs) + "</b></td><td><b>" + dash(att.avg.studies) + "</b></td></tr>" +
+        att.rows.map(function (r) { return "<tr><th>" + shortM(r.month) + "</th><td>" + dash(r.we) + "</td><td>" + dash(r.mw) + "</td><td>" + dash(r.pubs) + "</td><td>" + dash(r.studies) + "</td></tr>"; }).join("") + "</tbody>";
+    }
+    var chk = geral && hasTotals() ? A.totalsCheck(view, state.totals, per) : null;
+    $("checkBox").hidden = !(chk && chk.rows.length);
+    if (chk && chk.rows.length) {
+      var diffs = chk.rows.filter(function (r) { return r.diff; }).length;
+      $("checkSum").textContent = diffs ? "⚠ " + diffs + (diffs === 1 ? " diferença" : " diferenças") : "✓ tudo confere";
+      $("checkTable").innerHTML = '<thead><tr><th></th><th>Cartão</th><th>Soma</th><th>Dif.</th></tr></thead><tbody>' + chk.months.map(function (k) {
+        return '<tr class="sec"><th colspan="4">' + esc(A.label(k)) + "</th></tr>" + chk.rows.filter(function (r) { return r.month === k; }).map(function (r) {
+          var d = r.diff == null ? "—" : r.diff === 0 ? '<span class="okc">✓</span>' : '<span class="warnc">⚠ ' + (r.diff > 0 ? "+" : "") + dash(r.diff) + "</span>";
+          return "<tr><th>" + esc(r.label) + "</th><td>" + dash(r.card) + "</td><td>" + dash(r.sum) + "</td><td>" + d + "</td></tr>";
+        }).join("");
+      }).join("") + "</tbody>";
+    }
   }
 
   // ---------- pioneiros regulares: meta anual ----------
@@ -562,6 +677,7 @@
     openCards.forEach(function (id) { var d = document.querySelector('.card[data-id="' + id + '"]'); if (d) d.open = true; });
     renderSummary();
     renderTotals();
+    renderExtras();
     renderGoals();
     renderNotes();
   }
@@ -609,6 +725,9 @@
     if (e.type === "click") {
       var per = el.closest("[data-person]"); if (per) { lastList = null; openPerson(per.dataset.person); return; }
       if (el.closest("[data-apply]")) { applyNow(el.closest(".card")); return; }
+      var dt = el.closest("[data-dtab]"); if (dt) { desigTab[id] = dt.dataset.dtab; render(); return; }
+      var dfl = el.closest("[data-dfilter]"); if (dfl) { openFilters(dfl.dataset.dfilter); return; }
+      var db = el.closest("[data-d]"); if (db) { var it = db.closest("[data-dkey]"); desigDecide(it.dataset.dtype, it.dataset.dkey, db.dataset.d); return; }
       var prb = el.closest("[data-pr]"); if (prb) { prDecide(prb.closest("[data-prkey]").dataset.prkey, prb.dataset.pr); return; }
       if (el.closest("[data-markrp]")) { var mc = state.cards.filter(function (x) { return x.id === el.closest(".card").dataset.id; })[0]; if (mc) { mc.status = "Regular Pioneer"; recalc(); touch(); render(); } return; }
       if (el.closest("[data-markall]")) { state.cards.forEach(function (x) { if (x.area === "rp" && !x.special) x.status = "Regular Pioneer"; }); recalc(); touch(); render(); return; }
@@ -723,7 +842,7 @@
         return p;
       });
       var yr = d.year ? Number(d.year) : A.yearOfMonth(d.period && d.period.to);
-      state = { congregation: String(d.congregation || ""), period: d.period || { from: "", to: "" }, studyRule: d.studyRule || "last", year: yr, preset: d.preset || (d.period && d.period.from ? "custom" : "6m"), active: "all", groups: groups, pioneersNote: String(d.pioneersNote || ""), notes: String(d.notes || ""), done: d.done && typeof d.done === "object" ? d.done : {}, prDecisions: d.prDecisions && typeof d.prDecisions === "object" ? d.prDecisions : {}, notInactive: d.notInactive && typeof d.notInactive === "object" ? d.notInactive : {}, cards: cards };
+      state = { congregation: String(d.congregation || ""), period: d.period || { from: "", to: "" }, studyRule: d.studyRule || "last", year: yr, preset: d.preset || (d.period && d.period.from ? "custom" : "6m"), active: "all", groups: groups, pioneersNote: String(d.pioneersNote || ""), notes: String(d.notes || ""), done: d.done && typeof d.done === "object" ? d.done : {}, prDecisions: d.prDecisions && typeof d.prDecisions === "object" ? d.prDecisions : {}, notInactive: d.notInactive && typeof d.notInactive === "object" ? d.notInactive : {}, desigFilters: Object.assign(A.desigDefaults(), d.desigFilters && typeof d.desigFilters === "object" ? d.desigFilters : {}), desigDecisions: Object.assign({ ms: {}, el: {} }, d.desigDecisions && typeof d.desigDecisions === "object" ? d.desigDecisions : {}), totals: Object.assign({ pub: {}, aux: {}, rp: {} }, d.totals && typeof d.totals === "object" ? d.totals : {}), s88: d.s88 && typeof d.s88 === "object" ? d.s88 : {}, cards: cards };
       if (d.active) state.active = String(d.active);
       openAreas = {}, openYear = {}, openPeople = {}; fixPeriod(); recalc(); scheduleSave();
   }
@@ -740,7 +859,7 @@
     function tx(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction("kv", mode), st = t.objectStore("kv"), q = fn(st); t.oncomplete = function () { res(q && q.result); }; t.onerror = function () { rej(t.error); }; }); }); }
     return { get: function () { return tx("readonly", function (s) { return s.get("state"); }); }, put: function (v) { return tx("readwrite", function (s) { s.put(v, "state"); }); }, del: function () { return tx("readwrite", function (s) { s.delete("state"); }); } };
   })();
-  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, cards: state.cards }; }
+  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, totals: state.totals, s88: state.s88, cards: state.cards }; }
   function scheduleSave() {
     clearTimeout(saveT);
     saveT = setTimeout(function () {

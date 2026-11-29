@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=9">
-<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=9">
+<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=10">
+<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=10">
 </head>
 <body>
 <header class="top"><h1>Analisador de congregações</h1><p>Os cartões são lidos só neste aparelho. Nada é enviado pela internet.</p></header>
@@ -53,6 +53,16 @@
     <summary id="totalsTitle">Totais mensais</summary>
     <div class="tscroll"><table class="ttable" id="totalsTable"></table></div>
   </details>
+  <details class="box tbox" id="attBox" hidden>
+    <summary>Assistência às reuniões (S-88)</summary>
+    <p class="muted small">Média por semana no período analisado, comparada com quantos relataram e com os estudos bíblicos relatados nos cartões.</p>
+    <div class="tscroll"><table class="ttable" id="attTable"></table></div>
+  </details>
+  <details class="box tbox" id="checkBox" hidden>
+    <summary>Conferência dos totais <span class="muted small" id="checkSum"></span></summary>
+    <p class="muted small">Total do S-21 de totais comparado com a soma dos cartões das pessoas importados.</p>
+    <div class="tscroll"><table class="ttable" id="checkTable"></table></div>
+  </details>
 
   <section class="box">
     <label class="notefield"><span id="noteTitle">Anotações</span><textarea id="note" placeholder="Escreva aqui…"></textarea></label>
@@ -80,9 +90,9 @@
 </dialog>
 
 <script src="/ferramentas/S21_Export/pdf-lib.min.js"></script>
-<script src="/ferramentas/S21_Export/converter.js?v=9"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=9"></script>
-<script src="/ferramentas/Analisador/app.js?v=9"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=10"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=10"></script>
+<script src="/ferramentas/Analisador/app.js?v=10"></script>
 <script>
 (function(){ // modo sem internet só desta ferramenta; nunca no preview, iframe ou com ?sw=off
   if(!("serviceWorker" in navigator)) return;

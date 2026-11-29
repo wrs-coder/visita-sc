@@ -149,3 +149,15 @@ table.s21 tr.out td{opacity:.55}
 .prow.on{background:var(--bg)}
 .pedit{padding:6px 0 12px}
 .movebar button:disabled{opacity:.45}
+
+.desig .dpills{margin:8px 0 4px;gap:6px}.desig .dpills .pill{min-height:34px;padding:6px 12px;font-size:13px}
+.dfilter{display:flex;justify-content:space-between;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;font:inherit;font-size:14px;color:var(--text);cursor:pointer}.dfilter span:last-child{color:var(--accent);font-weight:600}
+.dflag{color:var(--warn)}.dother{margin:2px 0 6px}
+.filters .flab{display:block;margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.filters .fgroup{background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.filters .frow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:6px 12px;border-top:1px solid var(--line);font-size:14px}.filters .frow:first-child{border-top:0}
+.filters .fval{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.filters .fval i{font-style:normal;color:var(--muted)}
+.filters input[type=number]{width:64px;min-height:36px;text-align:center}.filters .ftog input{width:22px;height:22px}
+.filters .fother{width:100%;min-height:40px}.filters .factions{display:flex;justify-content:space-between;gap:8px;margin-top:14px;position:sticky;bottom:0;background:var(--card);padding:8px 0}
+.filters .fval .pill{min-height:34px;padding:6px 12px}
+.ttable tr.avg td,.ttable tr.avg th{border-bottom:2px solid var(--line)}.okc{color:var(--ok,var(--accent))}.warnc{color:var(--warn);font-weight:600}
