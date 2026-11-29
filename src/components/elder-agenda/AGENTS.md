@@ -3,3 +3,4 @@
 - The agenda per-topic time is an optional row attached to the timer card (AgendaTopicRow, device-local toggle) with its own clock (topic-clock.ts, localStorage per visit, shared by read mode and fullscreen), because topic play/pause and topic changes must never start or stop the main timer.
 
 - Read-only attachment expansion is device-local per card; PDF disposal uses the pdf.js loading task, because display preferences must not enter the agenda payload and PDFDocumentProxy no longer exposes destroy.
+- Analisador data reaches the agenda only as a device-read .visitasc file (app "visitasc-analise", analysis-import.ts, plain text with limits): each chosen section becomes a read-only "analysis" card (pills → bottom sheet, collapse state device-local) and S-21s are stored in recInfo[recId].s21; "Criar novo" uses the existing elder recommendation server functions, because the Analisador must stay isolated from the app and saved text must never be overwritten.
