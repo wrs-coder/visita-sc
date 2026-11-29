@@ -2039,6 +2039,60 @@ export type Database = {
         }
         Relationships: []
       }
+      transfer_drop_misses: {
+        Row: {
+          at: string
+          id: number
+          ip_hash: string
+        }
+        Insert: {
+          at?: string
+          id?: number
+          ip_hash: string
+        }
+        Update: {
+          at?: string
+          id?: number
+          ip_hash?: string
+        }
+        Relationships: []
+      }
+      transfer_drops: {
+        Row: {
+          created_at: string
+          data: string
+          expires_at: string
+          id: string
+          ip_hash: string
+          iv: string
+          kind: string
+          lookup: string
+          salt: string
+        }
+        Insert: {
+          created_at?: string
+          data: string
+          expires_at?: string
+          id?: string
+          ip_hash: string
+          iv: string
+          kind: string
+          lookup: string
+          salt: string
+        }
+        Update: {
+          created_at?: string
+          data?: string
+          expires_at?: string
+          id?: string
+          ip_hash?: string
+          iv?: string
+          kind?: string
+          lookup?: string
+          salt?: string
+        }
+        Relationships: []
+      }
       transport_schedule: {
         Row: {
           all_day: boolean

@@ -134,6 +134,13 @@
       "when": 1795614282751,
       "tag": "0018_ministry_modality_and_field_other",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795989248218,
+      "tag": "0019_transfer_drops",
+      "breakpoints": true
     }
   ]
 }

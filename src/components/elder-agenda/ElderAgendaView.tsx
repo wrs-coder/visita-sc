@@ -144,6 +144,9 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
   const setBuilding = (v: boolean | ((x: boolean) => boolean)) => setMode((m) => ((typeof v === "function" ? v(m === "build") : v) ? "build" : "prepare"));
   const [tplOpen, setTplOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  // QR da Ponte Rápida lido pela câmera do sistema: /pauta-ancioes?receber=123456 abre a importação já com o código.
+  const [dropCode] = useState(() => (typeof window === "undefined" ? "" : /[?&]receber=(\d{6})/.exec(window.location.search)?.[1] ?? ""));
+  useEffect(() => { if (dropCode) setImportOpen(true); }, [dropCode]);
   const [pdfOpen, setPdfOpen] = useState(false);
   const [addTo, setAddTo] = useState<string | null>(null);
   const [pdfStyle, setPdfStyle] = useState<AgendaPdfStyle>("timeline");
@@ -860,7 +863,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
       </Dialog>
 
       {isSc && importOpen ? (
-        <AnalysisImportDialog open={importOpen} onOpenChange={setImportOpen} visitId={data.visitId} payload={p} recommendations={data.auto.recommendations}
+        <AnalysisImportDialog initialCode={dropCode} open={importOpen} onOpenChange={setImportOpen} visitId={data.visitId} payload={p} recommendations={data.auto.recommendations}
           onApply={async (next, reload) => { await persist(next, "Análise importada para a pauta."); if (reload && onRefresh) await onRefresh(); }} />
       ) : null}
       {isSc ? (

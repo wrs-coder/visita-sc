@@ -44,3 +44,4 @@
 - Offline PIN vault never expires; only Sign out or 10 wrong PINs destroy it (long offline periods).
 - Outline edit mode hides chrome; details in a dialog.
 - Site tools: public/ferramentas + ferramentas-testes (guarded); never edit src/ or version with them.
+- Analisador→phone "Ponte Rápida" goes through public /api/public/drop with payloads AES-GCM-encrypted on-device from a 6-digit code (PBKDF2), single-read, 10-min expiry and per-IP send/miss limits (transfer_drops, service-role only); the .visitasc file stays the offline path, because the Analisador has no login and must never expose readable data to the server.

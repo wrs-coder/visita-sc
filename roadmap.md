@@ -1,4 +1,9 @@
 # Roadmap
+## Ponte Rápida (29/11)
+- [x] Analisador: Enviar sem fio (QR/código), Receber sem fio em Nova análise, Compartilhar neste aparelho.
+- [x] Visita SC: Receber sem fio na importação da Pauta (código, QR e link ?receber=).
+- [ ] Câmera no app Android chega na próxima versão da Play Store (6.0.3).
+
 ## Modo sem internet (29/11)
 - [x] Cópia das visitas no aparelho completa e sem perder colunas; Início mostra visitas com e sem internet.
 - [ ] Nova versão Android com a correção (aguarda pedido para preparar 6.0.3).

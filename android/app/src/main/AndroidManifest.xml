@@ -60,4 +60,6 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Controle de tempo do evento: "Sobrepor a outros apps" (opcional, o usuário autoriza). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>

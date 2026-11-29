@@ -8,6 +8,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Button } from "@/components/ui/button";
 import { MAX_CARDS, newCard, type AgendaAutoRec, type AgendaBlock, type AgendaPayload } from "@/lib/elder-agenda/agenda";
 import { bestMatch, parseAnalysisFile, type AnalysisFile } from "@/lib/elder-agenda/analysis-import";
+import { DropReceiver } from "./DropReceiver";
 import { createElderRecommendation, updateElderProgramEvent } from "@/lib/elder-program.functions";
 
 const NEW = "__new", SKIP = "__skip";
@@ -18,8 +19,8 @@ function defaultBlock(blocks: AgendaBlock[], key: string): string {
   return withType("local") ?? withType("notes") ?? blocks[0]?.id ?? "";
 }
 
-export function AnalysisImportDialog({ open, onOpenChange, visitId, payload, recommendations, onApply }: {
-  open: boolean; onOpenChange: (v: boolean) => void; visitId: string; payload: AgendaPayload; recommendations: AgendaAutoRec[];
+export function AnalysisImportDialog({ initialCode = "", open, onOpenChange, visitId, payload, recommendations, onApply }: {
+  initialCode?: string; open: boolean; onOpenChange: (v: boolean) => void; visitId: string; payload: AgendaPayload; recommendations: AgendaAutoRec[];
   onApply: (next: AgendaPayload, reload: boolean) => Promise<void>;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -33,10 +34,10 @@ export function AnalysisImportDialog({ open, onOpenChange, visitId, payload, rec
   const update = useServerFn(updateElderProgramEvent);
   const cands = recommendations.map((r) => ({ id: r.id, name: r.name || r.title.split(" — ")[0] || r.title }));
 
-  const onFile = async (f: File | undefined) => {
-    if (!f) return;
+  const onFile = async (f: File | undefined) => { if (f) loadText(await f.text()); };
+  const loadText = (text: string) => {
     try {
-      const parsed = parseAnalysisFile(await f.text());
+      const parsed = parseAnalysisFile(text);
       setFile(parsed);
       setPick(Object.fromEntries(parsed.sections.map((s) => [s.key, defaultBlock(payload.blocks, s.key)])));
       setLinks(parsed.recs.map((r) => bestMatch(r.name, cands) ?? NEW));
@@ -101,6 +102,7 @@ export function AnalysisImportDialog({ open, onOpenChange, visitId, payload, rec
           <div className="mt-4 space-y-3 text-center">
             <p className="text-sm text-muted-foreground">No Analisador, toque em “Enviar para a Pauta (Visita SC)” e escolha aqui o arquivo gerado.</p>
             <Button className="w-full" onClick={() => fileRef.current?.click()}><FileUp className="h-4 w-4" />Escolher arquivo</Button>
+            <DropReceiver initialCode={initialCode} onText={loadText} />
           </div>
         ) : step === "pick" ? (
           <div className="mt-3 space-y-3">
