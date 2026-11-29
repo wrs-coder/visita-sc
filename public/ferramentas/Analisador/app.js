@@ -75,16 +75,17 @@
     importInfo.push("S-21 de totais: " + { pub: "Publicadores", aux: "Pioneiros auxiliares", rp: "Pioneiros regulares" }[rd.data.kind]);
   }
   async function readInto(files, area, inactive) {
-    var bad = [], upd = 0, ok = 0;
+    var bad = [], upd = 0, ok = 0, ids = [];
     for (var i = 0; i < files.length; i++) {
       try {
         var rd = await readPdf(files[i]);
         if (rd.special) { placeSpecial(rd); continue; }
         if (inactive) rd.inactiveFlag = true;
         if (placeCard(rd, area) === "upd") upd++; else ok++;
+        ids.push(rd.id);
       } catch (e) { bad.push(files[i].name); }
     }
-    return { bad: bad, upd: upd, ok: ok };
+    return { bad: bad, upd: upd, ok: ok, ids: ids };
   }
   function isData(name) { return /\.(json|xml)$/i.test(name || ""); }
   /** Lê .json (Circuit Manager) ou .xml (TSWin) → grupos com cartões prontos. */
@@ -98,14 +99,17 @@
     if (data.length) { previewImport(files.map(function (f) { return { path: f.name, file: f }; }), area); return; }
     importWarns = []; importInfo = [];
     var r = await readInto(files, area), bad = r.bad, upd = r.upd, ok = r.ok;
-    if (ok || upd || importInfo.length) touch();
-    var parts = [];
-    if (bad.length) parts.push("Não lidos (sem campos preenchíveis): " + bad.join(", "));
-    if (upd || ok) parts.unshift((ok ? ok + (ok === 1 ? " novo" : " novos") : "") + (ok && upd ? ", " : "") + (upd ? upd + (upd === 1 ? " atualizado" : " atualizados") : ""));
-    if (importInfo.length) { var uniq = importInfo.filter(function (x, i) { return importInfo.indexOf(x) === i; }); parts.push("Lidos à parte: " + uniq.join(", ")); }
-    if (importWarns.length) parts.push("⚠ " + importWarns.join(" · "));
-    say(parts.join(" · "));
-    fixPeriod(); recalc(); render();
+    offerLinks(r.ids, function (merged) {
+      if (ok || upd || importInfo.length || merged) touch();
+      var parts = [];
+      if (bad.length) parts.push("Não lidos (sem campos preenchíveis): " + bad.join(", "));
+      if (upd || ok) parts.unshift((ok ? ok + (ok === 1 ? " novo" : " novos") : "") + (ok && upd ? ", " : "") + (upd ? upd + (upd === 1 ? " atualizado" : " atualizados") : ""));
+      if (importInfo.length) { var uniq = importInfo.filter(function (x, i) { return importInfo.indexOf(x) === i; }); parts.push("Lidos à parte: " + uniq.join(", ")); }
+      if (merged) parts.push(merged + (merged === 1 ? " par vinculado" : " pares vinculados"));
+      if (importWarns.length) parts.push("⚠ " + importWarns.join(" · "));
+      say(parts.join(" · "));
+      fixPeriod(); recalc(); render();
+    });
   }
   async function replaceCard(id, file) {
     var old = state.cards.filter(function (q) { return q.id === id; })[0]; if (!old) return;
@@ -545,7 +549,7 @@
     }).join("") : '<p class="muted">Ninguém neste período.</p>';
     lastList = key; showSheet();
   }
-  var lastList = null, pending = null;
+  var lastList = null, pending = null, pendingLink = null;
   function showSheet() { if ($("sheet").open) return; if ($("sheet").showModal) $("sheet").showModal(); else $("sheet").setAttribute("open", ""); }
 
   // ---------- cartão da pessoa (só leitura) ----------
@@ -670,6 +674,8 @@
   $("sheetBody").addEventListener("change", function (e) {
     var fa = e.target.closest && e.target.closest("[data-recfamadd]");
     if (fa) { var rr = (state.recs || {})[fa.dataset.recfamadd]; if (rr && fa.value && rr.family.indexOf(fa.value) < 0) rr.family.push(fa.value); touch(); refreshPerson(); return; }
+    var lc = e.target.closest && e.target.closest("[data-linkcheck]");
+    if (lc) { var lp = lc.closest("[data-linkpair]"); if (lp) lp.classList.toggle("on", lc.checked); return; }
     var cb = e.target.closest && e.target.closest("[data-notinactive]"); if (!cb) return;
     state.notInactive = state.notInactive || {};
     if (cb.checked) state.notInactive[cb.dataset.notinactive] = true; else delete state.notInactive[cb.dataset.notinactive];
@@ -696,6 +702,8 @@
       var d = document.querySelector('.card[data-id="' + c.id + '"]'); if (d) { d.open = true; d.scrollIntoView({ block: "start", behavior: "smooth" }); }
       return;
     }
+    if (el.closest("[data-linkkeep]")) { concludeLink(false); return; }
+    if (el.closest("[data-linkgo]")) { concludeLink(true); return; }
     if (el.closest("[data-impcancel]")) { pending = null; $("sheet").close(); return; }
     if (el.closest("[data-impgo]")) { var g = pending; pending = null; $("sheet").close(); if (g) runImport(g); }
   });
@@ -729,26 +737,64 @@
   }
   async function runImport(groups) {
     var fallback = importArea || defaultArea();
-    var made = 0, tot = { ok: 0, upd: 0, bad: [] };
+    var made = 0, tot = { ok: 0, upd: 0, bad: [] }, ids = [];
     for (var i = 0; i < groups.length; i++) {
       var g = groups[i], area;
       if (g.rp) area = "rp";
       else if (g.name === null || g.inactive) area = fallback;
       else { var ex = groupByName(g.name); if (!ex) { ex = { id: uid("g"), name: g.name, overseer: "", note: "" }; state.groups.push(ex); made++; } area = ex.id; }
-      var r = g.cards ? { ok: 0, upd: 0, bad: [] } : await readInto(g.items.map(function (x) { return x.file; }), area, g.inactive);
-      if (g.cards) g.cards.forEach(function (c) { if (placeCard(c, area) === "upd") r.upd++; else r.ok++; });
+      var r = g.cards ? { ok: 0, upd: 0, bad: [], ids: [] } : await readInto(g.items.map(function (x) { return x.file; }), area, g.inactive);
+      if (g.cards) g.cards.forEach(function (c) { if (placeCard(c, area) === "upd") r.upd++; else r.ok++; r.ids.push(c.id); });
+      ids = ids.concat(r.ids);
       tot.ok += r.ok; tot.upd += r.upd; tot.bad = tot.bad.concat(r.bad);
     }
     // grupo inicial vazio e sem nome editado some quando vieram grupos das pastas
     if (made && state.groups.length > made) state.groups = state.groups.filter(function (g) { return !(g.id === "g1" && g.name === "Grupo 1" && !cardsOf("g1").length && !g.note); });
-    fixPeriod(); recalc(); touch();
-    var parts = [];
-    if (made) parts.push(made + (made === 1 ? " grupo criado" : " grupos criados"));
-    parts.push(tot.ok + (tot.ok === 1 ? " cartão novo" : " cartões novos"));
-    if (tot.upd) parts.push(tot.upd + (tot.upd === 1 ? " atualizado" : " atualizados"));
-    if (tot.bad.length) parts.push(tot.bad.length + " não lido" + (tot.bad.length === 1 ? "" : "s") + ": " + tot.bad.join(", "));
-    say(parts.join(", ")); render();
+    offerLinks(ids, function (merged) {
+      fixPeriod(); recalc(); touch();
+      var parts = [];
+      if (made) parts.push(made + (made === 1 ? " grupo criado" : " grupos criados"));
+      parts.push(tot.ok + (tot.ok === 1 ? " cartão novo" : " cartões novos"));
+      if (tot.upd) parts.push(tot.upd + (tot.upd === 1 ? " atualizado" : " atualizados"));
+      if (merged) parts.push(merged + (merged === 1 ? " par vinculado" : " pares vinculados"));
+      if (tot.bad.length) parts.push(tot.bad.length + " não lido" + (tot.bad.length === 1 ? "" : "s") + ": " + tot.bad.join(", "));
+      say(parts.join(", ")); render();
+    });
   }
+  function linkMeta(p) { return "Cartão " + (A.cardYear(p) || "?") + " · " + (areaName(p.area) || "Sem grupo"); }
+  function offerLinks(ids, done, onEmpty) {
+    var pairs = A.linkCandidates(state.cards, ids);
+    if (!pairs.length) { if (onEmpty) onEmpty(); else done(0); return; }
+    pendingLink = { pairs: pairs, done: done };
+    lastList = null;
+    $("sheetTitle").textContent = "Vincular cartões de anos diferentes?";
+    $("sheetBody").innerHTML = '<p class="linkhint">Encontramos nomes parecidos com a <b>mesma data de nascimento</b>. Revise cada par antes de concluir. Nenhum grupo ou relatório será alterado.</p>' + pairs.map(function (pair, i) {
+      var an = A.fullName(pair.a), bn = A.fullName(pair.b), keep = an.length >= bn.length ? "a" : "b";
+      var nameOption = function (key, name) { return '<label><input type="radio" name="link-name-' + i + '" value="' + key + '"' + (keep === key ? " checked" : "") + '><span>' + esc(name) + "</span></label>"; };
+      return '<section class="linkpair on" data-linkpair="' + i + '">' +
+        '<label class="linkpick"><input type="checkbox" data-linkcheck="' + i + '" checked><span><strong>' + esc(an) + '</strong><small>' + esc(linkMeta(pair.a)) + " · Nasc. " + esc(A.dateBr(pair.a.birth)) + "</small></span></label>" +
+        '<div class="linkarrow">↕ UNIR COM</div>' +
+        '<div class="linkother"><strong>' + esc(bn) + '</strong><small>' + esc(linkMeta(pair.b)) + " · Nasc. " + esc(A.dateBr(pair.b.birth)) + "</small></div>" +
+        '<div class="linknames"><span class="muted small">Nome a manter nos dois cartões:</span>' + nameOption("a", an) + nameOption("b", bn) + "</div></section>";
+    }).join("") + '<div class="linkactions"><div class="sheetbtns"><button class="ghost" type="button" data-linkkeep>Manter separados</button><button class="primary" type="button" data-linkgo>Unir selecionados</button></div></div>';
+    showSheet();
+  }
+  function concludeLink(merge) {
+    var job = pendingLink; if (!job) return;
+    var picked = [];
+    if (merge) $("sheetBody").querySelectorAll("[data-linkcheck]:checked").forEach(function (box) { picked.push(Number(box.dataset.linkcheck)); });
+    pendingLink = null;
+    if ($("sheet").open) $("sheet").close();
+    var merged = 0;
+    picked.forEach(function (i) {
+      var pair = job.pairs[i]; if (!pair) return;
+      var radio = $("sheetBody").querySelector('input[name="link-name-' + i + '"]:checked');
+      A.unifyCards(pair.a, pair.b, radio && radio.value === "a" ? "a" : "b"); merged++;
+    });
+    job.done(merged);
+  }
+  function finishClosedLink() { var job = pendingLink; if (!job) return; pendingLink = null; job.done(0); }
+
   $("importFolder").addEventListener("click", function () { $("folderIn").click(); });
   $("folderIn").addEventListener("change", function (e) {
     var items = Array.from(e.target.files).map(function (f) { return { path: f.webkitRelativePath || f.name, file: f }; }); e.target.value = "";
@@ -1001,6 +1047,16 @@
   }
   window.addEventListener("pagehide", function () { if (saveT) { clearTimeout(saveT); saveT = null; try { localStorage.setItem(LS_KEY, JSON.stringify(snapshot())); } catch (e) {} } });
   $("recalc").addEventListener("click", function () { fixPeriod(); recalc(); render(); say("Dados recalculados com as mudanças dos cartões."); });
+  $("mergePeople").addEventListener("click", function () {
+    var ids = state.cards.map(function (p) { return p.id; });
+    offerLinks(ids, function (merged) {
+      if (!merged) return;
+      fixPeriod(); recalc(); touch(); render();
+      say(merged + (merged === 1 ? " par de cartões vinculado." : " pares de cartões vinculados."));
+    }, function () {
+      sheetOpen("Unir publicadores", '<p class="linkhint">Nenhum par pendente com a mesma data de nascimento, anos diferentes e nomes parecidos. Se necessário, edite a data de nascimento nos cartões e tente de novo.</p>');
+    });
+  });
 
   // ---------- relatório PDF (pdf-lib) ----------
   var PDF_PARTS = [
@@ -1364,7 +1420,7 @@
     catch (e) { throw new Error("O pacote recebido está danificado."); }
   }
   function sheetOpen(title, html) { clearInterval(dropTimer); $("sheetTitle").textContent = title; $("sheetBody").innerHTML = html; showSheet(); }
-  $("sheet").addEventListener("close", function () { clearInterval(dropTimer); dropStopCam(); });
+  $("sheet").addEventListener("close", function () { clearInterval(dropTimer); dropStopCam(); finishClosedLink(); });
   $("dropOut").addEventListener("click", function () {
     if (!state.cards.length) { say("Adicione cartões antes de enviar."); return; }
     sheetOpen("📡 Enviar sem fio", '<p class="muted small">O pacote é criptografado neste aparelho; o servidor não consegue ler. Vale 10 minutos e uma única leitura.</p>' +

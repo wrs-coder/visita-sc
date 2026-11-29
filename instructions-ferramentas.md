@@ -65,6 +65,7 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 
 ### Analisador — regras combinadas (29/11/2026)
 - "Potenciais designações" (em cada grupo e no Geral) tem pílulas Pioneiros / Servos / Anciãos. Regras fixas: PR = as do alerta de possível PR; Servo = batizado, 18+, masculino, sem designação, não inativo; Ancião = servo ministerial, masculino. Filtros adicionais (idade, anos de batismo, P.A., dirige estudos com a regra do Resumo, "Outro" só anotação) valem para todos os grupos e ficam salvos com a análise. Data que falta nunca exclui: aparece "sem data".
+- Antes de concluir a importação, cartões de anos diferentes com a mesma data de nascimento preenchida e nomes parecidos abrem a conferência "Vincular cartões". O usuário escolhe os pares e o nome a manter, ou mantém separados. Unir só padroniza o nome: IDs, anos, meses e grupos não mudam. Ferramentas › Unir publicadores reabre essa conferência para cartões já importados.
 - S-88 e S-21 de totais (nome do cartão "Publicadores", "Pioneiros auxiliares", "Pioneiros regulares") não viram pessoas: ficam guardados à parte. No S-88 os quadros de cima são fim de semana e os de baixo meio de semana. Assistência e Conferência dos totais aparecem só no Geral, no período analisado.
 
 ### Exceção aprovada (29/11/2026) — Ponte Rápida

@@ -17,6 +17,45 @@
   function shared(m) { return !!(m && (m.participated || (m.hours || 0) > 0 || (m.studies || 0) > 0)); }
   function hasData(m) { return !!(m && (m.participated || m.auxiliary || m.studies != null || m.hours != null || m.comments)); }
   function fullName(p) { return [p.firstname, p.middlename, p.lastname].join(" ").replace(/\s+/g, " ").trim() || p.file || "Sem nome"; }
+
+  /** Nomes abreviados: todo nome curto precisa caber no completo, começando pelo mesmo primeiro nome. */
+  function similarNames(a, b) {
+    var words = function (v) { return normName(v).replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean); };
+    var x = words(a), y = words(b);
+    if (x.length < 2 || y.length < 2 || x[0] !== y[0]) return false;
+    var match = function (w, list) { return list.some(function (z) { return w === z || (w.length === 1 && z[0] === w) || (z.length === 1 && w[0] === z); }); };
+    var short = x.length <= y.length ? x : y, long = x.length <= y.length ? y : x;
+    return short.every(function (w) { return match(w, long); });
+  }
+
+  /** Pares prováveis: nascimento preenchido e igual, anos diferentes e grafias parecidas. */
+  function linkCandidates(cards, touchedIds) {
+    var touched = {}; (touchedIds || []).forEach(function (id) { touched[id] = true; });
+    var filter = !!touchedIds, seen = {}, out = [];
+    for (var i = 0; i < cards.length; i++) for (var j = i + 1; j < cards.length; j++) {
+      var a = cards[i], b = cards[j];
+      if (filter && !touched[a.id] && !touched[b.id]) continue;
+      if (!a.birth || a.birth !== b.birth || cardYear(a) === cardYear(b)) continue;
+      var an = fullName(a), bn = fullName(b);
+      if (normName(an) === normName(bn) || !similarNames(an, bn)) continue;
+      var ka = String(a.id || i), kb = String(b.id || j), key = ka < kb ? ka + "|" + kb : kb + "|" + ka;
+      if (seen[key]) continue; seen[key] = true;
+      if ((cardYear(a) || 0) > (cardYear(b) || 0)) { var swap = a; a = b; b = swap; }
+      out.push({ a: a, b: b });
+    }
+    return out;
+  }
+
+  /** Une a identidade, não os cartões: anos, grupos, meses e IDs continuam intactos. */
+  function unifyCards(a, b, keep) {
+    var source = keep === "a" ? a : b;
+    [a, b].forEach(function (p) {
+      var parts = S().splitName(fullName(source));
+      p.firstname = parts.firstname; p.middlename = parts.middlename; p.lastname = parts.lastname;
+    });
+    return [a, b];
+  }
+
   // Preserva o formato já usado pelo leitor S-21 e pelos exportadores.
   function statusOf(p) { return p.special === "fm" ? "FieldMissionary" : p.special === "sp" ? "Special Pioneer" : p.status; }
   function setStatus(p, status) {
@@ -632,7 +671,7 @@
     { key: "any3", label: "Relatou estudos em pelo menos 3 meses do período" }
   ];
 
-  var api = { replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance };
+  var api = { replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards };
   api.statusOf = statusOf; api.setStatus = setStatus; api.exportTiles = exportTiles;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -1,4 +1,10 @@
 # Roadmap
+## Analisador — vincular cartões da mesma pessoa (29/11)
+- [x] Conferir nomes parecidos + mesma data de nascimento + anos diferentes antes de concluir importações.
+- [x] Permitir escolher o nome, unir selecionados ou manter separados, preservando grupos e meses.
+- [x] Adicionar Ferramentas › Unir publicadores para cartões já importados.
+- [x] Testar regras, fluxo em celular, isolamento e atualizar o modo offline do Analisador.
+
 ## Ponte Rápida (29/11)
 - [x] Analisador: Enviar sem fio (QR/código), Receber sem fio em Nova análise, Compartilhar neste aparelho.
 - [x] Visita SC: Receber sem fio na importação da Pauta (código, QR e link ?receber=).
