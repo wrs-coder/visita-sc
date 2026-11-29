@@ -264,11 +264,12 @@
       return '<div class="pritem" ' + (t === "pr" ? 'data-prkey="' : 'data-dtype="' + t + '" data-dkey="') + esc(x.key) + '"><button class="item tap" data-person="' + esc(x.id) + '"><strong>' + esc(x.name) + "</strong><small>" + sub + "</small></button>" +
         '<div class="practs">' + acts + "</div></div>";
     }).join("");
-    return '<div class="risk prcand desig"><strong>✦ Potenciais designações (' + total + ")</strong>" +
+    var dOpen = true; try { dOpen = localStorage.getItem("analisador.desigOpen") !== "0"; } catch (e) {}
+    return '<details class="risk prcand desig"' + (dOpen ? " open" : "") + ' ontoggle="try{localStorage.setItem(\'analisador.desigOpen\',this.open?\'1\':\'0\')}catch(e){}"><summary class="dsum"><strong>✦ Potenciais designações (' + total + ")</strong></summary>" +
       '<div class="pillrow dpills" role="group" aria-label="Tipo de designação">' + pills + "</div>" +
       '<button class="dfilter" data-dfilter="' + t + '"><span>Filtros · ' + esc(DESIG_NAMES[t]) + "</span><span>" + (nf ? nf + (nf === 1 ? " ativo" : " ativos") : "nenhum") + " ›</span></button>" +
       (other ? '<p class="muted small dother">Outro: ' + esc(other) + "</p>" : "") +
-      (body || '<p class="muted small">Ninguém encontrado com essas regras.</p>') + "</div>";
+      (body || '<p class="muted small">Ninguém encontrado com essas regras.</p>') + "</details>";
   }
   function desigDecide(type, key, act) {
     var d = desigData(), x = d[type].filter(function (c) { return c.key === key; })[0]; if (!x) return;
