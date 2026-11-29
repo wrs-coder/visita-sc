@@ -115,6 +115,11 @@ export function FieldNoteFullscreenDialog({
   }, [noteId]);
 
   const open = noteId != null;
+  useEffect(() => {
+    if (!open) return;
+    document.body.classList.add("outline-fs-open");
+    return () => document.body.classList.remove("outline-fs-open");
+  }, [open]);
 
   const showTimer = note != null && (note.type ?? "field_consideration") !== "talk_notes";
 

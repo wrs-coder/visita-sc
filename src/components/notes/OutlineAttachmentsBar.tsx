@@ -8,7 +8,7 @@
  *   IndexedDB no navegador); quando o arquivo não existe mais, mostramos um
  *   aviso claro em vez do ícone de imagem quebrada.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image as ImageIcon, X, PlayCircle, FileText, ExternalLink, HardDrive, ImageOff, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -118,6 +118,7 @@ function AttachmentThumb({
 
 export function OutlineAttachmentsBar({ attachments, readOnly = false, onRemove, className, floating = false, floatKey = "outlineAttachments.floatPos", strip = false }: Props) {
   const { t } = useTranslation();
+  const stripRef = useRef<HTMLDivElement>(null);
   const [lightbox, setLightbox] = useState<NoteAttachment | null>(null);
   const [videoLightbox, setVideoLightbox] = useState<NoteAttachment | null>(null);
   const [missingNotice, setMissingNotice] = useState<string | null>(null);
@@ -160,7 +161,7 @@ export function OutlineAttachmentsBar({ attachments, readOnly = false, onRemove,
   if (strip) {
     return (
       <>
-        <div className={cn("flex items-start gap-3 overflow-x-auto border-b px-4 py-2 [scrollbar-width:none]", className)} role="list" aria-label={`${label} (${attachments.length})`}>
+        <div ref={stripRef} className={cn("flex items-start gap-3 overflow-x-auto border-b px-4 py-2 [scrollbar-width:none]", className)} role="list" aria-label={`${label} (${attachments.length})`}>
           {attachments.map((a) => (
             <div key={a.id} role="listitem" className="flex w-16 shrink-0 flex-col items-center">
               <AttachmentThumb attachment={a} onOpen={(missing) => void handleClick(a, missing)} />
@@ -172,8 +173,8 @@ export function OutlineAttachmentsBar({ attachments, readOnly = false, onRemove,
             </div>
           ))}
         </div>
-        {lightbox && <AttachmentLightbox open attachment={lightbox} onClose={() => setLightbox(null)} />}
-        {videoLightbox && <AttachmentVideoLightbox open attachment={videoLightbox} onClose={() => setVideoLightbox(null)} />}
+        {lightbox && <AttachmentLightbox portalContainer={stripRef.current} open attachment={lightbox} onClose={() => setLightbox(null)} />}
+        {videoLightbox && <AttachmentVideoLightbox portalContainer={stripRef.current} open attachment={videoLightbox} onClose={() => setVideoLightbox(null)} />}
       </>
     );
   }

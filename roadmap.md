@@ -100,3 +100,10 @@
 - [x] Conferência obrigatória de isolamento em todos os comandos de empacotamento Android.
 - [x] 960 testes aprovados; aviso e botão Entendi conferidos na conta do SC (393×752 e 1366×900); verificação automática sem erros.
 - [ ] Gerar e inspecionar AAB assinado; depende do ambiente Android e da chave de upload local.
+
+## Anexos da Pauta e Esboços (28/11)
+- [ ] Pauta: anexos recolhíveis com contador e fechar PDF sem erro.
+- [ ] Pauta: organizar textos, links e ícones em Leitura e tela cheia.
+- [ ] Esboços: sem balões nas duas telas cheias, miniaturas a um toque.
+- [ ] Nome do arquivo preenche Tema/Título; remover com x menor.
+- [ ] Atualizar Ajuda, testar e conferir telas em celular/tablet.

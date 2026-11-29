@@ -14,9 +14,10 @@ interface Props {
   open: boolean;
   attachment: NoteAttachment;
   onClose: () => void;
+  portalContainer?: HTMLElement | null;
 }
 
-export function AttachmentVideoLightbox({ open, attachment, onClose }: Props) {
+export function AttachmentVideoLightbox({ open, attachment, onClose, portalContainer }: Props) {
   const { t } = useTranslation();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const { src, status, markMissing } = useAttachmentSrc(attachment, open);
@@ -94,6 +95,6 @@ export function AttachmentVideoLightbox({ open, attachment, onClose }: Props) {
         </video>
       )}
     </div>,
-    document.body,
+    portalContainer ?? document.body,
   );
 }

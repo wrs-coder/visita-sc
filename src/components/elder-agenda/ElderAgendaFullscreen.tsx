@@ -1,6 +1,7 @@
 // Pauta em tela cheia: leitura limpa (só o que foi preenchido), cronômetro igual ao dos esboços,
 // navegação por tópico e links/anexos acessíveis. Nada é editado aqui.
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BibleRefText } from "@/components/bible/BibleRefText";
@@ -17,6 +18,7 @@ import { AgendaLinkRow, formatMeetingWhen, type AgendaData } from "./ElderAgenda
 
 export function ElderAgendaFullscreen({ data, payload, isSc, onClose }: { data: AgendaData; payload: AgendaPayload; isSc: boolean; onClose: () => void }) {
   useFocusChromeWhile(true);
+  const { t } = useTranslation();
   const list = numberedBlocks(payload.blocks, data.auto);
   const v = agendaView(payload, data.auto);
   const [idx, setIdx] = useState(0);
@@ -46,7 +48,7 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose }: { data: 
     if (c.type === "links") c.items.filter((it) => shownParts(it).length).forEach((it) => parts.push(<AgendaLinkRow key={it.id} item={it} />));
     if (c.type === "eldersInfo" && c.responses.length) parts.push(<ResponsesCarousel key="r" card={c} />);
     if (c.type !== "recs") { const t = text(c.html); if (t) parts.push(<div key="h">{t}</div>); }
-    if (c.attachments.length) parts.push(<AgendaAttachments key="a" card={c} editable={false} api={data.attachmentApi} offline={!!data.offline} onChange={() => undefined} />);
+    if (c.attachments.length) parts.push(<AgendaAttachments key="a" card={c} editable={false} includeLocal={isSc} api={data.attachmentApi} offline={!!data.offline} onChange={() => undefined} />);
     return parts;
   };
 
@@ -67,14 +69,14 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose }: { data: 
           </div>
           <dl className="mx-auto max-w-md divide-y rounded-2xl border bg-card text-sm">
             {([
-              ["Oração inicial", v.prayerOpen, true],
-              ["Oração recomendação", payload.prayerRec, prayerRecShown(payload, data.auto)],
-              ["Oração final", v.prayerClose, true],
-              ["Ata", payload.minutesTaker, !!payload.showMinutes],
+              [t("agendaPresentation.prayerOpen"), v.prayerOpen, true],
+              [t("agendaPresentation.prayerRec"), payload.prayerRec, prayerRecShown(payload, data.auto)],
+              [t("agendaPresentation.prayerClose"), v.prayerClose, true],
+              [t("agendaPresentation.minutesTaker"), payload.minutesTaker, !!payload.showMinutes],
             ] as const).filter((r) => r[2]).map(([label, value]) => (
               <div key={label} className="flex items-center justify-between gap-3 px-4 py-2.5">
                 <dt className="text-muted-foreground">{label}</dt>
-                <dd className="min-w-0 truncate text-right font-semibold">{value || "—"}</dd>
+                <dd className="min-w-0 break-words text-right font-semibold">{value || "—"}</dd>
               </div>
             ))}
           </dl>

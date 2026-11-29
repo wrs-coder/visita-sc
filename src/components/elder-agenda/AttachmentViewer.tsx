@@ -1,27 +1,23 @@
 // Visualizador em tela cheia (estilo iOS/One UI) para foto e PDF da pauta: abre, lê, minimiza ou fecha.
 // Nada é salvo no aparelho; o PDF é desenhado página a página com pdf.js carregado só quando preciso.
 import { useEffect, useRef, useState } from "react";
+import { releasePdf } from "./pdf-viewer-lifecycle";
 import { FileText, ImageIcon, Loader2, Minus, Plus, X, ChevronDown } from "lucide-react";
 import { useViewerDoc, viewerStore, type ViewerDoc } from "./attachment-viewer-store";
 
-type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage>; destroy?: () => Promise<void>; loadingTask?: { destroy?: () => Promise<void> } };
+type PdfDoc = import("pdfjs-dist/legacy/build/pdf.mjs").PDFDocumentProxy;
 
-/** pdf.js 6 não tem mais destroy() no documento: desliga pela tarefa de carga, sem nunca quebrar a tela. */
-export function releasePdf(doc: PdfDoc | null): void {
-  if (!doc) return;
-  try {
-    const task = doc.loadingTask;
-    const r = typeof task?.destroy === "function" ? task.destroy() : typeof doc.destroy === "function" ? doc.destroy() : undefined;
-    if (r && typeof (r as Promise<void>).catch === "function") (r as Promise<void>).catch(() => undefined);
-  } catch { /* nada a liberar */ }
-}
-type PdfPage = { getViewport: (o: { scale: number }) => { width: number; height: number }; render: (o: { canvasContext: CanvasRenderingContext2D; viewport: unknown }) => { promise: Promise<void> } };
-
-async function loadPdf(blob: Blob): Promise<PdfDoc> {
+async function loadPdf(blob: Blob, signal: AbortSignal): Promise<PdfDoc> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const worker = (await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")).default;
   pdfjs.GlobalWorkerOptions.workerSrc = worker;
-  return (await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise) as unknown as PdfDoc;
+  const data = new Uint8Array(await blob.arrayBuffer());
+  signal.throwIfAborted();
+  const task = pdfjs.getDocument({ data });
+  const abort = () => releasePdf(task);
+  signal.addEventListener("abort", abort, { once: true });
+  try { return await task.promise; }
+  finally { signal.removeEventListener("abort", abort); }
 }
 
 function PdfPageCanvas({ pdf, n, width, zoom }: { pdf: PdfDoc; n: number; width: number; zoom: number }) {
@@ -37,6 +33,7 @@ function PdfPageCanvas({ pdf, n, width, zoom }: { pdf: PdfDoc; n: number; width:
   useEffect(() => {
     if (!visible || !width) return;
     let dead = false;
+    let renderTask: { cancel: () => void } | null = null;
     void (async () => {
       const page = await pdf.getPage(n);
       const base = page.getViewport({ scale: 1 });
@@ -48,9 +45,11 @@ function PdfPageCanvas({ pdf, n, width, zoom }: { pdf: PdfDoc; n: number; width:
       c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
       c.style.width = `${cssW}px`; c.style.height = `${(cssW * base.height) / base.width}px`;
       const ctx = c.getContext("2d"); if (!ctx) return;
-      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      const task = page.render({ canvas: c, canvasContext: ctx, viewport: vp });
+      renderTask = task;
+      await task.promise;
     })().catch(() => undefined);
-    return () => { dead = true; };
+    return () => { dead = true; renderTask?.cancel(); };
   }, [pdf, n, width, zoom, visible]);
   return (
     <div ref={box} data-page={n} className="mx-auto" style={{ width: width * zoom, minHeight: width * zoom * ratio }}>
@@ -93,8 +92,9 @@ function ViewerBody({ doc }: { doc: ViewerDoc }) {
   useEffect(() => {
     if (doc.kind === "photo") { const u = URL.createObjectURL(doc.blob); setPhoto(u); return () => URL.revokeObjectURL(u); }
     let d: PdfDoc | null = null; let dead = false;
-    loadPdf(doc.blob).then((p) => { if (dead) releasePdf(p); else { d = p; setPdf(p); } }).catch(() => setErr(true));
-    return () => { dead = true; releasePdf(d); };
+    const controller = new AbortController();
+    loadPdf(doc.blob, controller.signal).then((p) => { if (dead) releasePdf(p); else { d = p; setPdf(p); } }).catch((error: unknown) => { if (!dead) { console.warn("[AttachmentViewer] PDF load failed", error); setErr(true); } });
+    return () => { dead = true; controller.abort(); releasePdf(d); };
   }, [doc.blob, doc.kind]);
   // Volta para a página onde estava ao reabrir.
   useEffect(() => {

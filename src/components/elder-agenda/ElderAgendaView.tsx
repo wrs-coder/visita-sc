@@ -461,7 +461,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
           </div>
         )}
         {ATTACHABLE.includes(c.type) ? (
-          <AgendaAttachments card={c} editable={isSc && !offline && !reading} api={data.attachmentApi} offline={offline} onChange={set} />
+          <AgendaAttachments card={c} includeLocal={isSc} editable={isSc && !offline && !reading} api={data.attachmentApi} offline={offline} onChange={set} />
         ) : null}
       </>
     );

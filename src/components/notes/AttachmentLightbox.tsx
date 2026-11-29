@@ -15,9 +15,10 @@ interface Props {
   open: boolean;
   attachment: NoteAttachment;
   onClose: () => void;
+  portalContainer?: HTMLElement | null;
 }
 
-export function AttachmentLightbox({ open, attachment, onClose }: Props) {
+export function AttachmentLightbox({ open, attachment, onClose, portalContainer }: Props) {
   const { t } = useTranslation();
   const { src, status, markMissing } = useAttachmentSrc(attachment, open);
 
@@ -45,6 +46,7 @@ export function AttachmentLightbox({ open, attachment, onClose }: Props) {
       )}
       role="dialog"
       aria-modal="true"
+      aria-label={attachment.title}
       onClick={onClose}
     >
       {status === "loading" && <Loader2 className="h-8 w-8 animate-spin text-white/80" />}
@@ -130,6 +132,6 @@ export function AttachmentLightbox({ open, attachment, onClose }: Props) {
       </button>
 
     </div>,
-    document.body,
+    portalContainer ?? document.body,
   );
 }

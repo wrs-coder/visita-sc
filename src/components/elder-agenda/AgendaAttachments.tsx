@@ -1,6 +1,8 @@
 import { appConfirm } from "@/components/ui/app-dialogs";
 // Anexos de um cartão: foto/PDF ficam no aparelho; o SC liga "Enviar" para os anciãos verem.
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { ChevronDown, ChevronRight, FileText, ImageIcon, Link2, Loader2, Paperclip, Plus, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
@@ -21,16 +23,17 @@ const ICON = { photo: ImageIcon, pdf: FileText, link: Link2 } as const;
 /** Aberto/recolhido dos anexos na leitura: só neste aparelho, por tópico. */
 export const agendaAttachOpenKey = (cardId: string) => `agenda.attachOpen.${cardId}`;
 
-export function AgendaAttachments({ card, editable, api, onChange, offline }: {
-  card: AgendaCard; editable: boolean; api?: AgendaAttachmentApi; offline: boolean;
+export function AgendaAttachments({ card, editable, api, onChange, offline, includeLocal = false }: {
+  card: AgendaCard; editable: boolean; includeLocal?: boolean; api?: AgendaAttachmentApi; offline: boolean;
   onChange: (attachments: AgendaAttachment[]) => void;
 }) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   useEffect(() => { try { setExpanded(localStorage.getItem(agendaAttachOpenKey(card.id)) === "1"); } catch { /* sem armazenamento */ } }, [card.id]);
   const toggleExpanded = () => setExpanded((v) => { const n = !v; try { localStorage.setItem(agendaAttachOpenKey(card.id), n ? "1" : "0"); } catch { /* ok */ } return n; });
   const isPrivate = card.type === "private";
-  const list = editable ? card.attachments : card.attachments.filter((a) => a.kind === "link" || a.cloudPath);
+  const list = editable || includeLocal ? card.attachments : card.attachments.filter((a) => a.kind === "link" || a.cloudPath);
   if (!editable && !list.length) return null;
 
   const set = (id: string, next: Partial<AgendaAttachment>) => onChange(card.attachments.map((a) => (a.id === id ? { ...a, ...next } : a)));
@@ -96,27 +99,25 @@ export function AgendaAttachments({ card, editable, api, onChange, offline }: {
     const Chevron = expanded ? ChevronDown : ChevronRight;
     return (
       <div className="overflow-hidden rounded-2xl border bg-muted/30">
-        <button type="button" onClick={toggleExpanded} aria-expanded={expanded} className="flex w-full items-center gap-2 px-3 py-2.5 text-left active:bg-muted">
+        <Button variant="ghost" onClick={toggleExpanded} aria-expanded={expanded} className="h-auto w-full justify-start gap-2 rounded-none px-3 py-2.5 text-left active:bg-muted">
           <Paperclip className="h-4 w-4 shrink-0 text-primary" />
-          <span className="flex-1 text-sm font-medium">Anexos ({list.length})</span>
+          <span className="flex-1 text-sm font-medium">{t("agendaPresentation.attachments", { count: list.length })}</span>
           <Chevron className="h-4 w-4 shrink-0 text-muted-foreground" />
-        </button>
-        {expanded ? (
-          <div className="divide-y border-t">
+        </Button>
+          <div hidden={!expanded} className="divide-y border-t">
             {list.map((a) => {
               const Icon = ICON[a.kind];
               return (
-                <button key={a.id} type="button" onClick={() => void open(a)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left min-w-0 active:bg-muted">
+                <Button key={a.id} variant="ghost" onClick={() => void open(a)} className="h-auto w-full justify-start gap-3 rounded-none px-3 py-2.5 text-left min-w-0 active:bg-muted">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
                     {busy === a.id ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <Icon className="h-4 w-4 text-primary" />}
                   </span>
                   <span className="min-w-0 flex-1 break-words text-sm">{a.title}</span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                </button>
+                </Button>
               );
             })}
           </div>
-        ) : null}
       </div>
     );
   }

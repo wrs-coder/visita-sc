@@ -5,7 +5,7 @@
  * Sempre exige um "Tema/Título" curto.
  */
 import { useEffect, useRef, useState } from "react";
-import { fileBaseName } from "@/lib/attachment-title";
+import { titleFromFileName } from "@/lib/attachment-title";
 import { useTranslation } from "react-i18next";
 import { ImagePlus, Link as LinkIcon, PlayCircle, FileText, Loader2, Video } from "lucide-react";
 import {
@@ -38,12 +38,6 @@ interface Props {
   noteId: string;
   onClose: () => void;
   onAdd: (attachment: NoteAttachment) => void;
-}
-
-/** Tema vazio recebe o nome do arquivo (sem extensão); nunca troca o que já foi escrito. */
-export function titleFromFileName(current: string, fileName: string): string {
-  if (current.trim()) return current;
-  return fileBaseName(fileName).slice(0, 60);
 }
 
 export function AttachmentAddDialog({ open, mode, noteId, onClose, onAdd }: Props) {
