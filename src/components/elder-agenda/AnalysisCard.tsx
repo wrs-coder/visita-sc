@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { BarChart3, ChevronDown, ChevronLeft, ChevronRight, FileUser } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import type { AnalysisBlock, AnalysisS21, AnalysisSection } from "@/lib/elder-agenda/analysis-import";
+import { S21Official } from "./S21Official";
+import type { AnalysisBlock, AnalysisPerson, AnalysisS21, AnalysisSection, AnalysisTile } from "@/lib/elder-agenda/analysis-import";
 
 const KEY = "visita-sc:agenda-analysis-closed";
 function useClosed(id: string): [boolean, () => void] {
@@ -16,15 +17,18 @@ function useClosed(id: string): [boolean, () => void] {
   return [closed, toggle];
 }
 
-function Block({ b }: { b: AnalysisBlock }) {
+function Block({ b, onTile }: { b: AnalysisBlock; onTile?: (t: AnalysisTile) => void }) {
   if (b.t === "tiles") return (
     <div className="grid grid-cols-3 gap-2">
-      {b.items.map((t, i) => (
-        <div key={i} className="rounded-2xl bg-muted/60 p-2.5 min-w-0">
+      {b.items.map((t, i) => {
+        const inner = (<>
           <p className="text-xl font-bold leading-tight tabular-nums">{t.value}</p>
           <p className="text-[11px] leading-snug text-muted-foreground break-words">{t.label}</p>
-        </div>
-      ))}
+        </>);
+        return t.people?.length && onTile
+          ? <button key={i} type="button" onClick={() => onTile(t)} className="relative min-w-0 rounded-2xl bg-primary/10 p-2.5 pr-5 text-left active:bg-primary/20">{inner}<ChevronRight className="absolute right-1.5 top-3 h-3.5 w-3.5 text-primary" /></button>
+          : <div key={i} className="rounded-2xl bg-muted/60 p-2.5 min-w-0">{inner}</div>;
+      })}
     </div>
   );
   if (b.t === "list") return (
@@ -64,6 +68,10 @@ export function AnalysisCard({ id, section }: { id: string; section: AnalysisSec
   const [closed, toggle] = useClosed(id);
   const [open, setOpen] = useState<number | null>(null);
   const page = open == null ? null : section.pages[open];
+  const [tile, setTile] = useState<AnalysisTile | null>(null);
+  const [person, setPerson] = useState<AnalysisPerson | null>(null);
+  useEffect(() => { setTile(null); setPerson(null); }, [open]);
+  const s21 = person ? section.s21?.[person.ref] : undefined;
   return (
     <div className="rounded-2xl border bg-card">
       <button type="button" onClick={toggle} aria-expanded={!closed} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 text-left">
@@ -93,7 +101,24 @@ export function AnalysisCard({ id, section }: { id: string; section: AnalysisSec
             <button type="button" aria-label="Próxima" disabled={open == null || open >= section.pages.length - 1} onClick={() => setOpen((v) => (v == null ? v : v + 1))} className="flex h-9 w-9 items-center justify-center rounded-full bg-muted disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
           </SheetHeader>
           <p className="mt-1 text-center text-[11px] text-muted-foreground">{section.title}{section.congregation ? ` · ${section.congregation}` : ""}</p>
-          <div className="mt-3 space-y-4">{page?.blocks.map((b, i) => <Block key={i} b={b} />)}</div>
+          {tile ? (
+            <div className="mt-3 space-y-3">
+              <button type="button" onClick={() => (person ? setPerson(null) : setTile(null))} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-muted px-3 text-xs font-semibold"><ChevronLeft className="h-3.5 w-3.5" />Voltar</button>
+              {person ? (s21 ? <S21Official s={s21} /> : <p className="text-sm text-muted-foreground">Cartão S-21 de {person.name} não veio no arquivo.</p>) : (
+                <section className="space-y-1">
+                  <h4 className="text-xs font-semibold uppercase tracking-wide text-primary">{tile.label} <span className="text-muted-foreground">({tile.people?.length})</span></h4>
+                  <div className="divide-y rounded-2xl border">
+                    {tile.people?.map((x, i) => (
+                      <button key={i} type="button" onClick={() => setPerson(x)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 text-left active:bg-muted">
+                        <span className="min-w-0"><span className="block text-sm font-medium break-words">{x.name}</span>{x.detail ? <span className="block text-xs text-muted-foreground break-words">{x.detail}</span> : null}</span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          ) : <div className="mt-3 space-y-4">{page?.blocks.map((b, i) => <Block key={i} b={b} onTile={section.s21 ? setTile : undefined} />)}</div>}
         </SheetContent>
       </Sheet>
     </div>
@@ -117,31 +142,7 @@ export function S21Thumbs({ list }: { list: AnalysisS21[] }) {
       <Sheet open={!!open} onOpenChange={(v) => { if (!v) setOpen(null); }}>
         <SheetContent side="bottom" className="max-h-[92dvh] overflow-y-auto rounded-t-3xl px-4 pb-8">
           <SheetHeader><SheetTitle className="text-center text-base">{open?.name}</SheetTitle></SheetHeader>
-          {open ? (
-            <div className="mt-2 space-y-3">
-              <div className="rounded-2xl bg-muted/50 p-3 text-xs space-y-0.5">
-                {open.birth ? <p><b>Nascimento:</b> {open.birth}</p> : null}
-                {open.baptism ? <p><b>Batismo:</b> {open.baptism}</p> : null}
-                {[open.appt, open.status].filter(Boolean).length ? <p>{[open.appt, open.status].filter(Boolean).join(" · ")}</p> : null}
-              </div>
-              {open.cards.map((c, i) => (
-                <details key={i} open={i === 0} className="rounded-2xl border">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-sm font-semibold">Ano de serviço {c.year ?? "?"}<ChevronDown className="h-4 w-4 text-muted-foreground" /></summary>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs tabular-nums">
-                      <thead className="bg-muted"><tr><th className="px-2 py-1 text-left">Mês</th><th>Part.</th><th>Est.</th><th>P.A.</th><th>Horas</th><th className="text-left">Obs.</th></tr></thead>
-                      <tbody>
-                        {c.rows.map((r, j) => (
-                          <tr key={j} className="border-t"><td className="px-2 py-1">{r.m}</td><td className="text-center">{r.p ? "☑" : "☐"}</td><td className="text-center">{r.s}</td><td className="text-center">{r.a ? "☑" : "☐"}</td><td className="text-center">{r.h}</td><td className="px-1">{r.c}</td></tr>
-                        ))}
-                        <tr className="border-t font-semibold"><td className="px-2 py-1" colSpan={4}>Total</td><td className="text-center">{c.total}</td><td /></tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </details>
-              ))}
-            </div>
-          ) : null}
+          {open ? <div className="mt-2"><S21Official s={open} /></div> : null}
         </SheetContent>
       </Sheet>
     </div>

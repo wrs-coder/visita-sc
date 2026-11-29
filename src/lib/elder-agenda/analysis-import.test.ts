@@ -29,6 +29,24 @@ describe("arquivo do Analisador para a Pauta", () => {
   });
 });
 
+describe("resumo interativo", () => {
+  it("lê pessoas dos cards e os S-21 da seção", () => {
+    const sec = { key: "summary", title: "Resumo", s21: { ana: { name: "Ana Souza", sex: "F", group: "Grupo 2", cards: [{ year: 2026, rows: [] }] }, bad: { name: "" } },
+      pages: [{ label: "Grupo 2", blocks: [{ t: "tiles", items: [{ label: "Irregulares", value: 1, people: [{ name: "Ana Souza", detail: "2 meses", ref: "ana" }] }] }] }] };
+    const f = parseAnalysisFile(file({ sections: [sec] }));
+    const t = f.sections[0]?.pages[0]?.blocks[0];
+    expect(t?.t === "tiles" && t.items[0]?.people?.[0]?.ref).toBe("ana");
+    expect(f.sections[0]?.s21?.["ana"]?.sex).toBe("F");
+    expect(f.sections[0]?.s21?.["bad"]).toBeUndefined();
+  });
+  it("arquivo antigo continua válido, sem pessoas", () => {
+    const f = parseAnalysisFile(file());
+    const t = f.sections[0]?.pages[0]?.blocks[0];
+    expect(t?.t === "tiles" && t.items[0]?.people).toBeUndefined();
+    expect(f.sections[0]?.s21).toBeUndefined();
+  });
+});
+
 describe("cartão da análise na pauta", () => {
   it("mantém a seção e os S-21 ao normalizar a pauta", async () => {
     const { normalizeCard } = await import("./agenda");

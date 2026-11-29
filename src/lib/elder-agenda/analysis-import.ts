@@ -2,15 +2,18 @@
 // Tudo é texto puro com limites: o arquivo vem de fora e vai para a pauta que os anciãos leem.
 
 export type AnalysisBlock =
-  | { t: "tiles"; items: { label: string; value: string }[] }
+  | { t: "tiles"; items: AnalysisTile[] }
   | { t: "list"; title: string; items: { name: string; detail: string }[] }
   | { t: "table"; head: string[]; rows: string[][] }
   | { t: "text"; title: string; text: string };
+export interface AnalysisPerson { name: string; detail: string; ref: string }
+/** Card do resumo; com `people` fica interativo (pessoas → cartão S-21 em `section.s21[ref]`). */
+export interface AnalysisTile { label: string; value: string; people?: AnalysisPerson[] }
 export interface AnalysisPage { label: string; blocks: AnalysisBlock[] }
-export interface AnalysisSection { key: string; title: string; congregation: string; period: string; createdAt: string; pages: AnalysisPage[] }
+export interface AnalysisSection { key: string; title: string; congregation: string; period: string; createdAt: string; pages: AnalysisPage[]; s21?: Record<string, AnalysisS21> }
 export interface AnalysisS21Row { m: string; p: boolean; s: string; a: boolean; h: string; c: string }
 export interface AnalysisS21Card { year: number | null; rows: AnalysisS21Row[]; total: string }
-export interface AnalysisS21 { name: string; birth: string; baptism: string; appt: string; status: string; cards: AnalysisS21Card[] }
+export interface AnalysisS21 { name: string; birth: string; baptism: string; appt: string; status: string; sex?: "M" | "F"; group?: string; cards: AnalysisS21Card[] }
 export type AnalysisRecPurpose = "elder" | "ministerial_servant";
 export interface AnalysisRec { name: string; purpose: AnalysisRecPurpose; fieldGroup: string; family: string[]; s21: AnalysisS21[] }
 export interface AnalysisFile { congregation: string; period: string; createdAt: string; sections: AnalysisSection[]; recs: AnalysisRec[] }
@@ -26,7 +29,14 @@ export const plain = (v: unknown, max = 300): string =>
 
 function normBlock(raw: unknown): AnalysisBlock | null {
   const r = o(raw);
-  if (r.t === "tiles") return { t: "tiles", items: arr(r.items, 30).map((x) => ({ label: plain(o(x).label, 120), value: plain(o(x).value, 20) })) };
+  if (r.t === "tiles") return { t: "tiles", items: arr(r.items, 30).map((x): AnalysisTile => {
+    const q = o(x), t: AnalysisTile = { label: plain(q.label, 120), value: plain(q.value, 20) };
+    if (Array.isArray(q.people)) {
+      const people = arr(q.people, 60).map((y) => ({ name: plain(o(y).name, 120), detail: plain(o(y).detail, 300), ref: plain(o(y).ref, 120) })).filter((y) => y.name);
+      if (people.length) t.people = people;
+    }
+    return t;
+  }) };
   if (r.t === "list") return { t: "list", title: plain(r.title, 120), items: arr(r.items, 400).map((x) => ({ name: plain(o(x).name, 120), detail: plain(o(x).detail, 300) })).filter((x) => x.name) };
   if (r.t === "table") return { t: "table", head: arr(r.head, 20).map((x) => plain(x, 40)), rows: arr(r.rows, 300).map((row) => arr(row, 20).map((x) => plain(x, 80))) };
   if (r.t === "text") return { t: "text", title: plain(r.title, 120), text: plain(r.text, 5000) };
@@ -43,7 +53,11 @@ export function normalizeSection(raw: unknown): AnalysisSection | null {
   if (!key) return null;
   const pages = arr(r.pages, 40).map(normPage).filter((p) => p.blocks.length);
   if (!pages.length) return null;
-  return { key, title: plain(r.title, 120) || "Análise", congregation: plain(r.congregation, 120), period: plain(r.period, 80), createdAt: plain(r.createdAt, 40), pages };
+  const out: AnalysisSection = { key, title: plain(r.title, 120) || "Análise", congregation: plain(r.congregation, 120), period: plain(r.period, 80), createdAt: plain(r.createdAt, 40), pages };
+  const s21: Record<string, AnalysisS21> = {};
+  Object.entries(o(r.s21)).slice(0, 200).forEach(([k, v]) => { const ref = plain(k, 120), c = normS21(v); if (ref && c) s21[ref] = c; });
+  if (Object.keys(s21).length) out.s21 = s21;
+  return out;
 }
 function normS21(raw: unknown): AnalysisS21 | null {
   const r = o(raw);
@@ -51,6 +65,7 @@ function normS21(raw: unknown): AnalysisS21 | null {
   if (!name) return null;
   return {
     name, birth: plain(r.birth, 20), baptism: plain(r.baptism, 20), appt: plain(r.appt, 40), status: plain(r.status, 60),
+    ...(r.sex === "M" || r.sex === "F" ? { sex: r.sex } : {}), ...(plain(r.group, 60) ? { group: plain(r.group, 60) } : {}),
     cards: arr(r.cards, 6).map((c) => {
       const q = o(c);
       const y = Number(q.year);

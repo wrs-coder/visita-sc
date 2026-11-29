@@ -534,24 +534,31 @@
     var cards = state.cards.filter(function (p) { return Object.keys(h.months).some(function (k) { return h.months[k].p === p; }) || p === h.main; });
     cards.sort(function (a, b) { return (A.cardYear(b) || 0) - (A.cardYear(a) || 0); });
     var p = h.main;
-    return { name: h.name, birth: p.birth || "", baptism: h.baptism || "", appt: p.appt === "Elder" ? "Ancião" : p.appt === "MS" ? "Servo ministerial" : "", status: ST[A.statusOf(p)] || "",
+    return { name: h.name, birth: p.birth || "", baptism: h.baptism || "", sex: p.sex === "Male" ? "M" : p.sex === "Female" ? "F" : "", group: areaName(h.area) || "", appt: p.appt === "Elder" ? "Ancião" : p.appt === "MS" ? "Servo ministerial" : "", status: ST[A.statusOf(p)] || "",
       cards: cards.map(function (q) {
         var tot = 0;
         return { year: A.cardYear(q) || null, rows: q.months.map(function (m, j) { if (m.hours != null) tot += Number(m.hours) || 0; return [S.MONTHS[j], !!m.participated, m.studies != null ? String(m.studies) : "", !!m.auxiliary, m.hours != null ? String(m.hours) : "", String(m.comments || "")]; }), total: tot ? String(tot) : "" };
       }) };
   }
   var LIST_KEYS = ["newUnbap", "newBap", "irregular", "apptAux", "apptNoStudies", "aux", "below", "short600", "inBap", "inUnbap", "elderRp", "msRp"];
+  var S21_KEYS = ["irregular", "inBap", "inUnbap", "below", "short600", "apptNoStudies"];
   function num1(n) { return String(Math.round((Number(n) || 0) * 10) / 10).replace(".", ","); }
   function pautaExport() {
     var per = { from: state.period.from, to: state.period.to }, secs = [];
     var ids = [{ id: "all", name: "Geral" }].concat(areas());
+    var s21map = {}, s21n = 0, hideNoSt = !pdfPrefs().apptNoStudies;
+    var refOf = function (name) { var k = recKey(name); if (!s21map[k] && s21n < 200) { var c = s21Of(name); if (c) { s21map[k] = c; s21n++; } } return s21map[k] ? k : ""; };
     secs.push({ key: "summary", title: "Resumo dos grupos", pages: ids.map(function (a) {
-      var r = analysis(a.id), tiles = a.id === "rp" ? A.RP_TILES : a.id === "in" ? IN_TILES : A.TILES, blocks = [];
-      blocks.push({ t: "tiles", items: tiles.map(function (t) { return { label: t.label, value: String(r.counts[t.key] == null ? 0 : r.counts[t.key]) }; }) });
+      var r = analysis(a.id), tiles = (a.id === "rp" ? A.RP_TILES : a.id === "in" ? IN_TILES : A.TILES).filter(function (t) { return !(hideNoSt && t.key === "apptNoStudies"); }), blocks = [];
+      blocks.push({ t: "tiles", items: tiles.map(function (t) {
+        var it = { key: t.key, label: t.label, value: String(r.counts[t.key] == null ? 0 : r.counts[t.key]) }, l = (r.lists || {})[t.key];
+        if (S21_KEYS.indexOf(t.key) >= 0 && l && l.length) it.people = l.slice(0, 60).map(function (x) { return { name: x.name, detail: String(x.detail || (a.id === "all" ? areaName(x.area) : "")), ref: refOf(x.name) }; });
+        return it;
+      }) });
       tiles.forEach(function (t) { var l = (r.lists || {})[t.key]; if (LIST_KEYS.indexOf(t.key) >= 0 && l && l.length) blocks.push({ t: "list", title: t.label, items: l.map(function (x) { return { name: x.name, detail: String(x.detail || (a.id === "all" ? areaName(x.area) : "")) }; }) }); });
       var note = String(noteOf(a.id) || "").trim(); if (note) blocks.push({ t: "text", title: "Anotações", text: note });
       return { label: a.id === "rp" ? "Pioneiros" : a.name, blocks: blocks };
-    }) });
+    }), s21: s21map });
     var mpages = ids.filter(function (a) { return a.id !== "in"; }).map(function (a) {
       var tt = A.monthlyTotals(view, { from: per.from, to: per.to, area: a.id }); if (!tt.months.length) return null;
       var rows = [];
