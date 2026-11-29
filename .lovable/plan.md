@@ -5,7 +5,8 @@
 1. No **Analisador**, um novo botão **"Enviar para a Pauta (Visita SC)"** gera um arquivo `.visitasc`, com a análise dos grupos já organizada (os mesmos dados do PDF dos grupos) e os irmãos marcados como recomendados.
 2. No **Visita SC**, na Pauta (modo Preparar, só para o SC), um botão **"Importar do Analisador"** lê esse arquivo.
 3. A análise vira um **cartão visual com pílulas** (Geral, Grupo 1, Grupo 2, … e Pioneiros). Tocar numa pílula abre a informação numa folha, do mesmo jeito que hoje se abre um anexo.
-4. Os irmãos marcados no Analisador entram na aba **"Recomendações"** da pauta com nome, finalidade (ancião ou servo), familiares e grupo já preenchidos. O cartão S-21 de cada um aparece em miniatura e abre ao tocar.
+4. Os anciãos também veem as pílulas, mas só depois que você toca em "Enviar pauta para os anciãos", e não podem editar nada.
+5. Os irmãos marcados no Analisador entram na aba **"Recomendações"** da pauta com nome, finalidade (ancião ou servo), familiares e grupo já preenchidos. O cartão S-21 de cada um aparece em miniatura e abre ao tocar.
 
 O arquivo é a ponte entre os dois: o Analisador continua separado do app (regra do instructions-ferramentas.md) e não envia nada pela internet.
 
@@ -90,7 +91,7 @@ Todos os cartões novos têm a opção de recolher e expandir.
 - **Arquivo**: JSON `{ app:"visitasc-analise", version:1, congregation, period, groups:[{id,name,tiles,monthly,irregular,inactive,pr,notes}], recs:[{name,purpose:"elder"|"servant",family:[..],fieldGroup,s21:[{name,years:[{year,months}]}]}] }`, gerado em `public/ferramentas/Analisador/app.js` a partir dos mesmos dados de `buildAreaPdf`. Não importa nenhum código de `src/`; as regras de isolamento e os testes guardiões continuam valendo. O cache sobe v12 → v13.
 - **Marcação de recomendado**: `state.recs` salvo no estado local e no backup `snapshot()`. Familiares são outros cartões escolhidos à mão, porque o S-21 não traz o vínculo de família.
 - **Visita SC**: novo leitor validado no aparelho, `src/lib/elder-agenda/analysis-import.ts` (limites de tamanho, esquema estrito e texto sem HTML), com testes.
-- **Cartão da análise**: novo tipo de cartão `analysis` no payload da pauta (`agenda.ts` normalize, sem mudar os outros tipos). Pílulas em `AnalysisCard.tsx`; a folha reutiliza o visual de `AttachmentViewer`. Visibilidade padrão: só SC (veja a pergunta).
+- **Cartão da análise**: novo tipo de cartão `analysis` no payload da pauta (`agenda.ts` normalize, sem mudar os outros tipos). Pílulas em `AnalysisCard.tsx`; a folha reutiliza o visual de `AttachmentViewer`. Visibilidade: o SC e também os anciãos. Os anciãos veem as pílulas só depois de "Enviar pauta para os anciãos" (published_payload), como os outros cartões. Elas são só leitura e não aparecem para convidados.
 - **Recomendações**: insere linhas em `elder_recommendations` (purpose, full_name, family_members, field_group, info), o mesmo caminho do Programa dos anciãos. Os S-21 ficam guardados como dados no `recInfo` do cartão `recs` e são desenhados como miniaturas; nada de PDF é enviado.
 - **Play Store**: a mudança é no app, então precisa de uma nova versão (6.0.3, versionCode 52) para Android. O site e o iPad recebem ao publicar.
 - Regras novas no AGENTS.md e na Ajuda (/ajuda), com as chaves no pt.json.
