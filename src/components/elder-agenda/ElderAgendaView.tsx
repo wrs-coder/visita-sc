@@ -34,6 +34,7 @@ import { AgendaTopicRow, AgendaTopicToggle } from "./AgendaTopicPill";
 import { AttachmentViewerHost } from "./AttachmentViewer";
 import { AgendaAttachments, type AgendaAttachmentApi } from "./AgendaAttachments";
 import { AnalysisCard, S21Thumbs } from "./AnalysisCard";
+import { groupAnalysisCards } from "@/lib/elder-agenda/analysis-group";
 import { AnalysisImportDialog } from "./AnalysisImportDialog";
 import { BarChart3, FileUp } from "lucide-react";
 import { EditorResizeHandle } from "@/components/outlines/EditorResizeHandle";
@@ -477,14 +478,54 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
     );
   };
 
+  const cardSummary = (c: AgendaCard) => {
+    const bits: string[] = [];
+    const links = c.items.reduce((m, it) => m + shownParts(it).length, 0);
+    if (links) bits.push(`${links} ${links === 1 ? "link" : "links"}`);
+    if (c.attachments.length) bits.push(`${c.attachments.length} ${c.attachments.length === 1 ? "anexo" : "anexos"}`);
+    if (c.responses.length) bits.push(`${c.responses.length} ${c.responses.length === 1 ? "resposta" : "respostas"}`);
+    if (c.type === "recs" && data.auto.recommendations.length) bits.push(`${data.auto.recommendations.length} recomendados`);
+    return bits.join(" · ");
+  };
+
+  /** Cartões do Analisador: sozinho no tópico leva o próprio nome; 2+ ficam sob "Análise da congregação". */
+  const analysisView = (c: AgendaCard) => (
+    c.analysis ? <AnalysisCard key={c.id} id={c.id} section={c.analysis} />
+      : <p key={c.id} className="text-sm text-muted-foreground">Sem dados. Importe de novo do Analisador.</p>
+  );
+  const cardsView = (cards: AgendaCard[], n: number) => groupAnalysisCards(cards).map((g) => {
+    if (g.kind === "card") return g.card.type === "analysis" ? analysisView(g.card) : cardView(g.card, n);
+    const gid = `grp:${g.cards[0].id}`;
+    const open = !closed[gid];
+    return (
+      <section key={gid} className={`${reading ? "p-4" : "p-3"} space-y-2 rounded-2xl bg-muted/30`}>
+        <button type="button" onClick={() => toggle(gid)} aria-expanded={open} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 text-left">
+          <BarChart3 className="h-4 w-4 text-primary shrink-0" />
+          <span className="min-w-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground break-words">{CARD_TYPE_LABEL.analysis} <span className="normal-case font-normal">· {g.cards.length} partes</span></span>
+          <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+        <div className={open ? "space-y-2" : "hidden"}>{g.cards.map(analysisView)}</div>
+      </section>
+    );
+  });
+
   const cardView = (c: AgendaCard, n: number) => {
     const Icon = CARD_ICON[c.type];
     const editable = canCard(c);
+    const cid = `card:${c.id}`;
+    const open = !closed[cid];
+    const summary = open ? "" : cardSummary(c);
     return (
       <section key={c.id} className={`${reading ? "space-y-3 p-4" : "space-y-2 p-3"} rounded-2xl ${c.type === "private" || c.hidden ? "border border-dashed border-primary/40 bg-primary/5" : "bg-muted/30"}`}>
         <div className="flex items-center gap-2 min-w-0">
-          <Icon className="h-4 w-4 text-primary shrink-0" />
-          <span className="flex-1 min-w-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground break-words">{CARD_TYPE_LABEL[c.type]}</span>
+          <button type="button" onClick={() => toggle(cid)} aria-expanded={open} aria-label={`${open ? "Recolher" : "Expandir"} ${CARD_TYPE_LABEL[c.type]}`} className="flex flex-1 min-w-0 items-center gap-2 text-left">
+            <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} />
+            <Icon className="h-4 w-4 text-primary shrink-0" />
+            <span className="flex-1 min-w-0">
+              <span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground break-words">{CARD_TYPE_LABEL[c.type]}</span>
+              {summary ? <span className="block text-[11px] text-muted-foreground">{summary}</span> : null}
+            </span>
+          </button>
           {c.type === "notes" && isSc && !offline ? (
             <button type="button" onClick={() => void syncS303(c)} disabled={syncing === c.id} aria-label="Sincronizar com a S-303 da semana"
               className="flex h-8 w-8 items-center justify-center rounded-full text-primary hover:bg-primary/10 shrink-0">
@@ -496,7 +537,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
             : isSc ? <span className="text-[11px] text-muted-foreground shrink-0">{ACCESS_LABEL[c.perm]}</span>
             : !editable ? accessBadge(c.perm, () => undefined, CARD_TYPE_LABEL[c.type], false) : null}
         </div>
-        {cardBody(c, n)}
+        <div className={open ? (reading ? "space-y-3" : "space-y-2") : "hidden"}>{cardBody(c, n)}</div>
       </section>
     );
   };
@@ -789,7 +830,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
               {!building ? <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${open ? "rotate-180" : ""}`} /> : null}
             </button>
             <CardContent className={open ? "space-y-3 pt-0" : "hidden"}>
-              {isSc && building ? structureControls(b, i) : b.cards.map((c) => cardView(c, n ?? 0))}
+              {isSc && building ? structureControls(b, i) : cardsView(b.cards, n ?? 0)}
             </CardContent>
           </Card>
         );

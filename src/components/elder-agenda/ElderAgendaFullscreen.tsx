@@ -98,7 +98,7 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose }: { data: 
                 if (!body.length) return null;
                 return (
                   <div key={c.id} className="space-y-3 border-t border-border/60 pt-3 first-of-type:border-t-0 first-of-type:pt-0">
-                    {cards.length > 1 ? <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{CARD_TYPE_LABEL[c.type]}</p> : null}
+                    {cards.length > 1 ? <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{c.type === "analysis" && c.analysis ? c.analysis.title : CARD_TYPE_LABEL[c.type]}</p> : null}
                     {body}
                   </div>
                 );
