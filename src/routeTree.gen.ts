@@ -54,6 +54,7 @@ import { Route as RelogioCodeRouteImport } from './routes/relogio.$code'
 import { Route as VisitanteIndexRouteImport } from './routes/visitante.index'
 import { Route as VisitantePainelRouteImport } from './routes/visitante.painel'
 import { Route as AppRelatorioVisitIdRouteImport } from './routes/_app.relatorio.$visitId'
+import { Route as ApiPublicDropRouteImport } from './routes/api/public/drop'
 import { Route as ApiPublicPingRouteImport } from './routes/api/public/ping'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 
@@ -284,6 +285,11 @@ const AppRelatorioVisitIdRoute = AppRelatorioVisitIdRouteImport.update({
   path: '/relatorio/$visitId',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiPublicDropRoute = ApiPublicDropRouteImport.update({
+  id: '/api/public/drop',
+  path: '/api/public/drop',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPingRoute = ApiPublicPingRouteImport.update({
   id: '/api/public/ping',
   path: '/api/public/ping',
@@ -340,6 +346,7 @@ export interface FileRoutesByFullPath {
   '/cadastro/': typeof CadastroIndexRoute
   '/visitante/': typeof VisitanteIndexRoute
   '/relatorio/$visitId': typeof AppRelatorioVisitIdRoute
+  '/api/public/drop': typeof ApiPublicDropRoute
   '/api/public/ping': typeof ApiPublicPingRoute
   '/api/public/version': typeof ApiPublicVersionRoute
 }
@@ -387,6 +394,7 @@ export interface FileRoutesByTo {
   '/cadastro': typeof CadastroIndexRoute
   '/visitante': typeof VisitanteIndexRoute
   '/relatorio/$visitId': typeof AppRelatorioVisitIdRoute
+  '/api/public/drop': typeof ApiPublicDropRoute
   '/api/public/ping': typeof ApiPublicPingRoute
   '/api/public/version': typeof ApiPublicVersionRoute
 }
@@ -437,6 +445,7 @@ export interface FileRoutesById {
   '/cadastro/': typeof CadastroIndexRoute
   '/visitante/': typeof VisitanteIndexRoute
   '/_app/relatorio/$visitId': typeof AppRelatorioVisitIdRoute
+  '/api/public/drop': typeof ApiPublicDropRoute
   '/api/public/ping': typeof ApiPublicPingRoute
   '/api/public/version': typeof ApiPublicVersionRoute
 }
@@ -487,6 +496,7 @@ export interface FileRouteTypes {
     | '/cadastro/'
     | '/visitante/'
     | '/relatorio/$visitId'
+    | '/api/public/drop'
     | '/api/public/ping'
     | '/api/public/version'
   fileRoutesByTo: FileRoutesByTo
@@ -534,6 +544,7 @@ export interface FileRouteTypes {
     | '/cadastro'
     | '/visitante'
     | '/relatorio/$visitId'
+    | '/api/public/drop'
     | '/api/public/ping'
     | '/api/public/version'
   id:
@@ -583,6 +594,7 @@ export interface FileRouteTypes {
     | '/cadastro/'
     | '/visitante/'
     | '/_app/relatorio/$visitId'
+    | '/api/public/drop'
     | '/api/public/ping'
     | '/api/public/version'
   fileRoutesById: FileRoutesById
@@ -603,6 +615,7 @@ export interface RootRouteChildren {
   FerramentasFerramentaRoute: typeof FerramentasFerramentaRoute
   RelogioCodeRoute: typeof RelogioCodeRoute
   CadastroIndexRoute: typeof CadastroIndexRoute
+  ApiPublicDropRoute: typeof ApiPublicDropRoute
   ApiPublicPingRoute: typeof ApiPublicPingRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
@@ -924,6 +937,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRelatorioVisitIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/public/drop': {
+      id: '/api/public/drop'
+      path: '/api/public/drop'
+      fullPath: '/api/public/drop'
+      preLoaderRoute: typeof ApiPublicDropRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/ping': {
       id: '/api/public/ping'
       path: '/api/public/ping'
@@ -1035,6 +1055,7 @@ const rootRouteChildren: RootRouteChildren = {
   FerramentasFerramentaRoute: FerramentasFerramentaRoute,
   RelogioCodeRoute: RelogioCodeRoute,
   CadastroIndexRoute: CadastroIndexRoute,
+  ApiPublicDropRoute: ApiPublicDropRoute,
   ApiPublicPingRoute: ApiPublicPingRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
 }

@@ -1,4 +1,11 @@
 {
+  "agendaPresentation": {
+    "attachments": "Attachments ({{count}})",
+    "prayerOpen": "Opening prayer",
+    "prayerRec": "Recommendation prayer",
+    "prayerClose": "Closing prayer",
+    "minutesTaker": "Minutes"
+  },
   "common": {
     "save": "Save",
     "cancel": "Cancel",

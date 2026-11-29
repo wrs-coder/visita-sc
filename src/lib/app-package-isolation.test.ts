@@ -14,8 +14,8 @@ function fixture() {
   temporaryDirs.push(root);
   mkdirSync(join(root, "src"));
   mkdirSync(join(root, "dist-app", "assets"), { recursive: true });
-  writeFileSync(join(root, "package.json"), JSON.stringify({ version: "6.0.2" }));
-  writeFileSync(join(root, "dist-app", "build-info.json"), JSON.stringify({ version: "6.0.2", builtAt: new Date().toISOString() }));
+  writeFileSync(join(root, "package.json"), JSON.stringify({ version: "6.1.0" }));
+  writeFileSync(join(root, "dist-app", "build-info.json"), JSON.stringify({ version: "6.1.0", builtAt: new Date().toISOString() }));
   writeFileSync(join(root, "dist-app", "index.html"), "<!doctype html><title>Visita SC</title>");
   return root;
 }

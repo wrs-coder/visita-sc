@@ -3,7 +3,7 @@ import { evaluatePostgrest } from "@/lib/postgrest-local";
 import { createLocalFirstFetch } from "@/lib/local-first-fetch";
 import { createLocalFirstFnFetch, READ_FN_HEADER } from "@/lib/local-first-fn";
 import { __useMemoryResponseCache } from "@/lib/response-cache";
-import { __resetLocalDbForTests, upsertRows } from "@/lib/local-db";
+import { __resetLocalDbForTests, markTableComplete, upsertRows } from "@/lib/local-db";
 import { markWriteSucceeded, FRESH_AFTER_WRITE_MS, preferNetworkNow, withNetworkWindow } from "@/lib/net-policy";
 
 const HOST = "proj.supabase.co";
@@ -60,6 +60,7 @@ describe("leituras de tabela: celular primeiro", () => {
 
   it("com o dado no celular, a leitura NÃO vai ao servidor", async () => {
     await upsertRows("visits", rows);
+    await markTableComplete("visits");
     const net = vi.fn(async () => new Response("[]", { status: 200 }));
     const f = createLocalFirstFetch({ originalFetch: net, supabaseHost: () => HOST, isOfflineMode: () => false });
     const res = await f(`https://${HOST}/rest/v1/visits?select=*&congregation_id=eq.c2`);

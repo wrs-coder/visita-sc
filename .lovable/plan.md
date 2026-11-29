@@ -1,36 +1,30 @@
-# Trocar as caixas de confirmação do navegador pela caixa do app
+# Recolher/expandir igual nos quatro modos da Pauta
 
-Você está certo: na Pauta ainda sobraram caixas do navegador ("confirm"). O app já tem a caixa própria no estilo iOS/One UI, usada na Lixeira e nos Modelos. Vou usar a mesma caixa nesses lugares, mantendo os mesmos textos e o mesmo comportamento.
+Objetivo: tudo o que já foi feito (tópicos, cartões internos, grupos do Analisador, faixa de abas do topo do SC) e o ajuste atual (card de Modos e card do Cabeçalho/Tela cheia) funcionam igual em Leitura, Preparar, Montar e Tela cheia.
 
-## Como fica
+## O que muda
+
+1. Card de Modos (Leitura | Preparar | Montar) recolhível; recolhido mostra "📖 Modo: Leitura" (ou o modo ativo). Continua clicável para trocar de modo quando aberto.
+2. Card do Cabeçalho (título, versículos, Tela cheia, Tópicos, Atualizar) recolhível; recolhido mostra "📋 Pauta · Congregação".
+3. Preparar e Montar: mesmos tópicos e cartões recolhíveis da Leitura (com resumo curto, ex.: "3 links · 1 anexo"). Em Montar, a setinha não atrapalha arrastar/ordenar.
+4. Tela cheia: tópicos, cartões internos, anexos e grupos do Analisador ganham a mesma setinha, usando o mesmo estado salvo — fechar na Leitura fecha na Tela cheia e vice-versa.
+5. Tudo só para o SC na faixa do topo; anciãos mantêm o topo como está, mas tópicos e cartões recolhem para todos (já era a regra).
 
 ```text
-┌───────────────────────────────┐
-│  Apagar o tópico "Pastoreio"? │
-│  Os cartões dele também saem  │
-│  da pauta.                    │
-│                               │
-│  ┌───────────┐ ┌────────────┐ │
-│  │ Cancelar  │ │  Excluir   │ │ ← vermelho quando apaga
-│  └───────────┘ └────────────┘ │
-└───────────────────────────────┘
+Tela cheia                         Montar
+┌───────────────────────────┐      ┌───────────────────────────┐
+│ 1. Pastoreio      12:00 ⌃ │      │ ≡ 1. Pastoreio         ⌄ │
+│ ▸ Fontes · 3 links     ⌄ │      │ ≡ 2. Pioneiros         ⌃ │
+│ ▾ Anotações            ⌃ │      │   ▸ Anotações  · 2     ⌄ │
+│   texto...                │      │   ▸ Recomendações      ⌄ │
+│ ▸ Resumo dos grupos    ⌄ │      │ [+ Cartão]                │
+└───────────────────────────┘      └───────────────────────────┘
 ```
 
-## Onde muda (Pauta)
-- Apagar tópico e tirar cartão do tópico
-- Trocar de modo com alterações não salvas (Salvar? / Descartar?)
-- Atualizar a pauta com alterações não salvas
-- Tirar anexo
-- Apagar resposta dos anciãos
-- Modelos da pauta: atualizar, apagar e voltar ao modelo original
-
-## Outros dois lugares com a mesma caixa antiga
-- Sair de Reuniões e Discursos com rascunho não salvo
-- Pedido de permissão do cronômetro flutuante ("Sobrepor a outros apps")
-
-Nada mais muda: textos, regras de salvar e dados ficam iguais.
-
 ## Detalhes técnicos
-- Substituir `confirm(...)`/`window.confirm(...)` por `await appConfirm(...)` (src/components/ui/app-dialogs.tsx) em ElderAgendaView, AgendaAttachments, ElderInfoResponses, AgendaTemplatesDialog, MeetingFloatingTimer.
-- MeetingsDraftContext: `useBlocker` aceita `shouldBlockFn` assíncrona → `async () => !(await appConfirm(...))`.
-- Adicionar um teste que falha se aparecer `confirm(` nativo em src/ (exceto app-dialogs.tsx) e registrar a regra no instructions.md.
+
+- Primeiro passo: conferir em cada modo (read/prepare/build e ElderAgendaFullscreen) quais blocos já usam o mapa agenda-open (chaves card:/grp:) — a busca inicial não encontrou uso dele na Tela cheia.
+- Extrair um componente/hook compartilhado de cabeçalho recolhível (estado device-local por visita, chaves card:, grp:, top:modes, top:header) e usá-lo nas quatro renderizações.
+- Conteúdo recolhido fica escondido, nunca desmontado (rascunhos e campos não salvos sobrevivem).
+- Nada muda no payload, published_payload nem na visão dos anciãos além dos tópicos/cartões.
+- Testes: unidade do hook de estado; Playwright percorrendo os quatro modos recolhendo/expandindo e confirmando que o estado persiste entre Leitura e Tela cheia.

@@ -21,3 +21,8 @@ export function titleFromNewAttachment(
   const base = fileBaseName(added.title || "");
   return base || null;
 }
+
+/** Default attachment title when picking a local photo/video. */
+export function titleFromFileName(current: string, fileName: string): string {
+  return current.trim() ? current : fileBaseName(fileName).slice(0, 60);
+}

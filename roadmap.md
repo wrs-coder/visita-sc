@@ -1,4 +1,19 @@
 # Roadmap
+## Analisador — vincular cartões da mesma pessoa (29/11)
+- [x] Conferir nomes parecidos + mesma data de nascimento + anos diferentes antes de concluir importações.
+- [x] Permitir escolher o nome, unir selecionados ou manter separados, preservando grupos e meses.
+- [x] Adicionar Ferramentas › Unir publicadores para cartões já importados.
+- [x] Testar regras, fluxo em celular, isolamento e atualizar o modo offline do Analisador.
+
+## Ponte Rápida (29/11)
+- [x] Analisador: Enviar sem fio (QR/código), Receber sem fio em Nova análise, Compartilhar neste aparelho.
+- [x] Visita SC: Receber sem fio na importação da Pauta (código, QR e link ?receber=).
+- [ ] Câmera no app Android chega na próxima versão da Play Store (6.0.3).
+
+## Modo sem internet (29/11)
+- [x] Cópia das visitas no aparelho completa e sem perder colunas; Início mostra visitas com e sem internet.
+- [ ] Nova versão Android com a correção (aguarda pedido para preparar 6.0.3).
+
 ## Analisador — situações e resumos (25/11)
 - [x] Adicionar Pioneiro Especial e Missionário em campo, preservando importação e exportação.
 - [x] Abrir listas e cartões das pessoas em todos os indicadores dos resumos.
@@ -94,9 +109,24 @@
 - [x] SP-172: horário salvo não volta (Estudos/Refeições); reaplicar modelo não duplica turnos
 - [ ] SP-172: aviso quando a visita não inclui domingo; aguarda mockup aprovado
 
+## Preparação Play Store — 6.1.0
+- [x] Atualizar versão para 6.1.0 e versionCode 52 (app, Android e endereço público de versão).
+- [x] "O que há de novo" da 6.1.0 só para o SC; texto da Play Store entregue no chat.
+
 ## Preparação Play Store — 6.0.2
 - [x] Atualizar versão para 6.0.2 e versionCode 51.
 - [x] Novidades aprovadas: Pastoreio e Companhia/Serviço de campo; aviso automático só para SC.
 - [x] Conferência obrigatória de isolamento em todos os comandos de empacotamento Android.
 - [x] 960 testes aprovados; aviso e botão Entendi conferidos na conta do SC (393×752 e 1366×900); verificação automática sem erros.
 - [ ] Gerar e inspecionar AAB assinado; depende do ambiente Android e da chave de upload local.
+
+## Anexos da Pauta e Esboços (28/11)
+- [x] Pauta: anexos recolhíveis com contador e fechar PDF sem erro.
+- [x] Pauta: organizar textos, links e ícones em Leitura e tela cheia.
+- [x] Esboços: sem balões nas duas telas cheias, miniaturas a um toque.
+- [x] Nome do arquivo preenche Tema/Título; remover com x menor.
+- [x] Atualizar Ajuda, testar e conferir telas em celular/tablet.
+
+- Verificado: PDF de 3 páginas abre/minimiza/reabre/fecha; imagem e vídeo locais abrem a um toque nas telas cheias (393×752 e 820×1180); 992 testes passaram. Android/iPad físicos não disponíveis neste ambiente.
+
+- [ ] Visita SC: importar arquivo do Analisador para a Pauta (card "Informações da congregação") — aguarda pedido do Wanderson; precisa de versão nova na Play Store.

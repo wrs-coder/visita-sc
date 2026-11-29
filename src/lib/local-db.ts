@@ -46,6 +46,8 @@ export type LocalDbStats = {
 
 const KEY_PREFIX = "visita-sc:localdb:";
 const INDEX_KEY = `${KEY_PREFIX}__tables__`;
+/** Tabelas baixadas por inteiro pela sincronização (não só pedaços vindos das telas). */
+const COMPLETE_KEY = `${KEY_PREFIX}__complete__`;
 
 // ---------------------------------------------------------------------------
 // Driver de armazenamento (KV simples). IndexedDB com fallback para memória.
@@ -181,6 +183,11 @@ export type UpsertOptions = {
   updatedAtField?: string;
   /** Marca as linhas como escrita local pendente. */
   dirty?: boolean;
+  /**
+   * Avança o cursor de sincronização. Use `false` para pedaços vindos das telas:
+   * avançar o cursor com eles faria a sincronização pular linhas mais antigas.
+   */
+  advanceCursor?: boolean;
 };
 
 /**
@@ -213,15 +220,18 @@ export async function upsertRows<T extends Record<string, unknown>>(
       } else if (prev && !isNewer(updatedAt, prev.updatedAt)) {
         continue;
       }
+      // Junta com a linha anterior: consultas das telas trazem só algumas
+      // colunas e não podem apagar as demais (ex.: is_active) do aparelho.
+      const data = prev && !prev.deletedAt ? ({ ...prev.data, ...row } as T) : row;
       file.rows[id] = {
         id,
-        data: row,
+        data,
         updatedAt,
         deletedAt: null,
         ...(opts.dirty ? { dirty: true } : {}),
       };
       applied++;
-      if (updatedAt && (!maxCursor || updatedAt > maxCursor)) maxCursor = updatedAt;
+      if (opts.advanceCursor !== false && updatedAt && (!maxCursor || updatedAt > maxCursor)) maxCursor = updatedAt;
     }
     file.cursor = maxCursor;
     await writeFile(table, file);
@@ -333,6 +343,28 @@ export async function isTableMirrored(table: string): Promise<boolean> {
   }
 }
 
+/** A tabela foi baixada por inteiro pela sincronização pelo menos uma vez? */
+export async function isTableComplete(table: string): Promise<boolean> {
+  try {
+    const kv = await getKv();
+    return ((await kv.get<string[]>(COMPLETE_KEY)) ?? []).includes(table);
+  } catch {
+    return false;
+  }
+}
+
+export async function markTableComplete(table: string): Promise<void> {
+  await serialize(async () => {
+    try {
+      const kv = await getKv();
+      const list = (await kv.get<string[]>(COMPLETE_KEY)) ?? [];
+      if (!list.includes(table)) await kv.set(COMPLETE_KEY, [...list, table]);
+    } catch (err) {
+      console.warn("[local-db] falha ao marcar tabela completa", table, err);
+    }
+  });
+}
+
 /**
  * Download completo: o que o servidor não devolveu mais foi apagado lá.
  * Marca como excluídas as linhas ausentes, sem tocar em escritas locais
@@ -381,6 +413,10 @@ export async function clearTable(table: string): Promise<void> {
   await serialize(async () => {
     const kv = await getKv();
     try { await kv.del(tableKey(table)); } catch { /* ignore */ }
+    try {
+      const list = (await kv.get<string[]>(COMPLETE_KEY)) ?? [];
+      if (list.includes(table)) await kv.set(COMPLETE_KEY, list.filter((t) => t !== table));
+    } catch { /* ignore */ }
   });
 }
 

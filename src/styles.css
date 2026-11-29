@@ -5,6 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-attachment-backdrop: var(--attachment-backdrop);
+  --color-attachment-ink: var(--attachment-ink);
   --color-timer-ok: var(--timer-ok);
   --color-timer-warn: var(--timer-warn);
   --color-timer-over: var(--timer-over);
@@ -63,6 +65,9 @@
 }
 
 :root {
+  /* Photo/video viewer always uses a neutral dark surround. */
+  --attachment-backdrop: oklch(0 0 0);
+  --attachment-ink: oklch(1 0 0);
   --radius: 0.75rem;
   --timer-ok: oklch(0.55 0.15 155);
   --timer-warn: oklch(0.68 0.16 70);
@@ -811,3 +816,6 @@ html.page-scrollbar-visible::-webkit-scrollbar-thumb { background: color-mix(in 
 @supports (overflow-x: clip) {
   html.outline-sticky main { overflow-x: clip; }
 }
+
+/* Tela cheia do esboço: boias de anexos dos modos edição/esboço ficam escondidas por trás. */
+body.outline-fs-open .outline-fs-hide { display: none !important; }

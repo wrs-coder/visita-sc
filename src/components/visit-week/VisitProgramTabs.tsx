@@ -1,6 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { BookOpen, Users, MapPin, UtensilsCrossed, Car, ClipboardList } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { ChevronDown, BookOpen, Users, MapPin, UtensilsCrossed, Car, ClipboardList } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { writePref } from "@/lib/template-day-pills";
@@ -15,6 +16,7 @@ export const VISIT_PROGRAM_TABS = [
   { to: "/transporte", key: "transport", label: "Transporte", icon: Car },
 ] as const;
 
+const TABS_FOLD_KEY = "visita-sc:program-tabs-closed";
 export const VISIT_PROGRAM_PREF = "visita-sc:visit-program-tab";
 export const VISIT_PROGRAM_PATHS: string[] = [...VISIT_PROGRAM_TABS.map((t) => t.to), "/checklist"];
 
@@ -25,8 +27,33 @@ export function VisitProgramTabs() {
   useEffect(() => {
     if (VISIT_PROGRAM_PATHS.includes(pathname)) writePref(VISIT_PROGRAM_PREF, pathname);
   }, [pathname]);
+  // Recolher a faixa de pílulas: só o superintendente; preferência só neste aparelho.
+  const { role } = useAuth();
+  const isSuper = role === "superintendent";
+  const [folded, setFolded] = useState(false);
+  useEffect(() => { try { setFolded(localStorage.getItem(TABS_FOLD_KEY) === "1"); } catch { /* sem preferência */ } }, []);
+  const fold = () => setFolded((v) => { try { localStorage.setItem(TABS_FOLD_KEY, v ? "0" : "1"); } catch { /* cheio */ } return !v; });
+  const current = VISIT_PROGRAM_TABS.find((x) => x.to === pathname);
+  if (isSuper && folded) return (
+    <>
+    <button type="button" onClick={fold} aria-expanded={false} className="mb-2 flex w-full items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-left text-sm font-medium">
+      {current ? <current.icon className="h-3.5 w-3.5 text-primary shrink-0" /> : null}
+      <span className="flex-1 min-w-0 truncate">{current ? t(`visitProgram.tabs.${current.key}`, { defaultValue: current.label }) : t("visitProgram.title", { defaultValue: "Programa da visita" })}</span>
+      <span className="sr-only">Mostrar abas</span>
+      <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+    </button>
+    <VisitProgramTopBar />
+    </>
+  );
   return (
     <>
+    {isSuper ? (
+      <div className="mb-1 flex justify-end">
+        <button type="button" onClick={fold} aria-expanded={true} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs text-muted-foreground active:bg-muted">
+          Recolher<ChevronDown className="h-3.5 w-3.5 rotate-180" />
+        </button>
+      </div>
+    ) : null}
     <nav aria-label={t("visitProgram.title", { defaultValue: "Programa da visita" })} className="flex flex-wrap gap-1.5 mb-2">
       {VISIT_PROGRAM_TABS.map(({ to, key, label, icon: Icon }) => {
         const active = pathname === to;

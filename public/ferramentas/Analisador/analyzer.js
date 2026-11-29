@@ -17,6 +17,45 @@
   function shared(m) { return !!(m && (m.participated || (m.hours || 0) > 0 || (m.studies || 0) > 0)); }
   function hasData(m) { return !!(m && (m.participated || m.auxiliary || m.studies != null || m.hours != null || m.comments)); }
   function fullName(p) { return [p.firstname, p.middlename, p.lastname].join(" ").replace(/\s+/g, " ").trim() || p.file || "Sem nome"; }
+
+  /** Nomes abreviados: todo nome curto precisa caber no completo, começando pelo mesmo primeiro nome. */
+  function similarNames(a, b) {
+    var words = function (v) { return normName(v).replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean); };
+    var x = words(a), y = words(b);
+    if (x.length < 2 || y.length < 2 || x[0] !== y[0]) return false;
+    var match = function (w, list) { return list.some(function (z) { return w === z || (w.length === 1 && z[0] === w) || (z.length === 1 && w[0] === z); }); };
+    var short = x.length <= y.length ? x : y, long = x.length <= y.length ? y : x;
+    return short.every(function (w) { return match(w, long); });
+  }
+
+  /** Pares prováveis: nascimento preenchido e igual, anos diferentes e grafias parecidas. */
+  function linkCandidates(cards, touchedIds) {
+    var touched = {}; (touchedIds || []).forEach(function (id) { touched[id] = true; });
+    var filter = !!touchedIds, seen = {}, out = [];
+    for (var i = 0; i < cards.length; i++) for (var j = i + 1; j < cards.length; j++) {
+      var a = cards[i], b = cards[j];
+      if (filter && !touched[a.id] && !touched[b.id]) continue;
+      if (!a.birth || a.birth !== b.birth || cardYear(a) === cardYear(b)) continue;
+      var an = fullName(a), bn = fullName(b);
+      if (normName(an) === normName(bn) || !similarNames(an, bn)) continue;
+      var ka = String(a.id || i), kb = String(b.id || j), key = ka < kb ? ka + "|" + kb : kb + "|" + ka;
+      if (seen[key]) continue; seen[key] = true;
+      if ((cardYear(a) || 0) > (cardYear(b) || 0)) { var swap = a; a = b; b = swap; }
+      out.push({ a: a, b: b });
+    }
+    return out;
+  }
+
+  /** Une a identidade, não os cartões: anos, grupos, meses e IDs continuam intactos. */
+  function unifyCards(a, b, keep) {
+    var source = keep === "a" ? a : b;
+    [a, b].forEach(function (p) {
+      var parts = S().splitName(fullName(source));
+      p.firstname = parts.firstname; p.middlename = parts.middlename; p.lastname = parts.lastname;
+    });
+    return [a, b];
+  }
+
   // Preserva o formato já usado pelo leitor S-21 e pelos exportadores.
   function statusOf(p) { return p.special === "fm" ? "FieldMissionary" : p.special === "sp" ? "Special Pioneer" : p.status; }
   function setStatus(p, status) {
@@ -24,6 +63,12 @@
     p.status = p.special ? "Regular Pioneer" : status;
     p.notes = (p.notes || []).filter(function (n) { return n !== "Marcado como pioneiro especial" && n !== "Marcado como missionário em campo"; });
     return p;
+  }
+  /** Aviso ao trocar um cartão do mesmo ano por outro com menos meses preenchidos (provável ano digitado errado). */
+  function replaceWarning(oldCard, newCard) {
+    var n = function (p) { return (p.months || []).filter(hasData).length; };
+    var a = n(oldCard), b = n(newCard);
+    return b < a ? "Cartão do mesmo ano trocado por outro com menos meses preenchidos (" + a + " → " + b + "). Confira o Ano de serviço no PDF." : "";
   }
   function exportTiles(tiles, opts) { return tiles.filter(function (t) { return t.key !== "apptNoStudies" || !opts || opts.apptNoStudies !== false; }); }
 
@@ -138,11 +183,15 @@
       // Dirigem estudos (regra escolhida)
       var withSt = mine.filter(function (k) { return (at(k).studies || 0) > 0; });
       var ok = false;
-      if (rule === "last") ok = live.length > 0 && withSt.indexOf(live[live.length - 1]) >= 0;
-      else if (rule === "last3") { var last3 = live.slice(-3); ok = last3.length > 0 && last3.every(function (k) { return withSt.indexOf(k) >= 0; }); }
+      // Só meses que estão no cartão da pessoa: mês sem cartão nunca conta como "não dirigiu".
+      if (rule === "last") ok = mine.length > 0 && withSt.indexOf(mine[mine.length - 1]) >= 0;
+      else if (rule === "last3") { var last3 = mine.slice(-3); ok = last3.length > 0 && last3.every(function (k) { return withSt.indexOf(k) >= 0; }); }
       else ok = withSt.length >= 3;
       if (ok) L.studies.push(Object.assign({ months: withSt, detail: "Estudos: " + withSt.map(function (k) { return label(k) + " (" + at(k).studies + ")"; }).join(", ") }, base));
-      else if (role && mine.length) L.apptNoStudies.push(Object.assign({ detail: role + " · Não atende ao critério de estudos selecionado" }, base));
+      else if (role && mine.length) {
+        var gaps = live.filter(function (k) { return !h.months[k]; });
+        L.apptNoStudies.push(Object.assign({ gaps: gaps, detail: role + " · Não atende ao critério de estudos selecionado" + (gaps.length ? " · Faltam dados: " + gaps.map(label).join(", ") : "") }, base));
+      }
 
       // Pioneiros regulares abaixo de 50 horas
       var low = mine.filter(function (k) { return statusOf(cardAt(k)) === "Regular Pioneer" && (at(k).hours || 0) < 50; });
@@ -192,7 +241,7 @@
     opts = opts || {};
     var reported = {}; reportedMonths(cards).forEach(function (k) { reported[k] = true; });
     var months = monthsBetween(opts.from, opts.to).filter(function (k) { return reported[k]; });
-    var rows = {}, keys = ["pubStudies", "pubIrregular", "auxReported", "auxHours", "auxStudies", "rpReported", "rpHours", "rpStudies", "studies", "aux", "irregular", "newUnbap", "newBap"];
+    var rows = {}, keys = ["pubReported", "pubStudies", "pubIrregular", "auxReported", "auxHours", "auxStudies", "rpReported", "rpHours", "rpStudies", "studies", "aux", "irregular", "newUnbap", "newBap"];
     months.forEach(function (k) { rows[k] = {}; keys.forEach(function (x) { rows[k][x] = 0; }); });
     people(cards).forEach(function (h) {
       if (opts.area && opts.area !== "all" && h.area !== opts.area) return;
@@ -206,6 +255,7 @@
         if (unbap && ((h.firstShared === k && h.keys.some(function (x) { return x < k; })) || NEW_PUB.test(m.comments || ""))) t.newUnbap++;
         if (q.status === "Regular Pioneer") { if (sh) t.rpReported++; t.rpHours += hr; t.rpStudies += st; return; }
         if (m.auxiliary || (q.status === "Continuous Auxiliary Pioneer" && hasData(m))) { t.aux++; if (sh) t.auxReported++; t.auxHours += hr; t.auxStudies += st; return; }
+        if (sh) t.pubReported++;
         t.pubStudies += st;
         if (!sh && !(h.firstShared && k < h.firstShared)) { t.pubIrregular++; t.irregular++; }
       });
@@ -471,13 +521,157 @@
     return Object.keys(by).map(function (k) { return by[k]; }).filter(function (e) { return !e.skip && e.months.length && !decisions[e.key]; })
       .map(function (e) { e.months.sort(); delete e.skip; return e; }).sort(function (x, y) { return x.name.localeCompare(y.name, "pt"); });
   }
+
+  // ---------- Potenciais designações (PR, servo ministerial, ancião) ----------
+  var DESIG_TYPES = [{ key: "pr", label: "Pioneiros" }, { key: "ms", label: "Servos" }, { key: "el", label: "Anciãos" }];
+  function desigDefaults() { return { pr: { ageMin: "", ageMax: "", bapMin: "", bapMax: "", aux: false, studies: false, other: "" }, ms: { ageMin: "", ageMax: "", aux: "", studies: false, other: "" }, el: { ageMin: "", ageMax: "", aux: false, studies: false, other: "" } }; }
+  /** Anos completos entre a data (aaaa-mm-dd) e o fim do mês de referência. null se a data falta. */
+  function yearsAt(iso, ref) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); if (!m || !ref) return null;
+    var y = +ref.slice(0, 4), mo = +ref.slice(5, 7), a = y - +m[1];
+    if (mo < +m[2]) a--;
+    return a;
+  }
+  function numOr(v) { return v === "" || v == null || isNaN(+v) ? null : +v; }
+  function studyOk(h, months, rule) {
+    var mine = months.filter(function (k) { return !!h.months[k]; });
+    var withSt = mine.filter(function (k) { return (h.months[k].m.studies || 0) > 0; });
+    if (rule === "last3") { var l3 = mine.slice(-3); return l3.length > 0 && l3.every(function (k) { return withSt.indexOf(k) >= 0; }); }
+    if (rule === "any3") return withSt.length >= 3;
+    return mine.length > 0 && withSt.indexOf(mine[mine.length - 1]) >= 0;
+  }
+  function servedAux(h, months) { return months.some(function (k) { return h.months[k] && h.months[k].m.auxiliary; }); }
+  /** Lista de candidatos por tipo. Regras fixas sempre; regras adicionais vêm dos filtros. Data que falta nunca exclui: vira "sem data". */
+  function designations(cards, info, filters, decisions, opts) {
+    info = info || {}; decisions = decisions || {}; opts = opts || {};
+    var f = desigDefaults(), ff = filters || {};
+    ["pr", "ms", "el"].forEach(function (t) { if (ff[t]) Object.keys(f[t]).forEach(function (k) { if (k in ff[t]) f[t][k] = ff[t][k]; }); });
+    var ref = capMonth(opts.to), from = opts.from || addMonths(ref, -5);
+    var period = monthsBetween(from, ref), last = function (n) { return monthsBetween(addMonths(ref, -(n - 1)), ref); };
+    var rule = opts.studyRule || "last";
+    var ppl = {}; people(cards).forEach(function (h) { ppl[h.name.toLowerCase()] = h; });
+    function inactive(h) { return h.area === "in" || Object.keys(h.months).some(function (k) { var p = h.months[k].p; return p && info[p.id] && info[p.id].inactive; }) || (info[h.main.id] && info[h.main.id].inactive); }
+    function extra(h, x, t, auxMonths) {
+      var flags = [], age = yearsAt(h.main.birth, ref), amin = numOr(x.ageMin), amax = numOr(x.ageMax);
+      if (amin != null || amax != null) { if (age == null) flags.push("sem data de nascimento"); else if ((amin != null && age < amin) || (amax != null && age > amax)) return null; }
+      if (t === "pr") {
+        var bap = yearsAt(h.baptism, ref), bmin = numOr(x.bapMin), bmax = numOr(x.bapMax);
+        if (bmin != null || bmax != null) { if (bap == null) flags.push("sem data de batismo"); else if ((bmin != null && bap < bmin) || (bmax != null && bap > bmax)) return null; }
+      }
+      if (auxMonths && !servedAux(h, auxMonths)) return null;
+      if (x.studies && !studyOk(h, period, rule)) return null;
+      return { age: age, flags: flags };
+    }
+    function item(h, t, why, e) {
+      return { type: t, key: h.name.toLowerCase(), id: h.main.id, name: h.name, area: h.area, why: why, age: e.age, flags: e.flags, other: f[t].other || "" };
+    }
+    var out = { pr: [], ms: [], el: [] };
+    prCandidates(cards, info, decisions.pr || {}).forEach(function (c) {
+      var h = ppl[c.key]; if (!h) return;
+      var e = extra(h, f.pr, "pr", f.pr.aux ? period : null); if (!e) return;
+      var x = item(h, "pr", c.months.length + (c.months.length === 1 ? " mês" : " meses") + " entre 35 h e 50 h", e); x.months = c.months; out.pr.push(x);
+    });
+    Object.keys(ppl).forEach(function (k) {
+      var h = ppl[k], p = h.main; if (inactive(h) || p.sex !== "Male") return;
+      var baptized = !!h.baptism || p.status !== "Unbaptized Publisher";
+      if (!p.appt && baptized && !(decisions.ms || {})[k]) {
+        var age = yearsAt(p.birth, ref);
+        if (age == null || age >= 18) {
+          var mx = f.ms.aux === "6" ? last(6) : f.ms.aux === "12" ? last(12) : null;
+          var e = extra(h, f.ms, "ms", mx);
+          if (e) { if (age == null && e.flags.indexOf("sem data de nascimento") < 0) e.flags.push("sem data de nascimento"); out.ms.push(item(h, "ms", "Batizado · " + (age == null ? "idade não informada" : age + " anos"), e)); }
+        }
+      }
+      if (p.appt === "MS" && !(decisions.el || {})[k]) {
+        var e2 = extra(h, f.el, "el", f.el.aux ? last(12) : null);
+        if (e2) { var a2 = yearsAt(p.birth, ref); out.el.push(item(h, "el", "Servo ministerial" + (a2 == null ? "" : " · " + a2 + " anos"), e2)); }
+      }
+    });
+    ["ms", "el"].forEach(function (t) { out[t].sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); }); });
+    return out;
+  }
+
+  // ---------- S-21 de totais (Publicadores / Pioneiros auxiliares / Pioneiros regulares) ----------
+  function totalsKind(name) {
+    var n = normName(name).replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+    if (/^publicador(es)?$/.test(n)) return "pub";
+    if (/^pioneiros? auxiliar(es)?$/.test(n)) return "aux";
+    if (/^pioneiros? regular(es)?$/.test(n)) return "rp";
+    return "";
+  }
+  function leadNum(s) { var m = /^\s*(\d+)/.exec(String(s || "")); return m ? +m[1] : null; }
+  /** Cartão lido pelo Conversor → { kind, months: { "aaaa-mm": { count, studies, hours } } }, ou null se não é cartão de totais. */
+  function totalsFromCard(p) {
+    var kind = totalsKind(fullName(p)); if (!kind) return null;
+    var months = {};
+    (p.months || []).forEach(function (m) {
+      if (!m.month) return;
+      var c = leadNum(m.comments), st = m.studies, hr = m.hours;
+      if (c == null && st == null && hr == null) return;
+      months[m.month] = { count: c, studies: st == null ? null : st, hours: kind === "pub" ? null : (hr == null ? null : hr) };
+    });
+    return { kind: kind, months: months };
+  }
+  var CHECK_ROWS = [
+    ["pub", "count", "pubReported", "Publicadores relataram"], ["pub", "studies", "pubStudies", "Publicadores · estudos"],
+    ["aux", "count", "auxReported", "P. auxiliares relataram"], ["aux", "hours", "auxHours", "P. auxiliares · horas"], ["aux", "studies", "auxStudies", "P. auxiliares · estudos"],
+    ["rp", "count", "rpReported", "P. regulares relataram"], ["rp", "hours", "rpHours", "P. regulares · horas"], ["rp", "studies", "rpStudies", "P. regulares · estudos"]
+  ];
+  /** Compara, mês a mês do período, o total do cartão com a soma dos cartões individuais. */
+  function totalsCheck(cards, totals, opts) {
+    totals = totals || {}; opts = opts || {};
+    var months = monthsBetween(opts.from, capMonth(opts.to)).filter(function (k) { return ["pub", "aux", "rp"].some(function (t) { return totals[t] && totals[t][k]; }); });
+    var sum = monthlyTotals(cards, { from: opts.from, to: opts.to });
+    var rows = [];
+    months.forEach(function (k) {
+      CHECK_ROWS.forEach(function (r) {
+        var tm = totals[r[0]] && totals[r[0]][k]; if (!tm || tm[r[1]] == null) return;
+        var s = sum.rows[k] ? Math.round(sum.rows[k][r[2]] * 10) / 10 : null;
+        rows.push({ month: k, label: r[3], card: tm[r[1]], sum: s, diff: s == null ? null : Math.round((s - tm[r[1]]) * 10) / 10 });
+      });
+    });
+    return { months: months, rows: rows };
+  }
+
+  // ---------- S-88 (assistência às reuniões) ----------
+  /** Campos do S-88 → { "aaaa-mm": { we: {meetings,total,average}, mw: {...} } }. Quadros 1 e 2 = fim de semana; 3 e 4 = meio de semana. */
+  function parseS88(f) {
+    var out = {}, n = function (v) { var s = String(v == null ? "" : v).replace(",", ".").trim(); return s === "" || isNaN(+s) ? null : +s; };
+    for (var q = 1; q <= 4; q++) {
+      var sy = String(f["Service Year_" + q] || "").trim(); if (!sy) continue;
+      var end = S() ? S().serviceYearEnd(sy) : null; if (!end) continue;
+      var side = q <= 2 ? "we" : "mw";
+      for (var i = 1; i <= 12; i++) {
+        var mt = n(f[q + "-Meeting_" + i]), tot = n(f[q + "-Attendance_" + i]), avg = n(f[q + "-Average_" + i]);
+        if (mt == null && tot == null && avg == null) continue;
+        var mon = 8 + i, y = end - 1; if (mon > 12) { mon -= 12; y++; }
+        var k = ym(y, mon);
+        if (avg == null && tot != null && mt) avg = Math.round(tot / mt);
+        (out[k] = out[k] || {})[side] = { meetings: mt, total: tot, average: avg };
+      }
+    }
+    return out;
+  }
+  function isS88(fields) { return !!fields && ("Service Year_1" in fields || "1-Attendance_1" in fields); }
+  /** Assistência no período + comparativo com publicadores que relataram e estudos relatados. */
+  function attendance(s88, cards, opts) {
+    s88 = s88 || {}; opts = opts || {};
+    var months = monthsBetween(opts.from, capMonth(opts.to));
+    var sum = monthlyTotals(cards, { from: opts.from, to: opts.to });
+    var rows = months.map(function (k) {
+      var a = s88[k] || {}, t = sum.rows[k];
+      return { month: k, we: a.we ? a.we.average : null, mw: a.mw ? a.mw.average : null, pubs: t ? t.pubReported + t.auxReported + t.rpReported : null, studies: t ? t.studies : null };
+    });
+    var avg = function (key) { var v = rows.map(function (r) { return r[key]; }).filter(function (x) { return x != null; }); return v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length) : null; };
+    return { rows: rows, has: rows.some(function (r) { return r.we != null || r.mw != null; }), avg: { we: avg("we"), mw: avg("mw"), pubs: avg("pubs"), studies: avg("studies") } };
+  }
   var STUDY_RULES = [
     { key: "last", label: "Relatou estudos no último mês do período" },
     { key: "last3", label: "Relatou estudos nos 3 últimos meses seguidos" },
     { key: "any3", label: "Relatou estudos em pelo menos 3 meses do período" }
   ];
 
-  var api = { MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates };
+  var api = { replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards };
   api.statusOf = statusOf; api.setStatus = setStatus; api.exportTiles = exportTiles;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

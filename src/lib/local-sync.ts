@@ -14,7 +14,9 @@ import {
   ensureTable,
   getCursor,
   getRows,
+  isTableComplete,
   markDeleted,
+  markTableComplete,
   markMissingAsDeleted,
   setCursor,
   upsertRows,
@@ -75,11 +77,13 @@ export async function pullTable(
   retryDelays: number[] = RETRY_DELAYS_MS,
 ): Promise<PullResult> {
   try {
-    const since = full ? null : await getCursor(table);
+    // Sem download completo anterior, o cursor pode ter vindo de pedaços das
+    // telas: baixa tudo uma vez para o aparelho ter a tabela inteira.
+    const since = full || !(await isTableComplete(table)) ? null : await getCursor(table);
     const rows = await pullWithRetry(pull, { table, since }, retryDelays);
     const idField = mirrorIdField(table);
     await ensureTable(table);
-    if (full) {
+    if (since === null) {
       // Download completo: o que sumiu do servidor some do celular também.
       const keep = new Set<string>();
       for (const row of rows) {
@@ -98,8 +102,9 @@ export async function pullTable(
       }
       if (newest) await setCursor(table, newest);
     }
+    if (since === null) await markTableComplete(table);
     // Listas guardadas desta tabela ficam vencidas: a tela relê o espelho novo.
-    if (rows.length || full) markTableStale(table);
+    if (rows.length || since === null) markTableStale(table);
     return { table, rows: rows.length, ok: true };
   } catch (err) {
     const message = describeSyncError(err);

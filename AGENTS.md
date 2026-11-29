@@ -44,3 +44,4 @@
 - Offline PIN vault never expires; only Sign out or 10 wrong PINs destroy it (long offline periods).
 - Outline edit mode hides chrome; details in a dialog.
 - Site tools: public/ferramentas + ferramentas-testes (guarded); never edit src/ or version with them.
+- Ponte Rápida: Analisador payloads are encrypted on-device (6-digit code) and pass through /api/public/drop once, ≤10 min, because the server must never read them.

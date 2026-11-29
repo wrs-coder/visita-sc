@@ -104,7 +104,7 @@ const OLD_SECTIONS: ReleaseSection[] = [
   },
 ];
 
-export const RELEASE_NOTES_VERSION = "6.0.2";
+export const RELEASE_NOTES_VERSION = "6.1.0";
 
 /**
  * Aviso automático "O que há de novo", respeitando o público da versão atual.
@@ -114,6 +114,39 @@ export const RELEASE_NOTES_VERSION = "6.0.2";
 export const WHATS_NEW_AUTO_SHOW = true;
 
 export const RELEASE_HISTORY: ReleaseEntry[] = [
+  {
+    version: "6.1.0",
+    subtitle: "Pauta integrada ao Analisador, Ponte Rápida sem fio e cartões S-21 na reunião com os anciãos.",
+    sections: [
+      {
+        title: "Pauta com o Analisador", audience: ["super"],
+        items: [
+          "Traga a análise da congregação para a Pauta por arquivo (.visitasc) ou sem fio pela Ponte Rápida, com QR Code ou código de 6 dígitos.",
+          "Os dados viajam protegidos, valem por 10 minutos e só podem ser recebidos uma vez.",
+          "Vários cartões do Analisador ficam juntos em \"Análise da congregação\"; os anciãos veem só depois que a pauta é publicada, em modo leitura.",
+        ],
+      },
+      {
+        title: "Cartões S-21 na Pauta", audience: ["super"],
+        items: [
+          "Resumo dos grupos interativo: toque no grupo, veja a lista e abra o cartão S-21 oficial do publicador.",
+        ],
+      },
+      {
+        title: "Recolher e expandir", audience: ["super"],
+        items: [
+          "Recolha cartões, tópicos, o cabeçalho e a faixa de abas nos modos Leitura, Preparar, Montar e Tela cheia.",
+          "Em Tela cheia, ao avançar, o tópico fechado abre sozinho.",
+        ],
+      },
+      {
+        title: "Mais estabilidade sem internet", audience: ["super"],
+        items: [
+          "Visitas e eventos guardados no aparelho não somem mais quando a sincronização é parcial.",
+        ],
+      },
+    ],
+  },
   {
     version: "6.0.2",
     sections: [
