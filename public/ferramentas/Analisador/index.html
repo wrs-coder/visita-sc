@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=12">
-<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=12">
+<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=13">
+<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=13">
 </head>
 <body>
 <header class="top"><h1>Analisador de congregações</h1><p>Os cartões são lidos só neste aparelho. Nada é enviado pela internet.</p></header>
@@ -71,6 +71,7 @@
   <section class="actions">
     <button class="primary dl" id="pdf"><b>⬇ Relatório <span>PDF</span></b><small>Você escolhe o que entra</small></button>
     <button class="primary dl" id="groupsPdf"><b>📄 PDF dos <span>grupos</span></b><small>Uma página por grupo, anotações opcionais</small></button>
+    <button class="primary dl" id="pautaOut"><b>▶ Enviar para a <span>Pauta (Visita SC)</span></b><small id="pautaSub">Arquivo .visitasc com a análise e os recomendados</small></button>
     <button class="primary dl" id="circuitJson"><b>⬇ Arquivo <span>Circuit Manager</span></b><small>.json com publicadores, relatórios e grupos</small></button>
     <button class="primary dl" id="save"><b>Salvar análise <span>.json</span></b><small>Cópia para outro aparelho. Neste aparelho tudo já fica guardado.</small></button>
     <button class="ghost" id="open">Abrir análise salva</button>
@@ -90,9 +91,9 @@
 </dialog>
 
 <script src="/ferramentas/S21_Export/pdf-lib.min.js"></script>
-<script src="/ferramentas/S21_Export/converter.js?v=12"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=12"></script>
-<script src="/ferramentas/Analisador/app.js?v=12"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=13"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=13"></script>
+<script src="/ferramentas/Analisador/app.js?v=13"></script>
 <script>
 (function(){ // modo sem internet só desta ferramenta; nunca no preview, iframe ou com ?sw=off
   if(!("serviceWorker" in navigator)) return;

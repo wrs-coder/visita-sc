@@ -202,6 +202,8 @@ export async function renderAgendaPdf(input: AgendaPdfInput): Promise<Blob> {
           pdf.setFont(true); pdf.setFontSize(9.5); color(INK); pdf.text(pdf.splitTextToSize(l.subject || "Assunto", iw)[0] ?? "", ix, y + 4); y += 5;
           para([l.suggestedBy ? `Quem indicou: ${l.suggestedBy}` : "", l.sources ? `Fontes: ${l.sources}` : "", l.info].filter(Boolean).join("\n"), ix + 5, iw - 5, 9);
         });
+      } else if (c.type === "analysis" && c.analysis) {
+        para(`${c.analysis.title}: ${c.analysis.pages.map((pg) => pg.label).join(" · ")} (ver no app).`, ix, iw, 9);
       }
       if (plain && c.type !== "recs") para(plain, ix, iw);
       if (c.type === "links") linksOf(c);

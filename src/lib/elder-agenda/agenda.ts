@@ -1,15 +1,17 @@
+import { normalizeS21List, normalizeSection, type AnalysisS21, type AnalysisSection } from "./analysis-import";
 // Pauta da reunião com os anciãos: modelo puro (testado). Uma pauta por visita, montada em TÓPICOS
 // (título numerado + minutos) e, dentro de cada tópico, CARTÕES de estilos à escolha do SC.
 // Cada cartão tem quem pode editar. Dados de outras telas (recomendações, assuntos locais) entram só na exibição.
 
 export type AgendaRole = "sc" | "coordinator" | "elder";
 export type AgendaAccess = "sc" | "coordinator" | "all";
-export type AgendaCardType = "notes" | "links" | "eldersInfo" | "scReply" | "recs" | "local" | "private";
+export type AgendaCardType = "notes" | "links" | "eldersInfo" | "scReply" | "recs" | "local" | "private" | "analysis";
 export type AgendaLinkKind = "book" | "article" | "video";
 export interface AgendaLinkPart { id: string; title: string; url: string }
 /** Cada parte é uma publicação/vídeo com seu próprio link; text/urls ficam sincronizados por compatibilidade. */
 export interface AgendaLinkItem { id: string; kind: AgendaLinkKind; text: string; urls: string[]; parts: AgendaLinkPart[] }
-export interface AgendaRecInfo { family: string; fieldGroup: string; info: string }
+/** s21: cartões S-21 do recomendado e familiares, vindos do Analisador (opcional). */
+export interface AgendaRecInfo { family: string; fieldGroup: string; info: string; s21?: AnalysisS21[] }
 export type AgendaAttachmentKind = "photo" | "pdf" | "link";
 export interface AgendaAttachment {
   id: string; kind: AgendaAttachmentKind; title: string;
@@ -23,6 +25,7 @@ export interface AgendaCard {
   /** Informação partilhada pelo CA, por recomendação (cartão recs). */ notes: Record<string, string>;
   /** Membros da família / grupo / informações editados na pauta, por recomendação (cartão recs). */ recInfo: Record<string, AgendaRecInfo>;
   attachments: AgendaAttachment[];
+  /** Só no cartão analysis: uma seção do Analisador (pílulas → páginas), só leitura. */ analysis?: AnalysisSection;
   /** Oculto dos anciãos: só o SC vê; nunca sai do servidor para outros nem vai ao PDF. */ hidden: boolean;
   /** Só no cartão eldersInfo: perguntas de marcar e perguntas com resposta, montadas pelo SC. */
   checklist: AgendaQuestion[]; questions: AgendaQuestion[];
@@ -68,7 +71,7 @@ export interface AgendaPayload {
 /** Um único nome por estilo: usado na lista de escolha, no editor e no PDF. */
 export const CARD_TYPE_LABEL: Record<AgendaCardType, string> = {
   notes: "Informações do SC", links: "Fontes de matéria", eldersInfo: "Informações adicionais dos anciãos", scReply: "Resposta do SC",
-  recs: "Recomendações de irmãos", local: "Assunto local", private: "Nota privada do SC",
+  recs: "Recomendações de irmãos", local: "Assunto local", private: "Nota privada do SC", analysis: "Análise da congregação",
 };
 export const CARD_TYPES: AgendaCardType[] = ["notes", "links", "eldersInfo", "scReply", "recs", "local", "private"];
 export const ATTACHABLE: AgendaCardType[] = ["notes", "eldersInfo", "scReply", "private"];
@@ -84,7 +87,7 @@ let seq = 0;
 export const newId = () => `b${Date.now().toString(36)}${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 const DEFAULT_PERM: Record<AgendaCardType, AgendaAccess> = {
-  notes: "sc", links: "sc", eldersInfo: "all", scReply: "sc", recs: "all", local: "all", private: "sc",
+  notes: "sc", links: "sc", eldersInfo: "all", scReply: "sc", recs: "all", local: "all", private: "sc", analysis: "sc",
 };
 export function newCard(type: AgendaCardType, extra: Partial<AgendaCard> = {}): AgendaCard {
   return { id: newId(), type, perm: DEFAULT_PERM[type], showSubject: false, subject: "", html: "",
@@ -184,11 +187,12 @@ function recInfoMap(raw: unknown): Record<string, AgendaRecInfo> {
   for (const [k, v] of Object.entries(obj(raw)).slice(0, 50)) {
     if (!ID_RE.test(k)) continue;
     const r = obj(v);
-    out[k] = { family: str(r.family, 1000), fieldGroup: str(r.fieldGroup, 300), info: str(r.info) };
+    const s21 = normalizeS21List(r.s21);
+    out[k] = { family: str(r.family, 1000), fieldGroup: str(r.fieldGroup, 300), info: str(r.info), ...(s21.length ? { s21 } : {}) };
   }
   return out;
 }
-const cardTypeOk = (v: unknown): AgendaCardType => (CARD_TYPES as unknown[]).includes(v) ? (v as AgendaCardType) : "notes";
+const cardTypeOk = (v: unknown): AgendaCardType => (CARD_TYPES as unknown[]).includes(v) || v === "analysis" ? (v as AgendaCardType) : "notes";
 
 export function normalizeCard(raw: unknown): AgendaCard {
   const r = obj(raw);
@@ -201,6 +205,7 @@ export function normalizeCard(raw: unknown): AgendaCard {
     recInfo: type === "recs" ? recInfoMap(r.recInfo) : {},
     attachments: ATTACHABLE.includes(type) ? (Array.isArray(r.attachments) ? r.attachments : []).slice(0, 20).map(normAttachment).filter((a): a is AgendaAttachment => !!a) : [],
     hidden: type !== "private" && r.hidden === true,
+    ...(type === "analysis" ? (() => { const a = normalizeSection(r.analysis); return a ? { analysis: a } : {}; })() : {}),
     ...eldersInfoParts(type, r),
   };
 }

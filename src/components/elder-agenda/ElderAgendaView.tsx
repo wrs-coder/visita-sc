@@ -33,6 +33,9 @@ import { AgendaTemplatesDialog } from "./AgendaTemplatesDialog";
 import { AgendaTopicRow, AgendaTopicToggle } from "./AgendaTopicPill";
 import { AttachmentViewerHost } from "./AttachmentViewer";
 import { AgendaAttachments, type AgendaAttachmentApi } from "./AgendaAttachments";
+import { AnalysisCard, S21Thumbs } from "./AnalysisCard";
+import { AnalysisImportDialog } from "./AnalysisImportDialog";
+import { BarChart3, FileUp } from "lucide-react";
 import { EditorResizeHandle } from "@/components/outlines/EditorResizeHandle";
 import { ElderInfoQuestionsEditor, ElderInfoResponses } from "./ElderInfoResponses";
 import { authorHash } from "./agenda-author";
@@ -106,7 +109,7 @@ export function AgendaLinkRow({ item }: { item: AgendaLinkItem }) {
 }
 
 export const CARD_ICON: Record<AgendaCardType, typeof Lock> = {
-  notes: FileText, links: PlayCircle, eldersInfo: Users, scReply: MessageSquareReply, recs: HandHeart, local: MapPin, private: Lock,
+  notes: FileText, links: PlayCircle, eldersInfo: Users, scReply: MessageSquareReply, recs: HandHeart, local: MapPin, private: Lock, analysis: BarChart3,
 };
 
 /** Modos do SC: Leitura (pauta pronta), Preparar (escrever, links, anexos) e Montar (estrutura). */
@@ -140,6 +143,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
   const building = data.role === "sc" && mode === "build";
   const setBuilding = (v: boolean | ((x: boolean) => boolean)) => setMode((m) => ((typeof v === "function" ? v(m === "build") : v) ? "build" : "prepare"));
   const [tplOpen, setTplOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(false);
   const [addTo, setAddTo] = useState<string | null>(null);
   const [pdfStyle, setPdfStyle] = useState<AgendaPdfStyle>("timeline");
@@ -369,7 +373,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
     );
   };
 
-  const recField = (c: AgendaCard, recId: string, cur: AgendaRecInfo, key: keyof AgendaRecInfo, label: string, editable: boolean) => {
+  const recField = (c: AgendaCard, recId: string, cur: AgendaRecInfo, key: "family" | "fieldGroup" | "info", label: string, editable: boolean) => {
     const set = (v: string) => patchCard(c.id, { recInfo: { ...c.recInfo, [recId]: { ...cur, ...(c.recInfo[recId] ?? {}), [key]: v } } });
     return (
       <div className="space-y-1">
@@ -408,6 +412,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
                   {recField(c, r.id, cur, "family", "Membros da família", editable)}
                   {recField(c, r.id, cur, "fieldGroup", "Grupo de campo", editable)}
                   {recField(c, r.id, cur, "info", "Informações espirituais, pessoais e familiares", editable)}
+                  <S21Thumbs list={c.recInfo[r.id]?.s21 ?? []} />
                   {c.notes[r.id] ? (
                     <div className="space-y-1">
                       <Label className="text-xs text-muted-foreground">Informação partilhada pelo CA</Label>
@@ -450,10 +455,11 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
           ))
         ) : null}
         {c.type === "links" ? linksEditor(c, editable) : null}
+        {c.type === "analysis" ? (c.analysis ? <AnalysisCard id={c.id} section={c.analysis} /> : <p className="text-sm text-muted-foreground">Sem dados. Importe de novo do Analisador.</p>) : null}
         {c.type === "eldersInfo" ? (
           <ElderInfoResponses card={c} isSc={isSc} canWrite={editable} myHash={myHash} onCommit={(list) => commitResponses(c.id, list)} />
         ) : null}
-        {c.type === "recs" || c.type === "eldersInfo" || (c.type === "links" && !editable && !c.html) ? null : (
+        {c.type === "recs" || c.type === "eldersInfo" || c.type === "analysis" || (c.type === "links" && !editable && !c.html) ? null : (
           <div className="space-y-1">
             {c.type === "links" || c.type === "local" ? <Label className="text-xs text-muted-foreground">Anotações</Label> : null}
             {reading && (c.type === "private" || c.type === "notes" || c.type === "scReply" || c.hidden)
@@ -622,6 +628,9 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
             <p className="text-[11px] text-muted-foreground">
               {mode === "read" ? "Pauta pronta. Use o lápis para escrever nos campos só seus." : mode === "prepare" ? "Escreva, cole links e anexe. Ao salvar, a pauta vai para a Leitura." : "Tópicos, cartões, ordem e quem vê cada parte."}
             </p>
+            {mode !== "read" ? (
+              <Button type="button" variant="outline" className="w-full" onClick={() => setImportOpen(true)}><FileUp className="h-4 w-4" />Importar do Analisador</Button>
+            ) : null}
             {onPublish && !preparing ? (
         <div className="space-y-1 text-center">
           <Button className="w-full" variant={data.unsent || dirty || !data.publishedAt ? "default" : "outline"} onClick={() => setPublishOpen(true)} disabled={offline || publishing}>
@@ -850,6 +859,10 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
         </DialogContent>
       </Dialog>
 
+      {isSc && importOpen ? (
+        <AnalysisImportDialog open={importOpen} onOpenChange={setImportOpen} visitId={data.visitId} payload={p} recommendations={data.auto.recommendations}
+          onApply={async (next, reload) => { await persist(next, "Análise importada para a pauta."); if (reload && onRefresh) await onRefresh(); }} />
+      ) : null}
       {isSc ? (
         <AgendaTemplatesDialog open={tplOpen} onOpenChange={setTplOpen} blocks={p.blocks}
           header={{ title: p.headerTitle, verses: p.headerVerses }} onHeader={(h) => patch({ headerTitle: h.title, headerVerses: h.verses })}

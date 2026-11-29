@@ -1,0 +1,108 @@
+// Arquivo do Analisador (.visitasc, app "visitasc-analise") lido só no aparelho e levado à Pauta.
+// Tudo é texto puro com limites: o arquivo vem de fora e vai para a pauta que os anciãos leem.
+
+export type AnalysisBlock =
+  | { t: "tiles"; items: { label: string; value: string }[] }
+  | { t: "list"; title: string; items: { name: string; detail: string }[] }
+  | { t: "table"; head: string[]; rows: string[][] }
+  | { t: "text"; title: string; text: string };
+export interface AnalysisPage { label: string; blocks: AnalysisBlock[] }
+export interface AnalysisSection { key: string; title: string; congregation: string; period: string; createdAt: string; pages: AnalysisPage[] }
+export interface AnalysisS21Row { m: string; p: boolean; s: string; a: boolean; h: string; c: string }
+export interface AnalysisS21Card { year: number | null; rows: AnalysisS21Row[]; total: string }
+export interface AnalysisS21 { name: string; birth: string; baptism: string; appt: string; status: string; cards: AnalysisS21Card[] }
+export type AnalysisRecPurpose = "elder" | "ministerial_servant";
+export interface AnalysisRec { name: string; purpose: AnalysisRecPurpose; fieldGroup: string; family: string[]; s21: AnalysisS21[] }
+export interface AnalysisFile { congregation: string; period: string; createdAt: string; sections: AnalysisSection[]; recs: AnalysisRec[] }
+
+export const MAX_ANALYSIS_FILE_BYTES = 3 * 1024 * 1024;
+export const SECTION_KEYS = ["summary", "monthly", "pr", "desig", "totalsCheck", "s88"] as const;
+
+const o = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const arr = (v: unknown, max: number): unknown[] => (Array.isArray(v) ? v.slice(0, max) : []);
+/** Texto puro: tira marcação e caracteres de controle. */
+export const plain = (v: unknown, max = 300): string =>
+  (typeof v === "string" || typeof v === "number" ? String(v) : "").replace(/<[^>]*>/g, "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").slice(0, max);
+
+function normBlock(raw: unknown): AnalysisBlock | null {
+  const r = o(raw);
+  if (r.t === "tiles") return { t: "tiles", items: arr(r.items, 30).map((x) => ({ label: plain(o(x).label, 120), value: plain(o(x).value, 20) })) };
+  if (r.t === "list") return { t: "list", title: plain(r.title, 120), items: arr(r.items, 400).map((x) => ({ name: plain(o(x).name, 120), detail: plain(o(x).detail, 300) })).filter((x) => x.name) };
+  if (r.t === "table") return { t: "table", head: arr(r.head, 20).map((x) => plain(x, 40)), rows: arr(r.rows, 300).map((row) => arr(row, 20).map((x) => plain(x, 80))) };
+  if (r.t === "text") return { t: "text", title: plain(r.title, 120), text: plain(r.text, 5000) };
+  return null;
+}
+function normPage(raw: unknown): AnalysisPage {
+  const r = o(raw);
+  return { label: plain(r.label, 60) || "Página", blocks: arr(r.blocks, 40).map(normBlock).filter((b): b is AnalysisBlock => !!b) };
+}
+/** Seção já gravada no cartão da pauta (ou vinda do arquivo). */
+export function normalizeSection(raw: unknown): AnalysisSection | null {
+  const r = o(raw);
+  const key = plain(r.key, 30);
+  if (!key) return null;
+  const pages = arr(r.pages, 40).map(normPage).filter((p) => p.blocks.length);
+  if (!pages.length) return null;
+  return { key, title: plain(r.title, 120) || "Análise", congregation: plain(r.congregation, 120), period: plain(r.period, 80), createdAt: plain(r.createdAt, 40), pages };
+}
+function normS21(raw: unknown): AnalysisS21 | null {
+  const r = o(raw);
+  const name = plain(r.name, 120);
+  if (!name) return null;
+  return {
+    name, birth: plain(r.birth, 20), baptism: plain(r.baptism, 20), appt: plain(r.appt, 40), status: plain(r.status, 60),
+    cards: arr(r.cards, 6).map((c) => {
+      const q = o(c);
+      const y = Number(q.year);
+      return {
+        year: Number.isInteger(y) && y > 1900 && y < 3000 ? y : null, total: plain(q.total, 20),
+        rows: arr(q.rows, 12).map((row) => {
+          if (Array.isArray(row)) return { m: plain(row[0], 20), p: row[1] === true, s: plain(row[2], 10), a: row[3] === true, h: plain(row[4], 10), c: plain(row[5], 200) };
+          const x = o(row);
+          return { m: plain(x.m, 20), p: x.p === true, s: plain(x.s, 10), a: x.a === true, h: plain(x.h, 10), c: plain(x.c, 200) };
+        }),
+      };
+    }),
+  };
+}
+export function normalizeS21List(raw: unknown): AnalysisS21[] {
+  return arr(raw, 12).map(normS21).filter((x): x is AnalysisS21 => !!x);
+}
+
+/** Lê o arquivo do Analisador; lança erro com mensagem simples quando não é um arquivo válido. */
+export function parseAnalysisFile(text: string): AnalysisFile {
+  if (text.length > MAX_ANALYSIS_FILE_BYTES) throw new Error("O arquivo é grande demais.");
+  let d: Record<string, unknown>;
+  try { d = o(JSON.parse(text)); } catch { throw new Error("Este arquivo não é do Analisador."); }
+  if (d.app !== "visitasc-analise") throw new Error("Este arquivo não é do Analisador. Use “Enviar para a Pauta” no Analisador.");
+  const congregation = plain(d.congregation, 120), period = plain(d.period, 80), createdAt = plain(d.createdAt, 40);
+  const sections = arr(d.sections, 10).map((s) => normalizeSection({ ...o(s), congregation, period, createdAt })).filter((s): s is AnalysisSection => !!s);
+  const recs = arr(d.recs, 30).map((x): AnalysisRec | null => {
+    const r = o(x);
+    const name = plain(r.name, 120);
+    if (!name) return null;
+    return {
+      name, purpose: r.purpose === "ministerial_servant" ? "ministerial_servant" : "elder", fieldGroup: plain(r.fieldGroup, 120),
+      family: arr(r.family, 10).map((f) => plain(f, 120)).filter(Boolean), s21: normalizeS21List(r.s21),
+    };
+  }).filter((x): x is AnalysisRec => !!x);
+  if (!sections.length && !recs.length) throw new Error("O arquivo não tem informações para importar.");
+  return { congregation, period, createdAt, sections, recs };
+}
+
+const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z\s]/g, " ").split(/\s+/).filter((w) => w.length > 1 && !["de", "da", "do", "das", "dos", "e"].includes(w));
+/** Semelhança de nomes sem acentos e sem ordem: parte dos nomes do menor que aparece no maior. */
+export function nameScore(a: string, b: string): number {
+  const x = norm(a), y = norm(b);
+  if (!x.length || !y.length) return 0;
+  const [small, big] = x.length <= y.length ? [x, y] : [y, x];
+  const hit = small.filter((w) => big.includes(w)).length;
+  const firstOk = x[0] === y[0];
+  return (hit / small.length) * (firstOk ? 1 : 0.6);
+}
+/** Melhor nome da pauta para um S-21 (id), ou null quando nenhum parece o mesmo irmão. */
+export function bestMatch(name: string, candidates: { id: string; name: string }[]): string | null {
+  let best: string | null = null, top = 0;
+  for (const c of candidates) { const s = nameScore(name, c.name); if (s > top) { top = s; best = c.id; } }
+  return top >= 0.66 ? best : null;
+}

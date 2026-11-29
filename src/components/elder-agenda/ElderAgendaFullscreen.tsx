@@ -13,6 +13,7 @@ import {
   type AgendaCard, type AgendaPayload,
 } from "@/lib/elder-agenda/agenda";
 import { AgendaAttachments } from "./AgendaAttachments";
+import { AnalysisCard, S21Thumbs } from "./AnalysisCard";
 import { ResponsesCarousel } from "./ElderInfoResponses";
 import { AgendaLinkRow, formatMeetingWhen, type AgendaData } from "./ElderAgendaView";
 
@@ -38,6 +39,7 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose }: { data: 
           {ri.family ? <p className="text-sm text-muted-foreground break-words">Família: {ri.family}</p> : null}
           {ri.fieldGroup ? <p className="text-sm text-muted-foreground break-words">Grupo: {ri.fieldGroup}</p> : null}
           {text(ri.info)}
+          <S21Thumbs list={c.recInfo[r.id]?.s21 ?? []} />
           {isSc && payload.scRecs[r.id]?.decision ? <p className="text-xs font-semibold text-primary">Decisão: {payload.scRecs[r.id].decision === "assign" ? "Designar" : "Não designar"}</p> : null}
         </div>,
       );
@@ -46,6 +48,7 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose }: { data: 
       <div key={l.id} className="space-y-0.5 text-sm"><p className="font-semibold break-words">{l.subject || "Assunto"}</p>{l.suggestedBy ? <p className="text-muted-foreground">Quem indicou: {l.suggestedBy}</p> : null}{l.sources ? <p className="whitespace-pre-wrap">{l.sources}</p> : null}</div>,
     ));
     if (c.type === "links") c.items.filter((it) => shownParts(it).length).forEach((it) => parts.push(<AgendaLinkRow key={it.id} item={it} />));
+    if (c.type === "analysis" && c.analysis) parts.push(<AnalysisCard key="an" id={c.id} section={c.analysis} />);
     if (c.type === "eldersInfo" && c.responses.length) parts.push(<ResponsesCarousel key="r" card={c} />);
     if (c.type !== "recs") { const t = text(c.html); if (t) parts.push(<div key="h">{t}</div>); }
     if (c.attachments.length) parts.push(<AgendaAttachments key="a" card={c} editable={false} includeLocal={isSc} api={data.attachmentApi} offline={!!data.offline} onChange={() => undefined} />);

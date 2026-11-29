@@ -164,3 +164,4 @@ table.s21 tr.out td{opacity:.55}
 .ttable tr.avg td,.ttable tr.avg th{border-bottom:2px solid var(--line)}.okc{color:var(--ok,var(--accent))}.warnc{color:var(--warn);font-weight:600}
 
 .desig>summary.dsum{display:flex;align-items:center;cursor:pointer;list-style:none;min-height:44px}.desig>summary.dsum::-webkit-details-marker{display:none}.desig>summary.dsum::after{content:"⌄";margin-left:auto;opacity:.6}.desig[open]>summary.dsum::after{content:"⌃"}
+.recbox .pillrow{margin:8px 0}.recfam{display:flex;align-items:center;justify-content:space-between;min-height:36px}.recadd{width:100%;min-height:40px;margin-top:6px}
