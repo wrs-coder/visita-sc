@@ -109,6 +109,10 @@
 - [x] SP-172: horário salvo não volta (Estudos/Refeições); reaplicar modelo não duplica turnos
 - [ ] SP-172: aviso quando a visita não inclui domingo; aguarda mockup aprovado
 
+## Preparação Play Store — 6.1.0
+- [x] Atualizar versão para 6.1.0 e versionCode 52 (app, Android e endereço público de versão).
+- [x] "O que há de novo" da 6.1.0 só para o SC; texto da Play Store entregue no chat.
+
 ## Preparação Play Store — 6.0.2
 - [x] Atualizar versão para 6.0.2 e versionCode 51.
 - [x] Novidades aprovadas: Pastoreio e Companhia/Serviço de campo; aviso automático só para SC.

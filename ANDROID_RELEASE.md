@@ -94,8 +94,9 @@ locais do aplicativo.
 
 ## 5. Gerar o APK ou o AAB assinado
 
-Versão preparada neste repositório: **6.0.2** (`versionCode 51`). Novidades
-exclusivas para o SC: Pastoreio flexível e Companhia/Serviço de campo.
+Versão preparada neste repositório: **6.1.0** (`versionCode 52`). Novidades
+exclusivas para o SC: Pauta com Analisador e Ponte Rápida, cartões S-21 na
+Pauta, recolher/expandir em todos os modos e correção do uso sem internet.
 O empacotamento remove as ferramentas do site e bloqueia APK/AAB se encontrar
 resíduos delas nos arquivos finais. A versão está preparada no código; gerar,
 assinar e enviar o AAB à Play Console continuam sendo etapas separadas.
