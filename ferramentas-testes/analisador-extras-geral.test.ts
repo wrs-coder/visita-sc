@@ -18,3 +18,28 @@ describe("Analisador: assistência e conferência só no Geral", () => {
     expect(fn).toContain('$("checkBox").hidden');
   });
 });
+
+describe("Analisador: cards do Geral sempre visíveis e topo novo", () => {
+  const js = readFileSync(join(D, "app.js"), "utf8");
+  const html = readFileSync(join(D, "index.html"), "utf8");
+  it("S-88 e Conferência aparecem no Geral mesmo sem dados importados", () => {
+    const fn = js.slice(js.indexOf("function renderExtras"), js.indexOf("function rpYear"));
+    expect(fn).toContain('$("attBox").hidden = state.active !== "all"');
+    expect(fn).toContain('$("checkBox").hidden = state.active !== "all"');
+    expect(fn).toContain("Nenhum S-88 importado");
+    expect(html.indexOf('id="totalsBox"')).toBeLessThan(html.indexOf('id="attBox"'));
+    expect(html.indexOf('id="attBox"')).toBeLessThan(html.indexOf('id="checkBox"'));
+  });
+  it("abrir/atualizar a página (F5) recalcula", () => {
+    const boot = js.slice(js.indexOf("(async function boot"));
+    expect(boot).toMatch(/fixPeriod\(\); recalc\(\);/);
+  });
+  it("De/Até só aparecem com 'Outro'", () => {
+    expect(js).toContain('$("range").hidden = !ys.length || state.preset !== "custom"');
+  });
+  it("botões antigos continuam existindo dentro dos menus e sem confirm nativo", () => {
+    for (const id of ["importFolder", "importData", "open", "save", "circuitJson", "pdf", "groupsPdf", "recalc", "clear", "pautaOut"]) expect(html).toContain(`id="${id}"`);
+    expect(js).not.toContain('confirm("Limpar grupos');
+    expect(js).toContain("askConfirm(");
+  });
+});

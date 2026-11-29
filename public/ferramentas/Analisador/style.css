@@ -165,3 +165,27 @@ table.s21 tr.out td{opacity:.55}
 
 .desig>summary.dsum{display:flex;align-items:center;cursor:pointer;list-style:none;min-height:44px}.desig>summary.dsum::-webkit-details-marker{display:none}.desig>summary.dsum::after{content:"⌄";margin-left:auto;opacity:.6}.desig[open]>summary.dsum::after{content:"⌃"}
 .recbox .pillrow{margin:8px 0}.recfam{display:flex;align-items:center;justify-content:space-between;min-height:36px}.recadd{width:100%;min-height:40px;margin-top:6px}
+/* Topo fixo recolhível (iOS/One UI) */
+.topbar{position:sticky;top:0;z-index:20;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:calc(8px + env(safe-area-inset-top)) 16px 10px;margin:0 auto;max-width:760px;border-bottom:1px solid var(--line)}
+.topbar h1{margin:0}.topbar .topfull>p{margin:4px 0 10px;color:var(--muted);font-size:13px}
+.tophead{display:flex;align-items:center;gap:8px}.topmini{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0}
+.topbar.mini .topmini{opacity:1}
+.toptool,.toptgl{font-size:16px}
+.topbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+@media (min-width:760px){.topbtns{grid-template-columns:repeat(4,1fr)}}
+.tbtn{background:var(--card);color:var(--accent);font:inherit;font-weight:600;font-size:14px;border:1px solid var(--line);border-radius:14px;padding:10px 8px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.tbtn small{font-weight:400;font-size:11px;color:var(--muted)}
+.plabel{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:10px}
+.plabel+.pillrow{margin-top:6px}
+.topbar .tabs{margin-top:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.topbar .tabs .pill{flex:none}
+dialog.menu{border:0;border-radius:18px;padding:8px;width:min(480px,calc(100vw - 16px));margin:auto auto max(12px,env(safe-area-inset-bottom));background:transparent;color:var(--text)}
+dialog.menu::backdrop{background:rgb(0 0 0 / .4)}
+.menuhead{background:var(--card);border-radius:14px 14px 0 0;padding:12px 16px;font-weight:600;text-align:center;color:var(--muted);font-size:14px;border-bottom:1px solid var(--line)}
+dialog.menu .mitem{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:var(--card);color:var(--accent);font:inherit;font-weight:600;padding:12px 16px;min-height:52px;border:0;border-bottom:1px solid var(--line);border-radius:0;cursor:pointer}
+dialog.menu .mitem.danger{color:var(--warn)}dialog.menu .mitem.mcenter{align-items:center}
+dialog.menu .mitem small{font-weight:400;font-size:12px;color:var(--muted)}
+dialog.menu #folderBox{background:var(--card)}dialog.menu #folderBox p{margin:0;padding:10px 16px}
+dialog.menu > :nth-last-child(2){border-radius:0 0 14px 14px;border-bottom:0}
+.mcancel{display:block;width:100%;margin-top:8px;background:var(--card);color:var(--accent);font:inherit;font-weight:700;border:0;border-radius:14px;min-height:52px;cursor:pointer}
+.topbar h1{font-size:22px}

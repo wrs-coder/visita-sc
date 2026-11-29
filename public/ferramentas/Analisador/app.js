@@ -134,8 +134,9 @@
     var pill = function (attr, on, txt) { return '<button class="pill" ' + attr + ' aria-pressed="' + on + '">' + txt + "</button>"; };
     $("years").innerHTML = pill('data-preset="6m"', state.preset === "6m", "6 meses") +
       ys.map(function (y) { return pill('data-year="' + y + '"', state.preset === "year" && y === state.year, "Ano " + y + "<small>" + (y - 1) + "/" + y + "</small>"); }).join("") +
-      pill('data-preset="custom"', state.preset === "custom", "Outro");
-    $("years").hidden = !ys.length; $("range").hidden = !ys.length;
+      pill('data-preset="custom"', state.preset === "custom", state.preset === "custom" && state.period.from ? "Outro<small>" + shortM(state.period.from) + "–" + shortM(state.period.to) + "</small>" : "Outro");
+    $("years").hidden = !ys.length; $("range").hidden = !ys.length || state.preset !== "custom";
+    $("topMini").textContent = ys.length ? (state.congregation || "Analisador") + " · " + periodLabel() : "Analisador de congregações";
     if (!ys.length) { $("periodInfo").textContent = "Adicione os cartões. O ano de serviço vem do cartão: “2026/2027” = ano 2027."; return; }
     var all = A.coveredMonths(state.cards);
     [state.period.from, state.period.to].forEach(function (k) { if (k && all.indexOf(k) < 0) all.push(k); });
@@ -416,14 +417,17 @@
   function renderExtras() {
     var geral = state.active === "all" && state.cards.length, per = { from: state.period.from, to: state.period.to };
     var att = geral && state.s88 && Object.keys(state.s88).length ? A.attendance(state.s88, view, per) : null;
-    $("attBox").hidden = !(att && att.has);
+    var hasS88 = !!(state.s88 && Object.keys(state.s88).length);
+    $("attBox").hidden = state.active !== "all";
+    if (!(att && att.has)) $("attTable").innerHTML = '<tbody><tr><td class="muted">' + (hasS88 ? "Sem dados neste período." : "Nenhum S-88 importado. Importe em 📁 Nova análise.") + "</td></tr></tbody>";
     if (att && att.has) {
       $("attTable").innerHTML = '<thead><tr><th></th><th>Fim sem.</th><th>Meio sem.</th><th>Publ.</th><th>Estudos</th></tr></thead><tbody>' +
         '<tr class="avg"><th>Média</th><td><b>' + dash(att.avg.we) + "</b></td><td><b>" + dash(att.avg.mw) + "</b></td><td><b>" + dash(att.avg.pubs) + "</b></td><td><b>" + dash(att.avg.studies) + "</b></td></tr>" +
         att.rows.map(function (r) { return "<tr><th>" + shortM(r.month) + "</th><td>" + dash(r.we) + "</td><td>" + dash(r.mw) + "</td><td>" + dash(r.pubs) + "</td><td>" + dash(r.studies) + "</td></tr>"; }).join("") + "</tbody>";
     }
     var chk = geral && hasTotals() ? A.totalsCheck(view, state.totals, per) : null;
-    $("checkBox").hidden = !(chk && chk.rows.length);
+    $("checkBox").hidden = state.active !== "all";
+    if (!(chk && chk.rows.length)) { $("checkSum").textContent = ""; $("checkTable").innerHTML = '<tbody><tr><td class="muted">' + (hasTotals() ? (state.cards.length ? "Sem dados neste período." : "Importe também os cartões das pessoas para comparar.") : "Nenhum cartão S-21 de totais importado. Importe em 📁 Nova análise.") + "</td></tr></tbody>"; }
     if (chk && chk.rows.length) {
       var diffs = chk.rows.filter(function (r) { return r.diff; }).length;
       $("checkSum").textContent = diffs ? "⚠ " + diffs + (diffs === 1 ? " diferença" : " diferenças") : "✓ tudo confere";
@@ -754,7 +758,7 @@
   }
 
   function render() {
-    var ps = $("pautaSub"); if (ps) ps.textContent = "Arquivo .visitasc com a análise" + (recsCount() ? " · " + recsCount() + (recsCount() === 1 ? " recomendado incluído" : " recomendados incluídos") : "");
+    var ps = $("pautaSub"); if (ps) ps.textContent = "Arquivo .visitasc" + (recsCount() ? " · " + recsCount() + (recsCount() === 1 ? " recomendado incluído" : " recomendados incluídos") : "");
     var openCards = Array.from(document.querySelectorAll(".card[open]")).map(function (d) { return d.dataset.id; });
     $("cong").value = state.congregation;
     renderPeriod();
@@ -934,10 +938,12 @@
       openAreas = {}, openYear = {}, openPeople = {}; fixPeriod(); recalc(); scheduleSave();
   }
   $("clear").addEventListener("click", function () {
-    if (!confirm("Limpar grupos, cartões e anotações?")) return;
+    askConfirm("Limpar grupos, cartões e anotações deste aparelho?", doClear);
+  });
+  function doClear() {
     state = blank(); openAreas = {}, openYear = {}, openPeople = {}; dirty = false; recalc(); say(""); render();
     store.del().catch(function () {}); try { localStorage.removeItem(LS_KEY); } catch (e) {}
-  });
+  }
 
   // ---------- guardar no aparelho (atualizar a página não apaga; só "Limpar tudo") ----------
   var LS_KEY = "analisador.state", saveT = null;
@@ -1285,11 +1291,36 @@
     finally { go.disabled = false; }
   });
 
+  // ---------- topo fixo e menus ----------
+  function openMenu(id) { var d = $(id); if (d.open) return; if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
+  function closeMenu(d) { if (d.close) d.close(); else d.removeAttribute("open"); }
+  [["menuNew", "menuNewDlg"], ["menuBackup", "menuBackupDlg"], ["menuPdf", "menuPdfDlg"], ["toolsBtn", "toolsDlg"]].forEach(function (m) { $(m[0]).addEventListener("click", function () { openMenu(m[1]); }); });
+  document.querySelectorAll("dialog.menu").forEach(function (d) {
+    d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("button")) closeMenu(d); });
+  });
+  var confirmFn = null;
+  function askConfirm(text, fn) { $("confirmText").textContent = text; confirmFn = fn; openMenu("confirmDlg"); }
+  $("confirmYes").addEventListener("click", function () { var f = confirmFn; confirmFn = null; if (f) f(); });
+  function setTop(open, save) {
+    $("topFull").hidden = !open; $("topBar").classList.toggle("mini", !open);
+    var t = $("topToggle"); t.textContent = open ? "⌃" : "⌄"; t.setAttribute("aria-expanded", String(open)); t.setAttribute("aria-label", open ? "Recolher topo" : "Expandir topo");
+    if (save) try { localStorage.setItem("analisador.topOpen", open ? "1" : "0"); } catch (e) {}
+  }
+  setTop((function () { try { return localStorage.getItem("analisador.topOpen") !== "0"; } catch (e) { return true; } })(), false);
+  $("topToggle").addEventListener("click", function () { setTop($("topFull").hidden, true); if (!$("topFull").hidden) window.scrollTo({ top: 0, behavior: "smooth" }); });
+  var autoMini = false;
+  window.addEventListener("scroll", function () {
+    if (window.scrollY > 260 && !$("topFull").hidden && !autoMini) { autoMini = true; setTop(false, false); }
+    else if (window.scrollY < 20 && autoMini) { autoMini = false; setTop(true, false); }
+  }, { passive: true });
+
   (async function boot() {
     var d = null;
     try { d = await store.get(); } catch (e) {}
     try { var ls = localStorage.getItem(LS_KEY); if (ls) { var l = JSON.parse(ls); if (!d || (l.cards || []).length >= (d.cards || []).length) d = l; localStorage.removeItem(LS_KEY); } } catch (e) {}
     if (d) { try { loadData(d); } catch (e) { recalc(); } } else recalc();
+    // Atualizar a página (F5) também recalcula, igual a "⟳ Recalcular dados".
+    try { fixPeriod(); recalc(); } catch (e) { console.warn("[Analisador] Recalcular ao abrir falhou:", e); }
     render();
   })();
 })();
