@@ -34,7 +34,7 @@ export type MirrorReadResult<T extends Row> = {
 
 function mirrorAsync<T extends Row>(table: string, rows: T[]) {
   if (!rows.length) return;
-  void upsertRows(table, rows).catch((err) =>
+  void upsertRows(table, rows, { advanceCursor: false }).catch((err) =>
     console.warn("[local-first] falha ao espelhar", table, err),
   );
 }
@@ -117,7 +117,7 @@ export async function readFnWithMirror<T>(
     const data = await fn();
     void upsertRows(FN_CACHE_TABLE, [
       { id: key, payload: data as unknown, updated_at: new Date().toISOString() },
-    ]).catch((err) => console.warn("[local-first] falha ao guardar", key, err));
+    ], { advanceCursor: false }).catch((err) => console.warn("[local-first] falha ao guardar", key, err));
     return { data, source: "remote" };
   } catch (err) {
     console.warn("[local-first] servidor indisponível, usando cópia local", key, err);

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocalFirstFetch } from "@/lib/local-first-fetch";
 import { __resetStaleMarks, __useMemoryResponseCache, markTableStale } from "@/lib/response-cache";
-import { __resetLocalDbForTests, upsertRows } from "@/lib/local-db";
+import { __resetLocalDbForTests, markTableComplete, upsertRows } from "@/lib/local-db";
 import { withNetworkWindow } from "@/lib/net-policy";
 
 const HOST = "proj.supabase.co";
@@ -50,6 +50,7 @@ describe("cópia vencida depois de salvar", () => {
 
   it("tabela vencida com espelho no celular: responde do espelho, sem rede", async () => {
     await upsertRows("visits", [{ id: "m1", title: "atual" }]);
+    await markTableComplete("visits");
     const url = `https://${HOST}/rest/v1/visits?select=*`;
     const f0 = createLocalFirstFetch({ originalFetch: async () => json([{ id: "velho" }]), supabaseHost: () => HOST, isOfflineMode: () => false });
     await withNetworkWindow(() => f0(url));

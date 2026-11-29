@@ -1,4 +1,8 @@
 # Roadmap
+## Modo sem internet (29/11)
+- [x] Cópia das visitas no aparelho completa e sem perder colunas; Início mostra visitas com e sem internet.
+- [ ] Nova versão Android com a correção (aguarda pedido para preparar 6.0.3).
+
 ## Analisador — situações e resumos (25/11)
 - [x] Adicionar Pioneiro Especial e Missionário em campo, preservando importação e exportação.
 - [x] Abrir listas e cartões das pessoas em todos os indicadores dos resumos.

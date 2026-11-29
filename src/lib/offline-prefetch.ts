@@ -146,7 +146,7 @@ export async function prefetchAllForOffline(opts: PrefetchOpts): Promise<{
     const rows = (data ?? []) as T[];
     // Copia também para o espelho local usado pelas telas quando não há internet.
     if (rows.length) {
-      void upsertRows(table, rows as Record<string, unknown>[]).catch((e) =>
+      void upsertRows(table, rows as Record<string, unknown>[], { advanceCursor: false }).catch((e) =>
         console.warn("[offline-prefetch] espelho falhou", table, e),
       );
     }

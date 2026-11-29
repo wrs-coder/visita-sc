@@ -16,11 +16,12 @@ const maxStamp = (rows: Array<{ updated_at: string }>) =>
 
 /** Troca o conteúdo da tabela local pelas linhas dadas (lista completa). */
 export async function replaceMirror(table: string, rows: Array<Record<string, unknown> & { updated_at: string }>) {
-  const { clearTable, upsertRows, ensureTable, setCursor } = await import("@/lib/local-db");
+  const { clearTable, upsertRows, ensureTable, setCursor, markTableComplete } = await import("@/lib/local-db");
   await clearTable(table);
   await ensureTable(table);
   if (rows.length) await upsertRows(table, rows);
   await setCursor(table, maxStamp(rows));
+  await markTableComplete(table);
   markTableStale(table);
 }
 

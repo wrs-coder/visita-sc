@@ -54,11 +54,15 @@ function headerOf(input: RequestInfo | URL, init: RequestInit | undefined, name:
   return h.get(name);
 }
 
-async function answerFromMirror(url: string, method: string, accept: string | null, prefer: string | null) {
+/**
+ * Responde pelo espelho. Com internet, só quando a sincronização já baixou a
+ * tabela inteira; sem internet (`allowPartial`), qualquer cópia serve.
+ */
+async function answerFromMirror(url: string, method: string, accept: string | null, prefer: string | null, allowPartial = false) {
   const table = tableFromRestUrl(url);
   if (!table || !isMirrorTable(table)) return null;
-  const { isTableMirrored, getRows } = await import("@/lib/local-db");
-  if (!(await isTableMirrored(table))) return null;
+  const { isTableMirrored, isTableComplete, getRows } = await import("@/lib/local-db");
+  if (!(await (allowPartial ? isTableMirrored(table) : isTableComplete(table)))) return null;
   const rows = await getRows<Row>(table);
   const answer = evaluatePostgrest(url, rows, { method, accept, prefer });
   if (!answer) return null;
@@ -81,9 +85,16 @@ async function localLookup(url: string, method: string, accept: string | null, p
   return null;
 }
 
+/** Sem internet: cópia exata, espelho completo, cópia vencida e, por último, espelho parcial. */
+async function offlineLookup(url: string, method: string, accept: string | null, prefer: string | null) {
+  const local = await localLookup(url, method, accept, prefer);
+  if (local) return local.res;
+  return answerFromMirror(url, method, accept, prefer, true);
+}
+
 /** Qualquer resposta local (inclusive vencida): usada sem internet. */
 async function localRead(url: string, method: string, accept: string | null, prefer: string | null) {
-  return (await localLookup(url, method, accept, prefer))?.res ?? null;
+  return offlineLookup(url, method, accept, prefer);
 }
 
 function isDeviceOffline(): boolean {
@@ -127,7 +138,7 @@ async function mirrorWrite(
     return;
   }
   if (returned.length) {
-    await upsertRows(table, returned, { idField });
+    await upsertRows(table, returned, { idField, advanceCursor: false });
     return;
   }
   // Sem retorno: busca as linhas afetadas (POST usa o corpo; PATCH, os filtros).
@@ -152,7 +163,7 @@ async function mirrorWrite(
   const fresh = await refetch(lookup);
   if (!fresh.ok) return;
   const rows = parseJsonRows(await fresh.text());
-  if (rows.length) await upsertRows(table, rows, { idField });
+  if (rows.length) await upsertRows(table, rows, { idField, advanceCursor: false });
 }
 
 export function createLocalFirstFetch(deps: LocalFirstDeps): FetchLike {
