@@ -656,8 +656,15 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
         </div>
       ) : null}
       {isSc && !offline ? (
-        <Card>
-          <CardContent className="pt-4 space-y-3">
+        <Card className="overflow-hidden">
+          <button type="button" onClick={() => toggle("top:modes")} aria-expanded={!closed["top:modes"]} aria-label={closed["top:modes"] ? "Expandir modos da pauta" : "Recolher modos da pauta"}
+            className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 pt-3 pb-1 text-left">
+            <span className="min-w-0 truncate text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {closed["top:modes"] ? `Modo: ${mode === "read" ? "Leitura" : mode === "prepare" ? "Preparar" : "Montar"}` : "Modos da pauta"}
+            </span>
+            <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${closed["top:modes"] ? "" : "rotate-180"}`} />
+          </button>
+          <CardContent className={closed["top:modes"] ? "hidden" : "pt-2 space-y-3"}>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
               <div className="grid grid-cols-3 gap-0.5 rounded-full bg-muted p-0.5 text-xs font-semibold" role="tablist" aria-label="Modo da pauta">
                 {([["read", "Leitura", BookOpenCheck], ["prepare", "Preparar", Pencil], ["build", "Montar", Hammer]] as const).map(([m, lbl, Icon]) => (
@@ -687,8 +694,17 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
         </Card>
       ) : null}
 
-      <Card>
-        <CardContent className="pt-4 space-y-2">
+      <Card className="overflow-hidden">
+        {isSc ? (
+          <button type="button" onClick={() => toggle("top:header")} aria-expanded={!closed["top:header"]} aria-label={closed["top:header"] ? "Expandir cabeçalho da pauta" : "Recolher cabeçalho da pauta"}
+            className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 pt-3 pb-1 text-left">
+            <span className="min-w-0 truncate text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {closed["top:header"] ? [p.headerTitle || "Pauta", data.congregation].filter(Boolean).join(" · ") : "Cabeçalho"}
+            </span>
+            <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${closed["top:header"] ? "" : "rotate-180"}`} />
+          </button>
+        ) : null}
+        <CardContent className={isSc && closed["top:header"] ? "hidden" : isSc ? "pt-1 space-y-2" : "pt-4 space-y-2"}>
           <header className="text-center space-y-0.5">
             <h2 className="text-lg font-bold tracking-tight break-words">{p.headerTitle || "Pauta"}</h2>
             {p.headerVerses ? <BibleRefText text={p.headerVerses} className="text-[11px] text-primary break-words" /> : null}
@@ -820,14 +836,14 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
         const hiddenNow = b.hidden || autoHidden(b, data.auto);
         if (hiddenNow && !(isSc && building)) return null;
         const n = numbered.get(b.id);
-        const open = building || !closed[b.id];
+        const open = !closed[b.id];
         return (
           <Card key={b.id} id={`agenda-topic-${b.id}`} className={`overflow-hidden scroll-mt-20 ${hiddenNow ? "opacity-60" : ""}`}>
-            <button type="button" onClick={() => !building && toggle(b.id)} aria-expanded={open} className="flex w-full items-center gap-2 px-4 py-3 text-left min-w-0">
+            <button type="button" onClick={() => toggle(b.id)} aria-expanded={open} className="flex w-full items-center gap-2 px-4 py-3 text-left min-w-0">
               <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-primary/10 px-1.5 text-xs font-bold text-primary shrink-0">{n ?? "–"}</span>
               <span className="flex-1 min-w-0 font-semibold break-words">{b.title}</span>
               {b.minutes ? <span className="text-xs text-muted-foreground shrink-0">{b.minutes} min</span> : null}
-              {!building ? <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${open ? "rotate-180" : ""}`} /> : null}
+              <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
             </button>
             <CardContent className={open ? "space-y-3 pt-0" : "hidden"}>
               {isSc && building ? structureControls(b, i) : cardsView(b.cards, n ?? 0)}
@@ -915,7 +931,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
 
       {full ? (
         <Suspense fallback={null}>
-          <ElderAgendaFullscreen data={data} payload={p} isSc={isSc} onClose={() => setFull(false)} />
+          <ElderAgendaFullscreen data={data} payload={p} isSc={isSc} closed={closed} onToggle={toggle} onClose={() => setFull(false)} />
         </Suspense>
       ) : null}
       <Sheet open={!!fieldEdit} onOpenChange={(v) => { if (!v) setFieldEdit(null); }}>

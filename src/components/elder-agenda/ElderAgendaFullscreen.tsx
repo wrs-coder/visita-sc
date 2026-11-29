@@ -2,7 +2,7 @@
 // navegação por tópico e links/anexos acessíveis. Nada é editado aqui.
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BibleRefText } from "@/components/bible/BibleRefText";
 import { OutlineTimer } from "@/components/notes/OutlineTimer";
@@ -17,14 +17,21 @@ import { AnalysisCard, S21Thumbs } from "./AnalysisCard";
 import { ResponsesCarousel } from "./ElderInfoResponses";
 import { AgendaLinkRow, formatMeetingWhen, type AgendaData } from "./ElderAgendaView";
 
-export function ElderAgendaFullscreen({ data, payload, isSc, onClose }: { data: AgendaData; payload: AgendaPayload; isSc: boolean; onClose: () => void }) {
+export function ElderAgendaFullscreen({ data, payload, isSc, onClose, closed = {}, onToggle }: {
+  data: AgendaData; payload: AgendaPayload; isSc: boolean; onClose: () => void;
+  /** Mesmo mapa recolhido/aberto da Leitura (só no aparelho), para os dois modos ficarem iguais. */
+  closed?: Record<string, boolean>; onToggle?: (id: string) => void;
+}) {
   useFocusChromeWhile(true);
   const { t } = useTranslation();
   const list = numberedBlocks(payload.blocks, data.auto);
   const v = agendaView(payload, data.auto);
   const [idx, setIdx] = useState(0);
   const refs = useRef<Array<HTMLElement | null>>([]);
-  const go = (i: number) => { const j = Math.max(0, Math.min(list.length - 1, i)); setIdx(j); refs.current[j]?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const [localClosed, setLocalClosed] = useState<Record<string, boolean>>({});
+  const isClosed = (id: string) => (onToggle ? !!closed[id] : !!localClosed[id]);
+  const flip = (id: string) => (onToggle ? onToggle(id) : setLocalClosed((c) => ({ ...c, [id]: !c[id] })));
+  const go = (i: number) => { const j = Math.max(0, Math.min(list.length - 1, i)); setIdx(j); if (list[j] && isClosed(list[j].block.id)) flip(list[j].block.id); refs.current[j]?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const visibleCard = (c: AgendaCard) => isSc || (c.type !== "private" && !c.hidden);
   const text = (html: string) => { const t = htmlToPlain(html); return t ? <BibleRefText text={t} className="text-base leading-relaxed whitespace-pre-wrap" /> : null; };
 
@@ -88,21 +95,29 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose }: { data: 
           const cards = b.cards.filter(visibleCard);
           return (
             <section key={b.id} ref={(el) => { refs.current[i] = el; }} className={`scroll-mt-4 space-y-3 rounded-2xl p-4 ${i === idx ? "bg-primary/5 ring-1 ring-primary/30" : "bg-muted/30"}`} onClick={() => setIdx(i)}>
-              <div className="flex items-center gap-3">
+              <button type="button" onClick={(e) => { e.stopPropagation(); setIdx(i); flip(b.id); }} aria-expanded={!isClosed(b.id)} className="flex w-full items-center gap-3 text-left">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base font-bold text-primary">{n}</span>
                 <h3 className="flex-1 min-w-0 text-lg font-semibold break-words">{b.title}</h3>
                 {b.minutes ? <span className="text-sm text-muted-foreground shrink-0">{b.minutes} min</span> : null}
-              </div>
+                <ChevronDown className={`h-5 w-5 text-muted-foreground shrink-0 transition-transform ${isClosed(b.id) ? "" : "rotate-180"}`} />
+              </button>
+              <div className={isClosed(b.id) ? "hidden" : "space-y-3"}>
               {cards.map((c) => {
                 const body = cardBody(c, n);
                 if (!body.length) return null;
+                const cid = `card:${c.id}`;
+                const shut = isClosed(cid);
                 return (
                   <div key={c.id} className="space-y-3 border-t border-border/60 pt-3 first-of-type:border-t-0 first-of-type:pt-0">
-                    {cards.length > 1 ? <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{c.type === "analysis" && c.analysis ? c.analysis.title : CARD_TYPE_LABEL[c.type]}</p> : null}
-                    {body}
+                    <button type="button" onClick={(e) => { e.stopPropagation(); flip(cid); }} aria-expanded={!shut} className="flex w-full items-center gap-2 text-left">
+                      <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${shut ? "-rotate-90" : ""}`} />
+                      <span className="flex-1 min-w-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground break-words">{c.type === "analysis" && c.analysis ? c.analysis.title : CARD_TYPE_LABEL[c.type]}</span>
+                    </button>
+                    <div className={shut ? "hidden" : "space-y-3"}>{body}</div>
                   </div>
                 );
               })}
+              </div>
             </section>
           );
         })}
