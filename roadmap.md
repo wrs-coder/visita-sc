@@ -1,4 +1,8 @@
 # Roadmap
+## Analisador — restaurar pílulas dos grupos (30/11)
+- [x] Restaurar quebra em linhas, sem esconder grupos na lateral, e atualizar a cópia offline.
+- [x] Conferir seleção dos grupos em celular (393×687 e 393×752) e computador; 127 testes das ferramentas aprovados.
+
 ## Analisador — vincular cartões da mesma pessoa (29/11)
 - [x] Conferir nomes parecidos + mesma data de nascimento + anos diferentes antes de concluir importações.
 - [x] Permitir escolher o nome, unir selecionados ou manter separados, preservando grupos e meses.
