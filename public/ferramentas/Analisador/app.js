@@ -74,11 +74,20 @@
     Object.keys(rd.data.months).forEach(function (k) { t[k] = rd.data.months[k]; });
     importInfo.push("S-21 de totais: " + { pub: "Publicadores", aux: "Pioneiros auxiliares", rp: "Pioneiros regulares" }[rd.data.kind]);
   }
+  var forceYear = null;
+  /** Ano escolhido na conferência vale para S-21, S-21 de totais e S-88; sem escolha, fica o ano lido do arquivo. */
+  function forceYearOn(rd) {
+    if (!forceYear) return rd;
+    if (rd.special === "s88") rd.data = A.shiftYearKeys(rd.data, forceYear);
+    else if (rd.special === "totals") rd.data.months = A.shiftYearKeys(rd.data.months, forceYear);
+    else S.setServiceYear(rd, (forceYear - 1) + "/" + forceYear);
+    return rd;
+  }
   async function readInto(files, area, inactive) {
     var bad = [], upd = 0, ok = 0, ids = [];
     for (var i = 0; i < files.length; i++) {
       try {
-        var rd = await readPdf(files[i]);
+        var rd = forceYearOn(await readPdf(files[i]));
         if (rd.special) { placeSpecial(rd); continue; }
         if (inactive) rd.inactiveFlag = true;
         if (placeCard(rd, area) === "upd") upd++; else ok++;
@@ -762,6 +771,10 @@
   $("sheetBody").addEventListener("change", function (e) {
     var fa = e.target.closest && e.target.closest("[data-recfamadd]");
     if (fa) { var rr = (state.recs || {})[fa.dataset.recfamadd]; if (rr && fa.value && rr.family.indexOf(fa.value) < 0) rr.family.push(fa.value); touch(); refreshPerson(); return; }
+    var iy = e.target.closest && e.target.closest("[data-impyear]");
+    if (iy) { forceYear = Number(iy.value) || null; return; }
+    var inm = e.target.closest && e.target.closest("[data-impname]");
+    if (inm && pending) { var nv = inm.value.trim(); if (nv) pending[+inm.dataset.impname].name = nv; renderImport(); return; }
     var lc = e.target.closest && e.target.closest("[data-linkcheck]");
     if (lc) { var lp = lc.closest("[data-linkpair]"); if (lp) lp.classList.toggle("on", lc.checked); return; }
     var cb = e.target.closest && e.target.closest("[data-notinactive]"); if (!cb) return;
@@ -792,6 +805,7 @@
     }
     if (el.closest("[data-linkkeep]")) { concludeLink(false); return; }
     if (el.closest("[data-linkgo]")) { concludeLink(true); return; }
+    var irm = el.closest("[data-imprm]"); if (irm && pending) { pending.splice(+irm.dataset.imprm, 1); renderImport(); return; }
     if (el.closest("[data-impcancel]")) { pending = null; $("sheet").close(); return; }
     if (el.closest("[data-impgo]")) { var g = pending; pending = null; $("sheet").close(); if (g) runImport(g); }
   });
@@ -813,15 +827,21 @@
     if (!groups.length) { if (!bad.length) say("Nenhum PDF, .json ou .xml encontrado."); return; }
     importArea = area || null;
     var fallback = importArea || defaultArea();
-    pending = groups;
+    pending = groups; forceYear = null;
+    renderImport();
+    showSheet();
+  }
+  function renderImport() {
+    var groups = pending || [], fallback = importArea || defaultArea(), now = new Date(), cy = now.getFullYear() + (now.getMonth() >= 8 ? 1 : 0), opts = '<option value="">🔄 Automático (ler de cada arquivo)</option>';
+    for (var y = cy + 1; y >= cy - 4; y--) opts += '<option value="' + y + '"' + (forceYear === y ? " selected" : "") + ">" + (y - 1) + "/" + y + "</option>";
     $("sheetTitle").textContent = "Conferir antes de importar";
     lastList = null;
-    $("sheetBody").innerHTML = groups.map(function (g) {
+    $("sheetBody").innerHTML = '<p class="sectlabel">ANO DE SERVIÇO DOS ARQUIVOS</p><select data-impyear aria-label="Ano de serviço dos arquivos">' + opts + '</select><p class="muted small">Escolha um ano se os anciãos esqueceram de atualizar o ano nos cartões S-21, no S-21 de totais ou no S-88.</p><p class="sectlabel">PASTAS IDENTIFICADAS (' + groups.length + ")</p>" + groups.map(function (g, i) {
       var dest = g.rp ? "Pioneiros reg." : g.inactive ? "Inativos" : g.name === null ? areaName(fallback) + " (grupo aberto)" : groupByName(g.name) ? g.name + " (já existe)" : g.name + " (novo grupo)";
       var n = g.cards ? g.cards.length : g.items.length, unit = g.cards ? (n === 1 ? " cartão" : " cartões") : (n === 1 ? " PDF" : " PDFs");
-      return '<div class="imp"><div><strong>' + esc(g.name === null ? (g.cards ? "Sem grupo no arquivo" : "PDFs soltos") : g.name) + "</strong><br><small>→ " + esc(dest) + "</small></div><span>" + n + unit + "</span></div>";
-    }).join("") + '<div class="sheetbtns"><button class="ghost" data-impcancel>Cancelar</button><button class="primary" data-impgo>Importar</button></div>';
-    showSheet();
+      var title = g.name === null || g.rp || g.inactive ? "<strong>" + esc(g.name === null ? (g.cards ? "Sem grupo no arquivo" : "PDFs soltos") : g.name) + "</strong>" : '<input data-impname="' + i + '" value="' + esc(g.name) + '" aria-label="Nome do grupo da pasta">';
+      return '<div class="imp"><div>' + title + "<br><small>→ " + esc(dest) + '</small></div><span>' + n + unit + ' <button class="ghost" data-imprm="' + i + '" aria-label="Não importar esta pasta">🗑️</button></span></div>';
+    }).join("") + '<div class="sheetbtns"><button class="ghost" data-impcancel>Cancelar</button><button class="primary" data-impgo' + (groups.length ? "" : " disabled") + ">Importar</button></div>";
   }
   async function runImport(groups) {
     var fallback = importArea || defaultArea();
@@ -832,7 +852,7 @@
       else if (g.name === null || g.inactive) area = fallback;
       else { var ex = groupByName(g.name); if (!ex) { ex = { id: uid("g"), name: g.name, overseer: "", note: "" }; state.groups.push(ex); made++; } area = ex.id; }
       var r = g.cards ? { ok: 0, upd: 0, bad: [], ids: [] } : await readInto(g.items.map(function (x) { return x.file; }), area, g.inactive);
-      if (g.cards) g.cards.forEach(function (c) { if (placeCard(c, area) === "upd") r.upd++; else r.ok++; r.ids.push(c.id); });
+      if (g.cards) g.cards.forEach(function (c) { forceYearOn(c); if (placeCard(c, area) === "upd") r.upd++; else r.ok++; r.ids.push(c.id); });
       ids = ids.concat(r.ids);
       tot.ok += r.ok; tot.upd += r.upd; tot.bad = tot.bad.concat(r.bad);
     }

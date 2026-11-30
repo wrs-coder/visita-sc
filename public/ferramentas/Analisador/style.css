@@ -244,3 +244,5 @@ dialog.menu > :nth-last-child(2){border-radius:0 0 14px 14px;border-bottom:0}
 .pbt i.good{background:var(--ok)}.pbt i.bad{background:#d70015}.pbt i.same,.pbt i.base{background:var(--accent)}
 .plegend{margin:0;color:var(--text)}
 @media (prefers-color-scheme:dark){.ptrend.bad,.pbt i.bad{color:#ff6961}.pbt i.bad{background:#ff453a}}
+.imp input{font:inherit;font-weight:600;border:1px solid var(--line);border-radius:10px;padding:6px 8px;max-width:100%}
+.imp span button{margin-left:6px;padding:4px 8px}
