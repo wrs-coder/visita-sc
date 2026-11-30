@@ -6,7 +6,7 @@
   function uid(prefix) { seq++; return prefix + Date.now().toString(36) + seq; }
 
   var state = blank(), dirty = false, addTo = null, replaceId = null, openAreas = {}, openYear = {}, openPeople = {};
-  function blank() { return { congregation: "", period: { from: "", to: "" }, studyRule: "last", year: null, preset: "6m", active: "all", groups: [{ id: "g1", name: "Grupo 1", overseer: "", note: "" }], pioneersNote: "", notes: "", done: {}, prDecisions: {}, notInactive: {}, desigFilters: A.desigDefaults(), desigDecisions: { ms: {}, el: {} }, totals: { pub: {}, aux: {}, rp: {} }, s88: {}, recs: {}, cards: [] }; }
+  function blank() { return { congregation: "", period: { from: "", to: "" }, studyRule: "last", year: null, preset: "6m", active: "all", groups: [{ id: "g1", name: "Grupo 1", overseer: "", note: "" }], pioneersNote: "", notes: "", done: {}, prDecisions: {}, notInactive: {}, desigFilters: A.desigDefaults(), desigDecisions: { ms: {}, el: {} }, totals: { pub: {}, aux: {}, rp: {} }, s88: {}, recs: {}, progress: [], cards: [] }; }
   var INFO = {}, view = [], pend = {};
   function touch() { dirty = true; scheduleSave(); }
   function effArea(p) { var i = INFO[p.id]; return i && i.inactive ? "in" : p.area; }
@@ -628,8 +628,96 @@
       var h = A.people(state.cards).filter(function (x) { return recKey(x.name) === k; })[0];
       return { name: main.name, purpose: r.purpose, fieldGroup: h ? areaName(h.area) : "", family: r.family.slice(), s21: [main].concat(r.family.map(s21Of).filter(Boolean)) };
     }).filter(Boolean);
+    var pc = progressVisits();
+    if (pc.visits.length >= 2) {
+      var sh = pc.visits.map(function (v) { return A.visitShort(v) + (v.current ? " (atual)" : ""); });
+      secs.push({ key: "progress", title: "Progresso das visitas", pages: [
+        { label: "Resumo", blocks: [
+          { t: "tiles", items: pc.rows.map(function (r) { return { key: r.key, label: r.label, value: (P_ICON[r.trend] ? P_ICON[r.trend] + " " : "") + pFmt(r.first, r.dec) + "→" + pFmt(r.last, r.dec) }; }) },
+          { t: "list", title: "Variação de " + sh[0] + " a " + sh[sh.length - 1], items: pc.rows.map(function (r) { return { name: r.label, detail: (P_ICON[r.trend] ? P_ICON[r.trend] + " " : "") + pPct(r.pct) + " · " + pFmt(r.first, r.dec) + " → " + pFmt(r.last, r.dec) }; }) },
+          { t: "text", title: "Legenda", text: P_LEGEND }
+        ] },
+        { label: "Gráficos", blocks: pc.rows.map(function (r) { return { t: "list", title: r.label, items: pc.visits.map(function (v, i) { var y = r.values[i], n = y == null || !r.max ? 0 : Math.max(1, Math.round(y / r.max * 10)), st = r.steps[i]; return { name: sh[i], detail: "█".repeat(n) + "░".repeat(10 - n) + " " + pFmt(y, r.dec) + (st != null ? " (" + (P_ICON[stepTrend(r, st)] || "") + " " + pPct(st) + ")" : "") }; }) }; }) },
+        { label: "Tabela", blocks: [{ t: "table", head: [""].concat(sh).concat(["%"]), rows: pc.rows.map(function (r) { return [r.label].concat(r.values.map(function (y) { return pFmt(y, r.dec); })).concat([(P_ICON[r.trend] || "") + " " + pPct(r.pct)]); }) }] }
+      ] });
+    }
     return { app: "visitasc-analise", version: 1, congregation: state.congregation, period: periodLabel(), createdAt: new Date().toISOString(), sections: secs, recs: recs };
   }
+  // ---------- ⚖️ Progresso: compara a visita atual com até 5 visitas anteriores (.json do Back-up) ----------
+  var P_ICON = { good: "🟢", bad: "🔴", same: "⚪" };
+  var P_LEGEND = "🟢 melhorou · 🔴 piorou · ⚪ igual. Em Irregulares e Inativos, diminuir é bom (verde). A porcentagem compara a primeira com a última visita.";
+  function pFmt(y, dec) { return y == null ? "—" : dec ? num1(y) : String(y); }
+  function pPct(p) { return p == null ? "—" : (p > 0 ? "+" : "") + num1(p) + "%"; }
+  function stepTrend(r, st) { return st == null ? "" : st === 0 ? "same" : (st > 0) === r.up ? "good" : "bad"; }
+  function cleanProgress(list) {
+    return (Array.isArray(list) ? list : []).filter(function (v) { return v && typeof v === "object" && /^\d{4}-\d{2}$/.test(v.from) && /^\d{4}-\d{2}$/.test(v.to) && v.values && typeof v.values === "object"; }).slice(0, A.MAX_VISITS - 1).map(function (v) {
+      var vals = {}; A.PROGRESS_METRICS.forEach(function (m) { var y = v.values[m.key]; vals[m.key] = typeof y === "number" && isFinite(y) ? y : null; });
+      return { congregation: String(v.congregation || "").slice(0, 120), from: v.from, to: v.to, months: Number(v.months) || 0, values: vals };
+    });
+  }
+  function progressVisits() {
+    var cur = state.cards.length ? A.visitMetrics(snapshot()) : null;
+    if (cur) cur.current = true;
+    var past = (state.progress || []).filter(function (x) { return !cur || x.from !== cur.from || x.to !== cur.to; });
+    return A.compareVisits(cur ? past.concat([cur]) : past);
+  }
+  var progMsg = "";
+  function progressHtml() {
+    var c = progressVisits(), V = c.visits, h = "";
+    if (progMsg) h += '<p class="msg pmsg" role="status">' + esc(progMsg) + "</p>";
+    h += '<section class="pcard"><h4>Visitas comparadas <span class="muted">(' + V.length + " de " + A.MAX_VISITS + ")</span></h4>";
+    h += V.map(function (v) {
+      return '<div class="pvisit"><div><b>' + esc(A.visitShort(v)) + "</b>" + (v.current ? ' <span class="pbadge">Atual</span>' : "") + "<small>" + esc(A.label(v.from) + " a " + A.label(v.to) + " · " + v.months + " meses" + (v.congregation ? " · " + v.congregation : "")) + "</small></div>" +
+        (v.current ? "" : '<button class="x" type="button" data-progdel="' + esc(v.from + "|" + v.to) + '" aria-label="' + esc("Remover " + A.visitShort(v)) + '">✕</button>') + "</div>";
+    }).join("");
+    if (!state.cards.length) h += '<p class="muted small">A visita atual entra sozinha quando houver cartões abertos no Analisador.</p>';
+    if ((state.progress || []).length < A.MAX_VISITS - 1) h += '<button class="soft padd" type="button" data-progadd>+ Adicionar visita anterior (.json)</button>';
+    h += '<p class="muted small">Use o arquivo de “Back-up › Salvar análise (.json)” de cada visita anterior. A comparação também vai junto no arquivo “Enviar para a Pauta”.</p></section>';
+    if (V.length < 2) return h + '<p class="muted pempty">Adicione pelo menos uma visita anterior para ver a comparação.</p>';
+    h += '<section class="pcard"><h4>Indicadores principais</h4><div class="ptiles">' + c.rows.map(function (r) {
+      return '<div class="ptile"><span>' + esc(r.label) + "</span><b>" + pFmt(r.first, r.dec) + " → " + pFmt(r.last, r.dec) + '</b><em class="ptrend ' + r.trend + '">' + (P_ICON[r.trend] || "") + " " + pPct(r.pct) + "</em></div>";
+    }).join("") + "</div></section>";
+    h += '<section class="pcard"><h4>Gráficos de evolução</h4>' + c.rows.map(function (r) {
+      return '<div class="pchart"><div class="pchead">' + esc(r.label) + "</div>" + V.map(function (v, i) {
+        var y = r.values[i], w = y == null || !r.max ? 0 : Math.max(3, Math.round(y / r.max * 100)), st = r.steps[i], tr = stepTrend(r, st);
+        return '<div class="pbar"><span class="pbl">' + esc(A.visitShort(v)) + '</span><span class="pbt"><i class="' + (tr || "base") + '" style="width:' + w + '%"></i></span><span class="pbv">' + pFmt(y, r.dec) + (st != null ? ' <small class="ptrend ' + tr + '">' + pPct(st) + "</small>" : "") + "</span></div>";
+      }).join("") + "</div>";
+    }).join("") + "</section>";
+    h += '<section class="pcard"><h4>Tabela comparativa</h4><div class="tscroll"><table class="ttable"><thead><tr><th></th>' + V.map(function (v) { return "<th>" + esc(A.visitShort(v)) + "</th>"; }).join("") + "<th>%</th></tr></thead><tbody>" +
+      c.rows.map(function (r) { return "<tr><th>" + esc(r.label) + "</th>" + r.values.map(function (y) { return "<td>" + pFmt(y, r.dec) + "</td>"; }).join("") + '<td class="ptrend ' + r.trend + '">' + pPct(r.pct) + "</td></tr>"; }).join("") + "</tbody></table></div></section>";
+    h += '<section class="pcard"><h4>Legenda</h4><p class="small plegend">' + esc(P_LEGEND) + "</p></section>";
+    return h;
+  }
+  function openProgress() { progMsg = ""; sheetOpen("⚖️ Progresso", progressHtml()); }
+  function refreshProgress() { if ($("sheet").open && $("sheetTitle").textContent === "⚖️ Progresso") $("sheetBody").innerHTML = progressHtml(); }
+  async function addProgressFiles(files) {
+    var cur = state.cards.length ? A.visitMetrics(snapshot()) : null, list = (state.progress || []).slice(), added = 0, bad = 0, same = 0, full = 0;
+    for (var i = 0; i < files.length; i++) {
+      var m = null;
+      try { var d = JSON.parse(await files[i].text()); if (d && d.app === "visitasc-analisador") m = A.visitMetrics(d); } catch (e) { m = null; }
+      if (!m) { bad++; continue; }
+      if (cur && m.from === cur.from && m.to === cur.to) { same++; continue; }
+      list = list.filter(function (x) { return x.from !== m.from || x.to !== m.to; });
+      if (list.length >= A.MAX_VISITS - 1) { full++; continue; }
+      list.push(m); added++;
+    }
+    state.progress = cleanProgress(list); if (added) touch();
+    var parts = [];
+    if (added) parts.push(added + (added === 1 ? " visita adicionada" : " visitas adicionadas"));
+    if (same) parts.push("o período da visita atual já entra sozinho");
+    if (full) parts.push("limite de " + A.MAX_VISITS + " visitas atingido");
+    if (bad) parts.push(bad + (bad === 1 ? " arquivo não é" : " arquivos não são") + " uma análise salva pelo Analisador");
+    progMsg = parts.join(" · "); refreshProgress(); render();
+  }
+  $("menuProgress").addEventListener("click", openProgress);
+  $("progIn").addEventListener("change", function (e) { var f = Array.from(e.target.files || []); e.target.value = ""; if (f.length) addProgressFiles(f); });
+  $("sheetBody").addEventListener("click", function (e) {
+    if (e.target.closest("[data-progadd]")) { $("progIn").click(); return; }
+    var del = e.target.closest("[data-progdel]"); if (!del) return;
+    var k = del.dataset.progdel.split("|");
+    state.progress = (state.progress || []).filter(function (x) { return x.from !== k[0] || x.to !== k[1]; });
+    progMsg = ""; touch(); refreshProgress(); render();
+  });
   function openPerson(id, year) {
     curPerson = { id: id, year: year };
     var h = A.people(state.cards).filter(function (x) { return x.main.id === id || (x.months && Object.keys(x.months).some(function (k) { return x.months[k].p.id === id; })); })[0];
@@ -840,7 +928,7 @@
   }
 
   function render() {
-    var ps = $("pautaSub"); if (ps) ps.textContent = "Arquivo .visitasc" + (recsCount() ? " · " + recsCount() + (recsCount() === 1 ? " recomendado incluído" : " recomendados incluídos") : "");
+    var ps = $("pautaSub"); if (ps) ps.textContent = "Arquivo .visitasc" + (recsCount() ? " · " + recsCount() + (recsCount() === 1 ? " recomendado incluído" : " recomendados incluídos") : "") + ((state.progress || []).length && state.cards.length ? " · com Progresso" : "");
     var openCards = Array.from(document.querySelectorAll(".card[open]")).map(function (d) { return d.dataset.id; });
     $("cong").value = state.congregation;
     renderPeriod();
@@ -1018,7 +1106,7 @@
         return p;
       });
       var yr = d.year ? Number(d.year) : A.yearOfMonth(d.period && d.period.to);
-      state = { congregation: String(d.congregation || ""), period: d.period || { from: "", to: "" }, studyRule: d.studyRule || "last", year: yr, preset: d.preset || (d.period && d.period.from ? "custom" : "6m"), active: "all", groups: groups, pioneersNote: String(d.pioneersNote || ""), notes: String(d.notes || ""), done: d.done && typeof d.done === "object" ? d.done : {}, prDecisions: d.prDecisions && typeof d.prDecisions === "object" ? d.prDecisions : {}, notInactive: d.notInactive && typeof d.notInactive === "object" ? d.notInactive : {}, desigFilters: Object.assign(A.desigDefaults(), d.desigFilters && typeof d.desigFilters === "object" ? d.desigFilters : {}), desigDecisions: Object.assign({ ms: {}, el: {} }, d.desigDecisions && typeof d.desigDecisions === "object" ? d.desigDecisions : {}), totals: Object.assign({ pub: {}, aux: {}, rp: {} }, d.totals && typeof d.totals === "object" ? d.totals : {}), s88: d.s88 && typeof d.s88 === "object" ? d.s88 : {}, decMeta: d.decMeta && typeof d.decMeta === "object" ? d.decMeta : {}, recs: d.recs && typeof d.recs === "object" ? d.recs : {}, cards: cards };
+      state = { congregation: String(d.congregation || ""), period: d.period || { from: "", to: "" }, studyRule: d.studyRule || "last", year: yr, preset: d.preset || (d.period && d.period.from ? "custom" : "6m"), active: "all", groups: groups, pioneersNote: String(d.pioneersNote || ""), notes: String(d.notes || ""), done: d.done && typeof d.done === "object" ? d.done : {}, prDecisions: d.prDecisions && typeof d.prDecisions === "object" ? d.prDecisions : {}, notInactive: d.notInactive && typeof d.notInactive === "object" ? d.notInactive : {}, desigFilters: Object.assign(A.desigDefaults(), d.desigFilters && typeof d.desigFilters === "object" ? d.desigFilters : {}), desigDecisions: Object.assign({ ms: {}, el: {} }, d.desigDecisions && typeof d.desigDecisions === "object" ? d.desigDecisions : {}), totals: Object.assign({ pub: {}, aux: {}, rp: {} }, d.totals && typeof d.totals === "object" ? d.totals : {}), s88: d.s88 && typeof d.s88 === "object" ? d.s88 : {}, decMeta: d.decMeta && typeof d.decMeta === "object" ? d.decMeta : {}, recs: d.recs && typeof d.recs === "object" ? d.recs : {}, progress: cleanProgress(d.progress), cards: cards };
       if (d.active) state.active = String(d.active);
       openAreas = {}, openYear = {}, openPeople = {}; fixPeriod(); recalc(); scheduleSave();
   }
@@ -1037,7 +1125,7 @@
     function tx(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction("kv", mode), st = t.objectStore("kv"), q = fn(st); t.oncomplete = function () { res(q && q.result); }; t.onerror = function () { rej(t.error); }; }); }); }
     return { get: function () { return tx("readonly", function (s) { return s.get("state"); }); }, put: function (v) { return tx("readwrite", function (s) { s.put(v, "state"); }); }, del: function () { return tx("readwrite", function (s) { s.delete("state"); }); } };
   })();
-  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, recs: state.recs, cards: state.cards }; }
+  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, recs: state.recs, progress: state.progress || [], cards: state.cards }; }
   function scheduleSave() {
     clearTimeout(saveT);
     saveT = setTimeout(function () {

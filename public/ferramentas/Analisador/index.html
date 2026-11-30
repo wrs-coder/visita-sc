@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=19">
-<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=19">
+<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=20">
+<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=20">
 </head>
 <body>
 <header class="top topbar" id="topBar">
@@ -26,6 +26,7 @@
     <p>Os cartões S-21 e S-88 são lidos só neste aparelho. Nada é enviado pela internet.</p>
     <div class="topbtns">
       <button class="tbtn" id="menuNew" type="button">📁 Nova análise</button>
+      <button class="tbtn" id="menuProgress" type="button">⚖️ Progresso<small>Compare até 6 visitas</small></button>
       <button class="tbtn" id="pautaOut" type="button">🔄 Enviar para a Pauta<small id="pautaSub">Arquivo .visitasc</small></button>
       <button class="tbtn" id="menuBackup" type="button">📤 Back-up</button>
       <button class="tbtn" id="menuPdf" type="button">📄 Exportar PDF</button>
@@ -80,6 +81,7 @@
   <input type="file" id="folderIn" webkitdirectory directory multiple hidden>
   <input type="file" id="pdfOne" accept="application/pdf,.pdf" hidden>
   <input type="file" id="openFile" accept="application/json,.json" hidden>
+  <input type="file" id="progIn" accept="application/json,.json" multiple hidden>
 </main>
 
 <dialog class="menu" id="menuNewDlg" aria-label="Nova análise">
@@ -126,10 +128,10 @@
 </dialog>
 
 <script src="/ferramentas/S21_Export/pdf-lib.min.js"></script>
-<script src="/ferramentas/S21_Export/converter.js?v=19"></script>
-<script src="/ferramentas/Analisador/qrcode.min.js?v=19"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=19"></script>
-<script src="/ferramentas/Analisador/app.js?v=19"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=20"></script>
+<script src="/ferramentas/Analisador/qrcode.min.js?v=20"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=20"></script>
+<script src="/ferramentas/Analisador/app.js?v=20"></script>
 <script>
 (function(){ // modo sem internet só desta ferramenta; nunca no preview, iframe ou com ?sw=off
   if(!("serviceWorker" in navigator)) return;

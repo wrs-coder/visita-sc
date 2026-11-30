@@ -70,3 +70,8 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 
 ### Exceção aprovada (29/11/2026) — Ponte Rápida
 - Só quando o usuário toca "📡 Enviar sem fio", o Analisador envia um pacote **criptografado no próprio aparelho** para `/api/public/drop` do Visita SC (no máximo 10 min, uma leitura, apagado ao receber). Fora disso nada sai do aparelho. O formato fica igual em `app.js` e `src/lib/transfer-drop.ts`; mudar um exige mudar o outro.
+
+### Analisador — Progresso (30/11/2026)
+- Botão "⚖️ Progresso" (entre "Nova análise" e "Enviar para a Pauta") compara a visita aberta (entra sozinha, selo "Atual") com até 5 visitas anteriores lidas de arquivos "Salvar análise (.json)": no máximo 6, em ordem de data. Só os números calculados (`visitMetrics`) ficam guardados na análise (`progress`), nunca os cartões antigos.
+- Cores: crescer é verde, exceto Irregulares e Inativos, em que diminuir é verde. A porcentagem compara a primeira com a última visita; base zero mostra "—".
+- Não existe arquivo separado: com 2+ visitas, "Enviar para a Pauta" inclui a seção "progress" (Resumo, Gráficos, Tabela) no mesmo .visitasc, e o superintendente escolhe ao importar no Visita SC.

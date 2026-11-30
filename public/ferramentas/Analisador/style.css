@@ -221,3 +221,26 @@ dialog.menu > :nth-last-child(2){border-radius:0 0 14px 14px;border-bottom:0}
 .linkactions{position:sticky;bottom:0;background:var(--card);padding:10px 0 max(2px,env(safe-area-inset-bottom));margin-top:12px}
 .linkactions .sheetbtns{margin-top:0}
 @media (max-width:420px){.linkpair{padding:10px}.linknames{margin-left:30px}.linkactions .sheetbtns{flex-direction:column-reverse}.linkactions .sheetbtns button{width:100%;min-height:48px}}
+
+/* ⚖️ Progresso */
+@media (min-width:760px){.topbtns{grid-template-columns:repeat(5,1fr)}}
+.pcard{background:var(--bg);border-radius:16px;padding:12px 14px;margin-top:12px}
+.pcard h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+.pvisit{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.pvisit:last-of-type{border-bottom:0}.pvisit>div{min-width:0}.pvisit small{display:block;color:var(--muted);font-size:12px}
+.pbadge{background:var(--accent);color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:600}
+.padd{width:100%;margin-top:8px;min-height:44px}
+.pempty{text-align:center;padding:12px 0}.pmsg{margin-top:8px}
+.ptiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ptile{background:var(--card);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.ptile span{font-size:12px;color:var(--muted);line-height:1.25}.ptile b{font-size:18px}.ptile em{font-style:normal;font-size:13px;font-weight:600}
+.ptrend.good{color:var(--ok)}.ptrend.bad{color:#d70015}.ptrend.same{color:var(--muted)}
+.pchart{padding:8px 0;border-bottom:1px solid var(--line)}.pchart:last-child{border-bottom:0}
+.pchead{font-size:14px;font-weight:600;margin-bottom:6px}
+.pbar{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:12px;margin:4px 0}
+.pbl{color:var(--muted)}.pbv{text-align:right;white-space:nowrap;font-weight:600}.pbv small{font-weight:600}
+.pbt{background:var(--line);border-radius:6px;height:12px;overflow:hidden}
+.pbt i{display:block;height:100%;border-radius:6px;background:var(--accent)}
+.pbt i.good{background:var(--ok)}.pbt i.bad{background:#d70015}.pbt i.same,.pbt i.base{background:var(--accent)}
+.plegend{margin:0;color:var(--text)}
+@media (prefers-color-scheme:dark){.ptrend.bad,.pbt i.bad{color:#ff6961}.pbt i.bad{background:#ff453a}}

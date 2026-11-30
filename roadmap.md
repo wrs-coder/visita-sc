@@ -134,3 +134,8 @@
 - Verificado: PDF de 3 páginas abre/minimiza/reabre/fecha; imagem e vídeo locais abrem a um toque nas telas cheias (393×752 e 820×1180); 992 testes passaram. Android/iPad físicos não disponíveis neste ambiente.
 
 - [ ] Visita SC: importar arquivo do Analisador para a Pauta (card "Informações da congregação") — aguarda pedido do Wanderson; precisa de versão nova na Play Store.
+
+## Analisador — ⚖️ Progresso entre visitas (30/11)
+- [x] Botão ⚖️ Progresso após Nova análise; visita atual entra sozinha + até 5 anteriores (.json)
+- [x] Cards: visitas, indicadores com %, gráficos, tabela, legenda
+- [x] Seção Progresso no mesmo arquivo .visitasc da Pauta
