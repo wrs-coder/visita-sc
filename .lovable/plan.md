@@ -1,37 +1,23 @@
-# Recolher/expandir igual nos quatro modos da Pauta
+# Parte 1 — Restaurar o modo off-line do Visita SC (prioridade)
 
-Objetivo: tudo o que já foi feito (tópicos, cartões internos, grupos do Analisador, faixa de abas do topo do SC) e o ajuste atual (card de Modos e card do Cabeçalho/Tela cheia) funcionam igual em Leitura, Preparar, Montar e Tela cheia.
+Objetivo: voltar ao comportamento de 6–8 de novembro. Com dados no aparelho, toda tela abre na hora, com Wi-Fi bom, sinal fraco ou modo avião, e nada some ao trocar de tela.
 
 ## O que muda
 
-1. Card de Modos (Leitura | Preparar | Montar) recolhível; recolhido mostra "📖 Modo: Leitura" (ou o modo ativo). Continua clicável para trocar de modo quando aberto.
-2. Card do Cabeçalho (título, versículos, Tela cheia, Tópicos, Atualizar) recolhível; recolhido mostra "📋 Pauta · Congregação".
-3. Preparar e Montar: mesmos tópicos e cartões recolhíveis da Leitura (com resumo curto, ex.: "3 links · 1 anexo"). Em Montar, a setinha não atrapalha arrastar/ordenar.
-4. Tela cheia: tópicos, cartões internos, anexos e grupos do Analisador ganham a mesma setinha, usando o mesmo estado salvo — fechar na Leitura fecha na Tela cheia e vice-versa.
-5. Tudo só para o SC na faixa do topo; anciãos mantêm o topo como está, mas tópicos e cartões recolhem para todos (já era a regra).
-
-```text
-Tela cheia                         Montar
-┌───────────────────────────┐      ┌───────────────────────────┐
-│ 1. Pastoreio      12:00 ⌃ │      │ ≡ 1. Pastoreio         ⌄ │
-│ ▸ Fontes · 3 links     ⌄ │      │ ≡ 2. Pioneiros         ⌃ │
-│ ▾ Anotações            ⌃ │      │   ▸ Anotações  · 2     ⌄ │
-│   texto...                │      │   ▸ Recomendações      ⌄ │
-│ ▸ Resumo dos grupos    ⌄ │      │ [+ Cartão]                │
-└───────────────────────────┘      └───────────────────────────┘
-```
+1. Remover a trava de segurança nova: o espelho do aparelho volta a responder sempre que tiver a tabela, sem exigir a confirmação de "sincronização completa".
+2. A nuvem atualiza em segundo plano, com tempo limite, e só substitui o que está na tela quando chegar resposta válida; falha ou demora nunca esvazia congregações e visitas.
+3. Após atualizar o app pela Play Store, o espelho antigo continua valendo (sem precisar sincronizar de novo).
 
 ## Detalhes técnicos
 
-- Primeiro passo: conferir em cada modo (read/prepare/build e ElderAgendaFullscreen) quais blocos já usam o mapa agenda-open (chaves card:/grp:) — a busca inicial não encontrou uso dele na Tela cheia.
-- Extrair um componente/hook compartilhado de cabeçalho recolhível (estado device-local por visita, chaves card:, grp:, top:modes, top:header) e usá-lo nas quatro renderizações.
-- Conteúdo recolhido fica escondido, nunca desmontado (rascunhos e campos não salvos sobrevivem).
-- Nada muda no payload, published_payload nem na visão dos anciãos além dos tópicos/cartões.
-- Testes: unidade do hook de estado; Playwright percorrendo os quatro modos recolhendo/expandindo e confirmando que o estado persiste entre Leitura e Tela cheia.
+- local-first-fetch.ts: em answerFromMirror, retirar o requisito isTableComplete introduzido no commit 0a3fb47e; manter markTableComplete só como informação.
+- Conferir dashboard, configuracoes, congregacoes e cronograma para não zerar o estado enquanto a rede responde.
+- Testes: unidade do answerFromMirror (espelho sem marca responde online); Playwright navegando entre telas com rede lenta simulada e com rede desligada, confirmando que os dados ficam visíveis.
+- Gerar nova versão Android pelos scripts com check-shell-fresh.
 
 ---
 
-# Analisador de Congregações: dados S-88, Pauta, recolher e novo visual
+# Parte 2 — Analisador de Congregações: dados S-88, Pauta, recolher e novo visual
 
 Tudo dentro de public/ferramentas/Analisador, seguindo instructions-ferramentas.md; o Visita SC só é tocado se a importação de subcards precisar (ver item 3).
 
@@ -48,7 +34,23 @@ Mostrar lado a lado quem assiste e quem poderia assistir:
 ## 3. .visitasc com subcards
 
 Os cards "Progresso da visita" e "Análise da congregação" são exportados divididos em subcards (ex.: Progresso → Resumo, Gráficos, Tabela; Análise → Totais gerais + um por grupo), cada um com contagem, como os widgets. No Visita SC, ao importar, o SC marca quais subcards entram na Pauta.
-Primeiro passo: confirmar em analysis-import.ts se a seleção por página já existe; se sim, só o Analisador muda.
+- Os totais gerais também podem ir dentro do resumo de cada grupo: o SC escolhe "juntos no resumo do grupo" ou "separados no card Totais gerais" (como hoje).
+- O SC pode reordenar os subcards (arrastar ≡) antes de inserir.
+- Com muitos subcards, a lista quebra em linhas e fica recolhível ("+ 6 subcards ⌄").
+Primeiro passo: confirmar em analysis-import.ts o que a importação já permite; o restante é feito lá sem alterar Pautas já salvas.
+
+```text
+┌───────────────────────────┐
+│ Importar: Análise (9)     │
+│ Totais gerais: (•) Separado│
+│                ( ) No grupo│
+│ ≡ ☑ Totais gerais         │
+│ ≡ ☑ Grupo Centro          │
+│ ≡ ☐ Grupo Norte           │
+│ + 6 subcards           ⌄ │
+│        [ Inserir na Pauta ]│
+└───────────────────────────┘
+```
 
 ## 4. Listas recolhíveis
 
