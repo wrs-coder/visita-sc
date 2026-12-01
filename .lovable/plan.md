@@ -34,19 +34,21 @@ Mostrar lado a lado quem assiste e quem poderia assistir:
 ## 3. .visitasc com subcards
 
 Os cards "Progresso da visita" e "Análise da congregação" são exportados divididos em subcards (ex.: Progresso → Resumo, Gráficos, Tabela; Análise → Totais gerais + um por grupo), cada um com contagem, como os widgets. No Visita SC, ao importar, o SC marca quais subcards entram na Pauta.
-- Os totais gerais também podem ir dentro do resumo de cada grupo: o SC escolhe "juntos no resumo do grupo" ou "separados no card Totais gerais" (como hoje).
-- O SC pode reordenar os subcards (arrastar ≡) antes de inserir.
+- Os totais mensais de cada grupo aparecem nos dois lugares: dentro do subcard "Resumo do grupo" e também como subcard no card "Totais gerais". Nada se anula: o SC marca o que quer (ex.: Resumos dos grupos já com totais mensais + em Totais gerais só a congregação e os pioneiros).
+- O SC pode reordenar os subcards (arrastar ≡) e movê-los para outro card (ex.: levar "Assistência às reuniões" para dentro de "Totais gerais").
 - Com muitos subcards, a lista quebra em linhas e fica recolhível ("+ 6 subcards ⌄").
 Primeiro passo: confirmar em analysis-import.ts o que a importação já permite; o restante é feito lá sem alterar Pautas já salvas.
 
 ```text
 ┌───────────────────────────┐
 │ Importar: Análise (9)     │
-│ Totais gerais: (•) Separado│
-│                ( ) No grupo│
-│ ≡ ☑ Totais gerais         │
-│ ≡ ☑ Grupo Centro          │
-│ ≡ ☐ Grupo Norte           │
+│ ▾ Totais gerais           │
+│   ≡ ☑ Congregação         │
+│   ≡ ☑ Pioneiros           │
+│   ≡ ☐ Grupo Centro (mês)  │
+│   ≡ ☑ Assistência (movido)│
+│ ▾ Resumo dos grupos       │
+│   ≡ ☑ Centro + mensais    │
 │ + 6 subcards           ⌄ │
 │        [ Inserir na Pauta ]│
 └───────────────────────────┘
