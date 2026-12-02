@@ -54,6 +54,11 @@ function headerOf(input: RequestInfo | URL, init: RequestInit | undefined, name:
   return h.get(name);
 }
 
+function isEmptyAnswer(body: string | null | undefined): boolean {
+  const t = (body ?? "").trim();
+  return t === "" || t === "[]" || t === "null";
+}
+
 /**
  * Responde pelo espelho. Com internet, só quando a sincronização já baixou a
  * tabela inteira; sem internet (`allowPartial`), qualquer cópia serve.
@@ -62,10 +67,13 @@ async function answerFromMirror(url: string, method: string, accept: string | nu
   const table = tableFromRestUrl(url);
   if (!table || !isMirrorTable(table)) return null;
   const { isTableMirrored, isTableComplete, getRows } = await import("@/lib/local-db");
-  if (!(await (allowPartial ? isTableMirrored(table) : isTableComplete(table)))) return null;
+  if (!(await isTableMirrored(table))) return null;
   const rows = await getRows<Row>(table);
   const answer = evaluatePostgrest(url, rows, { method, accept, prefer });
   if (!answer) return null;
+  // Online com cópia parcial: dados encontrados respondem na hora; uma
+  // resposta vazia ainda consulta a nuvem para não mostrar lista vazia falsa.
+  if (!allowPartial && isEmptyAnswer(answer.body) && !(await isTableComplete(table))) return null;
   const headers = new Headers(answer.headers);
   headers.set("x-visitasc-local", "mirror");
   return new Response(answer.body, { status: answer.status, headers });

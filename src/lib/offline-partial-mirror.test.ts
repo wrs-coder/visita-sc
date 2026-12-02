@@ -31,8 +31,16 @@ describe("cópia das visitas no aparelho", () => {
     expect(await isTableComplete("visits")).toBe(false);
   });
 
-  it("com internet e cópia parcial, pergunta ao servidor em vez de responder só o pedaço", async () => {
+  it("com internet e cópia parcial que tem dados, responde do aparelho na hora", async () => {
     await upsertRows("visits", [full[1]], { advanceCursor: false });
+    const net = vi.fn(async () => new Response(JSON.stringify(full), { status: 200 }));
+    const f = createLocalFirstFetch({ originalFetch: net, supabaseHost: () => HOST, isOfflineMode: () => false });
+    const res = await f(upcomingUrl);
+    expect((await res.json()).map((r: { id: string }) => r.id)).toEqual(["v2"]);
+  });
+
+  it("com internet e cópia parcial sem resultado, pergunta à nuvem em vez de mostrar vazio", async () => {
+    await upsertRows("visits", [{ ...full[0], id: "old", end_date: "2020-01-01" }], { advanceCursor: false });
     const net = vi.fn(async () => new Response(JSON.stringify(full), { status: 200 }));
     const f = createLocalFirstFetch({ originalFetch: net, supabaseHost: () => HOST, isOfflineMode: () => false });
     const res = await f(upcomingUrl);

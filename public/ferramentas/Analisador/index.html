@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=21">
-<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=21">
+<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=22">
+<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=22">
 </head>
 <body>
 <header class="top topbar" id="topBar">
@@ -95,12 +95,17 @@
   </div>
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
 </dialog>
+<dialog class="menu" id="menuPautaDlg" aria-label="Enviar para a Pauta">
+  <div class="menuhead">🔄 Enviar para a Pauta</div>
+  <button class="mitem" id="pautaFile" type="button">⬇ Baixar arquivo .visitasc<small>Tudo da análise em um único arquivo</small></button>
+  <button class="mitem" id="dropOut" type="button">📡 Enviar sem fio ›<small>QR Code e código para o celular ou tablet</small></button>
+  <button class="mitem" id="shareOut" type="button">📲 Compartilhar neste aparelho ›<small>Abre o menu do sistema para enviar ao app</small></button>
+  <button class="mcancel" type="button" data-mclose>Cancelar</button>
+</dialog>
 <dialog class="menu" id="menuBackupDlg" aria-label="Back-up">
   <div class="menuhead">📤 Back-up</div>
   <button class="mitem" id="save" type="button">💾 Salvar análise (.json)<small>Cópia para outro aparelho. Neste aparelho tudo já fica guardado.</small></button>
   <button class="mitem" id="circuitJson" type="button">⬇ Arquivo Circuit Manager<small>.json com publicadores, relatórios e grupos</small></button>
-  <button class="mitem" id="dropOut" type="button">📡 Enviar sem fio ›<small>QR Code e código para o celular ou tablet</small></button>
-  <button class="mitem" id="shareOut" type="button">📲 Compartilhar neste aparelho ›<small>Abre o menu do sistema para enviar ao app</small></button>
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
 </dialog>
 <dialog class="menu" id="menuPdfDlg" aria-label="Exportar PDF">
@@ -128,10 +133,10 @@
 </dialog>
 
 <script src="/ferramentas/S21_Export/pdf-lib.min.js"></script>
-<script src="/ferramentas/S21_Export/converter.js?v=21"></script>
-<script src="/ferramentas/Analisador/qrcode.min.js?v=21"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=21"></script>
-<script src="/ferramentas/Analisador/app.js?v=21"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=22"></script>
+<script src="/ferramentas/Analisador/qrcode.min.js?v=22"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=22"></script>
+<script src="/ferramentas/Analisador/app.js?v=22"></script>
 <script>
 (function(){ // modo sem internet só desta ferramenta; nunca no preview, iframe ou com ?sw=off
   if(!("serviceWorker" in navigator)) return;

@@ -246,3 +246,12 @@ dialog.menu > :nth-last-child(2){border-radius:0 0 14px 14px;border-bottom:0}
 @media (prefers-color-scheme:dark){.ptrend.bad,.pbt i.bad{color:#ff6961}.pbt i.bad{background:#ff453a}}
 .imp input{font:inherit;font-weight:600;border:1px solid var(--line);border-radius:10px;padding:6px 8px;max-width:100%}
 .imp span button{margin-left:6px;padding:4px 8px}
+
+details.fold>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"⌄";font-size:18px;transition:transform .2s}
+details.fold[open]>summary::after{transform:rotate(180deg)}
+.apot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.atile{border-radius:14px;padding:10px;background:rgba(127,127,127,.1);display:flex;flex-direction:column;gap:2px}
+.atile b{font-size:15px}.atile span{font-size:20px;font-weight:700}
+.atile.good span{color:#1f9d55}.atile.mid span{color:#d97706}.atile.bad span{color:#dc2626}

@@ -228,6 +228,17 @@
     var n = state.cards.filter(function (p) { return p.area === "rp" && p.status !== "Regular Pioneer"; }).length;
     return n ? '<div class="donebar warnbar"><span>⚠ ' + n + (n === 1 ? " sem marcação de pioneiro" : " sem marcação de pioneiro") + '</span><button class="link" data-markall>Marcar todos</button></div>' : "";
   }
+  // Listas de alerta recolhíveis; aberto/fechado fica salvo neste aparelho.
+  var FOLD_KEY = "analisador.fold";
+  function foldState() { try { return JSON.parse(localStorage.getItem(FOLD_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function foldBox(key, cls, title, body) {
+    var closed = foldState()[key] === 0;
+    return '<details class="' + cls + ' fold" data-fold="' + esc(key) + '"' + (closed ? "" : " open") + '><summary><strong>' + esc(title) + "</strong></summary>" + body + "</details>";
+  }
+  document.addEventListener("toggle", function (e) {
+    var d = e.target; if (!d || !d.getAttribute || !d.getAttribute("data-fold")) return;
+    var s = foldState(); s[d.getAttribute("data-fold")] = d.open ? 1 : 0; try { localStorage.setItem(FOLD_KEY, JSON.stringify(s)); } catch (x) { /* sem espaço */ }
+  }, true);
   function riskHtml(id) {
     if (id === "rp" || id === "in") return "";
     var seen = {}, list = [];
@@ -237,7 +248,7 @@
     });
     if (!list.length) return "";
     list.sort(function (a, b) { return b.n - a.n || a.name.localeCompare(b.name, "pt"); });
-    return '<div class="risk"><strong>⚠ Perigo de ficar inativo (' + list.length + ")</strong>" + list.map(function (x) { return '<button class="item tap" data-person="' + esc(x.id) + '"><strong>' + esc(x.name) + "</strong><small>" + x.n + " meses seguidos sem pregar</small></button>"; }).join("") + "</div>";
+    return foldBox("risk:" + id, "risk", "⚠ Perigo de ficar inativo (" + list.length + ")", list.map(function (x) { return '<button class="item tap" data-person="' + esc(x.id) + '"><strong>' + esc(x.name) + "</strong><small>" + x.n + " meses seguidos sem pregar</small></button>"; }).join(""));
   }
   function prList(id) {
     return A.prCandidates(state.cards, INFO, state.prDecisions || {}).filter(function (x) { return id === "all" || x.area === id; });
@@ -245,11 +256,11 @@
   function prHtml(id) {
     if (id === "rp" || id === "in") return "";
     var list = prList(id); if (!list.length) return "";
-    return '<div class="risk prcand"><strong>⚠ Possíveis pioneiros regulares (' + list.length + ")</strong>" + list.map(function (x) {
+    return foldBox("prc:" + id, "risk prcand", "⚠ Possíveis pioneiros regulares (" + list.length + ")", list.map(function (x) {
       var ms = x.months.map(function (m) { return A.label(m).split(" ")[0].slice(0, 3).toLowerCase(); }).join(", ");
       return '<div class="pritem" data-prkey="' + esc(x.key) + '"><button class="item tap" data-person="' + esc(x.id) + '"><strong>' + esc(x.name) + "</strong><small>" + esc(areaName(x.area)) + " · " + x.months.length + (x.months.length === 1 ? " mês" : " meses") + " entre 35 h e 50 h (" + esc(ms) + ")</small></button>" +
         '<div class="practs"><button class="primary" data-pr="mark">Marcar como Pioneiro Regular</button><button class="soft" data-pr="pot">Tem potencial para PR</button><button class="link" data-pr="ign">Ignorar</button></div></div>';
-    }).join("") + "</div>";
+    }).join(""));
   }
   // ---------- Potenciais designações ----------
   var desigTab = {};
@@ -472,8 +483,10 @@
     if (att && att.has) {
       $("attTable").innerHTML = '<thead><tr><th></th><th>Fim sem.</th><th>Meio sem.</th><th>Publ.</th><th>Estudos</th></tr></thead><tbody>' +
         '<tr class="avg"><th>Média</th><td><b>' + dash(att.avg.we) + "</b></td><td><b>" + dash(att.avg.mw) + "</b></td><td><b>" + dash(att.avg.pubs) + "</b></td><td><b>" + dash(att.avg.studies) + "</b></td></tr>" +
-        att.rows.map(function (r) { return "<tr><th>" + shortM(r.month) + "</th><td>" + dash(r.we) + "</td><td>" + dash(r.mw) + "</td><td>" + dash(r.pubs) + "</td><td>" + dash(r.studies) + "</td></tr>"; }).join("") + "</tbody>";
-    }
+        att.rows.map(function (r) { return "<tr><th>" + shortM(r.month) + "</th><td>" + dash(r.we) + "</td><td>" + dash(r.mw) + "</td><td>" + dash(r.pubs) + "</td><td>" + dash(r.studies) + "</td></tr>"; }).join("") + "</tbody>";      var pt = function (lbl, v, p) { return '<div class="atile ' + A.attendanceTone(p) + '"><small>' + lbl + "</small><b>" + dash(v) + " de " + dash(att.avg.potential) + "</b><span>" + (p == null ? "—" : p + "%") + "</span></div>"; };
+            var box = $("attPot"); if (!box) { box = document.createElement("div"); box.id = "attPot"; $("attTable").parentNode.insertBefore(box, $("attTable")); }
+      box.innerHTML = '<div class="apot">' + pt("Fim de semana", att.avg.we, att.avg.pctWe) + pt("Meio de semana", att.avg.mw, att.avg.pctMw) + '</div><p class="muted small">Potencial = publicadores (inclui pioneiros, anciãos e servos) + estudos bíblicos. 🟢 80% ou mais · 🟠 60–79% · 🔴 abaixo de 60%.</p>';
+    } else if ($("attPot")) $("attPot").innerHTML = "";
     var chk = geral && hasTotals() ? A.totalsCheck(view, state.totals, per) : null;
     $("checkBox").hidden = state.active !== "all";
     if (!(chk && chk.rows.length)) { $("checkSum").textContent = ""; $("checkTable").innerHTML = '<tbody><tr><td class="muted">' + (hasTotals() ? (state.cards.length ? "Sem dados neste período." : "Importe também os cartões das pessoas para comparar.") : "Nenhum cartão S-21 de totais importado. Importe em 📁 Nova análise.") + "</td></tr></tbody>"; }
@@ -1475,7 +1488,7 @@
   });
   $("areaPdf").addEventListener("click", function () { openAreaPdf(state.active); });
   $("groupsPdf").addEventListener("click", function () { openAreaPdf("all"); });
-  $("pautaOut").addEventListener("click", function () {
+  $("pautaFile").addEventListener("click", function () {
     if (!state.cards.length) { say("Adicione cartões antes de enviar para a Pauta."); return; }
     download(JSON.stringify(pautaExport()), "pauta-" + slug(state.congregation) + "-" + today() + ".visitasc", "application/json");
     say("Arquivo gerado. No Visita SC, abra a Pauta › Preparar › Importar do Analisador.");
@@ -1566,7 +1579,7 @@
   function dropStopCam() { camStop = true; if (camStream) camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; }
   function openReceive(pre) {
     var canScan = "BarcodeDetector" in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
-    sheetOpen("📡 Receber sem fio", '<p class="muted small">No outro aparelho: Back-up › Enviar sem fio › Análise completa. Precisa de internet.</p>' +
+    sheetOpen("📡 Receber sem fio", '<p class="muted small">No outro aparelho: Enviar para a Pauta › Enviar sem fio › Análise completa. Precisa de internet.</p>' +
       '<video id="dropCam" playsinline muted hidden class="dropcam"></video>' +
       '<div class="droprow"><input id="dropInCode" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" aria-label="Código de 6 números" value="' + esc(pre || "") + '"><button class="btn" id="dropGo" type="button">Receber</button></div>' +
       (canScan ? '<button class="btn ghost" id="dropScan" type="button">📷 Ler QR Code</button>' : "") + '<p class="muted small" id="dropErr" role="alert"></p>');
@@ -1605,7 +1618,7 @@
   // ---------- topo fixo e menus ----------
   function openMenu(id) { var d = $(id); if (d.open) return; if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
   function closeMenu(d) { if (d.close) d.close(); else d.removeAttribute("open"); }
-  [["menuNew", "menuNewDlg"], ["menuBackup", "menuBackupDlg"], ["menuPdf", "menuPdfDlg"], ["toolsBtn", "toolsDlg"]].forEach(function (m) { $(m[0]).addEventListener("click", function () { openMenu(m[1]); }); });
+  [["menuNew", "menuNewDlg"], ["pautaOut", "menuPautaDlg"], ["menuBackup", "menuBackupDlg"], ["menuPdf", "menuPdfDlg"], ["toolsBtn", "toolsDlg"]].forEach(function (m) { $(m[0]).addEventListener("click", function () { openMenu(m[1]); }); });
   document.querySelectorAll("dialog.menu").forEach(function (d) {
     d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("button")) closeMenu(d); });
   });

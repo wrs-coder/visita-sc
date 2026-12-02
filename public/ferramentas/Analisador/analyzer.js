@@ -663,7 +663,12 @@
       return { month: k, we: a.we ? a.we.average : null, mw: a.mw ? a.mw.average : null, pubs: t ? t.pubReported + t.auxReported + t.rpReported : null, studies: t ? t.studies : null };
     });
     var avg = function (key) { var v = rows.map(function (r) { return r[key]; }).filter(function (x) { return x != null; }); return v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length) : null; };
-    return { rows: rows, has: rows.some(function (r) { return r.we != null || r.mw != null; }), avg: { we: avg("we"), mw: avg("mw"), pubs: avg("pubs"), studies: avg("studies") } };
+    var av = { we: avg("we"), mw: avg("mw"), pubs: avg("pubs"), studies: avg("studies") };
+    // Potencial: todos os publicadores (inclui pioneiros, anciãos e servos) + estudos.
+    av.potential = av.pubs == null && av.studies == null ? null : (av.pubs || 0) + (av.studies || 0);
+    av.pctWe = av.potential && av.we != null ? Math.round(av.we * 100 / av.potential) : null;
+    av.pctMw = av.potential && av.mw != null ? Math.round(av.mw * 100 / av.potential) : null;
+    return { rows: rows, has: rows.some(function (r) { return r.we != null || r.mw != null; }), avg: av };
   }
   // ---------- Progresso: comparação entre visitas (até 6 análises salvas) ----------
   var PROGRESS_METRICS = [
@@ -751,7 +756,8 @@
     keys.forEach(function (k) { out[d ? (+k.slice(0, 4) + d) + k.slice(4) : k] = obj[k]; });
     return out;
   }
-  var api = { replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
+  function attendanceTone(pct) { return pct == null ? "" : pct >= 80 ? "good" : pct >= 60 ? "mid" : "bad"; }
+  var api = { attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
   api.statusOf = statusOf; api.setStatus = setStatus; api.exportTiles = exportTiles;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

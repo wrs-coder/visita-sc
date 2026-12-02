@@ -139,3 +139,12 @@
 - [x] Botão ⚖️ Progresso após Nova análise; visita atual entra sozinha + até 5 anteriores (.json)
 - [x] Cards: visitas, indicadores com %, gráficos, tabela, legenda
 - [x] Seção Progresso no mesmo arquivo .visitasc da Pauta
+
+## Plano 02/12/2026 (aprovado)
+- [x] Parte 1: modo off-line — espelho do aparelho volta a responder na hora (sem trava de "sincronização completa")
+- [ ] Parte 1: gerar nova versão Android (feito no computador do Wanderson pelos scripts)
+- [x] Analisador: S-88 com potencial e % de presença em cores
+- [x] Analisador: Enviar sem fio / Compartilhar movidos para "Enviar para a Pauta"
+- [x] Analisador: listas de alerta recolhíveis (perigo de inatividade, possíveis PR)
+- [ ] Analisador + Visita SC: subcards no .visitasc com escolha, reordenar e mover entre cards; totais mensais no resumo do grupo e em Totais gerais
+- [ ] Analisador: tela inicial, cor do Visita SC, barra inferior e deslizar mais fluido
