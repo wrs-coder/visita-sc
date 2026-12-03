@@ -3,11 +3,11 @@
 import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { FileUp, Loader2 } from "lucide-react";
+import { ChevronDown, ChevronUp, FileUp, Loader2 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { MAX_CARDS, newCard, type AgendaAutoRec, type AgendaBlock, type AgendaPayload } from "@/lib/elder-agenda/agenda";
-import { bestMatch, parseAnalysisFile, type AnalysisFile } from "@/lib/elder-agenda/analysis-import";
+import { bestMatch, composeSections, defaultLayout, moveSub, parseAnalysisFile, type AnalysisFile, type ImportLayout } from "@/lib/elder-agenda/analysis-import";
 import { DropReceiver } from "./DropReceiver";
 import { createElderRecommendation, updateElderProgramEvent } from "@/lib/elder-program.functions";
 
@@ -27,6 +27,9 @@ export function AnalysisImportDialog({ initialCode = "", open, onOpenChange, vis
   const [file, setFile] = useState<AnalysisFile | null>(null);
   const [pick, setPick] = useState<Record<string, string>>({});
   const [withRecs, setWithRecs] = useState(true);
+  const [layout, setLayout] = useState<ImportLayout>({});
+  const [off, setOff] = useState<Set<string>>(new Set());
+  const [wide, setWide] = useState<Record<string, boolean>>({});
   const [step, setStep] = useState<"pick" | "link">("pick");
   const [links, setLinks] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -40,6 +43,7 @@ export function AnalysisImportDialog({ initialCode = "", open, onOpenChange, vis
       const parsed = parseAnalysisFile(text);
       setFile(parsed);
       setPick(Object.fromEntries(parsed.sections.map((s) => [s.key, defaultBlock(payload.blocks, s.key)])));
+      setLayout(defaultLayout(parsed)); setOff(new Set()); setWide({});
       setLinks(parsed.recs.map((r) => bestMatch(r.name, cands) ?? NEW));
       setStep("pick");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível ler o arquivo."); }
@@ -50,7 +54,7 @@ export function AnalysisImportDialog({ initialCode = "", open, onOpenChange, vis
     setBusy(true);
     try {
       let blocks = payload.blocks.map((b) => ({ ...b, cards: b.cards.slice() }));
-      const chosen = file.sections.filter((s) => pick[s.key]);
+      const chosen = composeSections(file, layout, off).filter((s) => pick[s.key]);
       // Importar de novo troca a seção antiga, não duplica.
       blocks = blocks.map((b) => ({ ...b, cards: b.cards.filter((c) => !(c.type === "analysis" && chosen.some((s) => s.key === c.analysis?.key))) }));
       let skipped = 0;
@@ -109,19 +113,49 @@ export function AnalysisImportDialog({ initialCode = "", open, onOpenChange, vis
             <p className="text-center text-xs text-muted-foreground">{[file.congregation, file.period].filter(Boolean).join(" · ")}</p>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">O que importar · tópico da pauta</p>
             <div className="divide-y rounded-2xl border">
-              {file.sections.map((s) => (
+              {file.sections.map((s) => {
+                const refs = layout[s.key] ?? [], open = !!wide[s.key], shown = open ? refs : refs.slice(0, 6);
+                const titleOf = (k: string) => file.sections.find((x) => x.key === k)?.title ?? k;
+                return (
                 <div key={s.key} className="space-y-1.5 p-3">
                   <label className="flex items-center gap-2 text-sm font-medium">
                     <input type="checkbox" className="h-5 w-5 accent-primary" checked={!!pick[s.key]} onChange={(e) => setPick((m) => ({ ...m, [s.key]: e.target.checked ? defaultBlock(payload.blocks, s.key) : "" }))} />
-                    <span className="min-w-0 break-words">{s.title} <span className="text-muted-foreground">({s.pages.length})</span></span>
+                    <span className="min-w-0 break-words">{s.title} <span className="text-muted-foreground">({refs.filter((r) => !off.has(`${r.from}:${r.page}`)).length})</span></span>
                   </label>
                   {pick[s.key] ? (
+                    <>
                     <select aria-label={`Tópico para ${s.title}`} className={sel} value={pick[s.key]} onChange={(e) => setPick((m) => ({ ...m, [s.key]: e.target.value }))}>
                       {payload.blocks.map((b, i) => <option key={b.id} value={b.id}>{i + 1}. {b.title}</option>)}
                     </select>
+                    <ul className="space-y-1">
+                      {shown.map((r, i) => {
+                        const id = `${r.from}:${r.page}`, src = file.sections.find((x) => x.key === r.from), lab = src?.pages[r.page]?.label ?? "";
+                        return (
+                          <li key={id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 rounded-xl bg-muted/50 px-2 py-1">
+                            <input type="checkbox" aria-label={`Incluir ${lab}`} className="h-4 w-4 accent-primary" checked={!off.has(id)} onChange={() => setOff((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; })} />
+                            <span className={`min-w-0 truncate text-xs ${off.has(id) ? "text-muted-foreground line-through" : ""}`}>{r.from !== s.key ? `${titleOf(r.from)} · ` : ""}{lab}</span>
+                            <span className="flex shrink-0 items-center gap-0.5">
+                              <button type="button" aria-label="Subir" disabled={i === 0} className="rounded-lg p-1 disabled:opacity-30" onClick={() => setLayout((l) => moveSub(l, s.key, i, s.key, i - 1))}><ChevronUp className="h-4 w-4" /></button>
+                              <button type="button" aria-label="Descer" disabled={i === refs.length - 1} className="rounded-lg p-1 disabled:opacity-30" onClick={() => setLayout((l) => moveSub(l, s.key, i, s.key, i + 1))}><ChevronDown className="h-4 w-4" /></button>
+                              <select aria-label={`Mover ${lab} para`} className="h-7 max-w-[5.5rem] rounded-lg border bg-background px-1 text-[11px]" value="" onChange={(e) => { const to = e.target.value; if (to) setLayout((l) => moveSub(l, s.key, i, to)); }}>
+                                <option value="">Mover…</option>
+                                {file.sections.filter((x) => x.key !== s.key).map((x) => <option key={x.key} value={x.key}>{x.title}</option>)}
+                              </select>
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {refs.length > 6 ? (
+                      <button type="button" className="w-full rounded-xl py-1 text-xs font-medium text-primary" onClick={() => setWide((w) => ({ ...w, [s.key]: !open }))}>
+                        {open ? "Recolher ⌃" : `+ ${refs.length - 6} subcards ⌄`}
+                      </button>
+                    ) : null}
+                    </>
                   ) : null}
                 </div>
-              ))}
+                );
+              })}
               {file.recs.length ? (
                 <label className="flex items-center gap-2 p-3 text-sm font-medium">
                   <input type="checkbox" className="h-5 w-5 accent-primary" checked={withRecs} onChange={(e) => setWithRecs(e.target.checked)} />

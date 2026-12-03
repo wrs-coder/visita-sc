@@ -1,4 +1,8 @@
 # Roadmap
+## Analisador — restaurar pílulas dos grupos (30/11)
+- [x] Restaurar quebra em linhas, sem esconder grupos na lateral, e atualizar a cópia offline.
+- [x] Conferir seleção dos grupos em celular (393×687 e 393×752) e computador; 127 testes das ferramentas aprovados.
+
 ## Analisador — vincular cartões da mesma pessoa (29/11)
 - [x] Conferir nomes parecidos + mesma data de nascimento + anos diferentes antes de concluir importações.
 - [x] Permitir escolher o nome, unir selecionados ou manter separados, preservando grupos e meses.
@@ -130,3 +134,21 @@
 - Verificado: PDF de 3 páginas abre/minimiza/reabre/fecha; imagem e vídeo locais abrem a um toque nas telas cheias (393×752 e 820×1180); 992 testes passaram. Android/iPad físicos não disponíveis neste ambiente.
 
 - [ ] Visita SC: importar arquivo do Analisador para a Pauta (card "Informações da congregação") — aguarda pedido do Wanderson; precisa de versão nova na Play Store.
+
+## Analisador — ⚖️ Progresso entre visitas (30/11)
+- [x] Botão ⚖️ Progresso após Nova análise; visita atual entra sozinha + até 5 anteriores (.json)
+- [x] Cards: visitas, indicadores com %, gráficos, tabela, legenda
+- [x] Seção Progresso no mesmo arquivo .visitasc da Pauta
+
+## Plano 02/12/2026 (aprovado)
+- [x] Parte 1: modo off-line — espelho do aparelho volta a responder na hora (sem trava de "sincronização completa")
+- [ ] Parte 1: gerar nova versão Android (feito no computador do Wanderson pelos scripts)
+- [x] Analisador: S-88 com potencial e % de presença em cores
+- [x] Analisador: Enviar sem fio / Compartilhar movidos para "Enviar para a Pauta"
+- [x] Analisador: listas de alerta recolhíveis (perigo de inatividade, possíveis PR)
+- [ ] Analisador + Visita SC: subcards no .visitasc com escolha, reordenar e mover entre cards; totais mensais no resumo do grupo e em Totais gerais
+- [ ] Analisador: tela inicial, cor do Visita SC, barra inferior e deslizar mais fluido
+
+## Analisador — subcards e novo visual (03/12)
+- [x] Totais mensais também dentro de cada "Resumo do grupo"; Pauta: marcar, reordenar e mover subcards entre cards.
+- [x] Tela inicial com ícone, cor do Visita SC, barra inferior no celular e animações suaves (cache v23).

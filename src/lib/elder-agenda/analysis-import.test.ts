@@ -58,3 +58,25 @@ describe("cartão da análise na pauta", () => {
     expect(r.recInfo["r1"]?.s21?.[0]?.name).toBe("João Silva");
   });
 });
+
+import { composeSections, defaultLayout, moveSub } from "./analysis-import";
+describe("subcards na importação", () => {
+  const f = parseAnalysisFile(JSON.stringify({ app: "visitasc-analise", version: 1, sections: [
+    { key: "summary", title: "Resumo", pages: [{ label: "G1", blocks: [{ t: "text", text: "a" }] }, { label: "G2", blocks: [{ t: "text", text: "b" }] }] },
+    { key: "monthly", title: "Totais", pages: [{ label: "Geral", blocks: [{ t: "text", text: "c" }] }, { label: "G1", blocks: [{ t: "text", text: "d" }] }] },
+    { key: "s88", title: "Assistência", pages: [{ label: "Geral", blocks: [{ t: "text", text: "e" }] }] },
+  ], recs: [] }));
+  it("subcard desmarcado fica de fora sem tirar dos outros cards", () => {
+    const out = composeSections(f, defaultLayout(f), new Set(["monthly:1"]));
+    expect(out.find((s) => s.key === "monthly")?.pages.map((p) => p.label)).toEqual(["Geral"]);
+    expect(out.find((s) => s.key === "summary")?.pages).toHaveLength(2);
+  });
+  it("reordena e move subcard para outro card", () => {
+    let l = moveSub(defaultLayout(f), "summary", 1, "summary", 0);
+    l = moveSub(l, "s88", 0, "monthly");
+    const out = composeSections(f, l);
+    expect(out.find((s) => s.key === "summary")?.pages.map((p) => p.label)).toEqual(["G2", "G1"]);
+    expect(out.find((s) => s.key === "monthly")?.pages.map((p) => p.label)).toEqual(["Geral", "G1", "Assistência · Geral"]);
+    expect(out.some((s) => s.key === "s88")).toBe(false);
+  });
+});

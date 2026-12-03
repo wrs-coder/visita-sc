@@ -7,12 +7,12 @@
 <title>Analisador de congregações</title>
 <meta name="description" content="Analisa os cartões S-21 por grupo de campo para o superintendente de circuito, direto no aparelho.">
 <link rel="manifest" href="/ferramentas/Analisador/manifest.webmanifest">
-<meta name="theme-color" content="#2a5c9e">
+<meta name="theme-color" content="#1e3a8a">
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=18">
-<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=18">
+<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=23">
+<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=23">
 </head>
 <body>
 <header class="top topbar" id="topBar">
@@ -26,6 +26,7 @@
     <p>Os cartões S-21 e S-88 são lidos só neste aparelho. Nada é enviado pela internet.</p>
     <div class="topbtns">
       <button class="tbtn" id="menuNew" type="button">📁 Nova análise</button>
+      <button class="tbtn" id="menuProgress" type="button">⚖️ Progresso<small>Compare até 6 visitas</small></button>
       <button class="tbtn" id="pautaOut" type="button">🔄 Enviar para a Pauta<small id="pautaSub">Arquivo .visitasc</small></button>
       <button class="tbtn" id="menuBackup" type="button">📤 Back-up</button>
       <button class="tbtn" id="menuPdf" type="button">📄 Exportar PDF</button>
@@ -41,6 +42,14 @@
 <button id="installBtn" class="installbtn" type="button" hidden>📲 Instalar Analisador no computador</button>
 <main>
   <p class="msg" id="msg" role="status" hidden></p>
+
+  <section class="welcome" id="welcome" hidden>
+    <img src="/ferramentas/Analisador/icon-192.png" alt="" width="96" height="96">
+    <h2>Bem-vindo ao Analisador</h2>
+    <p>Importe os cartões S-21 e S-88 da congregação para ver resumos por grupo, alertas e o progresso entre visitas.</p>
+    <button class="primary wbtn" type="button" data-go="menuNew">📁 Começar nova análise</button>
+    <ul class="wlist"><li>🔒 Tudo fica só neste aparelho</li><li>✈️ Funciona sem internet</li><li>🔄 Envia o resultado para a Pauta do Visita SC</li></ul>
+  </section>
 
   <div id="area"></div>
 
@@ -80,7 +89,14 @@
   <input type="file" id="folderIn" webkitdirectory directory multiple hidden>
   <input type="file" id="pdfOne" accept="application/pdf,.pdf" hidden>
   <input type="file" id="openFile" accept="application/json,.json" hidden>
+  <input type="file" id="progIn" accept="application/json,.json" multiple hidden>
 </main>
+<nav class="bottombar" id="bottomBar" aria-label="Atalhos">
+  <button type="button" data-go="menuNew"><span>📁</span>Nova</button>
+  <button type="button" data-go="menuProgress"><span>⚖️</span>Progresso</button>
+  <button type="button" data-go="pautaOut"><span>🔄</span>Pauta</button>
+  <button type="button" data-go="menuPdf"><span>📄</span>PDF</button>
+</nav>
 
 <dialog class="menu" id="menuNewDlg" aria-label="Nova análise">
   <div class="menuhead">📁 Nova análise</div>
@@ -93,12 +109,17 @@
   </div>
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
 </dialog>
+<dialog class="menu" id="menuPautaDlg" aria-label="Enviar para a Pauta">
+  <div class="menuhead">🔄 Enviar para a Pauta</div>
+  <button class="mitem" id="pautaFile" type="button">⬇ Baixar arquivo .visitasc<small>Tudo da análise em um único arquivo</small></button>
+  <button class="mitem" id="dropOut" type="button">📡 Enviar sem fio ›<small>QR Code e código para o celular ou tablet</small></button>
+  <button class="mitem" id="shareOut" type="button">📲 Compartilhar neste aparelho ›<small>Abre o menu do sistema para enviar ao app</small></button>
+  <button class="mcancel" type="button" data-mclose>Cancelar</button>
+</dialog>
 <dialog class="menu" id="menuBackupDlg" aria-label="Back-up">
   <div class="menuhead">📤 Back-up</div>
   <button class="mitem" id="save" type="button">💾 Salvar análise (.json)<small>Cópia para outro aparelho. Neste aparelho tudo já fica guardado.</small></button>
   <button class="mitem" id="circuitJson" type="button">⬇ Arquivo Circuit Manager<small>.json com publicadores, relatórios e grupos</small></button>
-  <button class="mitem" id="dropOut" type="button">📡 Enviar sem fio ›<small>QR Code e código para o celular ou tablet</small></button>
-  <button class="mitem" id="shareOut" type="button">📲 Compartilhar neste aparelho ›<small>Abre o menu do sistema para enviar ao app</small></button>
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
 </dialog>
 <dialog class="menu" id="menuPdfDlg" aria-label="Exportar PDF">
@@ -126,10 +147,10 @@
 </dialog>
 
 <script src="/ferramentas/S21_Export/pdf-lib.min.js"></script>
-<script src="/ferramentas/S21_Export/converter.js?v=18"></script>
-<script src="/ferramentas/Analisador/qrcode.min.js?v=18"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=18"></script>
-<script src="/ferramentas/Analisador/app.js?v=18"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=23"></script>
+<script src="/ferramentas/Analisador/qrcode.min.js?v=23"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=23"></script>
+<script src="/ferramentas/Analisador/app.js?v=23"></script>
 <script>
 (function(){ // modo sem internet só desta ferramenta; nunca no preview, iframe ou com ?sw=off
   if(!("serviceWorker" in navigator)) return;

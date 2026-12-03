@@ -663,15 +663,101 @@
       return { month: k, we: a.we ? a.we.average : null, mw: a.mw ? a.mw.average : null, pubs: t ? t.pubReported + t.auxReported + t.rpReported : null, studies: t ? t.studies : null };
     });
     var avg = function (key) { var v = rows.map(function (r) { return r[key]; }).filter(function (x) { return x != null; }); return v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length) : null; };
-    return { rows: rows, has: rows.some(function (r) { return r.we != null || r.mw != null; }), avg: { we: avg("we"), mw: avg("mw"), pubs: avg("pubs"), studies: avg("studies") } };
+    var av = { we: avg("we"), mw: avg("mw"), pubs: avg("pubs"), studies: avg("studies") };
+    // Potencial: todos os publicadores (inclui pioneiros, anciãos e servos) + estudos.
+    av.potential = av.pubs == null && av.studies == null ? null : (av.pubs || 0) + (av.studies || 0);
+    av.pctWe = av.potential && av.we != null ? Math.round(av.we * 100 / av.potential) : null;
+    av.pctMw = av.potential && av.mw != null ? Math.round(av.mw * 100 / av.potential) : null;
+    return { rows: rows, has: rows.some(function (r) { return r.we != null || r.mw != null; }), avg: av };
   }
+  // ---------- Progresso: comparação entre visitas (até 6 análises salvas) ----------
+  var PROGRESS_METRICS = [
+    { key: "pubs", label: "Publicadores ativos", up: true },
+    { key: "reported", label: "Média que relatou por mês", up: true, dec: true },
+    { key: "elder", label: "Anciãos", up: true },
+    { key: "ms", label: "Servos ministeriais", up: true },
+    { key: "rp", label: "Pioneiros regulares", up: true },
+    { key: "aux", label: "Pioneiros auxiliares diferentes", up: true },
+    { key: "studies", label: "Estudos bíblicos (média por mês)", up: true, dec: true },
+    { key: "conductors", label: "Dirigem estudos", up: true },
+    { key: "newBap", label: "Novos batizados", up: true },
+    { key: "irregular", label: "Irregulares", up: false },
+    { key: "inactive", label: "Inativos", up: false },
+    { key: "we", label: "Assistência fim de semana", up: true },
+    { key: "mw", label: "Assistência meio de semana", up: true }
+  ];
+  var MAX_VISITS = 6;
+  function round1(n) { return Math.round(n * 10) / 10; }
+  /** Números de uma visita a partir de uma análise salva (.json do Back-up). null se não der para calcular. */
+  function visitMetrics(d) {
+    if (!d || !Array.isArray(d.cards) || !d.period || !d.period.from || !d.period.to) return null;
+    var per = { from: String(d.period.from), to: String(d.period.to) };
+    var cards = JSON.parse(JSON.stringify(d.cards.filter(function (p) { return p && Array.isArray(p.months) && p.months.length === 12; })));
+    if (!cards.length) return null;
+    cards.forEach(function (p, i) { if (p.id == null) p.id = "v" + i; });
+    var info = inactiveMap(cards, per.to, d.notInactive || {});
+    var inKeys = {};
+    cards.forEach(function (p) { if (info[p.id] && info[p.id].inactive) { p.area = "in"; inKeys[info[p.id].key] = 1; } });
+    var act = cards.filter(function (p) { return p.area !== "in"; });
+    var r = analyze(act, { from: per.from, to: per.to, studyRule: d.studyRule || "last" });
+    var tt = monthlyTotals(act, { from: per.from, to: per.to }), n = tt.months.length;
+    var sum = function (f) { return tt.months.reduce(function (a, k) { return a + f(tt.rows[k]); }, 0); };
+    var att = attendance(d.s88 || {}, act, per);
+    var v = {
+      pubs: r.counts.bap + r.counts.unbap,
+      reported: n ? round1(sum(function (t) { return t.pubReported + t.auxReported + t.rpReported; }) / n) : null,
+      elder: r.counts.elder, ms: r.counts.ms,
+      rp: people(act).filter(function (h) { return statusOf(h.main) === "Regular Pioneer"; }).length,
+      aux: r.counts.aux,
+      studies: n ? round1(sum(function (t) { return t.studies; }) / n) : null,
+      conductors: r.counts.studies, newBap: r.counts.newBap, irregular: r.counts.irregular,
+      inactive: Object.keys(inKeys).length,
+      we: att.has ? att.avg.we : null, mw: att.has ? att.avg.mw : null
+    };
+    return { congregation: String(d.congregation || ""), from: per.from, to: per.to, months: n, values: v };
+  }
+  /** Variação em % de a para b (null quando não dá para calcular). */
+  function pctChange(a, b) {
+    if (a == null || b == null) return null;
+    if (a === 0) return b === 0 ? 0 : null;
+    return round1((b - a) / a * 100);
+  }
+  /** "good" | "bad" | "same" | "" conforme o indicador (para irregulares e inativos, cair é bom). */
+  function trendOf(m, a, b) {
+    if (a == null || b == null) return "";
+    if (a === b) return "same";
+    return (b > a) === m.up ? "good" : "bad";
+  }
+  /** Ordena as visitas pela data e monta cada indicador com valores, variação total e passo a passo. */
+  function compareVisits(visits) {
+    var list = (visits || []).filter(Boolean).slice().sort(function (a, b) { return a.to < b.to ? -1 : a.to > b.to ? 1 : a.from < b.from ? -1 : 1; }).slice(-MAX_VISITS);
+    var rows = PROGRESS_METRICS.map(function (m) {
+      var vals = list.map(function (x) { var y = x.values[m.key]; return y == null ? null : y; });
+      var known = vals.filter(function (y) { return y != null; });
+      var first = known.length ? known[0] : null, last = known.length ? known[known.length - 1] : null;
+      var steps = vals.map(function (y, i) { if (!i) return null; for (var j = i - 1; j >= 0; j--) if (vals[j] != null) return pctChange(vals[j], y); return null; });
+      return { key: m.key, label: m.label, up: m.up, dec: !!m.dec, values: vals, first: first, last: last, diff: first != null && last != null ? round1(last - first) : null, pct: known.length > 1 ? pctChange(first, last) : null, trend: known.length > 1 ? trendOf(m, first, last) : "", steps: steps, max: known.length ? Math.max.apply(null, known) : 0 };
+    }).filter(function (r) { return r.values.some(function (y) { return y != null; }); });
+    return { visits: list, rows: rows };
+  }
+  function visitShort(v) { return MES[+v.to.slice(5, 7) - 1] + "/" + v.to.slice(2, 4); }
+
   var STUDY_RULES = [
     { key: "last", label: "Relatou estudos no último mês do período" },
     { key: "last3", label: "Relatou estudos nos 3 últimos meses seguidos" },
     { key: "any3", label: "Relatou estudos em pelo menos 3 meses do período" }
   ];
 
-  var api = { replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards };
+  /** Ano de serviço escolhido pelo viajante: move as chaves "aaaa-mm" para que o ano mais recente termine em toEnd. */
+  function shiftYearKeys(obj, toEnd) {
+    var keys = Object.keys(obj || {}), end = 0;
+    keys.forEach(function (k) { var y = +k.slice(0, 4), m = +k.slice(5, 7); if (y) end = Math.max(end, m >= 9 ? y + 1 : y); });
+    var d = toEnd && end ? toEnd - end : 0, out = {};
+    keys.forEach(function (k) { out[d ? (+k.slice(0, 4) + d) + k.slice(4) : k] = obj[k]; });
+    return out;
+  }
+  function attendanceTone(pct) { return pct == null ? "" : pct >= 80 ? "good" : pct >= 60 ? "mid" : "bad"; }
+  var api = { attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
   api.statusOf = statusOf; api.setStatus = setStatus; api.exportTiles = exportTiles;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
