@@ -148,3 +148,7 @@
 - [x] Analisador: listas de alerta recolhíveis (perigo de inatividade, possíveis PR)
 - [ ] Analisador + Visita SC: subcards no .visitasc com escolha, reordenar e mover entre cards; totais mensais no resumo do grupo e em Totais gerais
 - [ ] Analisador: tela inicial, cor do Visita SC, barra inferior e deslizar mais fluido
+
+## Analisador — subcards e novo visual (03/12)
+- [x] Totais mensais também dentro de cada "Resumo do grupo"; Pauta: marcar, reordenar e mover subcards entre cards.
+- [x] Tela inicial com ícone, cor do Visita SC, barra inferior no celular e animações suaves (cache v23).

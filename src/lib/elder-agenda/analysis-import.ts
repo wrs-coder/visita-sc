@@ -121,3 +121,48 @@ export function bestMatch(name: string, candidates: { id: string; name: string }
   for (const c of candidates) { const s = nameScore(name, c.name); if (s > top) { top = s; best = c.id; } }
   return top >= 0.66 ? best : null;
 }
+
+/** Subcard escolhido: página `page` da seção `from`. */
+export interface SubRef { from: string; page: number }
+/** Layout da importação: para cada seção de destino, a lista ordenada de subcards. */
+export type ImportLayout = Record<string, SubRef[]>;
+
+export function defaultLayout(file: AnalysisFile): ImportLayout {
+  return Object.fromEntries(file.sections.map((s) => [s.key, s.pages.map((_, page) => ({ from: s.key, page }))]));
+}
+
+/** Move um subcard para outra seção (no fim) ou para outra posição na mesma. */
+export function moveSub(layout: ImportLayout, from: string, index: number, to: string, toIndex?: number): ImportLayout {
+  const src = (layout[from] ?? []).slice();
+  const [it] = src.splice(index, 1);
+  if (!it) return layout;
+  const next = { ...layout, [from]: src };
+  const dst = (from === to ? src : (layout[to] ?? []).slice());
+  const at = toIndex == null ? dst.length : Math.max(0, Math.min(dst.length, toIndex));
+  dst.splice(at, 0, it);
+  next[to] = dst;
+  return next;
+}
+
+/** Monta as seções finais: só subcards escolhidos, na ordem do SC; um subcard vindo de outra seção leva o nome dela. */
+export function composeSections(file: AnalysisFile, layout: ImportLayout, off: Set<string> = new Set()): AnalysisSection[] {
+  const byKey = new Map(file.sections.map((s) => [s.key, s]));
+  const out: AnalysisSection[] = [];
+  for (const s of file.sections) {
+    const refs = (layout[s.key] ?? []).filter((r) => !off.has(`${r.from}:${r.page}`));
+    const pages: AnalysisPage[] = [];
+    const s21: Record<string, AnalysisS21> = {};
+    for (const r of refs) {
+      const src = byKey.get(r.from), p = src?.pages[r.page];
+      if (!src || !p) continue;
+      pages.push(r.from === s.key ? p : { ...p, label: plain(`${src.title} · ${p.label}`, 60) });
+      if (src.s21) Object.assign(s21, src.s21);
+    }
+    if (!pages.length) continue;
+    const sec: AnalysisSection = { ...s, pages };
+    delete sec.s21;
+    if (Object.keys(s21).length) sec.s21 = s21;
+    out.push(sec);
+  }
+  return out;
+}

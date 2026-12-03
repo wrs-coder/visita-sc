@@ -631,6 +631,8 @@
       totalsSecs(a.id).forEach(function (sx) { rows.push([sx.label]); sx.rows.forEach(function (rw) { var sum = tt.months.reduce(function (q, k) { return q + tt.rows[k][rw[0]]; }, 0); rows.push([rw[1]].concat(tt.months.map(function (k) { return num1(tt.rows[k][rw[0]]); })).concat([/Reported$/.test(rw[0]) ? "" : num1(sum)])); }); });
       return { label: a.id === "rp" ? "Pioneiros" : a.name, blocks: [{ t: "table", head: [""].concat(tt.months.map(function (k) { return A.label(k); })).concat(["Total"]), rows: rows }] };
     }).filter(Boolean);
+    // Totais mensais de cada grupo também dentro do "Resumo do grupo" (o SC escolhe os subcards no Visita SC).
+    mpages.forEach(function (mp) { secs[0].pages.forEach(function (sp) { if (sp.label === mp.label) sp.blocks.push({ t: "table", title: "Totais mensais", head: mp.blocks[0].head, rows: mp.blocks[0].rows }); }); });
     if (mpages.length) secs.push({ key: "monthly", title: "Totais mensais", pages: mpages });
     var y = rpYear();
     if (y) {
@@ -974,6 +976,7 @@
     renderExtras();
     renderGoals();
     renderNotes();
+    var w = $("welcome"), empty = !state.cards.length && !hasTotals(); if (w) w.hidden = !empty; document.body.classList.toggle("anz-empty", empty);
   }
 
   // ---------- eventos ----------
@@ -1618,6 +1621,7 @@
   // ---------- topo fixo e menus ----------
   function openMenu(id) { var d = $(id); if (d.open) return; if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
   function closeMenu(d) { if (d.close) d.close(); else d.removeAttribute("open"); }
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b && $(b.dataset.go)) $(b.dataset.go).click(); });
   [["menuNew", "menuNewDlg"], ["pautaOut", "menuPautaDlg"], ["menuBackup", "menuBackupDlg"], ["menuPdf", "menuPdfDlg"], ["toolsBtn", "toolsDlg"]].forEach(function (m) { $(m[0]).addEventListener("click", function () { openMenu(m[1]); }); });
   document.querySelectorAll("dialog.menu").forEach(function (d) {
     d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("button")) closeMenu(d); });

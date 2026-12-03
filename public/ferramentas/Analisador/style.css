@@ -255,3 +255,28 @@ details.fold[open]>summary::after{transform:rotate(180deg)}
 .atile{border-radius:14px;padding:10px;background:rgba(127,127,127,.1);display:flex;flex-direction:column;gap:2px}
 .atile b{font-size:15px}.atile span{font-size:20px;font-weight:700}
 .atile.good span{color:#1f9d55}.atile.mid span{color:#d97706}.atile.bad span{color:#dc2626}
+
+/* Novo visual: cor do Visita SC, tela inicial, barra inferior e deslizar suave. */
+:root{--accent:#1e3a8a}
+@media (prefers-color-scheme:dark){:root{--accent:#7ea6f5}}
+html{scroll-behavior:smooth;overscroll-behavior-y:contain}
+.pill,.tile,.soft,.tbtn,.mitem{transition:background-color .2s ease,color .2s ease,transform .12s ease}
+.pill:active,.tile:active,.soft:active,.tbtn:active,.bottombar button:active{transform:scale(.97)}
+dialog[open]{animation:anzIn .22s ease-out}
+@keyframes anzIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}dialog[open]{animation:none}}
+.welcome{background:var(--card);border-radius:22px;padding:28px 20px;margin-top:12px;text-align:center}
+.welcome img{border-radius:22px;box-shadow:0 8px 24px rgb(30 58 138 / .25)}
+.welcome h2{margin:14px 0 6px;font-size:22px}
+.welcome p{color:var(--muted);font-size:15px;margin:0 auto 16px;max-width:420px}
+.wbtn{margin:0 auto;width:100%;max-width:360px;background:var(--accent);color:#fff;font-weight:600;border-radius:14px;min-height:50px;font-size:16px}
+.wlist{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px;font-size:14px;color:var(--muted)}
+.bottombar{display:none}
+@media (max-width:760px){
+  body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+  .bottombar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+  .bottombar button{background:none;border:0;color:var(--accent);font:inherit;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:50px;border-radius:12px;cursor:pointer}
+  .bottombar button span{font-size:20px;line-height:1}
+}
+.anz-empty .topfull,.anz-empty #tabs,.anz-empty #summaryBox,.anz-empty main>section.box{display:none !important}
+.anz-empty #attBox,.anz-empty #checkBox,.anz-empty #totalsBox,.anz-empty #rpBox{display:none !important}
