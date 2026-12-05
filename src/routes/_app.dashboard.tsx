@@ -81,7 +81,8 @@ import { UpcomingVisitsButton } from "@/components/dashboard/UpcomingVisitsDialo
 import { CoupleMessagesButton } from "@/components/dashboard/CoupleMessagesButton";
 import { DayPillsStrip } from "@/components/visit-summary/DayPillsStrip";
 import { FinishVisitDialog } from "@/components/FinishVisitDialog";
-import { withoutFinished } from "@/lib/finished-visits";
+import { withoutFinished, withinFinishWindow } from "@/lib/finished-visits";
+import { SCREEN_SYNC_EVENT } from "@/lib/screen-sync";
 import { FullVisitReportDialog } from "@/components/visit-week/FullVisitReportDialog";
 import { subscribe as subscribeQueue } from "@/lib/offline-queue";
 import { useTranslation } from "react-i18next";
@@ -461,6 +462,14 @@ function Dashboard() {
 
 
 
+  // Outro aparelho mudou algo: relê as visitas encerradas (cópia já atualizada).
+  const [liveTick, setLiveTick] = useState(0);
+  useEffect(() => {
+    const on = () => setLiveTick((n) => n + 1);
+    window.addEventListener(SCREEN_SYNC_EVENT, on);
+    return () => window.removeEventListener(SCREEN_SYNC_EVENT, on);
+  }, []);
+
   // Detecta visitas encerradas (end_date < hoje) cujos dados operacionais
   // ainda não foram limpos via "Finalizar Visita". Consulta única e leve por
   // entrada no painel, escopada por RLS às congregações do superintendente.
@@ -474,9 +483,10 @@ function Dashboard() {
         .lt("end_date", today)
         .order("end_date", { ascending: false });
       if (cancelled) return;
-      setOverdueVisits(withoutFinished(data ?? []));
+      setOverdueVisits(withinFinishWindow(withoutFinished(data ?? []), today));
     })();
-  }, [role, user, today, selected]);
+    return () => { cancelled = true; };
+  }, [role, user, today, selected, liveTick]);
 
 
   useEffect(() => {

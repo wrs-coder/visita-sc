@@ -1,12 +1,20 @@
-// @vitest-environment happy-dom
-import { describe, it, expect, beforeEach } from "vitest";
-import { markVisitFinished, withoutFinished, readFinishedVisits } from "./finished-visits";
+import { describe, expect, it } from "vitest";
+import { finishDeadline, withinFinishWindow } from "./finished-visits";
+import { tablesFromRings } from "./live-sync";
 
-describe("finished visits", () => {
-  beforeEach(() => localStorage.clear());
-  it("visita confirmada não volta para a lista de Finalizar agora", () => {
-    markVisitFinished("v1");
-    expect(withoutFinished([{ id: "v1" }, { id: "v2" }])).toEqual([{ id: "v2" }]);
-    expect(readFinishedVisits().has("v1")).toBe(true);
+describe("prazo da terça-feira", () => {
+  it("visita que termina no domingo vence na terça seguinte", () => {
+    expect(finishDeadline("2026-11-29")).toBe("2026-12-01");
+  });
+  it("segunda ainda mostra o aviso; terça já não mostra", () => {
+    const rows = [{ id: "a", end_date: "2026-11-29" }];
+    expect(withinFinishWindow(rows, "2026-11-30")).toHaveLength(1);
+    expect(withinFinishWindow(rows, "2026-12-01")).toHaveLength(0);
+  });
+});
+
+describe("avisos entre aparelhos", () => {
+  it("aceita só tabelas espelhadas", () => {
+    expect(tablesFromRings([{ table: "visits" }, { table: "x" }, null, { table: "visits" }])).toEqual(["visits"]);
   });
 });

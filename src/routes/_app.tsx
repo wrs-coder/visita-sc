@@ -1,6 +1,8 @@
+import { startLiveSync } from "@/lib/live-sync";
+import { useQueryClient } from "@tanstack/react-query";
 import { VISIT_PROGRAM_PATHS } from "@/components/visit-week/VisitProgramTabs";
 import { useHideOnScroll } from "@/lib/use-hide-on-scroll";
-import { createFileRoute, Outlet, Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/use-auth";
 import { useActiveCongregation } from "@/hooks/use-active-congregation";
 import {
@@ -64,6 +66,15 @@ type NavSection = { id: string; label: string; items: NavItem[]; collapsible?: b
 
 function AppLayout() {
   const { loading, user, role, needsOnboarding, signOut, congregation, profile } = useAuth();
+  const liveQueryClient = useQueryClient();
+  const liveRouter = useRouter();
+  useEffect(() => {
+    if (!user?.id) return;
+    return startLiveSync(user.id, () => {
+      void liveQueryClient.invalidateQueries();
+      void liveRouter.invalidate();
+    });
+  }, [user?.id, liveQueryClient, liveRouter]);
   const activeCong = useActiveCongregation();
   const nav = useNavigate();
   const location = useLocation();

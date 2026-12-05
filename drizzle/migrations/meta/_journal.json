@@ -141,6 +141,13 @@
       "when": 1795989248218,
       "tag": "0019_transfer_drops",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796502499957,
+      "tag": "0020_migration",
+      "breakpoints": true
     }
   ]
 }
