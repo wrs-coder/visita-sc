@@ -1,4 +1,8 @@
 # Roadmap
+## Preparação Play Store — 6.1.1 (06/12)
+- [x] Versão 6.1.1 / versionCode 53, sem novas novidades.
+- [ ] Gerar e enviar AAB assinado (computador do Wanderson).
+
 ## Analisador — restaurar pílulas dos grupos (30/11)
 - [x] Restaurar quebra em linhas, sem esconder grupos na lateral, e atualizar a cópia offline.
 - [x] Conferir seleção dos grupos em celular (393×687 e 393×752) e computador; 127 testes das ferramentas aprovados.

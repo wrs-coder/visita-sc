@@ -94,9 +94,8 @@ locais do aplicativo.
 
 ## 5. Gerar o APK ou o AAB assinado
 
-Versão preparada neste repositório: **6.1.0** (`versionCode 52`). Novidades
-exclusivas para o SC: Pauta com Analisador e Ponte Rápida, cartões S-21 na
-Pauta, recolher/expandir em todos os modos e correção do uso sem internet.
+Versão preparada neste repositório: **6.1.1** (`versionCode 53`), sem novo
+card de "O que há de novo".
 O empacotamento remove as ferramentas do site e bloqueia APK/AAB se encontrar
 resíduos delas nos arquivos finais. A versão está preparada no código; gerar,
 assinar e enviar o AAB à Play Console continuam sendo etapas separadas.
