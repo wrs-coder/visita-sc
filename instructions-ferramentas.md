@@ -75,3 +75,6 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - Botão "⚖️ Progresso" (entre "Nova análise" e "Enviar para a Pauta") compara a visita aberta (entra sozinha, selo "Atual") com até 5 visitas anteriores lidas de arquivos "Salvar análise (.json)": no máximo 6, em ordem de data. Só os números calculados (`visitMetrics`) ficam guardados na análise (`progress`), nunca os cartões antigos.
 - Cores: crescer é verde, exceto Irregulares e Inativos, em que diminuir é verde. A porcentagem compara a primeira com a última visita; base zero mostra "—".
 - Não existe arquivo separado: com 2+ visitas, "Enviar para a Pauta" inclui a seção "progress" (Resumo, Gráficos, Tabela) no mesmo .visitasc, e o superintendente escolhe ao importar no Visita SC.
+
+### Analisador — assistência e totais do .json (08/12/2026)
+- O .json (Hourglass / Circuit Manager) também alimenta "Assistência às reuniões (S-88)" (bloco `attendance`) e "Conferência dos totais" (bloco `monthlyTotals`), no mesmo formato guardado pelos PDFs. Meses zerados são ignorados. A conferência antes de importar mostra "DADOS RECONHECIDOS". O Active.xml do TSWin não traz esses blocos.

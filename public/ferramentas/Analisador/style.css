@@ -280,3 +280,7 @@ dialog[open]{animation:anzIn .22s ease-out}
 }
 .anz-empty .topfull,.anz-empty #tabs,.anz-empty #summaryBox,.anz-empty main>section.box{display:none !important}
 .anz-empty #attBox,.anz-empty #checkBox,.anz-empty #totalsBox,.anz-empty #rpBox{display:none !important}
+
+.recog{background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin-bottom:6px}
+.recog div{padding:9px 0;border-bottom:1px solid var(--line);font-weight:600}
+.recog div:last-child{border-bottom:0}

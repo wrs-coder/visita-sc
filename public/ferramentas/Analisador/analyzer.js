@@ -374,7 +374,37 @@
       if (!byKey[key]) { byKey[key] = { key: key, name: rp ? "Pioneiros regulares" : name, rp: rp, cards: [] }; out.push(byKey[key]); }
       byKey[key].cards = byKey[key].cards.concat(cards);
     });
-    return { file: file, people: d.publishers.filter(function (pb) { return byUser[pb.id]; }).length, groups: out };
+    return { file: file, people: d.publishers.filter(function (pb) { return byUser[pb.id]; }).length, groups: out, s88: circuitAttendance(d), totals: circuitTotals(d) };
+  }
+  function ymOf(x) { var m = /^(\d{4})-(\d{1,2})/.exec(String((x && x.month) || "")); if (m) return ym(+m[1], +m[2]); return x && x.year && x.month ? ym(+x.year, +x.month) : ""; }
+  /** Assistência do .json (Hourglass / Circuit Manager) → mesmo formato do S-88. Meses zerados são ignorados; grupos de assistência do mesmo mês somam. */
+  function circuitAttendance(d) {
+    var a = d && d.attendance, list = Array.isArray(a) ? a : a && Array.isArray(a.attendance) ? a.attendance : [], out = {};
+    list.forEach(function (x) {
+      var k = ymOf(x); if (!k) return;
+      [["we", "weAvg", "weCount", "weTotal"], ["mw", "mwAvg", "mwCount", "mwTotal"]].forEach(function (f) {
+        var avg = Number(x[f[1]]) || 0, cnt = Number(x[f[2]]) || 0, tot = Number(x[f[3]]) || 0;
+        if (!avg && tot && cnt) avg = tot / cnt;
+        if (!avg) return;
+        var o = (out[k] = out[k] || {}), prev = o[f[0]];
+        o[f[0]] = { meetings: prev ? Math.max(prev.meetings || 0, cnt) : cnt || null, total: (prev ? prev.total || 0 : 0) + tot || null, average: Math.round((prev ? prev.average : 0) + avg) };
+      });
+    });
+    return out;
+  }
+  /** Totais mensais do .json → mesmo formato dos S-21 de totais. Mês sem ninguém relatando é ignorado. */
+  function circuitTotals(d) {
+    var out = { pub: {}, aux: {}, rp: {} };
+    (d && Array.isArray(d.monthlyTotals) ? d.monthlyTotals : []).forEach(function (x) {
+      var k = ymOf(x); if (!k) return;
+      [["pub", "pub"], ["aux", "aux"], ["rp", "reg"]].forEach(function (f) {
+        var b = x[f[1]]; if (!b || typeof b !== "object") return;
+        var c = Number(b.count) || 0; if (!c) return;
+        var hr = b.hours != null ? Number(b.hours) || 0 : Math.floor((Number(b.minutes) || 0) / 60);
+        out[f[0]][k] = { count: c, studies: Number(b.studies) || 0, hours: f[0] === "pub" ? null : hr };
+      });
+    });
+    return out;
   }
 
   function xmlText(block, tag) {

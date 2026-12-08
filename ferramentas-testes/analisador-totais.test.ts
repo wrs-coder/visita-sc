@@ -80,3 +80,33 @@ describe("Analisador — ajustes", () => {
     expect(gr.cards[0]!.months[6]).toMatchObject({ month: "2026-03", hours: 50, studies: 1 });
   });
 });
+
+describe("Analisador — assistência e totais vindos do .json", () => {
+  const AX = A as unknown as {
+    fromCircuitJson: (d: unknown, f: string) => { s88: Record<string, Record<string, { meetings: number | null; total: number | null; average: number }>>; totals: Record<string, Record<string, { count: number; studies: number; hours: number | null }>> };
+  };
+  const base = { publishers: [], reports: [] };
+  it("lê a assistência e ignora meses zerados", () => {
+    const r = AX.fromCircuitJson({ ...base, attendance: { attendance: [
+      { month: "2026-10", attendanceGroupId: 0, mwAvg: 68, mwCount: 4, mwTotal: 272, weAvg: 82, weCount: 4, weTotal: 328 },
+      { month: "2026-11", attendanceGroupId: 0, mwAvg: 0, mwCount: 0, mwTotal: 0, weAvg: 0, weCount: 0, weTotal: 0 },
+    ] } }, "h.json");
+    expect(Object.keys(r.s88)).toEqual(["2026-10"]);
+    expect(r.s88["2026-10"]?.["we"]).toEqual({ meetings: 4, total: 328, average: 82 });
+    expect(r.s88["2026-10"]?.["mw"]?.average).toBe(68);
+  });
+  it("lê os totais mensais (publicadores sem horas, pioneiros com horas)", () => {
+    const r = AX.fromCircuitJson({ ...base, monthlyTotals: [
+      { month: "2026-10", pub: { count: 36, studies: 12, hours: 36, minutes: 2160 }, aux: { count: 2, studies: 1, hours: 60 }, reg: { count: 5, studies: 9, minutes: 18000 } },
+      { month: "2026-11", pub: { count: 0 }, aux: { count: 0 }, reg: { count: 0 } },
+    ] }, "h.json");
+    expect(r.totals["pub"]).toEqual({ "2026-10": { count: 36, studies: 12, hours: null } });
+    expect(r.totals["aux"]?.["2026-10"]).toEqual({ count: 2, studies: 1, hours: 60 });
+    expect(r.totals["rp"]?.["2026-10"]).toEqual({ count: 5, studies: 9, hours: 300 });
+  });
+  it("arquivo sem esses blocos não inventa nada", () => {
+    const r = AX.fromCircuitJson(base, "h.json");
+    expect(r.s88).toEqual({});
+    expect(r.totals).toEqual({ pub: {}, aux: {}, rp: {} });
+  });
+});
