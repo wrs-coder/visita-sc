@@ -755,7 +755,7 @@
     var rep = A.reportedMonths(state.cards);
     var bx = function (on) { return '<span class="s21b">' + (on ? "☑" : "☐") + "</span>"; };
     var st = A.statusOf(c);
-    var head = '<div class="s21head"><p><b>Nome:</b> ' + esc(h.name) + "</p>" +
+    var head = '<div class="s21head" data-pcard><p><b>Nome:</b> ' + esc(h.name) + "</p>" +
       "<p><b>Data de nascimento:</b> " + esc(dbr(p.birth) || p.birth || "") + " &nbsp; " + bx(p.sex === "Male") + " Masc. " + bx(p.sex === "Female") + " Fem.</p>" +
       "<p><b>Data de batismo:</b> " + esc(dbr(h.baptism)) + "</p>" +
       "<p>" + bx(p.appt === "Elder") + " Ancião " + bx(p.appt === "MS") + " Servo " + bx(st === "Regular Pioneer") + " P. regular " + bx(st === "Special Pioneer") + " P. especial " + bx(st === "FieldMissionary") + " Missionário</p>" +
@@ -777,11 +777,46 @@
         '<div class="sheetbtns"><button class="soft" data-editcard="' + esc(q.id) + '">Editar cartão ' + (y || "") + "</button></div></details>");
     });
     $("sheetTitle").textContent = h.name;
+    curPerson.name = h.name; curPerson.area = cards[0].area;
+    curPerson.nav = A.cardNav(navIds, h.main.id) || A.cardNav(navIds, id);
+    $("navPos").textContent = curPerson.nav ? curPerson.nav.pos + " de " + curPerson.nav.total : "";
+    $("navPrev").hidden = $("navNext").hidden = $("navPos").hidden = !curPerson.nav;
+    $("navPrev").disabled = !curPerson.nav || !curPerson.nav.prev; $("navNext").disabled = !curPerson.nav || !curPerson.nav.next;
     var nav = (lastList ? '<button class="back" data-back>‹ Voltar</button>' : "") + (cards.length > 1 ? '<span class="sp"></span><button class="back" data-yall="1">Expandir todos</button><button class="back" data-yall="0">Recolher todos</button>' : "");
     $("sheetBody").innerHTML = (nav ? '<div class="sheetnav">' + nav + "</div>" : "") + head + recBox(h) + inactBox(id) + blocks.join("");
     showSheet();
   }
-  var curPerson = null;
+  var curPerson = null, navIds = [];
+  // Lista de onde o cartão foi aberto: é a ordem usada pelas setas ‹ › do topo.
+  function navFrom(el, root) {
+    var box = el.parentElement;
+    while (box && box !== root && box.querySelectorAll("[data-person]").length < 2) box = box.parentElement;
+    var ids = []; Array.from((box || root).querySelectorAll("[data-person]")).forEach(function (b) { if (ids.indexOf(b.dataset.person) < 0) ids.push(b.dataset.person); });
+    navIds = ids;
+  }
+  function stepPerson(to) { if (!to) return; openPerson(to); $("sheet").scrollTop = 0; }
+  $("navPrev").addEventListener("click", function () { if (curPerson && curPerson.nav) stepPerson(curPerson.nav.prev); });
+  $("navNext").addEventListener("click", function () { if (curPerson && curPerson.nav) stepPerson(curPerson.nav.next); });
+  // As setas e o Alerta só aparecem quando a janela mostra um cartão S-21.
+  new MutationObserver(function () { $("sheetTools").hidden = !$("sheetBody").querySelector("[data-pcard]"); }).observe($("sheetBody"), { childList: true });
+  function alertTarget() { var a = curPerson && curPerson.area; return a === "rp" || state.groups.some(function (g) { return g.id === a; }) ? areaName(a) : "Geral"; }
+  $("alertBtn").addEventListener("click", function () {
+    if (!curPerson || !curPerson.name) return;
+    $("alertWho").textContent = curPerson.name + " · " + alertTarget();
+    $("alertSave").textContent = "Salvar em " + alertTarget();
+    $("alertText").value = ""; $("alertDlg").showModal(); $("alertText").focus();
+  });
+  $("alertCancel").addEventListener("click", function () { $("alertDlg").close(); });
+  $("alertDlg").addEventListener("click", function (e) { if (e.target === $("alertDlg")) $("alertDlg").close(); });
+  var toastT = null;
+  $("alertSave").addEventListener("click", function () {
+    var line = A.alertLine(curPerson && curPerson.name, $("alertText").value);
+    if (!line) { $("alertText").focus(); return; }
+    var where = alertTarget();
+    addNote(curPerson.area, line); touch(); render(); $("alertDlg").close();
+    var t = $("sheetToast"); t.textContent = "✓ Alerta salvo nas anotações — " + where; t.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 2600);
+  });
   function refreshPerson() { render(); if (curPerson) { var st = $("sheetBody").scrollTop; openPerson(curPerson.id, curPerson.year); $("sheetBody").scrollTop = st; } }
   $("sheetBody").addEventListener("change", function (e) {
     var fa = e.target.closest && e.target.closest("[data-recfamadd]");
@@ -807,7 +842,7 @@
     }
     var fr = el.closest("[data-recfamrm]");
     if (fr) { var rr = (state.recs || {})[fr.dataset.reck]; if (rr) rr.family = rr.family.filter(function (n) { return n !== fr.dataset.recfamrm; }); touch(); refreshPerson(); return; }
-    var per = el.closest("[data-person]"); if (per) { openPerson(per.dataset.person); return; }
+    var per = el.closest("[data-person]"); if (per) { if (!$("sheetBody").querySelector("[data-pcard]")) navFrom(per, $("sheetBody")); openPerson(per.dataset.person); return; }
     if (el.closest("[data-back]")) { openList(lastList); return; }
     var ya = el.closest("[data-yall]"); if (ya) { $("sheetBody").querySelectorAll("details.s21year").forEach(function (d) { d.open = ya.dataset.yall === "1"; }); return; }
     var py = el.closest("[data-pyear]"); if (py) { openPerson(py.dataset.pid, Number(py.dataset.pyear)); return; }
@@ -1015,7 +1050,7 @@
     var b = e.target.closest("[data-tab]"); if (b) { state.active = b.dataset.tab; render(); }
   });
   $("rule").addEventListener("change", function (e) { state.studyRule = e.target.value; touch(); renderSummary(); });
-  $("rpList").addEventListener("click", function (e) { var b = e.target.closest("[data-person]"); if (b) { lastList = null; openPerson(b.dataset.person); } });
+  $("rpList").addEventListener("click", function (e) { var b = e.target.closest("[data-person]"); if (b) { lastList = null; navFrom(b, $("rpList")); openPerson(b.dataset.person); } });
   $("importData").addEventListener("click", function () { $("dataIn").click(); });
   $("dataIn").addEventListener("change", function (e) { var items = Array.from(e.target.files).map(function (f) { return { path: f.name, file: f }; }); e.target.value = ""; if (items.length) previewImport(items); });
   $("tiles").addEventListener("click", function (e) { var b = e.target.closest("[data-tile]"); if (b) openList(b.dataset.tile); });
@@ -1035,7 +1070,7 @@
   function onAreas(e) {
     var el = e.target, id = areaOf(el); if (!id) return;
     if (e.type === "click") {
-      var per = el.closest("[data-person]"); if (per) { lastList = null; openPerson(per.dataset.person); return; }
+      var per = el.closest("[data-person]"); if (per) { lastList = null; navFrom(per, el.closest(".area") || document.body); openPerson(per.dataset.person); return; }
       if (el.closest("[data-apply]")) { applyNow(el.closest(".card")); return; }
       var dt = el.closest("[data-dtab]"); if (dt) { desigTab[id] = dt.dataset.dtab; render(); return; }
       var dfl = el.closest("[data-dfilter]"); if (dfl) { openFilters(dfl.dataset.dfilter); return; }
