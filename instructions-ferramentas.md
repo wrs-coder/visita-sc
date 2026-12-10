@@ -78,3 +78,6 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 
 ### Analisador — assistência e totais do .json (08/12/2026)
 - O .json (Hourglass / Circuit Manager) também alimenta "Assistência às reuniões (S-88)" (bloco `attendance`) e "Conferência dos totais" (bloco `monthlyTotals`), no mesmo formato guardado pelos PDFs. Meses zerados são ignorados. A conferência antes de importar mostra "DADOS RECONHECIDOS". O Active.xml do TSWin não traz esses blocos.
+
+### Analisador — navegação e alerta no cartão S-21 (09/12/2026)
+- No topo fixo do cartão S-21 ficam as setas `‹ N de M ›` (seguem a ordem da lista de onde o cartão foi aberto, sem fechar a janela) e o botão `⚠️` (Alerta), que grava `• Nome: observação` nas anotações do grupo da pessoa (ou Pioneiros/Geral), preservando o que já estava escrito.

@@ -110,3 +110,20 @@ describe("Analisador — assistência e totais vindos do .json", () => {
     expect(r.totals).toEqual({ pub: {}, aux: {}, rp: {} });
   });
 });
+
+describe("Analisador — navegação e alerta no cartão S-21", () => {
+  const AN = A as unknown as {
+    cardNav: (ids: string[], id: string) => { pos: number; total: number; prev: string | null; next: string | null } | null;
+    alertLine: (name: string, text: string) => string;
+  };
+  it("calcula posição, anterior e próxima pessoa na lista", () => {
+    expect(AN.cardNav(["a", "b", "c"], "a")).toEqual({ pos: 1, total: 3, prev: null, next: "b" });
+    expect(AN.cardNav(["a", "b", "c"], "b")).toEqual({ pos: 2, total: 3, prev: "a", next: "c" });
+    expect(AN.cardNav(["a", "b", "c"], "c")).toEqual({ pos: 3, total: 3, prev: "b", next: null });
+    expect(AN.cardNav(["a", "b"], "x")).toBeNull();
+  });
+  it("formata o alerta com o nome e ignora texto vazio", () => {
+    expect(AN.alertLine("Adelaide Miguel", "  3 meses sem pregar  ")).toBe("• Adelaide Miguel: 3 meses sem pregar");
+    expect(AN.alertLine("Adelaide Miguel", "   ")).toBe("");
+  });
+});
