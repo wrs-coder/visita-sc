@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=25">
-<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=25">
+<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=26">
+<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=26">
 </head>
 <body>
 <header class="top topbar" id="topBar">
@@ -151,14 +151,21 @@
     <textarea id="alertText" aria-label="Texto do alerta" placeholder="Ex.: 3 meses sem pregar; pastorear na visita"></textarea>
     <div class="alertbtns"><button class="soft" id="alertCancel" type="button">Cancelar</button><button class="soft alertsave" id="alertSave" type="button">Salvar</button></div>
   </dialog>
+  <button class="edgetab" id="edgeBtn" type="button" aria-label="Abrir Raio-X e ajustes" hidden>‹</button>
   <div id="sheetBody" class="sheetbody"></div>
+  <div class="savebar" id="saveBar" hidden><span>● Há correções não aplicadas</span><button class="primary" id="saveEdits" type="button">✓ Salvar alterações</button></div>
+  <dialog class="edge" id="edgeDlg" aria-labelledby="edgeTitle">
+    <div class="edgehead"><button class="x" id="edgeClose" type="button" aria-label="Fechar">✕</button><h4 id="edgeTitle">Raio-X e ajustes</h4></div>
+    <div id="edgeBody" class="edgebody"></div>
+    <div class="edgefoot"><button class="primary" id="edgeSave" type="button">✓ Salvar e fechar</button></div>
+  </dialog>
 </dialog>
 
 <script src="/ferramentas/S21_Export/pdf-lib.min.js"></script>
-<script src="/ferramentas/S21_Export/converter.js?v=25"></script>
-<script src="/ferramentas/Analisador/qrcode.min.js?v=25"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=25"></script>
-<script src="/ferramentas/Analisador/app.js?v=25"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=26"></script>
+<script src="/ferramentas/Analisador/qrcode.min.js?v=26"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=26"></script>
+<script src="/ferramentas/Analisador/app.js?v=26"></script>
 <script>
 (function(){ // modo sem internet só desta ferramenta; nunca no preview, iframe ou com ?sw=off
   if(!("serviceWorker" in navigator)) return;

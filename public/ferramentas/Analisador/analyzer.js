@@ -7,6 +7,11 @@
   // Hoje do aparelho (testes podem fixar com setToday). O mês atual nunca é avaliado: relatórios ainda não entregues.
   var TODAY = null;
   function setToday(d) { TODAY = d ? new Date(d) : null; }
+  // Confirmações do superintendente por pessoa (id de qualquer cartão dela): { irregular|newBap|newUnbap|rpLow: true|false }.
+  // true = entra na lista mesmo sem o cálculo apontar; false = sai da lista; ausente = vale o cálculo automático.
+  var CONFIRM = {}, CONFIRM_KEYS = ["irregular", "newBap", "newUnbap", "rpLow"];
+  function setConfirm(map) { CONFIRM = map && typeof map === "object" ? map : {}; }
+  function confirmOf(h) { var ids = [h.main.id].concat((h.cards || []).map(function (q) { return q.id; })); for (var i = 0; i < ids.length; i++) if (CONFIRM[ids[i]]) return CONFIRM[ids[i]]; return {}; }
   function closedMonth() { var d = TODAY || new Date(), y = d.getFullYear(), m = d.getMonth(); if (m === 0) { y--; m = 12; } return y + "-" + String(m).padStart(2, "0"); }
   function capMonth(k) { var c = closedMonth(); return !k || k > c ? c : k; }
   function ym(y, m) { return y + "-" + String(m).padStart(2, "0"); }
@@ -154,13 +159,22 @@
       var mine = live.filter(function (k) { return !!h.months[k]; });
       var at = function (k) { return h.months[k] && h.months[k].m; };
       var cardAt = function (k) { return h.months[k] && h.months[k].p; };
+      var cf = confirmOf(h);
+      // Aplica a confirmação do superintendente por cima do cálculo automático.
+      var put = function (key, item) {
+        if (cf[key] === false) return;
+        if (item) L[key].push(item);
+        else if (cf[key] === true) L[key].push(Object.assign({ detail: "Confirmado pelo superintendente", confirmed: true }, base));
+      };
 
       // Novos publicadores não batizados
+      var nuItem = null;
       if (unbap) {
         var noted = h.keys.some(function (k) { return k <= opts.to && NEW_PUB.test((at(k) && at(k).comments) || ""); });
         var fresh = h.firstShared && h.firstShared >= opts.from && h.firstShared <= opts.to && h.keys.some(function (k) { return k < h.firstShared; });
-        if (noted || fresh) { c.newUnbap++; L.newUnbap.push(Object.assign({ detail: h.firstShared ? "Começou em " + label(h.firstShared) : "Observação: novo publicador" }, base)); }
+        if (noted || fresh) nuItem = Object.assign({ detail: h.firstShared ? "Começou em " + label(h.firstShared) : "Observação: novo publicador" }, base);
       }
+      put("newUnbap", nuItem);
 
       // Pioneiros auxiliares diferentes (a mesma pessoa conta uma vez)
       var auxMonths = mine.filter(function (k) {
@@ -174,11 +188,11 @@
       }
 
       // Novos batizados
-      if (h.baptism && start && h.baptism >= start && h.baptism <= end) L.newBap.push(Object.assign({ detail: "Batismo em " + dateBr(h.baptism) }, base));
+      put("newBap", h.baptism && start && h.baptism >= start && h.baptism <= end ? Object.assign({ detail: "Batismo em " + dateBr(h.baptism) }, base) : null);
 
       // Irregulares: pelo menos um mês sem pregar (meses antes de começar a pregar não contam)
       var missing = mine.filter(function (k) { return !shared(at(k)) && !(h.firstShared && k < h.firstShared); });
-      if (missing.length) L.irregular.push(Object.assign({ months: missing, detail: "Sem pregar: " + missing.map(label).join(", ") }, base));
+      put("irregular", missing.length ? Object.assign({ months: missing, detail: "Sem pregar: " + missing.map(label).join(", ") }, base) : null);
 
       // Dirigem estudos (regra escolhida)
       var withSt = mine.filter(function (k) { return (at(k).studies || 0) > 0; });
@@ -195,13 +209,13 @@
 
       // Pioneiros regulares abaixo de 50 horas
       var low = mine.filter(function (k) { return statusOf(cardAt(k)) === "Regular Pioneer" && (at(k).hours || 0) < 50; });
-      if (low.length) L.rpLow.push(Object.assign({ months: low, detail: low.map(function (k) { var hr = at(k).hours; return label(k) + ": " + (hr == null ? "sem horas" : hr + " h"); }).join(", ") }, base));
+      put("rpLow", low.length ? Object.assign({ months: low, detail: low.map(function (k) { var hr = at(k).hours; return label(k) + ": " + (hr == null ? "sem horas" : hr + " h"); }).join(", ") }, base) : null);
     });
 
     Object.keys(L).forEach(function (k) { L[k].sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); }); });
     return {
       months: live,
-      counts: { elder: c.elder, ms: c.ms, bap: c.bap, unbap: c.unbap, newUnbap: c.newUnbap, aux: L.aux.length, newBap: L.newBap.length, irregular: L.irregular.length, apptAux: L.apptAux.length, studies: L.studies.length, apptNoStudies: L.apptNoStudies.length, rpLow: L.rpLow.length },
+      counts: { elder: c.elder, ms: c.ms, bap: c.bap, unbap: c.unbap, newUnbap: L.newUnbap.length, aux: L.aux.length, newBap: L.newBap.length, irregular: L.irregular.length, apptAux: L.apptAux.length, studies: L.studies.length, apptNoStudies: L.apptNoStudies.length, rpLow: L.rpLow.length },
       lists: L
     };
   }
@@ -792,6 +806,6 @@
   function cardNav(ids, id) { var i = (ids || []).indexOf(id); return i < 0 ? null : { pos: i + 1, total: ids.length, prev: i > 0 ? ids[i - 1] : null, next: i < ids.length - 1 ? ids[i + 1] : null }; }
   function attendanceTone(pct) { return pct == null ? "" : pct >= 80 ? "good" : pct >= 60 ? "mid" : "bad"; }
   var api = { alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
-  api.statusOf = statusOf; api.setStatus = setStatus; api.exportTiles = exportTiles;
+  api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
