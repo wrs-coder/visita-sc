@@ -1,4 +1,10 @@
 # Roadmap
+## Recursos da semana à escolha do superintendente — 6.1.5 (12/12)
+- [x] Meu Perfil: ligar/desligar recursos da semana (inteiro ou parte), restaurar padrão e exceção por visita.
+- [x] "O que os anciãos preenchem" em todos os modelos (programação, reuniões, programa dos anciãos, perguntas).
+- [x] Acesso dos anciãos, Início, Resumo da semana e compartilhar respeitam a escolha; a nuvem não envia o que está desligado.
+- [ ] Conferir no celular com um acesso real de ancião (código da congregação).
+- [ ] Gerar e enviar o pacote Android 6.1.5 (57) (computador do Wanderson).
 ## Preparação Play Store — 6.1.1 (06/12)
 - [x] Versão 6.1.1 / versionCode 53, sem novas novidades.
 - [ ] Gerar e enviar AAB assinado (computador do Wanderson).
