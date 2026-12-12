@@ -2333,7 +2333,8 @@
       "program": "Elders' program",
       "agenda": "Agenda",
       "messages": "Messages",
-      "schedule": "Schedule"
+      "schedule": "Schedule",
+      "settings": "Features and templates"
     },
     "refusedTitle_one": "{{count}} change was not accepted",
     "refusedTitle_other": "{{count}} changes were not accepted",
@@ -2353,5 +2354,106 @@
     "title": "Open verses",
     "inserted": "Text inserted at the end of the note.",
     "auto": "Open verse while typing"
+  },
+  "visitFeatures": {
+    "title": "Visit week features",
+    "allOn": "All features on",
+    "someOff_one": "{{count}} turned off",
+    "someOff_other": "{{count}} turned off",
+    "hint": "What you turn off disappears for you and for the elders. Nothing is deleted: turn it back on and everything returns.",
+    "restore": "Restore default (everything on)",
+    "saveFailed": "Could not save your choice.",
+    "savedOnDevice": "Stored on this device. It goes to the cloud when there is signal.",
+    "offTitle": "Turn off {{name}}?",
+    "offBody": "What was already filled in stays stored; it just stops showing for you and for the elders. You can turn it back on anytime.",
+    "thisVisit": "Features for this visit",
+    "thisVisitTitle": "Features for this visit",
+    "thisVisitHint": "applies only to this visit; the others follow the choice in My Profile.",
+    "followAccount": "Follow the choice in My Profile",
+    "hiddenFromElders": "Hidden from the elders",
+    "requestedTitle": "What the elders fill in",
+    "requestedHint": "Elders only see the checked fields. If you change nothing here, all fields appear. It also applies to visits already using this template.",
+    "alwaysAsked": "always requested",
+    "features": {
+      "meals": "Meals",
+      "transport": "Transport",
+      "studies": "Company (Ministry)",
+      "field": "Field service",
+      "meetings": "Meetings and talks",
+      "midweek": "Midweek",
+      "weekend": "Weekend",
+      "pioneer": "Pioneers",
+      "elders": "Elders and servants",
+      "elderProgram": "Elders' program",
+      "pastoral": "Shepherding",
+      "encouragement": "Encouragement",
+      "recommendations": "Recommendations",
+      "local": "Local matters",
+      "agenda": "Meeting agenda",
+      "checklist": "Questions (checklist)"
+    },
+    "fields": {
+      "meals": {
+        "host_name": "Host",
+        "location": "Address",
+        "contact_phone": "Phone"
+      },
+      "transport": {
+        "driver_name": "Driver",
+        "contact_phone": "Contact phone",
+        "notes": "Notes"
+      },
+      "studies": {
+        "acompanhante": "Companion",
+        "meeting_point": "Meeting point",
+        "contact_phone": "Contact phone"
+      },
+      "midweek": {
+        "chairman": "Chairman",
+        "closing_prayer": "Closing prayer"
+      },
+      "weekend": {
+        "chairman": "Chairman"
+      },
+      "pioneer": {
+        "opening_prayer": "Opening prayer",
+        "closing_prayer": "Closing prayer",
+        "location": "Location"
+      },
+      "elders": {
+        "opening_prayer": "Opening prayer",
+        "closing_prayer": "Closing prayer",
+        "location": "Location"
+      },
+      "pastoral": {
+        "companion": "Accompanying elder/M.S.",
+        "family_name": "Family/Brother (Sister)",
+        "address": "Address",
+        "family_members": "Family members",
+        "spiritual_info": "Spiritual and personal information about the sheep"
+      },
+      "encouragement": {
+        "person_name": "Name",
+        "address": "Address",
+        "contact": "Contact",
+        "health_info": "Health problems",
+        "spiritual_info": "Spiritual and personal information about the sheep"
+      },
+      "recommendations": {
+        "full_name": "Full name",
+        "family_members": "Family members",
+        "field_group": "Field service group",
+        "info": "Spiritual, personal and family information"
+      },
+      "local": {
+        "suggested_by": "Suggested by",
+        "subject": "Subject",
+        "sources": "Sources already researched",
+        "info": "Information about the matter"
+      },
+      "checklist": {
+        "link_or_notes": "Elders' answer or note"
+      }
+    }
   }
 }

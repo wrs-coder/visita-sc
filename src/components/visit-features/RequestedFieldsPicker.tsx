@@ -8,7 +8,9 @@ import { ChevronDown, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { listActions, runOrQueue } from "@/lib/action-queue";
+import { listActions, runOrQueue, type ActionResult } from "@/lib/action-queue";
+
+const QUEUED: ActionResult = { ok: true };
 import { readFnWithMirrorSafe } from "@/lib/local-first";
 import { getTemplateRequestedFields } from "@/lib/visit-features.functions";
 import {
@@ -61,7 +63,7 @@ export function RequestedFieldsPicker({ kind, templateId, parts, className }: {
     setLocal(next);
     try {
       const r = await runOrQueue("features.requested", { kind, templateId, requested: next }, {
-        area: "settings", coalesceKey: coalesce(kind, templateId), queuedResult: { ok: true },
+        area: "settings", coalesceKey: coalesce(kind, templateId), queuedResult: QUEUED,
       });
       if (!r.ok) { toast.error(r.error ?? t("visitFeatures.saveFailed")); setLocal(null); return; }
       if (r.queued) toast.success(t("visitFeatures.savedOnDevice"));

@@ -8,9 +8,9 @@
 import { isNativeApp, resolveApiUrl } from "@/lib/api-origin";
 
 // Versão desta casca — manter igual a package.json / build.gradle / LoginForm.
-export const APP_VERSION = "6.1.4";
+export const APP_VERSION = "6.1.5";
 /** Código da versão Android (versionCode do build.gradle), mostrado no menu. */
-export const APP_VERSION_CODE = "56";
+export const APP_VERSION_CODE = "57";
 
 const LAST_CHECK_KEY = "visita-sc:last-update-check";
 const DISMISS_KEY = "visita-sc:update-dismissed";

@@ -1,4 +1,5 @@
 import { appConfirm } from "@/components/ui/app-dialogs";
+import { RequestedFieldsPicker } from "@/components/visit-features/RequestedFieldsPicker";
 import { createFileRoute } from "@tanstack/react-router";
 import { TemplatesTabs } from "@/components/templates/TemplatesTabs";
 import { useEffect, useState, useCallback } from "react";
@@ -265,6 +266,7 @@ function Page() {
             </CardContent></Card>
           ) : (
             <>
+              <RequestedFieldsPicker kind="checklist" templateId={activeId} />
               <Card><CardContent className="p-4 space-y-3">
                 <p className="text-xs text-muted-foreground">
                   {t("templates.checklist.applyHint")}

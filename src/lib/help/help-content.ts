@@ -166,6 +166,8 @@ const RAW_TOPICS: HelpTopic[] = [
       { before: "Em ", labelKey: "sidebar.baseTemplates", after: " ficam os outros modelos: checklist, reuniões de campo e reunião e discurso." },
       { before: "Os pacotes de visita juntam vários modelos para preencher uma visita nova de uma vez." },
       { before: "Ao cadastrar uma visita, escolha os modelos. Se uma visita ficar sem modelos, o aplicativo avisa uma vez por dia." },
+      { before: "Em cada modelo (programação, reunião e discurso, programa dos anciãos e checklist), abra ", labelKey: "visitFeatures.requestedTitle", after: " e marque só os campos que você quer pedir aos anciãos. Sem mexer, todos aparecem. Os campos com cadeado são sempre pedidos." },
+      { before: "O que você desmarcar some para os anciãos, mas nada é apagado: você continua vendo, com o aviso ", labelKey: "visitFeatures.hiddenFromElders", after: ". A escolha vale também para as visitas que já usam o modelo." },
     ],
   },
   {
@@ -179,6 +181,8 @@ const RAW_TOPICS: HelpTopic[] = [
       { before: "No menu lateral, na seção ", labelKey: "sidebar.sectionVisita", after: ", abra o programa da visita." },
       { before: "No topo ficam as pílulas “Anciãos”, “Companhia (Ministério)”, “Reuniões”, “Refeições” e “Transporte”. Toque em uma para trocar de parte." },
       { before: "O app volta sempre para a última pílula que você abriu." },
+      { before: "Não usa algum recurso, como o Transporte? Em Meu Perfil, na aba ", labelKey: "profile.tabFeatures", after: ", abra “Recursos da semana da visita” e desligue o recurso inteiro ou só uma parte dele. Ele some para você e para os anciãos, e nada é apagado." },
+      { before: "Para uma exceção em uma só visita, toque em ", labelKey: "visitFeatures.thisVisit", after: " acima das pílulas e ligue ou desligue o recurso só naquela visita." },
       { before: "Os quadros podem ser recolhidos e expandidos; o que você digitou não se perde." },
       { before: "Em Pastoreio, o superintendente pode ligar Editar e tocar no lápis ", labelKey: "elderProgram.editSlot", after: " para escolher outro dia da semana e horário, mesmo fora das opções do modelo. Toque em Salvar dados para confirmar ou Cancelar para manter o horário atual. Isso muda somente esse pastoreio nesta visita; modelos e compromissos já enviados ao Cronograma não mudam. Se o horário estiver ocupado, confirme o conflito ou escolha outro." },
       { before: "No menu lateral, ", labelKey: "sidebar.weekSummary", after: " mostra a semana inteira em uma tela." },
@@ -378,6 +382,7 @@ export const ELDER_HELP_TOPICS: HelpTopic[] = [
     steps: [
       { before: "No menu lateral, abra o programa da visita." },
       { before: "Use as pílulas do topo para preencher refeições, saídas de campo, transporte e reuniões." },
+      { before: "Aparecem só os recursos e os campos que o superintendente de circuito pediu para esta visita." },
       { before: "Os quadros podem ser recolhidos e expandidos; o que você digitou não se perde." },
       { before: "Sem internet, tudo fica salvo no aparelho e é enviado depois." },
     ],

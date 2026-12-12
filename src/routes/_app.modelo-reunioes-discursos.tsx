@@ -1,4 +1,5 @@
 import { appConfirm } from "@/components/ui/app-dialogs";
+import { RequestedFieldsPicker } from "@/components/visit-features/RequestedFieldsPicker";
 import { createFileRoute } from "@tanstack/react-router";
 import { TemplatesTabs } from "@/components/templates/TemplatesTabs";
 import { useEffect, useState, useCallback } from "react";
@@ -322,6 +323,7 @@ function Page() {
           ) : (
             <>
               {!isSuper && <p className="text-xs text-muted-foreground">{t("templates.viewOnly")}</p>}
+              {isSuper && <RequestedFieldsPicker kind="meetings" templateId={activeId} />}
 
               <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <SectionPills<string>

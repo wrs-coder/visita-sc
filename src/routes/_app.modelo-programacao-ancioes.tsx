@@ -1,4 +1,5 @@
 import { appConfirm } from "@/components/ui/app-dialogs";
+import { RequestedFieldsPicker } from "@/components/visit-features/RequestedFieldsPicker";
 import { createFileRoute } from "@tanstack/react-router";
 import { TemplatesTabs } from "@/components/templates/TemplatesTabs";
 import { useEffect, useState, useCallback } from "react";
@@ -282,6 +283,7 @@ function Page() {
             </CardContent></Card>
           ) : (
             <>
+              <RequestedFieldsPicker kind="elderProgram" templateId={activeId} />
               <CollapseProvider scope="tpl-elder" visitId={activeId ?? null} closedByDefault={["ev:"]}>
               <div className="flex justify-end">
                 <CollapseAllButton ids={[...SECTIONS.map((s) => `sec:${s}`), ...events.map((e) => `ev:${e.id}`)]} />

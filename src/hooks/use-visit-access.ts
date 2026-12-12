@@ -7,7 +7,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/hooks/use-auth";
 import { useVisitTemplateExtras } from "@/hooks/use-visit-template-extras";
 import { readFnWithMirrorSafe } from "@/lib/local-first";
-import { listActions, runOrQueue } from "@/lib/action-queue";
+import { listActions, runOrQueue, type ActionResult } from "@/lib/action-queue";
+
+const QUEUED: ActionResult = { ok: true };
 import { getVisitFeatureSettings } from "@/lib/visit-features.functions";
 import {
   effectiveDisabled, featureOn, fieldRequested, hiddenFromElders, normalizeDisabled,
@@ -43,7 +45,7 @@ export function useAccountFeatures() {
   const save = useCallback(async (disabled: FeatureKey[]) => {
     if (!userId) return { ok: false, queued: false };
     if (!writeAccountFeatures(userId, disabled)) return { ok: false, queued: false };
-    const r = await runOrQueue("features.set", { disabled }, { area: "settings", coalesceKey: "features.set", queuedResult: { ok: true } });
+    const r = await runOrQueue("features.set", { disabled }, { area: "settings", coalesceKey: "features.set", queuedResult: QUEUED });
     return { ok: r.ok, queued: !!r.queued, error: r.error ?? null };
   }, [userId]);
 
@@ -74,7 +76,7 @@ export function useVisitAccess(visitId: string | null | undefined) {
   const saveOverrides = useCallback(async (next: Partial<Record<FeatureKey, boolean>>) => {
     if (!visitId || !account.userId) return { ok: false, queued: false };
     if (!writeVisitOverrides(account.userId, visitId, next)) return { ok: false, queued: false };
-    const r = await runOrQueue("features.visit", { visitId, overrides: next }, { area: "settings", coalesceKey: `features.visit:${visitId}`, queuedResult: { ok: true } });
+    const r = await runOrQueue("features.visit", { visitId, overrides: next }, { area: "settings", coalesceKey: `features.visit:${visitId}`, queuedResult: QUEUED });
     if (r.ok && !r.queued) qc.invalidateQueries({ queryKey: ["visit-template-extras", visitId] });
     return { ok: r.ok, queued: !!r.queued, error: r.error ?? null };
   }, [visitId, account.userId, qc]);

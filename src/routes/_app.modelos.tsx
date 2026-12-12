@@ -1,3 +1,5 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { runOrQueue } from "@/lib/action-queue";
 import { appPrompt, appConfirm } from "@/components/ui/app-dialogs";
 import { ModalityOtherPicker } from "@/components/ModalityOtherPicker";
 import { MINISTRY_MODALITIES, splitMinistryModality, ministryModalityLabel } from "@/lib/ministry-modality";
@@ -10,6 +12,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { listTemplates, upsertTemplate, replaceTemplateItems, deleteTemplate } from "@/lib/templates.functions";
 import { freshIfEmpty } from "@/lib/fresh-if-empty";
 import { exportProgramTemplate, importProgramTemplate } from "@/lib/template-io.functions";
+import { RequestedFieldsPicker } from "@/components/visit-features/RequestedFieldsPicker";
 import { TemplateHeaderRow, InfoDisclosure, TemplateFooterBar, EldersFillSection, countFilled } from "@/components/templates/TemplateChrome";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +41,7 @@ const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 function Page() {
   const { t } = useTranslation();
+  const qc = useQueryClient();
   const DAY_LABEL: Record<number, string> = useMemo(() => ({
     0: t("templates.days.0"), 1: t("templates.days.1"), 2: t("templates.days.2"),
     3: t("templates.days.3"), 4: t("templates.days.4"), 5: t("templates.days.5"), 6: t("templates.days.6"),
@@ -183,6 +187,11 @@ function Page() {
     const r2 = await fnReplace({ data: { templateId: r.id!, items: itemsCopy } });
     setBusy(false);
     if (!r2.ok) { toast.error(r2.error); return; }
+    // A cópia leva também a escolha "O que os anciãos preenchem".
+    const fromRequested = fromTpl ? qc.getQueryData<Record<string, string[]> | null>(["template-requested-fields", "program", fromTpl.id]) : null;
+    if (fromRequested && Object.keys(fromRequested).length > 0 && r.id) {
+      await runOrQueue("features.requested", { kind: "program", templateId: r.id, requested: fromRequested }, { area: "settings", coalesceKey: `features.requested:program:${r.id}`, queuedResult: { ok: true } as { ok: boolean; error?: string | null } });
+    }
     toast.success(t("templates.program.duplicated", { defaultValue: "Modelo duplicado" }));
     setActiveSlot(String(toSlot));
     await load();
@@ -293,6 +302,7 @@ function Page() {
           return (
             <TabsContent key={slot} value={String(slot)} className="space-y-4">
               <CollapseProvider scope="tpl-program" visitId={`tpl:${slot}`} closedByDefault={["study:ev:", "meal:ev:", "transport:ev:"]}>
+              <RequestedFieldsPicker kind="program" templateId={tpl?.id} />
               <div className="flex justify-end">
                 <CollapseAllButton ids={(["study", "meal", "transport"] as Kind[]).flatMap((k) => [
                   ...DAY_OPTS.map((d) => `${k}:day:${d}`),

@@ -33,6 +33,7 @@ import { BibleManagerDialog } from "@/components/bible/BibleManagerDialog";
 import { BibleScopePicker } from "@/components/bible/BibleScopePicker";
 import { OfflinePinCard } from "@/components/auth/OfflinePinCard";
 import { SyncStatusCard } from "@/components/SyncStatusCard";
+import { VisitFeaturesCard } from "@/components/visit-features/VisitFeaturesCard";
 import { getActiveLibrary, type BibleLibrary } from "@/lib/bible-notes-store";
 
 import { useTranslation } from "react-i18next";
@@ -478,6 +479,7 @@ function Page() {
       </Card>
         </TabsContent>
         <TabsContent value="features" forceMount className="space-y-4 mt-0 data-[state=inactive]:hidden">
+      <VisitFeaturesCard />
       {role === "superintendent" && (
         <>
           <Card className="shadow-card border-primary/30">

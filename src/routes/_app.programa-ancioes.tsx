@@ -510,6 +510,7 @@ function Page() {
         />
       )}
     </div>
+    </VisitAccessProvider>
   );
 }
 
@@ -565,7 +566,6 @@ function ElderSlotSwap({ current, free, readOnly, onPick }: {
         </AlertDialogContent>
       </AlertDialog>
     </div>
-    </VisitAccessProvider>
   );
 }
 

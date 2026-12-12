@@ -12,18 +12,18 @@ import { shouldAutoOpenWhatsNew } from "./whats-new";
 import pkg from "../../package.json";
 
 describe("release notes por versão", () => {
-  it("app e Android na 6.1.4, código 56, sem novas novidades", () => {
+  it("app e Android na 6.1.5, código 57, sem novas novidades", () => {
     expect(RELEASE_NOTES_VERSION).toBe("6.1.0");
-    expect(APP_VERSION).toBe("6.1.4");
-    expect(pkg.version).toBe("6.1.4");
+    expect(APP_VERSION).toBe("6.1.5");
+    expect(pkg.version).toBe("6.1.5");
     const gradle = readFileSync("android/app/build.gradle", "utf8");
-    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("56");
-    expect(APP_VERSION_CODE).toBe("56");
-    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("6.1.4");
+    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("57");
+    expect(APP_VERSION_CODE).toBe("57");
+    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("6.1.5");
     const login = readFileSync("src/components/auth/LoginForm.tsx", "utf8");
-    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("6.1.4");
+    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("6.1.5");
   });
-  it("6.1.4 não abre O que há de novo", () => {
+  it("6.1.5 não abre O que há de novo", () => {
     expect(shouldAutoOpenWhatsNew(
       { installed: APP_VERSION, notesVersion: RELEASE_NOTES_VERSION, seen: null, hadPreviousUse: true },
       WHATS_NEW_AUTO_SHOW,

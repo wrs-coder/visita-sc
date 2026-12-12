@@ -115,7 +115,7 @@ export const duplicateChecklistTemplate = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { userId } = context;
     const { data: src } = await supabaseAdmin.from("checklist_templates")
-      .select("id,superintendent_id").eq("id", data.id).maybeSingle();
+      .select("id,superintendent_id,requested_fields").eq("id", data.id).maybeSingle();
     if (!src || src.superintendent_id !== userId) return { ok: false as const, error: "Não autorizado." };
     const { count } = await supabaseAdmin
       .from("checklist_templates")
@@ -125,7 +125,7 @@ export const duplicateChecklistTemplate = createServerFn({ method: "POST" })
       return { ok: false as const, error: `Limite de ${MAX_TEMPLATES} modelos atingido.` };
     }
     const { data: row, error } = await supabaseAdmin.from("checklist_templates")
-      .insert({ superintendent_id: userId, name: data.name, congregation_id: null })
+      .insert({ superintendent_id: userId, name: data.name, congregation_id: null, requested_fields: src.requested_fields ?? null })
       .select("id").single();
     if (error || !row) return { ok: false as const, error: error?.message ?? "Falha." };
     const { data: items } = await supabaseAdmin.from("checklist_template_items")

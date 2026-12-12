@@ -2333,7 +2333,8 @@
       "program": "Programa de los ancianos",
       "agenda": "Agenda",
       "messages": "Recados",
-      "schedule": "Cronograma"
+      "schedule": "Cronograma",
+      "settings": "Recursos y modelos"
     },
     "refusedTitle_one": "{{count}} cambio no fue aceptado",
     "refusedTitle_other": "{{count}} cambios no fueron aceptados",
@@ -2353,5 +2354,106 @@
     "title": "Versículos abiertos",
     "inserted": "Texto insertado al final de la nota.",
     "auto": "Abrir versículo al escribir"
+  },
+  "visitFeatures": {
+    "title": "Recursos de la semana de la visita",
+    "allOn": "Todos los recursos activados",
+    "someOff_one": "{{count}} desactivado",
+    "someOff_other": "{{count}} desactivados",
+    "hint": "Lo que desactives desaparece para ti y para los ancianos. No se borra nada: al reactivarlo, todo vuelve.",
+    "restore": "Restaurar (todo activado)",
+    "saveFailed": "No se pudo guardar la elección.",
+    "savedOnDevice": "Guardado en este dispositivo. Sube a la nube cuando haya señal.",
+    "offTitle": "¿Desactivar {{name}}?",
+    "offBody": "Lo que ya se llenó queda guardado, solo deja de mostrarse para ti y para los ancianos. Puedes reactivarlo cuando quieras.",
+    "thisVisit": "Recursos de esta visita",
+    "thisVisitTitle": "Recursos de esta visita",
+    "thisVisitHint": "vale solo para esta visita; las demás siguen la elección de Mi Perfil.",
+    "followAccount": "Seguir la elección de Mi Perfil",
+    "hiddenFromElders": "Oculto para los ancianos",
+    "requestedTitle": "Lo que llenan los ancianos",
+    "requestedHint": "Los ancianos solo ven los campos marcados. Si no cambias nada aquí, aparecen todos. También vale para las visitas que ya usan este modelo.",
+    "alwaysAsked": "siempre pedido",
+    "features": {
+      "meals": "Comidas",
+      "transport": "Transporte",
+      "studies": "Compañía (Ministerio)",
+      "field": "Predicación",
+      "meetings": "Reuniones y discursos",
+      "midweek": "Entre semana",
+      "weekend": "Fin de semana",
+      "pioneer": "Precursores",
+      "elders": "Ancianos y siervos",
+      "elderProgram": "Programa de los ancianos",
+      "pastoral": "Pastoreo",
+      "encouragement": "Ánimo",
+      "recommendations": "Recomendaciones",
+      "local": "Asuntos locales",
+      "agenda": "Agenda de la reunión",
+      "checklist": "Preguntas (checklist)"
+    },
+    "fields": {
+      "meals": {
+        "host_name": "Anfitrión",
+        "location": "Dirección",
+        "contact_phone": "Teléfono"
+      },
+      "transport": {
+        "driver_name": "Conductor",
+        "contact_phone": "Teléfono de contacto",
+        "notes": "Observaciones"
+      },
+      "studies": {
+        "acompanhante": "Acompañante",
+        "meeting_point": "Punto de encuentro",
+        "contact_phone": "Teléfono de contacto"
+      },
+      "midweek": {
+        "chairman": "Presidente",
+        "closing_prayer": "Oración final"
+      },
+      "weekend": {
+        "chairman": "Presidente"
+      },
+      "pioneer": {
+        "opening_prayer": "Oración inicial",
+        "closing_prayer": "Oración final",
+        "location": "Lugar"
+      },
+      "elders": {
+        "opening_prayer": "Oración inicial",
+        "closing_prayer": "Oración final",
+        "location": "Lugar"
+      },
+      "pastoral": {
+        "companion": "Anciano/S.M. acompañante",
+        "family_name": "Familia/Hermano(a)",
+        "address": "Dirección",
+        "family_members": "Miembros de la familia",
+        "spiritual_info": "Información espiritual y personal de las ovejas"
+      },
+      "encouragement": {
+        "person_name": "Nombre",
+        "address": "Dirección",
+        "contact": "Contacto",
+        "health_info": "Problemas de salud",
+        "spiritual_info": "Información espiritual y personal de las ovejas"
+      },
+      "recommendations": {
+        "full_name": "Nombre completo",
+        "family_members": "Miembros de la familia",
+        "field_group": "Grupo de predicación",
+        "info": "Información espiritual, personal y familiar"
+      },
+      "local": {
+        "suggested_by": "Quién lo sugirió",
+        "subject": "Tema del asunto",
+        "sources": "Fuentes ya investigadas",
+        "info": "Información sobre el asunto"
+      },
+      "checklist": {
+        "link_or_notes": "Respuesta u observación de los ancianos"
+      }
+    }
   }
 }

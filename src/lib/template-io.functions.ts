@@ -5,12 +5,22 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const MAX_TEMPLATES = 24;
 
+import { normalizeRequested } from "@/lib/visit-features";
+
+// Campos pedidos aos anciãos (opcional: arquivos antigos não têm).
+const requestedSchema = z.record(z.string().max(40), z.array(z.string().max(40)).max(8)).optional();
+const requestedOrNull = (x: unknown, kind: "program" | "elderProgram" | "checklist") => {
+  const m = normalizeRequested(x, kind);
+  return Object.keys(m).length > 0 ? m : null;
+};
+
 // ---------- Schemas for import files ----------
 
 const checklistFileSchema = z.object({
   type: z.literal("checklist_template"),
   version: z.literal(1),
   name: z.string().trim().min(1).max(120),
+  requested_fields: requestedSchema,
   items: z.array(
     z.object({
       title: z.string().trim().min(1).max(300),
@@ -49,6 +59,7 @@ const programFileSchema = z.object({
   type: z.literal("program_template"),
   version: z.literal(1),
   name: z.string().trim().min(1).max(120),
+  requested_fields: requestedSchema,
   slot: z.number().int().min(1).max(3).optional(),
   items: z.array(
     z.object({
@@ -68,6 +79,7 @@ const elderFileSchema = z.object({
   type: z.literal("elder_program_template"),
   version: z.literal(1),
   name: z.string().trim().min(1).max(120),
+  requested_fields: requestedSchema,
   sections: z.array(
     z.object({
       section: elderSectionEnum,
@@ -115,7 +127,7 @@ export const exportChecklistTemplate = createServerFn({ method: "POST" })
     const { userId } = context;
     const { data: tpl } = await supabaseAdmin
       .from("checklist_templates")
-      .select("id,name,superintendent_id")
+      .select("id,name,superintendent_id,requested_fields")
       .eq("id", data.id).maybeSingle();
     if (!tpl || tpl.superintendent_id !== userId) return { ok: false as const, error: "Não autorizado." };
     const { data: items } = await supabaseAdmin
@@ -129,6 +141,7 @@ export const exportChecklistTemplate = createServerFn({ method: "POST" })
         version: 1 as const,
         exportedAt: new Date().toISOString(),
         name: tpl.name,
+        requested_fields: requestedOrNull(tpl.requested_fields, "checklist") ?? undefined,
         items: items ?? [],
       },
     };
@@ -168,7 +181,7 @@ export const exportProgramTemplate = createServerFn({ method: "POST" })
     const { userId } = context;
     const { data: tpl } = await supabaseAdmin
       .from("program_templates")
-      .select("id,name,slot,superintendent_id")
+      .select("id,name,slot,superintendent_id,requested_fields")
       .eq("id", data.id).maybeSingle();
     if (!tpl || tpl.superintendent_id !== userId) return { ok: false as const, error: "Não autorizado." };
     const { data: items } = await supabaseAdmin
@@ -183,6 +196,7 @@ export const exportProgramTemplate = createServerFn({ method: "POST" })
         exportedAt: new Date().toISOString(),
         name: tpl.name,
         slot: tpl.slot,
+        requested_fields: requestedOrNull(tpl.requested_fields, "program") ?? undefined,
         items: items ?? [],
       },
     };
@@ -207,7 +221,7 @@ export const importChecklistTemplate = createServerFn({ method: "POST" })
     const limitErr = await assertUnderLimit("checklist_templates", userId);
     if (limitErr) return { ok: false as const, error: limitErr };
     const { data: row, error } = await supabaseAdmin.from("checklist_templates")
-      .insert({ superintendent_id: userId, name: data.file.name, congregation_id: null })
+      .insert({ superintendent_id: userId, name: data.file.name, congregation_id: null, requested_fields: requestedOrNull(data.file.requested_fields, "checklist") })
       .select("id").single();
     if (error || !row) return { ok: false as const, error: error?.message ?? "Falha ao criar." };
     if (data.file.items.length) {
@@ -270,11 +284,11 @@ export const importProgramTemplate = createServerFn({ method: "POST" })
     let templateId: string;
     if (existing) {
       templateId = existing.id;
-      await supabaseAdmin.from("program_templates").update({ name: data.file.name }).eq("id", templateId);
+      await supabaseAdmin.from("program_templates").update({ name: data.file.name, requested_fields: requestedOrNull(data.file.requested_fields, "program") }).eq("id", templateId);
       await supabaseAdmin.from("program_template_items").delete().eq("template_id", templateId);
     } else {
       const { data: row, error } = await supabaseAdmin.from("program_templates")
-        .insert({ superintendent_id: userId, slot: data.slot, name: data.file.name })
+        .insert({ superintendent_id: userId, slot: data.slot, name: data.file.name, requested_fields: requestedOrNull(data.file.requested_fields, "program") })
         .select("id").single();
       if (error || !row) return { ok: false as const, error: error?.message ?? "Falha." };
       templateId = row.id;
@@ -309,7 +323,7 @@ export const exportElderProgramTemplate = createServerFn({ method: "POST" })
     const { userId } = context;
     const { data: tpl } = await supabaseAdmin
       .from("elder_program_templates")
-      .select("id,name,superintendent_id")
+      .select("id,name,superintendent_id,requested_fields")
       .eq("id", data.id).maybeSingle();
     if (!tpl || tpl.superintendent_id !== userId) {
       return { ok: false as const, error: "Não autorizado." };
@@ -330,6 +344,7 @@ export const exportElderProgramTemplate = createServerFn({ method: "POST" })
         version: 1 as const,
         exportedAt: new Date().toISOString(),
         name: tpl.name,
+        requested_fields: requestedOrNull(tpl.requested_fields, "elderProgram") ?? undefined,
         sections: secs.data ?? [],
         slots: slots.data ?? [],
         events: events.data ?? [],
@@ -351,7 +366,7 @@ export const importElderProgramTemplate = createServerFn({ method: "POST" })
     }
     const { data: row, error } = await supabaseAdmin
       .from("elder_program_templates")
-      .insert({ superintendent_id: userId, name: data.file.name, congregation_id: null })
+      .insert({ superintendent_id: userId, name: data.file.name, congregation_id: null, requested_fields: requestedOrNull(data.file.requested_fields, "elderProgram") })
       .select("id").single();
     if (error || !row) return { ok: false as const, error: error?.message ?? "Falha ao criar." };
     const templateId = row.id;

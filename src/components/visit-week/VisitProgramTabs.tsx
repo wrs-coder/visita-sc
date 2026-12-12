@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useActiveVisit } from "@/hooks/use-active-visit";
 import { useVisitAccess } from "@/hooks/use-visit-access";
 import type { FeatureKey } from "@/lib/visit-features";
+import { VisitFeatureOverridesButton } from "@/components/visit-features/VisitFeatureOverridesDialog";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { ChevronDown, BookOpen, Users, MapPin, UtensilsCrossed, Car, ClipboardList } from "lucide-react";
@@ -71,7 +72,8 @@ export function VisitProgramTabs() {
   return (
     <>
     {isSuper ? (
-      <div className="mb-1 flex justify-end">
+      <div className="mb-1 flex items-center justify-end gap-1">
+        {visit ? <VisitFeatureOverridesButton visitId={visit.id} visitTitle={visit.title} /> : null}
         <button type="button" onClick={fold} aria-expanded={true} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs text-muted-foreground active:bg-muted">
           Recolher<ChevronDown className="h-3.5 w-3.5 rotate-180" />
         </button>

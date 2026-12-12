@@ -249,7 +249,7 @@ export const duplicateElderProgramTemplate = createServerFn({ method: "POST" })
     const { userId } = context;
     const { data: src } = await supabaseAdmin
       .from("elder_program_templates")
-      .select("id,superintendent_id").eq("id", data.id).maybeSingle();
+      .select("id,superintendent_id,requested_fields").eq("id", data.id).maybeSingle();
     if (!src || src.superintendent_id !== userId) return { ok: false as const, error: "Não autorizado.", id: null };
     const { count } = await supabaseAdmin
       .from("elder_program_templates")
@@ -260,7 +260,7 @@ export const duplicateElderProgramTemplate = createServerFn({ method: "POST" })
     }
     const { data: row, error } = await supabaseAdmin
       .from("elder_program_templates")
-      .insert({ superintendent_id: userId, name: data.name, congregation_id: null })
+      .insert({ superintendent_id: userId, name: data.name, congregation_id: null, requested_fields: src.requested_fields ?? null })
       .select("id").single();
     if (error || !row) return { ok: false as const, error: error?.message ?? "Falha.", id: null };
     const newId = row.id;
