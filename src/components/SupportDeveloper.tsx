@@ -142,10 +142,11 @@ export function SupportInlineButton({ className }: { className?: string }) {
       trigger={
         <button
           type="button"
+          aria-label={t("support.title")}
           className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-medium text-foreground active:bg-muted ${className ?? ""}`}
         >
           <SupportHeart className="h-3.5 w-3.5" />
-          <span>{t("support.title")}</span>
+          <span>{t("support.short")}</span>
         </button>
       }
     />

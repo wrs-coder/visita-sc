@@ -324,7 +324,7 @@ const RAW_TOPICS: HelpTopic[] = [
       { before: "Em ", labelKey: "profile.language", after: ", escolha o idioma do aplicativo. Se você não escolher, ele segue o idioma do celular." },
       { before: "Em ", labelKey: "profile.immersiveTitle", after: ", ative “Tela cheia na leitura e no esboço” para esconder a barra de hora e bateria. Para vê-la de novo, puxe do topo." },
       { before: "Em ", labelKey: "profile.backupSection", after: ", toque em “Gerar arquivo de backup” para salvar uma cópia dos seus dados, ou em “Restaurar backup” para recuperar uma cópia salva." },
-      { before: "No topo da tela, ", labelKey: "support.title", after: " abre e recolhe com um toque e mostra como ajudar a manter o aplicativo. O mesmo coração fica no menu, ao lado de Escuro e Preto, e no acesso do corpo de anciãos." },
+      { before: "No topo da tela, ", labelKey: "support.title", after: " abre e recolhe com um toque e mostra como ajudar a manter o aplicativo. O botão Apoiar fica no menu, ao lado de Escuro e Preto, e na extremidade direita da linha da data no acesso do corpo de anciãos. Depois de Meu Perfil, o menu mostra a versão e a última sincronização geral registrada neste aparelho (com aviso se houve pendências), sem consultar a nuvem." },
     ],
   },
   {

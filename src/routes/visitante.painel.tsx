@@ -489,11 +489,11 @@ function Page() {
         ) : (
           <>
             <RefusedActionsBanner />
-            <div className="flex flex-wrap items-center justify-between gap-x-2 px-1">
-              <p className="min-w-0 text-xs text-muted-foreground truncate">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-1">
+              <p className="min-w-0 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">{snap.visit.title}</span> · {fmtDate(snap.visit.start_date)} — {fmtDate(snap.visit.end_date)}
               </p>
-              <SupportInlineButton className="ml-auto" />
+              <SupportInlineButton />
             </div>
 
             <Tabs value={currentTab} onValueChange={setCurrentTab}>

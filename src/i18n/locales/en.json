@@ -721,9 +721,12 @@
   "support": {
     "title": "Support the developer",
     "short": "Support",
+    "lastFullSync": "Last full sync",
+    "noSyncRecord": "None recorded",
+    "syncIncomplete": "Record with pending items",
     "body1": "Visita SC was created from brother to brother to simplify the circuit overseer's visit routine, and it is 100% free and ad-free.",
     "body2": "Although it costs nothing to use, keeping an app running requires ongoing investment in servers and tools. Because the project is maintained by a single brother serving in the circuit, covering these expenses alone is naturally a financial challenge.",
-    "body3": "If the app is useful to you and you would like to support its continuity, please consider making a voluntary financial contribution. Any amount helps ease these costs and values the dedication invested in this work.",
+    "body3": "If the app has helped during your week of the visit, whether as an elder or circuit overseer, and you would like to contribute financially with any amount, your help will be received with great gratitude. It is a gesture of kindness that allows this app to continue existing and remain free for everyone.",
     "pixLabel": "National (PIX):",
     "copyPix": "Copy PIX key",
     "wiseLabel": "International (Wise):",
