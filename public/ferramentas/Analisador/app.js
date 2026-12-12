@@ -6,7 +6,7 @@
   function uid(prefix) { seq++; return prefix + Date.now().toString(36) + seq; }
 
   var state = blank(), dirty = false, addTo = null, replaceId = null, openAreas = {}, openYear = {}, openPeople = {};
-  function blank() { return { congregation: "", period: { from: "", to: "" }, studyRule: "last", year: null, preset: "6m", active: "all", groups: [{ id: "g1", name: "Grupo 1", overseer: "", note: "" }], pioneersNote: "", notes: "", done: {}, prDecisions: {}, notInactive: {}, confirm: {}, desigFilters: A.desigDefaults(), desigDecisions: { ms: {}, el: {} }, totals: { pub: {}, aux: {}, rp: {} }, s88: {}, recs: {}, progress: [], cards: [] }; }
+  function blank() { return { congregation: "", period: { from: "", to: "" }, studyRule: "last", year: null, preset: "6m", active: "all", groups: [{ id: "g1", name: "Grupo 1", overseer: "", note: "" }], pioneersNote: "", notes: "", done: {}, prDecisions: {}, notInactive: {}, confirm: {}, desigFilters: A.desigDefaults(), desigDecisions: { ms: {}, el: {} }, totals: { pub: {}, aux: {}, rp: {} }, s88: {}, recs: {}, progress: [], progressAuto: { periods: null }, cards: [] }; }
   var INFO = {}, view = [], pend = {};
   function touch() { dirty = true; scheduleSave(); }
   function effArea(p) { var i = INFO[p.id]; return i && i.inactive ? "in" : p.area; }
@@ -680,24 +680,58 @@
       return { congregation: String(v.congregation || "").slice(0, 120), from: v.from, to: v.to, months: Number(v.months) || 0, values: vals };
     });
   }
+  // Períodos sugeridos pelos próprios cartões. periods === null: sugestão automática; lista: ajustada pelo usuário.
+  function cleanAuto(a) {
+    var ok = function (x) { return x && /^\d{4}-\d{2}$/.test(x.from) && /^\d{4}-\d{2}$/.test(x.to) && x.from <= x.to; };
+    return { periods: a && Array.isArray(a.periods) ? a.periods.filter(ok).slice(0, A.MAX_VISITS - 1).map(function (x) { return { from: x.from, to: x.to }; }) : null };
+  }
+  function overlaps(a, b) { return a.from <= b.to && a.to >= b.from; }
+  /** Períodos sugeridos que valem agora: fora os que encostam na visita atual ou num Back-up (o Back-up vence). */
+  function autoPeriods() {
+    var per = state.period;
+    if (!state.cards.length || !per || !per.from || !per.to) return [];
+    var a = cleanAuto(state.progressAuto), backs = state.progress || [];
+    var list = (a.periods || A.suggestVisits(state.cards, per)).filter(function (x) { return !overlaps(x, per) && !backs.some(function (b) { return overlaps(x, b); }); });
+    list.sort(function (x, y) { return x.to < y.to ? 1 : -1; });
+    return list.slice(0, Math.max(0, A.MAX_VISITS - 1 - backs.length));
+  }
   function progressVisits() {
-    var cur = state.cards.length ? A.visitMetrics(snapshot()) : null;
+    var snap = state.cards.length ? snapshot() : null, cur = snap ? A.visitMetrics(snap) : null;
     if (cur) cur.current = true;
     var past = (state.progress || []).filter(function (x) { return !cur || x.from !== cur.from || x.to !== cur.to; });
-    return A.compareVisits(cur ? past.concat([cur]) : past);
+    var auto = !cur ? [] : autoPeriods().map(function (x) {
+      var m = A.visitMetrics(Object.assign({}, snap, { period: { from: x.from, to: x.to }, past: true }));
+      if (m) { m.suggested = true; m.missing = A.missingMonths(state.cards, x.from, x.to); }
+      return m;
+    }).filter(Boolean);
+    return A.compareVisits(past.concat(auto, cur ? [cur] : []));
   }
-  var progMsg = "";
+  var progMsg = "", progEdit = "";
+  var P_NOTE = "Períodos sugeridos usam só os cartões carregados hoje: quem saiu da congregação não entra, e as confirmações manuais valem só para a visita atual. Anciãos, servos e pioneiros regulares seguem o cartão do ano de cada período (em arquivos .json/.xml, a situação de hoje). O Back-up (.json) de cada visita continua sendo a comparação mais fiel.";
   function progressHtml() {
     var c = progressVisits(), V = c.visits, h = "";
     if (progMsg) h += '<p class="msg pmsg" role="status">' + esc(progMsg) + "</p>";
     h += '<section class="pcard"><h4>Visitas comparadas <span class="muted">(' + V.length + " de " + A.MAX_VISITS + ")</span></h4>";
-    h += V.map(function (v) {
-      return '<div class="pvisit"><div><b>' + esc(A.visitShort(v)) + "</b>" + (v.current ? ' <span class="pbadge">Atual</span>' : "") + "<small>" + esc(A.label(v.from) + " a " + A.label(v.to) + " · " + v.months + " meses" + (v.congregation ? " · " + v.congregation : "")) + "</small></div>" +
-        (v.current ? "" : '<button class="x" type="button" data-progdel="' + esc(v.from + "|" + v.to) + '" aria-label="' + esc("Remover " + A.visitShort(v)) + '">✕</button>') + "</div>";
+    var allM = A.coveredMonths(state.cards), hasAuto = false;
+    h += V.slice().reverse().map(function (v) {
+      var key = v.from + "|" + v.to, open = v.suggested && progEdit === key;
+      if (v.suggested) hasAuto = true;
+      var badge = v.current ? ' <span class="pbadge">Atual</span>' : v.suggested ? ' <span class="pbadge sug">Sugerida</span>' : ' <span class="pbadge bak">Back-up</span>';
+      var row = '<div class="pvisit"><div><b>' + esc(A.visitShort(v)) + "</b>" + badge + "<small>" + esc(A.label(v.from) + " a " + A.label(v.to) + " · " + v.months + (v.months === 1 ? " mês" : " meses") + (v.congregation && !v.suggested ? " · " + v.congregation : "")) + "</small>" +
+        (v.suggested && v.missing ? '<small class="pwarn">⚠ ' + v.missing + (v.missing === 1 ? " mês" : " meses") + " sem relatório</small>" : "") + '</div><span class="pacts">' +
+        (v.suggested ? '<button class="x" type="button" data-autoedit="' + esc(key) + '" aria-expanded="' + (open ? "true" : "false") + '" aria-label="' + esc("Ajustar período de " + A.visitShort(v)) + '">' + (open ? "⌃" : "⌄") + "</button>" : "") +
+        (v.current ? "" : '<button class="x" type="button" ' + (v.suggested ? "data-autodel" : "data-progdel") + '="' + esc(key) + '" aria-label="' + esc("Remover " + A.visitShort(v)) + '">✕</button>') + "</span></div>";
+      if (open) {
+        var opts = function (sel) { return allM.map(function (k) { return '<option value="' + k + '"' + (k === sel ? " selected" : "") + ">" + esc(A.label(k)) + "</option>"; }).join(""); };
+        row += '<div class="pedit2" data-autokey="' + esc(key) + '"><label>De<select data-autofrom>' + opts(v.from) + "</select></label><label>Até<select data-autoto>" + opts(v.to) + "</select></label></div>";
+      }
+      return row;
     }).join("");
     if (!state.cards.length) h += '<p class="muted small">A visita atual entra sozinha quando houver cartões abertos no Analisador.</p>';
     if ((state.progress || []).length < A.MAX_VISITS - 1) h += '<button class="soft padd" type="button" data-progadd>+ Adicionar visita anterior (.json)</button>';
-    h += '<p class="muted small">Use o arquivo de “Back-up › Salvar análise (.json)” de cada visita anterior. A comparação também vai junto no arquivo “Enviar para a Pauta”.</p></section>';
+    if (cleanAuto(state.progressAuto).periods && state.cards.length) h += '<button class="soft padd" type="button" data-autoreset>↺ Sugerir de novo</button>';
+    if (hasAuto) h += '<p class="muted small">ⓘ ' + esc(P_NOTE) + "</p>";
+    h += '<p class="muted small">Você também pode usar o arquivo de “Back-up › Salvar análise (.json)” de cada visita anterior. A comparação vai junto no arquivo “Enviar para a Pauta”.</p></section>';
     if (V.length < 2) return h + '<p class="muted pempty">Adicione pelo menos uma visita anterior para ver a comparação.</p>';
     h += '<section class="pcard"><h4>Indicadores principais</h4><div class="ptiles">' + c.rows.map(function (r) {
       return '<div class="ptile"><span>' + esc(r.label) + "</span><b>" + pFmt(r.first, r.dec) + " → " + pFmt(r.last, r.dec) + '</b><em class="ptrend ' + r.trend + '">' + (P_ICON[r.trend] || "") + " " + pPct(r.pct) + "</em></div>";
@@ -713,7 +747,7 @@
     h += '<section class="pcard"><h4>Legenda</h4><p class="small plegend">' + esc(P_LEGEND) + "</p></section>";
     return h;
   }
-  function openProgress() { progMsg = ""; sheetOpen("⚖️ Progresso", progressHtml()); }
+  function openProgress() { progMsg = ""; progEdit = ""; sheetOpen("⚖️ Progresso", progressHtml()); }
   function refreshProgress() { if ($("sheet").open && $("sheetTitle").textContent === "⚖️ Progresso") $("sheetBody").innerHTML = progressHtml(); }
   async function addProgressFiles(files) {
     var cur = state.cards.length ? A.visitMetrics(snapshot()) : null, list = (state.progress || []).slice(), added = 0, bad = 0, same = 0, full = 0;
@@ -736,8 +770,23 @@
   }
   $("menuProgress").addEventListener("click", openProgress);
   $("progIn").addEventListener("change", function (e) { var f = Array.from(e.target.files || []); e.target.value = ""; if (f.length) addProgressFiles(f); });
+  // Ajuste manual dos períodos sugeridos: a lista vira "do usuário" e os números são refeitos na hora.
+  function setAuto(list) { state.progressAuto = { periods: list }; touch(); refreshProgress(); render(); }
+  $("sheetBody").addEventListener("change", function (e) {
+    var box = e.target.closest("[data-autokey]"); if (!box) return;
+    var k = box.dataset.autokey.split("|"), from = box.querySelector("[data-autofrom]").value, to = box.querySelector("[data-autoto]").value;
+    var rest = autoPeriods().filter(function (x) { return x.from !== k[0] || x.to !== k[1]; });
+    var err = A.checkVisitPeriod(rest.concat(state.progress || [], [state.period]), from, to);
+    if (err) { progMsg = err === "order" ? "O mês “De” precisa vir antes do “Até”. Nada foi alterado." : "Esse período encosta em outra visita da lista. Nada foi alterado."; refreshProgress(); return; }
+    progMsg = ""; progEdit = from + "|" + to; setAuto(rest.concat([{ from: from, to: to }]));
+  });
   $("sheetBody").addEventListener("click", function (e) {
     if (e.target.closest("[data-progadd]")) { $("progIn").click(); return; }
+    if (e.target.closest("[data-autoreset]")) { progMsg = ""; progEdit = ""; setAuto(null); return; }
+    var ed = e.target.closest("[data-autoedit]");
+    if (ed) { progEdit = progEdit === ed.dataset.autoedit ? "" : ed.dataset.autoedit; progMsg = ""; refreshProgress(); return; }
+    var ad = e.target.closest("[data-autodel]");
+    if (ad) { var q = ad.dataset.autodel.split("|"); progMsg = ""; progEdit = ""; setAuto(autoPeriods().filter(function (x) { return x.from !== q[0] || x.to !== q[1]; })); return; }
     var del = e.target.closest("[data-progdel]"); if (!del) return;
     var k = del.dataset.progdel.split("|");
     state.progress = (state.progress || []).filter(function (x) { return x.from !== k[0] || x.to !== k[1]; });
@@ -1122,7 +1171,7 @@
   }
 
   function render() {
-    var ps = $("pautaSub"); if (ps) ps.textContent = "Arquivo .visitasc" + (recsCount() ? " · " + recsCount() + (recsCount() === 1 ? " recomendado incluído" : " recomendados incluídos") : "") + ((state.progress || []).length && state.cards.length ? " · com Progresso" : "");
+    var ps = $("pautaSub"); if (ps) ps.textContent = "Arquivo .visitasc" + (recsCount() ? " · " + recsCount() + (recsCount() === 1 ? " recomendado incluído" : " recomendados incluídos") : "") + (((state.progress || []).length || autoPeriods().length) && state.cards.length ? " · com Progresso" : "");
     var openCards = Array.from(document.querySelectorAll(".card[open]")).map(function (d) { return d.dataset.id; });
     $("cong").value = state.congregation;
     renderPeriod();
@@ -1301,7 +1350,7 @@
         return p;
       });
       var yr = d.year ? Number(d.year) : A.yearOfMonth(d.period && d.period.to);
-      state = { congregation: String(d.congregation || ""), period: d.period || { from: "", to: "" }, studyRule: d.studyRule || "last", year: yr, preset: d.preset || (d.period && d.period.from ? "custom" : "6m"), active: "all", groups: groups, pioneersNote: String(d.pioneersNote || ""), notes: String(d.notes || ""), done: d.done && typeof d.done === "object" ? d.done : {}, prDecisions: d.prDecisions && typeof d.prDecisions === "object" ? d.prDecisions : {}, notInactive: d.notInactive && typeof d.notInactive === "object" ? d.notInactive : {}, confirm: d.confirm && typeof d.confirm === "object" ? d.confirm : {}, desigFilters: Object.assign(A.desigDefaults(), d.desigFilters && typeof d.desigFilters === "object" ? d.desigFilters : {}), desigDecisions: Object.assign({ ms: {}, el: {} }, d.desigDecisions && typeof d.desigDecisions === "object" ? d.desigDecisions : {}), totals: Object.assign({ pub: {}, aux: {}, rp: {} }, d.totals && typeof d.totals === "object" ? d.totals : {}), s88: d.s88 && typeof d.s88 === "object" ? d.s88 : {}, decMeta: d.decMeta && typeof d.decMeta === "object" ? d.decMeta : {}, recs: d.recs && typeof d.recs === "object" ? d.recs : {}, progress: cleanProgress(d.progress), cards: cards };
+      state = { congregation: String(d.congregation || ""), period: d.period || { from: "", to: "" }, studyRule: d.studyRule || "last", year: yr, preset: d.preset || (d.period && d.period.from ? "custom" : "6m"), active: "all", groups: groups, pioneersNote: String(d.pioneersNote || ""), notes: String(d.notes || ""), done: d.done && typeof d.done === "object" ? d.done : {}, prDecisions: d.prDecisions && typeof d.prDecisions === "object" ? d.prDecisions : {}, notInactive: d.notInactive && typeof d.notInactive === "object" ? d.notInactive : {}, confirm: d.confirm && typeof d.confirm === "object" ? d.confirm : {}, desigFilters: Object.assign(A.desigDefaults(), d.desigFilters && typeof d.desigFilters === "object" ? d.desigFilters : {}), desigDecisions: Object.assign({ ms: {}, el: {} }, d.desigDecisions && typeof d.desigDecisions === "object" ? d.desigDecisions : {}), totals: Object.assign({ pub: {}, aux: {}, rp: {} }, d.totals && typeof d.totals === "object" ? d.totals : {}), s88: d.s88 && typeof d.s88 === "object" ? d.s88 : {}, decMeta: d.decMeta && typeof d.decMeta === "object" ? d.decMeta : {}, recs: d.recs && typeof d.recs === "object" ? d.recs : {}, progress: cleanProgress(d.progress), progressAuto: cleanAuto(d.progressAuto), cards: cards };
       if (d.active) state.active = String(d.active);
       openAreas = {}, openYear = {}, openPeople = {}; fixPeriod(); recalc(); scheduleSave();
   }
@@ -1320,7 +1369,7 @@
     function tx(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction("kv", mode), st = t.objectStore("kv"), q = fn(st); t.oncomplete = function () { res(q && q.result); }; t.onerror = function () { rej(t.error); }; }); }); }
     return { get: function () { return tx("readonly", function (s) { return s.get("state"); }); }, put: function (v) { return tx("readwrite", function (s) { s.put(v, "state"); }); }, del: function () { return tx("readwrite", function (s) { s.delete("state"); }); } };
   })();
-  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, confirm: state.confirm || {}, desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, recs: state.recs, progress: state.progress || [], cards: state.cards }; }
+  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, confirm: state.confirm || {}, desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, recs: state.recs, progress: state.progress || [], progressAuto: cleanAuto(state.progressAuto), cards: state.cards }; }
   function scheduleSave() {
     clearTimeout(saveT);
     saveT = setTimeout(function () {

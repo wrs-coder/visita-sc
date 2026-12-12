@@ -143,6 +143,7 @@
 - [x] Botão ⚖️ Progresso após Nova análise; visita atual entra sozinha + até 5 anteriores (.json)
 - [x] Cards: visitas, indicadores com %, gráficos, tabela, legenda
 - [x] Seção Progresso no mesmo arquivo .visitasc da Pauta
+- [x] Períodos sugeridos pelos próprios cartões, ajustáveis (12/12)
 
 ## Plano 02/12/2026 (aprovado)
 - [x] Parte 1: modo off-line — espelho do aparelho volta a responder na hora (sem trava de "sincronização completa")

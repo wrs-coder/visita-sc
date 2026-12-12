@@ -741,16 +741,18 @@
   function visitMetrics(d) {
     if (!d || !Array.isArray(d.cards) || !d.period || !d.period.from || !d.period.to) return null;
     var per = { from: String(d.period.from), to: String(d.period.to) };
-    var cards = JSON.parse(JSON.stringify(d.cards.filter(function (p) { return p && Array.isArray(p.months) && p.months.length === 12; })));
+    // Período sugerido (past): só os cartões até o ano de serviço daquele período, para valer a designação da época.
+    var lastYear = d.past ? yearOfMonth(per.to) : null;
+    var cards = JSON.parse(JSON.stringify(d.cards.filter(function (p) { return p && Array.isArray(p.months) && p.months.length === 12 && (!lastYear || !cardYear(p) || cardYear(p) <= lastYear); })));
     if (!cards.length) return null;
     cards.forEach(function (p, i) { if (p.id == null) p.id = "v" + i; });
-    var info = inactiveMap(cards, per.to, d.notInactive || {});
+    var info = inactiveMap(cards, per.to, d.past ? {} : d.notInactive || {});
     var inKeys = {};
     cards.forEach(function (p) { if (info[p.id] && info[p.id].inactive) { p.area = "in"; inKeys[info[p.id].key] = 1; } });
     var act = cards.filter(function (p) { return p.area !== "in"; });
     // Cada backup usa só suas próprias confirmações, nunca as da visita aberta.
     var savedConfirm = CONFIRM, r;
-    try { setConfirm(d.confirm || {}); r = analyze(act, { from: per.from, to: per.to, studyRule: d.studyRule || "last" }); }
+    try { setConfirm(d.past ? {} : d.confirm || {}); r = analyze(act, { from: per.from, to: per.to, studyRule: d.studyRule || "last" }); }
     finally { setConfirm(savedConfirm); }
     var tt = monthlyTotals(act, { from: per.from, to: per.to }), n = tt.months.length;
     var sum = function (f) { return tt.months.reduce(function (a, k) { return a + f(tt.rows[k]); }, 0); };
@@ -767,6 +769,33 @@
       we: att.has ? att.avg.we : null, mw: att.has ? att.avg.mw : null
     };
     return { congregation: String(d.congregation || ""), from: per.from, to: per.to, months: n, values: v };
+  }
+  /** Meses do período sem nenhum relatório nos cartões. */
+  function missingMonths(cards, from, to) {
+    var rep = {}; reportedMonths(cards).forEach(function (k) { rep[k] = true; });
+    return monthsBetween(from, to).filter(function (k) { return !rep[k]; }).length;
+  }
+  /**
+   * Visitas anteriores sugeridas pelos próprios cartões: blocos do tamanho do período atual, andando para trás,
+   * sem sobreposição. Para no primeiro bloco com relatório em menos da metade dos meses.
+   */
+  function suggestVisits(cards, period, max) {
+    var out = [];
+    if (!period || !period.from || !period.to || period.from > period.to || !cards || !cards.length) return out;
+    var len = monthsBetween(period.from, period.to).length, to = addMonths(period.from, -1);
+    max = max == null ? MAX_VISITS - 1 : max;
+    while (out.length < max) {
+      var from = addMonths(to, -(len - 1)), miss = missingMonths(cards, from, to);
+      if ((len - miss) * 2 < len) break;
+      out.push({ from: from, to: to, months: len, missing: miss });
+      to = addMonths(from, -1);
+    }
+    return out;
+  }
+  /** Confere um período ajustado à mão: "" (ok), "order" (De depois de Até) ou "overlap" (encosta em outra visita). */
+  function checkVisitPeriod(others, from, to) {
+    if (!/^\d{4}-\d{2}$/.test(from || "") || !/^\d{4}-\d{2}$/.test(to || "") || from > to) return "order";
+    return (others || []).some(function (o) { return o && from <= o.to && to >= o.from; }) ? "overlap" : "";
   }
   /** Variação em % de a para b (null quando não dá para calcular). */
   function pctChange(a, b) {
@@ -813,7 +842,7 @@
   /** Posição da pessoa na lista de onde o cartão foi aberto (anterior/próxima). Fora da lista = null. */
   function cardNav(ids, id) { var i = (ids || []).indexOf(id); return i < 0 ? null : { pos: i + 1, total: ids.length, prev: i > 0 ? ids[i - 1] : null, next: i < ids.length - 1 ? ids[i + 1] : null }; }
   function attendanceTone(pct) { return pct == null ? "" : pct >= 80 ? "good" : pct >= 60 ? "mid" : "bad"; }
-  var api = { alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
+  var api = { alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, suggestVisits: suggestVisits, checkVisitPeriod: checkVisitPeriod, missingMonths: missingMonths, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
   api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

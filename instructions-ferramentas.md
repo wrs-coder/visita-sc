@@ -76,6 +76,11 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - Cores: crescer é verde, exceto Irregulares e Inativos, em que diminuir é verde. A porcentagem compara a primeira com a última visita; base zero mostra "—".
 - Não existe arquivo separado: com 2+ visitas, "Enviar para a Pauta" inclui a seção "progress" (Resumo, Gráficos, Tabela) no mesmo .visitasc, e o superintendente escolhe ao importar no Visita SC.
 
+### Analisador — Progresso com períodos sugeridos (12/12/2026)
+- Sem Back-up, o Progresso sugere sozinho até 5 visitas anteriores a partir dos próprios cartões: blocos do tamanho do período atual, andando para trás, sem sobreposição (selo "Sugerida"). Só sugere bloco com relatório em pelo menos metade dos meses; meses faltando mostram aviso.
+- O usuário pode ajustar "De / Até", remover ou tocar "Sugerir de novo". Período invertido ou que encosta em outra visita não é aceito. Só os períodos ficam salvos (`progressAuto`); os números são sempre recalculados dos cartões.
+- Back-up (.json) vence a sugestão que encostar no mesmo período. Nos períodos sugeridos entram só os cartões até o ano de serviço daquele período, e as confirmações manuais e "Não está inativo" não se aplicam. Limite total continua em 6 visitas.
+
 ### Analisador — assistência e totais do .json (08/12/2026)
 - O .json (Hourglass / Circuit Manager) também alimenta "Assistência às reuniões (S-88)" (bloco `attendance`) e "Conferência dos totais" (bloco `monthlyTotals`), no mesmo formato guardado pelos PDFs. Meses zerados são ignorados. A conferência antes de importar mostra "DADOS RECONHECIDOS". O Active.xml do TSWin não traz esses blocos.
 
