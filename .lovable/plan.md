@@ -118,6 +118,22 @@ Card flutuante (o mesmo de hoje, com o texto novo em três parágrafos):
       └────────────────────────┘
 ```
 
+Coração animado (nos três lugares):
+
+- Sempre: o coração pisca suavemente a cada 1 segundo.
+- A cada 30 dias, durante 2 dias: o coração fica um pouco maior e cada piscada muda: 1ª azul, 2ª vermelha, 3ª aparece uma mãozinha acenando, como que chamando; depois o ciclo recomeça.
+- Ao tocar no coração (em qualquer um dos três lugares), o destaque especial para e só volta no próximo ciclo de 30 dias. A piscada suave de 1 segundo continua.
+- Quem deixou "reduzir animações" ligado no aparelho vê o coração parado, só com a cor.
+
+```text
+ normal        destaque (2 dias a cada 30)
+   ♥  ·  ♥       ♥      ♥      👋♥
+  pisca 1s      azul  vermelho  mão
+                 1ª     2ª      3ª
+```
+
+O controle dos 30 dias fica só no aparelho, sem nada no servidor: o primeiro destaque começa na primeira abertura depois da atualização.
+
 O item que já existe no menu e o link da tela de entrada continuam abrindo o mesmo card.
 
 ## Detalhes técnicos das Partes 1 a 3
@@ -130,6 +146,7 @@ O item que já existe no menu e o link da tela de entrada continuam abrindo o me
 - `mirror-tables.ts`: incluir `elder_agenda_templates`.
 - Gravações em localStorage com `catch { /* quota */ }` nas cópias e filas passam a emitir um evento de pouco espaço.
 - `SupportDeveloper.tsx` (texto em três chaves, ícone de coração), `_app.perfil.tsx` (card no topo, recolhível via `collapsible-blocks.tsx`, estado em localStorage), `ThemeToggle.tsx`/menu lateral em `_app.tsx` (terceiro botão na linha de Escuro/Preto abrindo `SupportDeveloperDialog`), `visitante.painel.tsx` (botão ao lado de título e data da visita), `pt/en/es.json`; cores só por tokens de `src/styles.css`.
+- Novo `src/lib/support-nudge.ts` (lógica pura: ciclo de 30 dias, janela de 2 dias, `dismiss()` no toque; estado em localStorage por aparelho) com teste das regras; componente `SupportHeart` com animação CSS em `src/styles.css` (tokens `--primary` para azul e `--destructive` para vermelho, `prefers-reduced-motion` respeitado), sem temporizador em JavaScript.
 - Testes: `pin-resume.test.ts` (chave mais nova vence, modo provisório volta ao normal, recusa real não apaga dados), testes de cópia da pauta e do download das respostas.
 
 # Parte 4 — Semana da visita gravando sem a nuvem
