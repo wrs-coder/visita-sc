@@ -1,3 +1,4 @@
+import { requireCompleteRead } from "@/lib/complete-read";
 // Leitura/gravação da pauta dos anciãos com o cliente de serviço. Só chamar depois de conferir quem pede.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { loadMergedVisitExtras } from "@/lib/visit-template-extras.server";
@@ -51,13 +52,15 @@ const fmtRange = (a: string, b: string) => {
 export async function loadAgenda(visitId: string, role: AgendaRole): Promise<AgendaDTO | null> {
   const { data: v } = await supabaseAdmin.from("visits").select("id,title,start_date,end_date,congregation_id,meeting_talk_template_id,field_meeting_template_id,template_id").eq("id", visitId).maybeSingle();
   if (!v) return null;
-  const [{ data: cong }, { data: row }, { data: meet }, { data: recs }, { data: locs }] = await Promise.all([
+  const reads = await Promise.all([
     supabaseAdmin.from("congregations").select("name,superintendent_id").eq("id", v.congregation_id).maybeSingle(),
     supabaseAdmin.from("elder_meeting_agendas").select("payload,permissions,updated_at,published_payload,published_at").eq("visit_id", visitId).maybeSingle(),
     supabaseAdmin.from("elders_servants_meetings").select("meeting_at,location,theme,opening_prayer,closing_prayer").eq("visit_id", visitId).limit(1),
     supabaseAdmin.from("elder_recommendations").select("id,purpose,full_name,family_members,field_group,info").eq("visit_id", visitId).order("sort_order").order("created_at"),
     supabaseAdmin.from("elder_local_matters").select("id,suggested_by,subject,sources,info").eq("visit_id", visitId).order("sort_order").order("created_at"),
   ]);
+  requireCompleteRead(reads);
+  const [{ data: cong }, { data: row }, { data: meet }, { data: recs }, { data: locs }] = reads;
   const m = meet?.[0];
   // Mesmo dia/horário da Agenda do Início: o definido pelo SC (modelo/ajuste da visita) vence o gravado na aba.
   let slotAt: string | null = null;

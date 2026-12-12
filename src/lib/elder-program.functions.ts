@@ -1,3 +1,4 @@
+import { requireCompleteRead } from "@/lib/complete-read";
 import { readCacheMiddleware } from "@/lib/local-first-fn";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -24,8 +25,10 @@ export const listElderProgramForVisit = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const supabaseAdmin = getAdmin();
     const { userId } = context;
-    const { data: v } = await supabaseAdmin
+    const visitRead = await supabaseAdmin
       .from("visits").select("id,congregation_id").eq("id", data.visitId).maybeSingle();
+    requireCompleteRead([visitRead]);
+    const v = visitRead.data;
     const empty = {
       sections: { pastoral: "", encouragement: "", recommendations: "", local: "" } as Record<SectionT, string>,
       slots: [] as Array<{ id: string; label: string; sort_order: number }>,
@@ -53,6 +56,7 @@ export const listElderProgramForVisit = createServerFn({ method: "POST" })
       supabaseAdmin.from("elder_recommendations").select("*").eq("visit_id", data.visitId).order("sort_order").order("created_at"),
       supabaseAdmin.from("elder_local_matters").select("*").eq("visit_id", data.visitId).order("sort_order").order("created_at"),
     ]);
+    requireCompleteRead([secs, slots, pastoral, enc, rec, loc]);
     const sections: Record<SectionT, string> = { pastoral: "", encouragement: "", recommendations: "", local: "" };
     (secs.data ?? []).forEach((r) => { sections[r.section as SectionT] = r.additional_info ?? ""; });
     return {
