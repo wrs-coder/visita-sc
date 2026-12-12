@@ -14,6 +14,8 @@
 // - Só o botão "Sair" apaga a fila.
 
 import { noteStorageFull } from "@/lib/storage-warning";
+import { readStoredSession } from "@/lib/auth-attach-safe";
+import { readSessionBackup } from "@/lib/session-backup";
 
 const KEY = "visita-sc:action-queue";
 const REFUSED_KEY = "visita-sc:action-queue-refused";
@@ -50,6 +52,7 @@ type Deps = {
   mute: () => void;
   loadRunners: () => Promise<void>;
   now: () => number;
+  owner: () => string | null;
 };
 
 const defaultDeps: Deps = {
@@ -59,6 +62,18 @@ const defaultDeps: Deps = {
   mute: () => undefined,
   loadRunners: async () => undefined,
   now: () => Date.now(),
+  owner: () => {
+    if (typeof window === "undefined") return null;
+    // A página de acesso por código nunca envia pendências de uma conta que
+    // também tenha sido usada neste navegador.
+    const guestPage = window.location.pathname.startsWith("/visitante");
+    if (guestPage) {
+      const code = localStorage.getItem("guest_invite_code");
+      return code ? `code:${code.trim().toUpperCase()}` : null;
+    }
+    const uid = readStoredSession()?.user?.id ?? readSessionBackup()?.user.id;
+    return uid ? `user:${uid}` : null;
+  },
 };
 let deps: Deps = defaultDeps;
 let wired = false;
@@ -99,11 +114,13 @@ export function subscribeActions(cb: () => void): () => void {
 
 function readList(key: string): QueuedAction[] {
   if (typeof localStorage === "undefined") return [];
-  try { const raw = localStorage.getItem(key); return raw ? (JSON.parse(raw) as QueuedAction[]) : []; } catch { return []; }
+  try { const owner = deps.owner(); if (!owner) return []; const raw = localStorage.getItem(`${key}:${owner}`); return raw ? (JSON.parse(raw) as QueuedAction[]) : []; } catch { return []; }
 }
 function writeList(key: string, list: QueuedAction[]): boolean {
   if (typeof localStorage === "undefined") return false;
-  try { localStorage.setItem(key, JSON.stringify(list)); emit(); return true; } catch { noteStorageFull(); emit(); return false; }
+  const owner = deps.owner();
+  if (!owner) return false;
+  try { localStorage.setItem(`${key}:${owner}`, JSON.stringify(list)); emit(); return true; } catch { noteStorageFull(); emit(); return false; }
 }
 
 export function listActions(scope?: string): QueuedAction[] {
@@ -123,7 +140,9 @@ export function discardRefusedAction(id: string): void {
 /** Só o botão "Sair" chama. */
 export function clearActionQueue(): void {
   if (typeof localStorage === "undefined") return;
-  try { localStorage.removeItem(KEY); localStorage.removeItem(REFUSED_KEY); } catch { /* noop */ }
+  const owner = deps.owner();
+  if (!owner) return;
+  try { localStorage.removeItem(`${KEY}:${owner}`); localStorage.removeItem(`${REFUSED_KEY}:${owner}`); } catch { /* noop */ }
   emit();
 }
 
@@ -142,8 +161,17 @@ export function enqueueAction(action: string, data: unknown, opts: EnqueueOpts):
     ...(opts.scope ? { scope: opts.scope } : {}),
   };
   const at = opts.coalesceKey ? list.findIndex((x) => x.coalesceKey === opts.coalesceKey) : -1;
-  if (at >= 0) list[at] = { ...item, id: list[at]!.id, createdAt: list[at]!.createdAt };
-  else list.push(item);
+  if (at >= 0) {
+    const prev = list[at]!;
+    // Correções em campos diferentes do mesmo card devem ser unidas, nunca
+    // trocar o card inteiro e perder o campo que já tinha sido preenchido.
+    if (action === "program.update") {
+      const a = (prev.data ?? {}) as { patch?: Record<string, unknown> };
+      const b = (data ?? {}) as { patch?: Record<string, unknown> };
+      item.data = { ...b, patch: { ...a.patch, ...b.patch } };
+    }
+    list[at] = { ...item, id: prev.id, createdAt: prev.createdAt };
+  } else list.push(item);
   return writeList(KEY, list);
 }
 
@@ -205,39 +233,48 @@ export function flushActions(force = false): Promise<{ sent: number; remaining: 
     await wire();
     let sent = 0;
     let refused = 0;
+    const sendingOwner = deps.owner();
     try {
-      if (!deps.online() || deps.offlineMode() || actionQueueSize() === 0) return { sent, remaining: actionQueueSize(), refused };
+      if (!sendingOwner || !deps.online() || deps.offlineMode() || actionQueueSize() === 0) return { sent, remaining: actionQueueSize(), refused };
       await deps.loadRunners();
       for (;;) {
+        if (deps.owner() !== sendingOwner) break;
         const list = readList(KEY);
         const item = list[0];
         if (!item) break;
         if (!force && item.nextAttemptAt > deps.now()) break;
         const runner = runners.get(item.action);
-        const drop = () => writeList(KEY, readList(KEY).filter((x) => x.id !== item.id));
+        // Se o usuário salvou de novo durante o envio, mantém a versão nova.
+        const drop = () => {
+          if (deps.owner() !== sendingOwner) return false;
+          return writeList(KEY, readList(KEY).filter((x) => x.id !== item.id || JSON.stringify(x.data) !== JSON.stringify(item.data)));
+        };
         const refuse = (error: string) => {
-          writeList(REFUSED_KEY, [...readList(REFUSED_KEY), { ...item, lastError: error }]);
-          drop();
+          if (deps.owner() !== sendingOwner) return false;
+          if (!writeList(REFUSED_KEY, [...readList(REFUSED_KEY), { ...item, lastError: error }])) return false;
+          if (!drop()) return false;
           refused++;
+          return true;
         };
         const retryLater = (error: string) => {
+          if (deps.owner() !== sendingOwner) return;
           const attempts = item.attempts + 1;
           const wait = BACKOFF_MS[Math.min(attempts - 1, BACKOFF_MS.length - 1)] ?? 15 * 60_000;
           writeList(KEY, readList(KEY).map((x) => (x.id === item.id ? { ...x, attempts, nextAttemptAt: deps.now() + wait, lastError: error } : x)));
         };
-        if (!runner) { refuse("Ação desconhecida nesta versão do aplicativo."); continue; }
+        if (!runner) { if (!refuse("Ação desconhecida nesta versão do aplicativo.")) break; continue; }
         deps.mute();
         try {
           const r = await runner(item.data as never);
-          if (r.ok) { drop(); sent++; continue; }
+          if (r.ok) { if (!drop()) break; sent++; continue; }
           if (await deps.probeDown()) { retryLater(r.error ?? "Nuvem indisponível."); break; }
-          refuse(r.error ?? "O servidor não aceitou esta mudança.");
+          if (!refuse(r.error ?? "O servidor não aceitou esta mudança.")) break;
         } catch (err) {
           const text = errorText(err);
           if (isNetworkError(err) || (await deps.probeDown())) { retryLater(text); break; }
           // Erro sem resposta clara (ex.: sessão ainda renovando): tenta de novo
           // algumas vezes antes de desistir.
-          if (item.attempts + 1 >= MAX_ACTION_ATTEMPTS) { refuse(text); continue; }
+          if (item.attempts + 1 >= MAX_ACTION_ATTEMPTS) { if (!refuse(text)) break; continue; }
           retryLater(text);
           break;
         }
@@ -253,7 +290,7 @@ export function flushActions(force = false): Promise<{ sent: number; remaining: 
 /** Apenas para testes. */
 export function __setActionDepsForTests(next: Partial<Deps> | null) {
   wired = next !== null;
-  deps = next ? { ...defaultDeps, ...next } : defaultDeps;
+  deps = next ? { ...defaultDeps, owner: () => "test", ...next } : defaultDeps;
   runners.clear();
   flushing = null;
 }

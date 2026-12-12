@@ -5,6 +5,8 @@
 // internet. Armazenamento em IndexedDB, aberto sob demanda; se falhar, usa
 // memória sem quebrar o app.
 
+import { noteStorageFull } from "@/lib/storage-warning";
+
 export type CachedRequest = {
   url: string;
   method: string;
@@ -105,6 +107,7 @@ export async function putCached(entry: CachedResponse): Promise<void> {
     await (await getKv()).set(entry.key, entry);
   } catch (err) {
     console.warn("[response-cache] falha ao guardar", err);
+    noteStorageFull();
   }
 }
 

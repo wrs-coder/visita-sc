@@ -35,6 +35,7 @@ export const MIRROR_ID_FIELD: Record<string, string> = {
   elder_program_visit_sections: "id",
   elder_program_visit_slots: "id",
   // Modelos
+  elder_agenda_templates: "id",
   program_templates: "id",
   program_template_items: "id",
   checklist_templates: "id",

@@ -19,6 +19,8 @@
 // Regra de ouro desta fase: importar este arquivo não pode ter nenhum efeito
 // colateral. Tudo é inicializado sob demanda, dentro de funções assíncronas.
 
+import { noteStorageFull } from "@/lib/storage-warning";
+
 export type LocalRow<T = Record<string, unknown>> = {
   id: string;
   /** Conteúdo da linha, exatamente como veio do servidor (ou local). */
@@ -97,6 +99,7 @@ async function getKv(): Promise<Kv> {
       };
     } catch (err) {
       console.warn("[local-db] IndexedDB indisponível — usando memória", err);
+      noteStorageFull();
       return memoryKv;
     }
   })();
@@ -156,6 +159,7 @@ async function writeFile<T>(table: string, file: TableFile<T>): Promise<void> {
     }
   } catch (err) {
     console.warn("[local-db] falha ao gravar tabela", table, err);
+    noteStorageFull();
   }
 }
 

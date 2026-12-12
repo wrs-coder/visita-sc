@@ -115,6 +115,13 @@ export async function readFnWithMirror<T>(
 ): Promise<CachedFnResult<T>> {
   try {
     const data = await fn();
+    // Uma resposta negativa com a nuvem fora não substitui a cópia válida.
+    // Recusas reais continuam aparecendo quando o servidor está no ar.
+    if (data && typeof data === "object" && "ok" in data && data.ok === false) {
+      const { cloudIsDownNow } = await import("@/lib/cloud-probe");
+      if (await cloudIsDownNow()) throw new Error("Nuvem indisponível");
+      return { data, source: "remote" };
+    }
     void upsertRows(FN_CACHE_TABLE, [
       { id: key, payload: data as unknown, updated_at: new Date().toISOString() },
     ], { advanceCursor: false }).catch((err) => console.warn("[local-first] falha ao guardar", key, err));

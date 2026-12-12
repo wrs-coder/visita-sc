@@ -16,6 +16,7 @@
 // - Session-ready gate antes de cada flush (evita 401 pós-background).
 // - Wake lock temporizado durante flushes grandes.
 
+import { noteStorageFull } from "@/lib/storage-warning";
 import { supabase } from "@/integrations/supabase/client";
 import { ensureFreshSession } from "@/lib/session-ready";
 import { acquireScreenWakeLockTimed } from "@/lib/wake-lock";
@@ -68,7 +69,7 @@ function write(queue: QueuedMutation[]) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(queue));
   } catch {
-    /* quota */
+    noteStorageFull();
   }
   listeners.forEach((l) => l(queue.length));
 }
@@ -121,7 +122,7 @@ function writeFailed(items: QueuedMutation[]) {
   try {
     localStorage.setItem(FAILED_KEY, JSON.stringify(items));
   } catch {
-    /* quota */
+    noteStorageFull();
   }
   failedListeners.forEach((l) => l(items.length));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dismissNudge, isNudgeActive, type NudgeState } from "./support-nudge";
+import { dismissNudge, isNudgeActive, isSupportPulseActive, type NudgeState } from "./support-nudge";
 
 const DAY = 24 * 60 * 60 * 1000;
 const start: NudgeState = { anchor: 1_000_000, dismissedCycle: null };
@@ -26,6 +26,9 @@ describe("destaque do coração de apoio", () => {
   it("para depois do toque e só volta no próximo ciclo", () => {
     const touched = dismissNudge(start, at(0.5));
     expect(isNudgeActive(touched, at(0.6))).toBe(false);
+    expect(isSupportPulseActive(touched, at(0.6))).toBe(false);
+    expect(isSupportPulseActive(touched, at(29))).toBe(false);
+    expect(isSupportPulseActive(touched, at(30.2))).toBe(true);
     expect(isNudgeActive(touched, at(1.5))).toBe(false);
     expect(isNudgeActive(touched, at(30.2))).toBe(true);
   });

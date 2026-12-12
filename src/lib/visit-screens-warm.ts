@@ -9,6 +9,14 @@
 
 import { readFnWithMirror } from "@/lib/local-first";
 import { getRows } from "@/lib/local-db";
+import { listElderProgramForVisit } from "@/lib/elder-program.functions";
+import { getVisitTemplateExtras } from "@/lib/visit-template-extras.functions";
+import { getVisitWeekendThemes } from "@/lib/meeting-talk-templates.functions";
+import { getElderAgenda } from "@/lib/elder-agenda.functions";
+import { getSuperVisitSummary } from "@/lib/visit-summary.functions";
+import { listCoupleMessages } from "@/lib/couple-messages.functions";
+import { saveSnapshot } from "@/lib/snapshot-cache";
+import { writeAgendaCache } from "@/lib/elder-agenda/agenda-cache";
 
 export type WarmVisit = { id: string; congregation_id: string; start_date: string; end_date: string; is_active?: boolean | null };
 
@@ -42,32 +50,22 @@ export async function warmVisitScreens(role: "superintendent" | "elder" | null):
   let visits: WarmVisit[] = [];
   try { visits = pickWarmVisits(await getRows<WarmVisit & Record<string, unknown>>("visits"), todayIso()); } catch { return 1; }
 
-  const [program, extras, themes, agenda, summary, couple, snapshots, agendaCache] = await Promise.all([
-    import("@/lib/elder-program.functions"),
-    import("@/lib/visit-template-extras.functions"),
-    import("@/lib/meeting-talk-templates.functions"),
-    import("@/lib/elder-agenda.functions"),
-    import("@/lib/visit-summary.functions"),
-    import("@/lib/couple-messages.functions"),
-    import("@/lib/snapshot-cache"),
-    import("@/lib/elder-agenda/agenda-cache"),
-  ]);
 
   for (const v of visits) {
-    await attempt(() => readFnWithMirror(`elder-program:${v.id}`, () => program.listElderProgramForVisit({ data: { visitId: v.id } })));
-    await attempt(() => readFnWithMirror(`visit-template-extras:${v.id}`, () => extras.getVisitTemplateExtras({ data: { visitId: v.id } })));
-    await attempt(() => themes.getVisitWeekendThemes({ data: { visitId: v.id } }));
+    await attempt(() => readFnWithMirror(`elder-program:${v.id}`, () => listElderProgramForVisit({ data: { visitId: v.id } })));
+    await attempt(() => readFnWithMirror(`visit-template-extras:${v.id}`, () => getVisitTemplateExtras({ data: { visitId: v.id } })));
+    await attempt(() => getVisitWeekendThemes({ data: { visitId: v.id } }));
     await attempt(async () => {
-      const r = await agenda.getElderAgenda({ data: { visitId: v.id } });
-      if (r.ok) agendaCache.writeAgendaCache(`visit.${v.id}`, r);
+      const r = await getElderAgenda({ data: { visitId: v.id } });
+      if (r.ok) writeAgendaCache(`visit.${v.id}`, r);
     });
     await attempt(async () => {
-      const r = await summary.getSuperVisitSummary({ data: { congregationId: v.congregation_id } });
-      if (r.ok) snapshots.saveSnapshot("resumo", v.congregation_id, r);
+      const r = await getSuperVisitSummary({ data: { congregationId: v.congregation_id } });
+      if (r.ok) saveSnapshot("resumo", v.congregation_id, r);
     });
   }
   if (role === "superintendent") {
-    await attempt(() => readFnWithMirror("couple-messages:super", () => couple.listCoupleMessages()));
+    await attempt(() => readFnWithMirror("couple-messages:super", () => listCoupleMessages()));
   }
   return failed;
 }

@@ -178,3 +178,5 @@
 - [x] Parte 3: "♥ Apoie o desenvolvedor" (texto novo; Perfil recolhível no topo; botão ao lado de Escuro/Preto; acesso dos anciãos; coração animado com destaque de 2 dias a cada 30).
 - [x] Parte 4: semana da visita gravando sem a nuvem (fila de ações: programa dos anciãos, pauta, recados, resumo).
 - [x] Versão 6.1.3 (55), Ajuda e instructions.md.
+
+- Conferência desta entrega: testes da lógica e simulação de nuvem parada em celular (apoio, recomendações e pauta preservados após recarga; botão no acesso dos anciãos). Reinício físico e sincronização com conta real em dois aparelhos dependem do Android no computador do Wanderson.

@@ -55,7 +55,7 @@ export function GuestElderAgenda({ inviteCode }: { inviteCode: string }) {
       { area: "agenda", scope: q, coalesceKey: `${q}:save`, queuedResult: { ok: true as boolean, error: undefined as string | undefined } },
     );
     if (r.ok) { setData((d) => { if (!d) return d; const next = { ...d, payload, pendingSave: !!r.queued }; writeAgendaCache(scope, next); return next; }); if (!r.queued) void load(); }
-    return r.ok ? { ok: true } : { ok: false, error: r.error ?? "Não foi possível salvar." };
+    return r.ok ? { ok: true, queued: !!r.queued } : { ok: false, error: r.error ?? "Não foi possível salvar." };
   };
   if (error) return <div className="text-center py-8 space-y-3"><p className="text-sm text-muted-foreground">{error}</p><Button variant="outline" onClick={() => void load()}>Tentar de novo</Button></div>;
   if (!data) return <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;

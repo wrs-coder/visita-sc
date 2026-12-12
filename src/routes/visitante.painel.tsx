@@ -35,7 +35,7 @@ import { GuestOfflineDialog } from "@/components/GuestOfflineDialog";
 import { TemplateExtraBlock } from "@/components/meetings/TemplateExtraBlock";
 import { wifeListCoupleMessages, type CoupleThread } from "@/lib/couple-messages.functions";
 import { listActions, runOrQueue, subscribeActions } from "@/lib/action-queue";
-import { coupleScope, newActionId, overlayThreads, queuedOk } from "@/lib/visit-week-pending";
+import { coupleScope, newActionId, overlayThreads, queuedOk, requireActionOk } from "@/lib/visit-week-pending";
 import { useActionQueueFlush } from "@/hooks/use-action-queue";
 import { RefusedActionsBanner } from "@/components/RefusedActionsBanner";
 import { Input } from "@/components/ui/input";
@@ -1327,7 +1327,7 @@ function WifeCouplePanel({ code }: { code: string }) {
   const listFn = useServerFn(wifeListCoupleMessages);
   const q = { area: "messages" as const, scope: coupleScope(`wife:${code}`) };
   const createFn = (o: { data: { inviteCode: string; parentId?: string; title?: string; body: string } }) =>
-    runOrQueue("couple.wifeCreate", { id: newActionId(), ...o.data }, { ...q, queuedResult: queuedOk() });
+    runOrQueue("couple.wifeCreate", { id: newActionId(), ...o.data }, { ...q, queuedResult: queuedOk() }).then(requireActionOk);
   const [threads, setThreads] = useState<CoupleThread[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);

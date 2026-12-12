@@ -233,10 +233,26 @@ async function plugin() {
         ? (window as unknown as { Capacitor?: { Plugins?: { LocalNotifications?: any } } })
         : null;
     const globalLN = w?.Capacitor?.Plugins?.LocalNotifications;
-    if (globalLN) return globalLN;
+    if (globalLN) return { requestPermissions: (...args: unknown[]) => globalLN.requestPermissions(...args),
+      checkPermissions: (...args: unknown[]) => globalLN.checkPermissions(...args),
+      registerActionTypes: (...args: unknown[]) => globalLN.registerActionTypes(...args),
+      addListener: (...args: unknown[]) => globalLN.addListener(...args),
+      getPending: (...args: unknown[]) => globalLN.getPending(...args),
+      cancel: (...args: unknown[]) => globalLN.cancel(...args),
+      schedule: (...args: unknown[]) => globalLN.schedule(...args) };
 
     const { LocalNotifications } = await import("@capacitor/local-notifications");
-    return LocalNotifications;
+    // Não devolver o Proxy em uma função async: Promise lê `.then` e o
+    // Capacitor interpreta isso como chamada ao método nativo "then".
+    return {
+      registerActionTypes: (options: Parameters<typeof LocalNotifications.registerActionTypes>[0]) => LocalNotifications.registerActionTypes(options),
+      addListener: (event: "localNotificationActionPerformed", listener: Parameters<typeof LocalNotifications.addListener>[1]) => LocalNotifications.addListener(event, listener),
+      requestPermissions: () => LocalNotifications.requestPermissions(),
+      checkPermissions: () => LocalNotifications.checkPermissions(),
+      getPending: () => LocalNotifications.getPending(),
+      cancel: (options: Parameters<typeof LocalNotifications.cancel>[0]) => LocalNotifications.cancel(options),
+      schedule: (options: Parameters<typeof LocalNotifications.schedule>[0]) => LocalNotifications.schedule(options),
+    };
   } catch (err) {
     console.warn("[reminders] Falha ao obter plugin:", err);
     return null;

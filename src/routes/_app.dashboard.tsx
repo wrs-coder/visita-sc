@@ -1,3 +1,5 @@
+import { listActions, subscribeActions } from "@/lib/action-queue";
+import { coupleScope, overlayProgram, overlayThreads, programScope } from "@/lib/visit-week-pending";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ministryModalityLabel } from "@/lib/ministry-modality";
 import { telHref } from "@/lib/contact-format";
@@ -302,8 +304,9 @@ function Dashboard() {
     try {
       const { data: r } = await readFnWithMirrorSafe("couple-messages:super", () => listCoupleFn());
       if (r?.ok) {
-        setCoupleThreads(r.threads);
-        setCoupleUnread(r.unread);
+        const shown = overlayThreads(r.threads, listActions(coupleScope("super")), "super").threads;
+        setCoupleThreads(shown);
+        setCoupleUnread(shown.flatMap((t) => [t.root, ...t.replies]).filter((m) => m.author === "wife" && !m.read_by_super).length);
       }
     } catch (err) {
       console.warn("[dashboard] couple load failed", err);
@@ -314,7 +317,8 @@ function Dashboard() {
     // Recados não são urgentes na abertura: deixa a tela aparecer primeiro.
     const first = window.setTimeout(() => void loadCouple(), 1500);
     const stop = setVisibleInterval(loadCouple, 30_000);
-    return () => { window.clearTimeout(first); stop(); };
+    const offQueue = subscribeActions(() => { void loadCouple(); });
+    return () => { window.clearTimeout(first); stop(); offQueue(); };
   }, [loadCouple]);
 
   // Eventos do circuito de hoje (escopos visíveis ao super = todos os próprios).
@@ -449,10 +453,11 @@ function Dashboard() {
       try {
         const { data: r } = await readFnWithMirrorSafe(`elder-program:${visit.id}`, () => fnLoadElder({ data: { visitId: visit.id } }));
         if (cancelled || !r?.ok) return;
-        setElderPastoral(r.pastoral);
-        setElderEncouragement(r.encouragement);
-        setElderRecommendations(r.recommendations);
-        setElderLocal(r.local);
+        const shown = overlayProgram({ slots: r.slots.map((x) => x.label), pastoral: r.pastoral, encouragement: r.encouragement, recommendations: r.recommendations, local: r.local }, listActions(programScope(visit.id))).lists;
+        setElderPastoral(shown.pastoral);
+        setElderEncouragement(shown.encouragement);
+        setElderRecommendations(shown.recommendations);
+        setElderLocal(shown.local);
       } catch (err) {
         console.warn("[dashboard] elder program load failed", err);
       }

@@ -305,9 +305,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch { /* segue com a saída */ }
     try { sessionStorage.setItem("visita-sc:logout-intent", "1"); } catch { /* noop */ }
     try { await clearVault(); } catch { /* noop */ }
+    try { (await import("@/lib/action-queue")).clearActionQueue(); } catch { /* noop */ }
     clearOfflineSession();
     clearSessionBackup();
-    try { (await import("@/lib/action-queue")).clearActionQueue(); } catch { /* noop */ }
     try { await supabase.auth.signOut(); } catch { /* sessão local já limpa abaixo */ }
     // Entrada via PIN não tem sessão do servidor: limpa o estado manualmente.
     setSession(null); setUser(null);

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   __setActionDepsForTests, actionCounts, actionQueueSize, clearActionQueue, flushActions, listActions,
   listRefusedActions, registerAction, runOrQueue, type ActionResult,
@@ -25,7 +25,7 @@ function setup() {
 }
 
 describe("fila de ações do aparelho", () => {
-  beforeEach(setup);
+  beforeEach(() => { vi.restoreAllMocks(); setup(); });
 
   it("com a nuvem no ar, envia direto e não guarda nada", async () => {
     const r = await runOrQueue("save", { n: "a" }, opts);
@@ -133,4 +133,57 @@ describe("fila de ações do aparelho", () => {
     clearActionQueue();
     expect(actionQueueSize()).toBe(0);
   });
+  it("correções de campos diferentes do mesmo card são unidas", async () => {
+    net.online = false;
+    await runOrQueue("program.update", { id: "r1", patch: { full_name: "João" } }, { ...opts, coalesceKey: "update:r1" });
+    await runOrQueue("program.update", { id: "r1", patch: { purpose: "elder" } }, { ...opts, coalesceKey: "update:r1" });
+    expect(actionQueueSize()).toBe(1);
+    expect(listActions()[0]?.data).toMatchObject({ patch: { full_name: "João", purpose: "elder" } });
+  });
+
+  it("uma conta nunca vê nem envia a fila de outra conta", async () => {
+    let owner = "user:a";
+    __setActionDepsForTests({ online: () => net.online, owner: () => owner });
+    net.online = false;
+    await runOrQueue("save", { n: "a" }, opts);
+    owner = "user:b";
+    expect(actionQueueSize()).toBe(0);
+    await runOrQueue("save", { n: "b" }, opts);
+    expect(actionQueueSize()).toBe(1);
+    owner = "user:a";
+    expect(listActions()[0]?.data).toEqual({ n: "a" });
+    clearActionQueue();
+    owner = "user:b";
+    expect(listActions()[0]?.data).toEqual({ n: "b" });
+  });
+
+  it("aparelho sem espaço não anuncia que guardou uma mudança", async () => {
+    net.online = false;
+    vi.spyOn(localStorage, "setItem").mockImplementation(() => { throw new Error("quota"); });
+    const r = await runOrQueue("save", { n: "1" }, opts);
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain("Sem espaço");
+    expect(actionQueueSize()).toBe(0);
+  });
+
+  it("salvar de novo durante o envio não perde a versão nova", async () => {
+    net.online = false;
+    await runOrQueue("save", { n: "v1" }, { ...opts, coalesceKey: "one" });
+    net.online = true;
+    let first = true;
+    registerAction<{ n: string }>("save", async (d) => {
+      calls.push(d.n);
+      if (first) {
+        first = false;
+        net.online = false;
+        await runOrQueue("save", { n: "v2" }, { ...opts, coalesceKey: "one" });
+        net.online = true;
+      }
+      return { ok: true };
+    });
+    await flushActions();
+    expect(calls).toEqual(["v1", "v2"]);
+    expect(actionQueueSize()).toBe(0);
+  });
+
 });

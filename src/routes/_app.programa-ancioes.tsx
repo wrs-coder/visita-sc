@@ -218,14 +218,14 @@ function Page() {
     ] as const;
     const cleanPatch: Record<string, unknown> = {};
     for (const k of allowed) if (k in patch) cleanPatch[k] = (patch as Record<string, unknown>)[k];
-    const r = await runOrQueue("program.update", { id: ev.id, visitId: visit.id, section: ev.section, patch: cleanPatch }, { ...queueOpts, queuedResult: queuedOk() });
+    const r = await runOrQueue("program.update", { id: ev.id, visitId: visit.id, section: ev.section, patch: cleanPatch }, { ...queueOpts, coalesceKey: `program:update:${visit.id}:${ev.id}`, queuedResult: queuedOk() });
     if (!r.ok) toast.error(r.error);
   };
 
   const savePastoralSlot = async (ev: ElderVisitEventDTO, label: string): Promise<boolean> => {
     if (!isSuper || !canEdit || ev.visit_id !== visit.id) return false;
     try {
-      const r = await runOrQueue("program.update", { id: ev.id, visitId: visit.id, section: "pastoral", patch: { slot_label: label } }, { ...queueOpts, queuedResult: queuedOk() });
+      const r = await runOrQueue("program.update", { id: ev.id, visitId: visit.id, section: "pastoral", patch: { slot_label: label } }, { ...queueOpts, coalesceKey: `program:update:${visit.id}:${ev.id}`, queuedResult: queuedOk() });
       if (!r.ok) { toast.error(t("elderProgram.slotSaveFailed")); return false; }
       setPastoral((rows) => rows.map((row) => row.id === ev.id ? { ...row, slot_label: label } : row));
       try {

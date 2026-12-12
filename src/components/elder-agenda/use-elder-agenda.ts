@@ -86,7 +86,7 @@ export function useElderAgenda(visitId: string | null | undefined) {
     ));
     if (r.ok) setData((d) => { if (!d) return d; const next = { ...d, payload, pendingSave: !!r.queued || d.pendingSave }; writeAgendaCache(`visit.${visitId}`, next); return next; });
     if (r.ok && !r.queued) void reload(); // o que aparece = o que ficou salvo (inclui o que outros mandaram)
-    return r.ok ? { ok: true } : { ok: false, error: r.error ?? "Não foi possível salvar." };
+    return r.ok ? { ok: true, queued: !!r.queued } : { ok: false, error: r.error ?? "Não foi possível salvar." };
   }, [visitId, raw, reload]);
 
   const publish: AgendaPublisher = useCallback(async () => {
@@ -96,7 +96,7 @@ export function useElderAgenda(visitId: string | null | undefined) {
       { area: "agenda", scope: agendaScope(`visit.${visitId}`), queuedResult: { ok: true as boolean, error: undefined as string | undefined } },
     ));
     if (r.ok && !r.queued) await reload();
-    return r.ok ? { ok: true } : { ok: false, error: r.error ?? "Não foi possível enviar." };
+    return r.ok ? { ok: true, queued: !!r.queued } : { ok: false, error: r.error ?? "Não foi possível enviar." };
   }, [visitId, reload]);
 
   const attachmentApi = useMemo<AgendaAttachmentApi | undefined>(() => {

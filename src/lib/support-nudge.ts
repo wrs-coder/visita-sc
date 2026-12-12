@@ -17,6 +17,11 @@ export function nudgeCycle(state: NudgeState, now: number): number {
   return Math.max(0, Math.floor((now - state.anchor) / NUDGE_CYCLE_MS));
 }
 
+/** O toque encerra também a piscada suave até o próximo ciclo. */
+export function isSupportPulseActive(state: NudgeState, now: number): boolean {
+  return state.dismissedCycle !== nudgeCycle(state, now);
+}
+
 /** Destaque ligado: primeiros 2 dias de cada ciclo, até a pessoa tocar. */
 export function isNudgeActive(state: NudgeState, now: number): boolean {
   if (now < state.anchor) return false;
@@ -53,4 +58,9 @@ export function dismissSupportNudge(now = Date.now()): void {
   if (typeof window === "undefined") return;
   try { localStorage.setItem(KEY, JSON.stringify(dismissNudge(read(now), now))); } catch { /* sem espaço */ }
   window.dispatchEvent(new CustomEvent(SUPPORT_NUDGE_EVENT));
+}
+
+export function supportPulseActive(now = Date.now()): boolean {
+  if (typeof window === "undefined") return false;
+  return isSupportPulseActive(read(now), now);
 }

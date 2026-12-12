@@ -37,7 +37,7 @@ import {
   type CoupleThread,
 } from "@/lib/couple-messages.functions";
 import { listActions, runOrQueue, subscribeActions } from "@/lib/action-queue";
-import { coupleScope, newActionId, overlayThreads, queuedOk } from "@/lib/visit-week-pending";
+import { coupleScope, newActionId, overlayThreads, queuedOk, requireActionOk } from "@/lib/visit-week-pending";
 import { CoupleMessagesReportDialog } from "@/components/visit-week/CoupleMessagesReportDialog";
 import { VisitWeekReportButton } from "@/components/visit-week/VisitWeekReportDialog";
 import { useActiveVisit } from "@/hooks/use-active-visit";
@@ -54,8 +54,8 @@ function Page() {
   // ficam guardados aqui e sobem sozinhos depois.
   const q = { area: "messages" as const, scope: coupleScope("super") };
   const createFn = (o: { data: { parentId?: string; title?: string; body: string } }) =>
-    runOrQueue("couple.create", { id: newActionId(), ...o.data }, { ...q, queuedResult: queuedOk() });
-  const delFn = (o: { data: { rootId: string } }) => runOrQueue("couple.delete", o.data, { ...q, queuedResult: queuedOk() });
+    runOrQueue("couple.create", { id: newActionId(), ...o.data }, { ...q, queuedResult: queuedOk() }).then(requireActionOk);
+  const delFn = (o: { data: { rootId: string } }) => runOrQueue("couple.delete", o.data, { ...q, queuedResult: queuedOk() }).then(requireActionOk);
 
   const [threads, setThreads] = useState<CoupleThread[]>([]);
   const [loading, setLoading] = useState(true);

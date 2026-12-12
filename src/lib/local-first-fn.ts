@@ -15,7 +15,7 @@ import { fnCacheKey, getCached, headersToRecord, isStale, storeResponse, toRespo
 
 export const READ_FN_HEADER = "x-visitasc-read";
 const FN_READ_TIMEOUT_MS = 15_000;
-const NON_READ_TIMEOUT_MS = 45_000;
+const NON_READ_TIMEOUT_MS = 12_000;
 
 /** Marca a função do servidor como "só leitura" (pode responder da cópia). */
 /**

@@ -57,7 +57,13 @@ export const createCoupleMessage = createServerFn({ method: "POST" })
       read_by_wife: false,
     });
     // Reenvio da fila do aparelho: o recado já gravado conta como enviado.
-    if (error && !(data.id && error.code === "23505")) throw new Error(error.message);
+    if (error) {
+      if (data.id && error.code === "23505") {
+        const { data: existing } = await supabase.from("couple_messages").select("id,superintendent_id,parent_id,author,body").eq("id", data.id).maybeSingle();
+        if (existing?.superintendent_id === userId && existing.author === "super" && existing.parent_id === (data.parentId ?? null) && existing.body === data.body) return { ok: true as const };
+      }
+      throw new Error(error.message);
+    }
     return { ok: true as const };
   });
 
@@ -138,7 +144,13 @@ export const wifeCreateCoupleMessage = createServerFn({ method: "POST" })
       read_by_super: false,
       read_by_wife: true,
     });
-    if (error && !(data.id && error.code === "23505")) throw new Error(error.message);
+    if (error) {
+      if (data.id && error.code === "23505") {
+        const { data: existing } = await supabaseAdmin.from("couple_messages").select("id,superintendent_id,parent_id,author,body").eq("id", data.id).maybeSingle();
+        if (existing?.superintendent_id === superId && existing.author === "wife" && existing.parent_id === (data.parentId ?? null) && existing.body === data.body) return { ok: true as const };
+      }
+      throw new Error(error.message);
+    }
     return { ok: true as const };
   });
 

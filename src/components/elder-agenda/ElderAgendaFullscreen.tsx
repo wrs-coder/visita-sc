@@ -58,7 +58,7 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose, closed = {
     if (c.type === "analysis" && c.analysis) parts.push(<AnalysisCard key="an" id={c.id} section={c.analysis} />);
     if (c.type === "eldersInfo" && c.responses.length) parts.push(<ResponsesCarousel key="r" card={c} />);
     if (c.type !== "recs") { const t = text(c.html); if (t) parts.push(<div key="h">{t}</div>); }
-    if (c.attachments.length) parts.push(<AgendaAttachments key="a" card={c} editable={false} includeLocal={isSc} api={data.attachmentApi} offline={!!data.offline} onChange={() => undefined} />);
+    if (c.attachments.length) parts.push(<AgendaAttachments key="a" card={c} editable={false} includeLocal={isSc} api={data.attachmentApi} offline={!!data.offline || !!data.fromDevice} onChange={() => undefined} />);
     return parts;
   };
 

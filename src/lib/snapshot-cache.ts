@@ -16,6 +16,7 @@
 //
 // Retrocompatível: leituras aceitam ambos os formatos.
 
+import { noteStorageFull } from "@/lib/storage-warning";
 import LZString from "lz-string";
 const { compressToUTF16, decompressFromUTF16 } = LZString;
 
@@ -56,7 +57,7 @@ function writeEnvelope(k: string, env: V2Envelope<unknown>) {
     // Quota — tenta liberar snapshots antigos e reescrever uma vez.
     if (isQuotaError(err)) {
       purgeOldestSnapshots(3);
-      try { localStorage.setItem(k, JSON.stringify(env)); } catch { /* desiste */ }
+      try { localStorage.setItem(k, JSON.stringify(env)); } catch { noteStorageFull(); }
     }
   }
 }

@@ -62,8 +62,8 @@ export interface AgendaData {
   /** Ancião: o SC ainda não enviou. */ notPublished?: boolean;
   /** SC: ajustes salvos ainda não enviados. */ unsent?: boolean;
 }
-export type AgendaPublisher = () => Promise<{ ok: boolean; error?: string }>;
-export type AgendaSaver = (payload: AgendaPayload) => Promise<{ ok: boolean; error?: string }>;
+export type AgendaPublisher = () => Promise<{ ok: boolean; error?: string; queued?: boolean }>;
+export type AgendaSaver = (payload: AgendaPayload) => Promise<{ ok: boolean; error?: string; queued?: boolean }>;
 
 const ACCESS_NEXT: Record<AgendaAccess, AgendaAccess> = { sc: "coordinator", coordinator: "all", all: "sc" };
 const ACCESS_ICON: Record<AgendaAccess, typeof Lock> = { sc: Lock, coordinator: UserCog, all: Users };
@@ -216,7 +216,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
     setBusy(true);
     try {
       const r = await save(p);
-      if (r.ok) { setDirty(false); toast.success("Pauta salva."); if (after) setMode(after); return true; }
+      if (r.ok) { setDirty(false); toast.success(r.queued ? "Pauta guardada neste aparelho. Sobe sozinha quando a nuvem voltar." : "Pauta salva."); if (after) setMode(after); return true; }
       toast.error(r.error ?? "Não foi possível salvar."); return false;
     } catch { toast.error("Sem conexão. Tente salvar de novo."); return false; }
     finally { setBusy(false); }
@@ -613,7 +613,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
     try {
       if (dirty && !(await onSave())) return;
       const r = await onPublish();
-      if (r.ok) { toast.success("Pauta enviada aos anciãos."); setPublishOpen(false); } else toast.error(r.error ?? "Não foi possível enviar.");
+      if (r.ok) { toast.success(r.queued ? "Envio guardado neste aparelho. A pauta chega aos anciãos quando a nuvem voltar." : "Pauta enviada aos anciãos."); setPublishOpen(false); } else toast.error(r.error ?? "Não foi possível enviar.");
     } catch { toast.error("Sem conexão. Conecte-se para enviar."); } finally { setPublishing(false); }
   };
   const fmtSent = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", " às");

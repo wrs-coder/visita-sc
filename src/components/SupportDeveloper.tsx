@@ -11,7 +11,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 const PIX_EMAIL = "wrscircuito@gmail.com";
@@ -88,6 +88,7 @@ export function SupportDeveloperDialog({
   onOpenChange?: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
+  useEffect(() => { if (open) dismissSupportNudge(); }, [open]);
   return (
     <Dialog
       open={open}

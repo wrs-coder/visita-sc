@@ -835,7 +835,7 @@ body.outline-fs-open .outline-fs-hide { display: none !important; }
   color: var(--support-red);
 }
 .support-heart > * { grid-area: 1 / 1; }
-.support-heart-icon { animation: support-blink 1s ease-in-out infinite; }
+.support-heart[data-pulse="1"] .support-heart-icon { animation: support-blink 1s ease-in-out infinite; }
 .support-heart-hand { visibility: hidden; }
 .support-heart[data-nudge="1"] { transform: scale(1.35); }
 .support-heart[data-nudge="1"] .support-heart-icon {

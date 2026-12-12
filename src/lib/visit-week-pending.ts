@@ -88,6 +88,9 @@ export function overlayThreads(threads: CoupleThread[], actions: QueuedAction[],
       pendingIds.add(d.id);
     } else if (a.action === "couple.delete" && d.rootId) {
       out = out.filter((t) => t.root.id !== d.rootId);
+    } else if (a.action === "couple.markRead" || a.action === "couple.wifeMarkRead") {
+      const read = (m: CoupleMessage) => author === "super" ? { ...m, read_by_super: true } : { ...m, read_by_wife: true };
+      out = out.map((t) => ({ root: read(t.root), replies: t.replies.map(read) }));
     }
   }
   return { threads: out, pendingIds };
@@ -114,4 +117,10 @@ export function queuedOk(): { ok: boolean; error: string | null };
 export function queuedOk<R extends object>(extra: R): { ok: boolean; error: string | null } & R;
 export function queuedOk(extra?: object) {
   return { ok: true as boolean, error: null as string | null, ...extra };
+}
+
+/** O salvamento não pode anunciar sucesso quando o aparelho ficou sem espaço. */
+export function requireActionOk<T extends { ok: boolean; error?: string | null }>(result: T): T {
+  if (!result.ok) throw new Error(result.error ?? "Não foi possível guardar esta mudança.");
+  return result;
 }

@@ -164,6 +164,14 @@ export async function prefetchAllForOffline(opts: PrefetchOpts): Promise<{
 
   const steps: Step[] = [
     {
+      label: "Modelos de pauta",
+      tables: ["elder_agenda_templates"],
+      run: async () => {
+        if (role !== "superintendent") return;
+        await fetchTable("elder_agenda_templates", (q) => q.select("*").eq("superintendent_id", userId));
+      },
+    },
+    {
       label: tr("offline.step.profile", "Perfil"),
       tables: ["profiles"],
       run: async () => {
@@ -543,6 +551,13 @@ export async function prefetchAllForOffline(opts: PrefetchOpts): Promise<{
     }
     onProgress?.({ step: i + 1, total, label: step.label, errors });
     await new Promise((r) => setTimeout(r, 10));
+  }
+
+  // As mesmas cópias das telas são preparadas em todos os caminhos de
+  // download (Perfil, menu e preparo off-line), sem criar consulta periódica.
+  if (!signal?.aborted && role) {
+    try { errors += await (await import("@/lib/visit-screens-warm")).warmVisitScreens(role); }
+    catch { errors++; }
   }
 
   // Marca timestamp do último warm-up (mesmo que parcial) e persiste o baseline.

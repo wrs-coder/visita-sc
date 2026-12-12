@@ -99,9 +99,8 @@ export function resumeOnlineWith(deps: ResumeDeps, force = false): Promise<Resum
       return "offline";
     } finally {
       clearTimeout(timer);
-      inflight = null;
     }
-  })();
+  })().finally(() => { inflight = null; });
   return inflight;
 }
 
