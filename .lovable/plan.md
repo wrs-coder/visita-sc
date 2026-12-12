@@ -54,34 +54,71 @@ Texto novo (português; inglês e espanhol traduzidos com o mesmo sentido):
 
 Corrigi só um deslize de digitação: "é um naturalmente um desafio" → "é naturalmente um desafio".
 
-Destaque:
-- No Perfil, o card sobe para o topo da página, com fundo na cor principal suave, ícone de coração e o botão "Copiar chave PIX" em tamanho cheio.
-- No menu, o item "Apoie o desenvolvedor" ganha o coração na cor principal.
-- Os três parágrafos aparecem separados, com a primeira frase em destaque.
+Destaque em três lugares. Em todos, as informações completas (texto, PIX, Wise, WhatsApp) são as mesmas.
+
+1. Perfil: o card sobe para o topo e fica recolhido, mostrando só "♥ Apoie o desenvolvedor". Um toque expande; outro recolhe. O aparelho lembra se ficou aberto ou fechado.
 
 ```text
 ┌──────────────────────────────────┐
 │  Perfil                          │
 │ ┌──────────────────────────────┐ │
-│ │ ♥  Apoie o desenvolvedor     │ │
-│ │                              │ │
-│ │ O Visita SC foi criado de    │ │
-│ │ irmão para irmão…            │ │
-│ │                              │ │
-│ │ Embora não tenha custos…     │ │
-│ │                              │ │
-│ │ Caso o app lhe seja útil…    │ │
-│ │                              │ │
-│ │ [   Copiar chave PIX       ] │ │
-│ │ [ Wise ]      [ WhatsApp ]   │ │
-│ │ Acesso 100% gratuito a todos │ │
+│ │ ♥  Apoie o desenvolvedor   ⌄ │ │
 │ └──────────────────────────────┘ │
 │  Meus dados                      │
 │  …                               │
 └──────────────────────────────────┘
+        toque  ↓
+│ ┌──────────────────────────────┐ │
+│ │ ♥  Apoie o desenvolvedor   ⌃ │ │
+│ │ O Visita SC foi criado de…   │ │
+│ │ [   Copiar chave PIX       ] │ │
+│ │ [ Wise ]      [ WhatsApp ]   │ │
+│ └──────────────────────────────┘ │
 ```
 
-Ideia opcional (não incluída): um lembrete discreto no painel inicial a cada 60 dias, que some com um toque.
+2. Painel lateral: um botão "♥ Apoie" na mesma linha de "Escuro" e "Preto", no mesmo formato. Ao tocar, abre o card flutuante com tudo.
+
+```text
+┌───────────────────────────┐
+│  Visita SC                │
+│ ┌───────┐┌───────┐┌─────┐ │
+│ │  ☾    ││  ●    ││  ♥  │ │
+│ │Escuro ││ Preto ││Apoie│ │
+│ └───────┘└───────┘└─────┘ │
+│  Painel                   │
+│  Circuito                 │
+│  …                        │
+└───────────────────────────┘
+```
+
+3. Acesso do corpo de anciãos: ao lado do nome e da data da visita, um "♥ Apoie o desenvolvedor" discreto. Ao tocar, abre o mesmo card flutuante. Em tela estreita, fica só o coração com o texto na linha de baixo.
+
+```text
+┌──────────────────────────────────┐
+│ Visita SC                    ☰   │
+├──────────────────────────────────┤
+│ Central · 08/12 — 13/12          │
+│              ♥ Apoie o desenv.   │
+│ ┌──────────────────────────────┐ │
+│ │ Programa da semana           │ │
+```
+
+Card flutuante (o mesmo de hoje, com o texto novo em três parágrafos):
+
+```text
+      ┌────────────────────────┐
+      │ ♥ Apoie o desenvolvedor│
+      │ O Visita SC foi criado…│
+      │ Embora não tenha…      │
+      │ Caso o app lhe seja…   │
+      │ [  Copiar chave PIX  ] │
+      │ [ Abrir Wise ]         │
+      │ [ Falar no WhatsApp ]  │
+      │        [ Fechar ]      │
+      └────────────────────────┘
+```
+
+O item que já existe no menu e o link da tela de entrada continuam abrindo o mesmo card.
 
 ## Detalhes técnicos das Partes 1 a 3
 
@@ -92,7 +129,7 @@ Ideia opcional (não incluída): um lembrete discreto no painel inicial a cada 6
 - `use-elder-agenda.ts` / `GuestElderAgenda.tsx`: cópia primeiro, rede por trás; `clearAgendaCache` só na finalização.
 - `mirror-tables.ts`: incluir `elder_agenda_templates`.
 - Gravações em localStorage com `catch { /* quota */ }` nas cópias e filas passam a emitir um evento de pouco espaço.
-- `SupportDeveloper.tsx`, `_app.perfil.tsx`, `_app.tsx`, `pt/en/es.json` (`support.body` vira três chaves); cores só por tokens de `src/styles.css`.
+- `SupportDeveloper.tsx` (texto em três chaves, ícone de coração), `_app.perfil.tsx` (card no topo, recolhível via `collapsible-blocks.tsx`, estado em localStorage), `ThemeToggle.tsx`/menu lateral em `_app.tsx` (terceiro botão na linha de Escuro/Preto abrindo `SupportDeveloperDialog`), `visitante.painel.tsx` (botão ao lado de título e data da visita), `pt/en/es.json`; cores só por tokens de `src/styles.css`.
 - Testes: `pin-resume.test.ts` (chave mais nova vence, modo provisório volta ao normal, recusa real não apaga dados), testes de cópia da pauta e do download das respostas.
 
 # Parte 4 — Semana da visita gravando sem a nuvem
