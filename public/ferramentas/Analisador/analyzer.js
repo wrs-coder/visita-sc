@@ -748,7 +748,10 @@
     var inKeys = {};
     cards.forEach(function (p) { if (info[p.id] && info[p.id].inactive) { p.area = "in"; inKeys[info[p.id].key] = 1; } });
     var act = cards.filter(function (p) { return p.area !== "in"; });
-    var r = analyze(act, { from: per.from, to: per.to, studyRule: d.studyRule || "last" });
+    // Cada backup usa só suas próprias confirmações, nunca as da visita aberta.
+    var savedConfirm = CONFIRM, r;
+    try { setConfirm(d.confirm || {}); r = analyze(act, { from: per.from, to: per.to, studyRule: d.studyRule || "last" }); }
+    finally { setConfirm(savedConfirm); }
     var tt = monthlyTotals(act, { from: per.from, to: per.to }), n = tt.months.length;
     var sum = function (f) { return tt.months.reduce(function (a, k) { return a + f(tt.rows[k]); }, 0); };
     var att = attendance(d.s88 || {}, act, per);

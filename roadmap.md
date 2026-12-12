@@ -160,4 +160,4 @@
 ## Analisador — edição S-21 (11/12)
 - [x] Edição direta dos relatórios e observações no cartão.
 - [x] Gaveta recolhida com dados, privilégios, confirmações e observações.
-- [ ] Validar navegação, alerta, persistência, exportações e isolamento.
+- [x] Validar navegação, alerta, persistência, exportações e isolamento (150 testes; celular 393×687 e computador 1280×1800; backup, Pauta, PDF e edição sem internet).

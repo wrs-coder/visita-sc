@@ -18,6 +18,7 @@ const A = ("analyze" in an ? an : globals["Analisador"]) as {
   analyze: (c: Card[], p: { from: string; to: string }) => Result;
   analyzeRp: (c: Card[], p: { from: string; to: string }, y: number) => Result;
   monthlyTotals: (c: Card[], p: { from: string; to: string }) => { rows: Record<string, Record<string, number>> };
+  visitMetrics: (d: { cards: Card[]; period: typeof period; confirm?: Record<string, Record<string, boolean>> }) => { values: Record<string, number> } | null;
   cardNav: (ids: string[], id: string) => { prev: string | null; next: string | null; pos: number };
   alertLine: (name: string, text: string) => string;
 };
@@ -65,6 +66,13 @@ describe("Correção e confirmação S-21", () => {
     expect(A.analyzeRp([p], period, 2027).counts["below"]).toBe(0);
     A.setConfirm({});
     expect(A.analyzeRp([p], period, 2027).counts["below"]).toBe(1);
+  });
+  it("confirmar na visita atual não altera o progresso de backups antigos", () => {
+    const p = card();
+    A.setConfirm({ ana: { irregular: true } });
+    expect(A.visitMetrics({ cards: [p], period })?.values["irregular"]).toBe(0);
+    expect(A.visitMetrics({ cards: [p], period, confirm: { ana: { irregular: true } } })?.values["irregular"]).toBe(1);
+    expect(A.analyze([p], period).counts["irregular"]).toBe(1);
   });
   it("setas respeitam início, fim e ordem da lista", () => {
     expect(A.cardNav(["ana", "beto"], "ana")).toMatchObject({ pos: 1, prev: null, next: "beto" });
