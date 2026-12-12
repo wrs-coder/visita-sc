@@ -110,6 +110,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          requested_fields: Json | null
           superintendent_id: string
           updated_at: string
         }
@@ -119,6 +120,7 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          requested_fields?: Json | null
           superintendent_id: string
           updated_at?: string
         }
@@ -127,6 +129,7 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          requested_fields?: Json | null
           superintendent_id?: string
           updated_at?: string
         }
@@ -841,6 +844,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          requested_fields: Json | null
           superintendent_id: string
           updated_at: string
         }
@@ -850,6 +854,7 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          requested_fields?: Json | null
           superintendent_id: string
           updated_at?: string
         }
@@ -858,6 +863,7 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          requested_fields?: Json | null
           superintendent_id?: string
           updated_at?: string
         }
@@ -1659,6 +1665,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          requested_fields: Json | null
           superintendent_id: string
           updated_at: string
           weekend_closing_song: string | null
@@ -1672,6 +1679,7 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          requested_fields?: Json | null
           superintendent_id: string
           updated_at?: string
           weekend_closing_song?: string | null
@@ -1684,6 +1692,7 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          requested_fields?: Json | null
           superintendent_id?: string
           updated_at?: string
           weekend_closing_song?: string | null
@@ -1898,6 +1907,7 @@ export type Database = {
           phone: string | null
           updated_at: string
           username: string | null
+          visit_features: Json | null
           wife_display_name: string | null
           wife_invite_code: string | null
         }
@@ -1912,6 +1922,7 @@ export type Database = {
           phone?: string | null
           updated_at?: string
           username?: string | null
+          visit_features?: Json | null
           wife_display_name?: string | null
           wife_invite_code?: string | null
         }
@@ -1925,6 +1936,7 @@ export type Database = {
           phone?: string | null
           updated_at?: string
           username?: string | null
+          visit_features?: Json | null
           wife_display_name?: string | null
           wife_invite_code?: string | null
         }
@@ -1987,6 +1999,7 @@ export type Database = {
           id: string
           meal_day_notes: NonNullable<Json>
           name: string
+          requested_fields: Json | null
           slot: number
           study_day_notes: NonNullable<Json>
           study_general_observations: string | null
@@ -2000,6 +2013,7 @@ export type Database = {
           id?: string
           meal_day_notes?: NonNullable<Json>
           name: string
+          requested_fields?: Json | null
           slot: number
           study_day_notes?: NonNullable<Json>
           study_general_observations?: string | null
@@ -2012,6 +2026,7 @@ export type Database = {
           id?: string
           meal_day_notes?: NonNullable<Json>
           name?: string
+          requested_fields?: Json | null
           slot?: number
           study_day_notes?: NonNullable<Json>
           study_general_observations?: string | null
@@ -2379,6 +2394,7 @@ export type Database = {
           elders_meeting_time: string | null
           elders_observations: string | null
           elders_weekday: number | null
+          feature_overrides: Json | null
           field_observations: string | null
           midweek_final_song: string | null
           midweek_observations: string | null
@@ -2398,6 +2414,7 @@ export type Database = {
           elders_meeting_time?: string | null
           elders_observations?: string | null
           elders_weekday?: number | null
+          feature_overrides?: Json | null
           field_observations?: string | null
           midweek_final_song?: string | null
           midweek_observations?: string | null
@@ -2416,6 +2433,7 @@ export type Database = {
           elders_meeting_time?: string | null
           elders_observations?: string | null
           elders_weekday?: number | null
+          feature_overrides?: Json | null
           field_observations?: string | null
           midweek_final_song?: string | null
           midweek_observations?: string | null

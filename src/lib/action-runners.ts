@@ -11,6 +11,8 @@ import {
 } from "@/lib/couple-messages.functions";
 import { deactivateScheduleEvent } from "@/lib/schedule-cleanup.functions";
 
+import { setTemplateRequestedFields, setVisitFeatureOverrides, setVisitFeatureSettings } from "@/lib/visit-features.functions";
+
 type In<F> = F extends (opts: { data: infer D }) => unknown ? D : never;
 
 registerAction<In<typeof updateElderProgramEvent>>("program.update", (data) => updateElderProgramEvent({ data }));
@@ -31,3 +33,7 @@ registerAction<In<typeof wifeCreateCoupleMessage>>("couple.wifeCreate", (data) =
 registerAction<In<typeof wifeMarkCoupleMessagesRead>>("couple.wifeMarkRead", (data) => wifeMarkCoupleMessagesRead({ data }));
 
 registerAction<In<typeof deactivateScheduleEvent>>("schedule.deactivate", (data) => deactivateScheduleEvent({ data }));
+
+registerAction<In<typeof setVisitFeatureSettings>>("features.set", (data) => setVisitFeatureSettings({ data }));
+registerAction<In<typeof setVisitFeatureOverrides>>("features.visit", (data) => setVisitFeatureOverrides({ data }));
+registerAction<In<typeof setTemplateRequestedFields>>("features.requested", (data) => setTemplateRequestedFields({ data }));

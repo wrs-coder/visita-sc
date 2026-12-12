@@ -23,7 +23,7 @@ export const ACTION_QUEUE_EVENT = "visita-sc:action-queue";
 const BACKOFF_MS = [5_000, 15_000, 60_000, 5 * 60_000, 15 * 60_000];
 export const MAX_ACTION_ATTEMPTS = 5;
 
-export type ActionArea = "program" | "agenda" | "messages" | "schedule";
+export type ActionArea = "program" | "agenda" | "messages" | "schedule" | "settings";
 
 export type QueuedAction = {
   id: string;
@@ -129,7 +129,7 @@ export function listActions(scope?: string): QueuedAction[] {
 }
 export function actionQueueSize(): number { return readList(KEY).length; }
 export function actionCounts(): Record<ActionArea, number> {
-  const out: Record<ActionArea, number> = { program: 0, agenda: 0, messages: 0, schedule: 0 };
+  const out: Record<ActionArea, number> = { program: 0, agenda: 0, messages: 0, schedule: 0, settings: 0 };
   for (const a of readList(KEY)) out[a.area] = (out[a.area] ?? 0) + 1;
   return out;
 }

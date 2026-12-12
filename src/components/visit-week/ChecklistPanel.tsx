@@ -1,3 +1,4 @@
+import { AskField } from "@/components/visit-week/AskField";
 import { useEffect, useState } from "react";
 import { infoSavePatch } from "@/lib/checklist/info-autodone";
 import { useTranslation } from "react-i18next";
@@ -143,7 +144,7 @@ export function ChecklistPanel() {
               <AccordionContent>
                 <fieldset disabled={!editAllowed} className="space-y-3 pt-1 pb-3 disabled:opacity-70 min-w-0 border-0 p-0 m-0">
                   <FieldArea label={t("checklistPage.infoLabel")} v={it.info_text ?? ""} onSave={(v) => update(it.id, infoSavePatch(v))} readOnly={!canEdit} />
-                  <FieldArea label={t("checklistPage.linkNotesLabel")} v={it.link_or_notes ?? ""} onSave={(v) => update(it.id, { link_or_notes: v })} readOnly={!canEdit} />
+                  <AskField part="checklist" field="link_or_notes"><FieldArea label={t("checklistPage.linkNotesLabel")} v={it.link_or_notes ?? ""} onSave={(v) => update(it.id, { link_or_notes: v })} readOnly={!canEdit} /></AskField>
                   {canManage && (
                     <div className="flex gap-2">
                       <Button size="sm" variant="outline" onClick={() => setEditItem(it)}><Pencil className="h-3.5 w-3.5 mr-1" />{t("checklistPage.edit")}</Button>

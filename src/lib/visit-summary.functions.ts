@@ -5,6 +5,7 @@ import { fieldModalityText } from "@/lib/enum-labels";
 // (apenas leitura — RLS já permite o super ler tudo da própria
 // congregação via policies existentes).
 import { createServerFn } from "@tanstack/react-start";
+import { applyAccessToSnapshot } from "@/lib/visit-features";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -283,5 +284,10 @@ export const getSuperVisitSummary = createServerFn({ method: "POST" })
       elderProgram,
       templateExtras,
     };
-    return JSON.parse(JSON.stringify(payload)) as typeof payload;
+    // Recursos desligados somem para todos; campos não pedidos somem para os anciãos.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { loadVisitAccess } = await import("./visit-features.server");
+    const access = await loadVisitAccess(supabaseAdmin, visit.id);
+    const shaped = applyAccessToSnapshot({ ...payload, templateExtras: { ...templateExtras, access } }, access, { stripFields: cong.superintendent_id !== userId });
+    return JSON.parse(JSON.stringify(shaped)) as typeof shaped;
   });

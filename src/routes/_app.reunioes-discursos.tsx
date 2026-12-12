@@ -1,5 +1,7 @@
 import { appConfirm } from "@/components/ui/app-dialogs";
 import { VisitProgramTabs } from "@/components/visit-week/VisitProgramTabs";
+import { useVisitAccess } from "@/hooks/use-visit-access";
+import { VisitAccessProvider } from "@/components/visit-week/AskField";
 import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -312,7 +314,15 @@ function TabsGuarded({
   const { visit } = useActiveVisit();
   const { editEnabled, setEditEnabled } = useMeetingsEditMode();
   const [reportOpen, setReportOpen] = useState(false);
+  // Sub-abas desligadas em "Recursos da semana da visita" somem (nada é apagado).
+  const access = useVisitAccess(visit?.id);
+  const tabOn: Record<string, boolean> = {
+    campo: access.on("field"), meio: access.on("midweek"), fim: access.on("weekend"),
+    pioneiros: access.on("pioneer"), ancios: access.on("elders"),
+  };
+  const shownTab = tabOn[currentTab] ? currentTab : (Object.keys(tabOn).find((k) => tabOn[k]) ?? currentTab);
   const handleTabChange = async (v: string) => {
+    if (!tabOn[v]) return;
     if (draft?.dirty) {
       const ok = await appConfirm(t("meetingsTalks.unsavedConfirm"));
       if (!ok) return;
@@ -344,6 +354,7 @@ function TabsGuarded({
   }, [isSuper, editEnabled, draft?.dirty]);
 
   return (
+    <VisitAccessProvider visitId={visit?.id}>
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -366,26 +377,26 @@ function TabsGuarded({
 
       {isSuper && <SupervisorEditModeBar />}
 
-      <Tabs value={currentTab} onValueChange={handleTabChange} className="w-full">
+      <Tabs value={shownTab} onValueChange={handleTabChange} className="w-full">
         <div className="visit-week-tabs-sticky space-y-2">
           <TabsList className="flex flex-wrap h-auto w-full gap-1 bg-transparent p-0">
-            <TabsTrigger value="campo" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground border border-border/60">{t("meetingsTalks.tabCampo")}</TabsTrigger>
-            <TabsTrigger value="meio" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground border border-border/60">{t("meetingsTalks.tabMeio")}</TabsTrigger>
-            <TabsTrigger value="fim" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground border border-border/60">{t("meetingsTalks.tabFim")}</TabsTrigger>
-            <TabsTrigger value="pioneiros" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground border border-border/60">{t("meetingsTalks.tabPioneiros")}</TabsTrigger>
-            <TabsTrigger value="ancios" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground border border-border/60">{t("meetingsTalks.tabAncios")}</TabsTrigger>
+            {tabOn["campo"] && <TabsTrigger value="campo" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground border border-border/60">{t("meetingsTalks.tabCampo")}</TabsTrigger>}
+            {tabOn["meio"] && <TabsTrigger value="meio" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground border border-border/60">{t("meetingsTalks.tabMeio")}</TabsTrigger>}
+            {tabOn["fim"] && <TabsTrigger value="fim" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground border border-border/60">{t("meetingsTalks.tabFim")}</TabsTrigger>}
+            {tabOn["pioneiros"] && <TabsTrigger value="pioneiros" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground border border-border/60">{t("meetingsTalks.tabPioneiros")}</TabsTrigger>}
+            {tabOn["ancios"] && <TabsTrigger value="ancios" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground border border-border/60">{t("meetingsTalks.tabAncios")}</TabsTrigger>}
           </TabsList>
           <p className="visit-week-tab-hint" aria-live="polite">
-            {t(`meetingsTalks.tabHint${currentTab.charAt(0).toUpperCase()}${currentTab.slice(1)}`)}
+            {t(`meetingsTalks.tabHint${shownTab.charAt(0).toUpperCase()}${shownTab.slice(1)}`)}
           </p>
         </div>
         {panelsReady ? (
           <>
-            <TabsContent value="campo" className="mt-4 tab-fade-in"><TabErrorBoundary label={t("meetingsTalks.tabCampo")}><Suspense fallback={<PanelFallback />}><FieldMeetingsPanel /></Suspense></TabErrorBoundary></TabsContent>
-            <TabsContent value="meio" className="mt-4 tab-fade-in"><TabErrorBoundary label={t("meetingsTalks.tabMeio")}><Suspense fallback={<PanelFallback />}><MidweekPanel /></Suspense></TabErrorBoundary></TabsContent>
-            <TabsContent value="fim" className="mt-4 tab-fade-in"><TabErrorBoundary label={t("meetingsTalks.tabFim")}><Suspense fallback={<PanelFallback />}><WeekendPanel /></Suspense></TabErrorBoundary></TabsContent>
-            <TabsContent value="pioneiros" className="mt-4 tab-fade-in"><TabErrorBoundary label={t("meetingsTalks.tabPioneiros")}><Suspense fallback={<PanelFallback />}><PioneerPanel /></Suspense></TabErrorBoundary></TabsContent>
-            <TabsContent value="ancios" className="mt-4 tab-fade-in"><TabErrorBoundary label={t("meetingsTalks.tabAncios")}><Suspense fallback={<PanelFallback />}><EldersServantsPanel /></Suspense></TabErrorBoundary></TabsContent>
+            {tabOn["campo"] && <TabsContent value="campo" className="mt-4 tab-fade-in"><TabErrorBoundary label={t("meetingsTalks.tabCampo")}><Suspense fallback={<PanelFallback />}><FieldMeetingsPanel /></Suspense></TabErrorBoundary></TabsContent>}
+            {tabOn["meio"] && <TabsContent value="meio" className="mt-4 tab-fade-in"><TabErrorBoundary label={t("meetingsTalks.tabMeio")}><Suspense fallback={<PanelFallback />}><MidweekPanel /></Suspense></TabErrorBoundary></TabsContent>}
+            {tabOn["fim"] && <TabsContent value="fim" className="mt-4 tab-fade-in"><TabErrorBoundary label={t("meetingsTalks.tabFim")}><Suspense fallback={<PanelFallback />}><WeekendPanel /></Suspense></TabErrorBoundary></TabsContent>}
+            {tabOn["pioneiros"] && <TabsContent value="pioneiros" className="mt-4 tab-fade-in"><TabErrorBoundary label={t("meetingsTalks.tabPioneiros")}><Suspense fallback={<PanelFallback />}><PioneerPanel /></Suspense></TabErrorBoundary></TabsContent>}
+            {tabOn["ancios"] && <TabsContent value="ancios" className="mt-4 tab-fade-in"><TabErrorBoundary label={t("meetingsTalks.tabAncios")}><Suspense fallback={<PanelFallback />}><EldersServantsPanel /></Suspense></TabErrorBoundary></TabsContent>}
           </>
         ) : (
           <PanelFallback />
@@ -401,6 +412,7 @@ function TabsGuarded({
         />
       )}
     </div>
+    </VisitAccessProvider>
   );
 }
 

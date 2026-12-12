@@ -18,7 +18,8 @@ import { Loader2, Undo2 } from "lucide-react";
 import { useVisitTemplateExtras } from "@/hooks/use-visit-template-extras";
 import { TemplateExtraBlock, TemplateExtraEditable } from "./TemplateExtraBlock";
 import { useMeetingsEditMode, ReadOnlyValue } from "./meetings-edit-mode";
-import { EldersSubtitle, countFilled } from "@/components/templates/TemplateChrome";
+import { EldersSubtitle } from "@/components/templates/TemplateChrome";
+import { AskField, AskedSubtitle } from "@/components/visit-week/AskField";
 
 function formatScheduleText(t: (k: string) => string, weekday: number | null | undefined, time: string | null | undefined): string | null {
   if (weekday == null && !time) return null;
@@ -151,7 +152,7 @@ export function MidweekPanel() {
         editable={isSuper && editAllowed} type="textarea"
         onSaved={extras.reload}
       />
-      <EldersSubtitle filled={(row.meeting_at ? 2 : 0) + countFilled([row.chairman, row.closing_prayer])} total={4} />
+      <AskedSubtitle part="midweek" values={{ chairman: row.chairman, closing_prayer: row.closing_prayer }} plusFilled={row.meeting_at ? 2 : 0} plusTotal={2} />
       {showInputs ? (
         <fieldset className="grid gap-3 border-0 p-0 m-0">
           <DayTimePicker
@@ -160,14 +161,14 @@ export function MidweekPanel() {
             dayLabel={t("meetingsTalks.midweek.meetingDay")}
             timeLabel={t("meetingsTalks.midweek.meetingTime")}
           />
-          <div>
+          <AskField part="midweek" field="chairman">
             <Label>{t("meetingsTalks.midweek.chairman")}</Label>
             <FieldText invalid={!row.chairman} pending={pending.has("chairman")} value={row.chairman} onSave={(v) => save({ chairman: v })} placeholder={t("meetingsTalks.midweek.chairmanPlaceholder")} />
-          </div>
-          <div>
+          </AskField>
+          <AskField part="midweek" field="closing_prayer">
             <Label>{t("meetingsTalks.midweek.closingPrayer")}</Label>
             <FieldText invalid={!row.closing_prayer} pending={pending.has("closing_prayer")} value={row.closing_prayer} onSave={(v) => save({ closing_prayer: v })} placeholder={t("meetingsTalks.midweek.closingPrayerPlaceholder")} />
-          </div>
+          </AskField>
           <ThemeCard
             label={t("meetingsTalks.midweek.serviceTalk")}
             value={row.service_talk_theme}
@@ -179,8 +180,8 @@ export function MidweekPanel() {
       ) : (
         <div className="grid gap-3">
           <ReadOnlyValue label={`${t("meetingsTalks.midweek.meetingDay")} / ${t("meetingsTalks.midweek.meetingTime")}`} value={formatDayTime(t, row.meeting_at)} />
-          <ReadOnlyValue label={t("meetingsTalks.midweek.chairman")} value={row.chairman} />
-          <ReadOnlyValue label={t("meetingsTalks.midweek.closingPrayer")} value={row.closing_prayer} />
+          <AskField part="midweek" field="chairman"><ReadOnlyValue label={t("meetingsTalks.midweek.chairman")} value={row.chairman} /></AskField>
+          <AskField part="midweek" field="closing_prayer"><ReadOnlyValue label={t("meetingsTalks.midweek.closingPrayer")} value={row.closing_prayer} /></AskField>
           <ThemeCard label={t("meetingsTalks.midweek.serviceTalk")} value={row.service_talk_theme} editable={false} onSave={() => {}} />
         </div>
       )}
@@ -463,12 +464,12 @@ export function WeekendPanel() {
           <div className="grid gap-3">            <ReadOnlyValue label={`${t("meetingsTalks.weekend.meetingDay")} / ${t("meetingsTalks.weekend.meetingTime")}`} value={formatDayTime(t, row.meeting_at)} /></div>
         )}
         {showInputs ? (
-          <div className="min-w-0">
+          <AskField part="weekend" field="chairman" className="min-w-0">
             <Label>{t("meetingsTalks.weekend.chairman", { defaultValue: "Presidente" })}</Label>
             <FieldText pending={pending.has("chairman")} value={row.chairman ?? null} onSave={(v) => save({ chairman: v })} placeholder={t("meetingsTalks.midweek.chairmanPlaceholder")} />
-          </div>
+          </AskField>
         ) : (
-          <ReadOnlyValue label={t("meetingsTalks.weekend.chairman", { defaultValue: "Presidente" })} value={row.chairman ?? null} />
+          <AskField part="weekend" field="chairman"><ReadOnlyValue label={t("meetingsTalks.weekend.chairman", { defaultValue: "Presidente" })} value={row.chairman ?? null} /></AskField>
         )}
         <div className="mt-1 border-t" aria-hidden />
         <TemplateExtraEditable
@@ -593,27 +594,27 @@ export function PioneerPanel() {
             pending={pending.has("theme")}
             onSave={(v) => save({ theme: v })}
           />
-      <EldersSubtitle filled={countFilled([row.opening_prayer, row.closing_prayer, row.location])} total={3} />
-          <div>
+      <AskedSubtitle part="pioneer" values={{ opening_prayer: row.opening_prayer, closing_prayer: row.closing_prayer, location: row.location }} />
+          <AskField part="pioneer" field="opening_prayer">
             <Label>{t("meetingsTalks.pioneer.openingPrayer")}</Label>
             <FieldText pending={pending.has("opening_prayer")} invalid={!row.opening_prayer} value={row.opening_prayer} onSave={(v) => save({ opening_prayer: v })} />
-          </div>
-          <div>
+          </AskField>
+          <AskField part="pioneer" field="closing_prayer">
             <Label>{t("meetingsTalks.pioneer.closingPrayer")}</Label>
             <FieldText pending={pending.has("closing_prayer")} invalid={!row.closing_prayer} value={row.closing_prayer} onSave={(v) => save({ closing_prayer: v })} />
-          </div>
-          <div>
+          </AskField>
+          <AskField part="pioneer" field="location">
             <Label>{t("meetingsTalks.pioneer.location")}</Label>
             <FieldText pending={pending.has("location")} invalid={!row.location} value={row.location} onSave={(v) => save({ location: v })} />
-          </div>
+          </AskField>
         </fieldset>
       ) : (
         <div className="grid gap-3">
           <ThemeCard label={t("meetingsTalks.pioneer.theme")} value={row.theme} editable={false} onSave={() => {}} />
-      <EldersSubtitle filled={countFilled([row.opening_prayer, row.closing_prayer, row.location])} total={3} />
-          <ReadOnlyValue label={t("meetingsTalks.pioneer.openingPrayer")} value={row.opening_prayer} />
-          <ReadOnlyValue label={t("meetingsTalks.pioneer.closingPrayer")} value={row.closing_prayer} />
-          <ReadOnlyValue label={t("meetingsTalks.pioneer.location")} value={row.location} />
+      <AskedSubtitle part="pioneer" values={{ opening_prayer: row.opening_prayer, closing_prayer: row.closing_prayer, location: row.location }} />
+          <AskField part="pioneer" field="opening_prayer"><ReadOnlyValue label={t("meetingsTalks.pioneer.openingPrayer")} value={row.opening_prayer} /></AskField>
+          <AskField part="pioneer" field="closing_prayer"><ReadOnlyValue label={t("meetingsTalks.pioneer.closingPrayer")} value={row.closing_prayer} /></AskField>
+          <AskField part="pioneer" field="location"><ReadOnlyValue label={t("meetingsTalks.pioneer.location")} value={row.location} /></AskField>
         </div>
       )}
     </CardContent></Card>
@@ -678,27 +679,27 @@ export function EldersServantsPanel() {
             pending={pending.has("theme")}
             onSave={(v) => save({ theme: v })}
           />
-      <EldersSubtitle filled={countFilled([row.opening_prayer, row.closing_prayer, row.location])} total={3} />
-          <div>
+      <AskedSubtitle part="elders" values={{ opening_prayer: row.opening_prayer, closing_prayer: row.closing_prayer, location: row.location }} />
+          <AskField part="elders" field="opening_prayer">
             <Label>{t("meetingsTalks.elders.openingPrayer")}</Label>
             <FieldText pending={pending.has("opening_prayer")} invalid={!row.opening_prayer} value={row.opening_prayer} onSave={(v) => save({ opening_prayer: v })} />
-          </div>
-          <div>
+          </AskField>
+          <AskField part="elders" field="closing_prayer">
             <Label>{t("meetingsTalks.elders.closingPrayer")}</Label>
             <FieldText pending={pending.has("closing_prayer")} invalid={!row.closing_prayer} value={row.closing_prayer} onSave={(v) => save({ closing_prayer: v })} />
-          </div>
-          <div>
+          </AskField>
+          <AskField part="elders" field="location">
             <Label>{t("meetingsTalks.elders.location", { defaultValue: t("meetingsTalks.pioneer.location") })}</Label>
             <FieldText pending={pending.has("location")} invalid={!row.location} value={row.location} onSave={(v) => save({ location: v })} />
-          </div>
+          </AskField>
         </fieldset>
       ) : (
         <div className="grid gap-3">
           <ThemeCard label={t("meetingsTalks.elders.theme")} value={row.theme} editable={false} onSave={() => {}} />
-      <EldersSubtitle filled={countFilled([row.opening_prayer, row.closing_prayer, row.location])} total={3} />
-          <ReadOnlyValue label={t("meetingsTalks.elders.openingPrayer")} value={row.opening_prayer} />
-          <ReadOnlyValue label={t("meetingsTalks.elders.closingPrayer")} value={row.closing_prayer} />
-          <ReadOnlyValue label={t("meetingsTalks.elders.location", { defaultValue: t("meetingsTalks.pioneer.location") })} value={row.location} />
+      <AskedSubtitle part="elders" values={{ opening_prayer: row.opening_prayer, closing_prayer: row.closing_prayer, location: row.location }} />
+          <AskField part="elders" field="opening_prayer"><ReadOnlyValue label={t("meetingsTalks.elders.openingPrayer")} value={row.opening_prayer} /></AskField>
+          <AskField part="elders" field="closing_prayer"><ReadOnlyValue label={t("meetingsTalks.elders.closingPrayer")} value={row.closing_prayer} /></AskField>
+          <AskField part="elders" field="location"><ReadOnlyValue label={t("meetingsTalks.elders.location", { defaultValue: t("meetingsTalks.pioneer.location") })} value={row.location} /></AskField>
         </div>
       )}
     </CardContent></Card>

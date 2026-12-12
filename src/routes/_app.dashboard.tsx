@@ -1,3 +1,4 @@
+import { useVisitAccess } from "@/hooks/use-visit-access";
 import { listActions, subscribeActions } from "@/lib/action-queue";
 import { coupleScope, overlayProgram, overlayThreads, programScope } from "@/lib/visit-week-pending";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -239,12 +240,19 @@ function Dashboard() {
   });
   const [events, setEvents] = useState<ScheduleEvent[]>([]);
   const [checklist, setChecklist] = useState<ChecklistItem[]>([]);
-  const [mealsWeek, setMeals] = useState<Meal[]>([]);
-  const [transportsWeek, setTransports] = useState<Transport[]>([]);
-  const [assignmentsWeek, setAssignments] = useState<FieldAssignment[]>([]);
-  const [fieldMeetingsWeek, setFieldMeetings] = useState<FieldMeetingToday[]>([]);
-  const [meetingsWeek, setMeetingsToday] = useState<MeetingTodayItem[]>([]);
+  const [mealsRaw, setMeals] = useState<Meal[]>([]);
+  const [transportsRaw, setTransports] = useState<Transport[]>([]);
+  const [assignmentsRaw, setAssignments] = useState<FieldAssignment[]>([]);
+  const [fieldMeetingsRaw, setFieldMeetings] = useState<FieldMeetingToday[]>([]);
+  const [meetingsRaw, setMeetingsToday] = useState<MeetingTodayItem[]>([]);
   const meetingExtras = useVisitTemplateExtras(visit?.id);
+  // Recursos desligados pelo superintendente somem do Início (nada é apagado).
+  const access = useVisitAccess(visit?.id);
+  const mealsWeek = useMemo(() => (access.on("meals") ? mealsRaw : []), [access.on, mealsRaw]);
+  const transportsWeek = useMemo(() => (access.on("transport") ? transportsRaw : []), [access.on, transportsRaw]);
+  const assignmentsWeek = useMemo(() => (access.on("studies") ? assignmentsRaw : []), [access.on, assignmentsRaw]);
+  const fieldMeetingsWeek = useMemo(() => (access.on("field") ? fieldMeetingsRaw : []), [access.on, fieldMeetingsRaw]);
+  const meetingsWeek = useMemo(() => meetingsRaw.filter((m) => access.on(m.kind)), [access.on, meetingsRaw]);
   const [congs, setCongs] = useState<Array<{ id: string; name: string }>>([]);
   const [pendingCount, setPendingCount] = useState(0);
   type DetailsKey =
@@ -1342,7 +1350,7 @@ function Dashboard() {
         );
         const visitWeekCards = visit && (
           <div className="space-y-6 lg:contents">
-            <CollapsibleCard id="visit-field-meeting" accent="meetings" icon={<Users className="h-4 w-4 text-primary" />} title={t("dashboard.fieldMeeting")} headerRight={viewAll("/reunioes-discursos")}>
+            {access.on("field") && (<CollapsibleCard id="visit-field-meeting" accent="meetings" icon={<Users className="h-4 w-4 text-primary" />} title={t("dashboard.fieldMeeting")} headerRight={viewAll("/reunioes-discursos")}>
               <WeekGroups
                 items={fieldMeetingsWeek}
                 getDate={(f) => f.event_date}
@@ -1375,9 +1383,9 @@ function Dashboard() {
                   );
                 }}
               />
-            </CollapsibleCard>
+            </CollapsibleCard>)}
 
-            <CollapsibleCard id="visit-studies" accent="elder" icon={<BookOpen className="h-4 w-4 text-primary" />} title={t("dashboard.studiesVisits")} headerRight={viewAll("/escala")}>
+            {access.on("studies") && (<CollapsibleCard id="visit-studies" accent="elder" icon={<BookOpen className="h-4 w-4 text-primary" />} title={t("dashboard.studiesVisits")} headerRight={viewAll("/escala")}>
               <WeekGroups
                 items={assignmentsWeek}
                 getDate={(a) => a.event_date}
@@ -1411,9 +1419,9 @@ function Dashboard() {
                   );
                 }}
               />
-            </CollapsibleCard>
+            </CollapsibleCard>)}
 
-            <CollapsibleCard id="visit-meals" accent="meals" icon={<UtensilsCrossed className="h-4 w-4 text-primary" />} title={t("dashboard.pager.mealsWeek", { defaultValue: "Refeições da semana" })} headerRight={viewAll("/refeicoes")}>
+            {access.on("meals") && (<CollapsibleCard id="visit-meals" accent="meals" icon={<UtensilsCrossed className="h-4 w-4 text-primary" />} title={t("dashboard.pager.mealsWeek", { defaultValue: "Refeições da semana" })} headerRight={viewAll("/refeicoes")}>
               <WeekGroups
                 items={mealsWeek}
                 getDate={(m) => m.meal_date}
@@ -1435,9 +1443,9 @@ function Dashboard() {
                   </li>
                 )}
               />
-            </CollapsibleCard>
+            </CollapsibleCard>)}
 
-            <CollapsibleCard id="visit-transport" accent="checklist" icon={<Car className="h-4 w-4 text-primary" />} title={t("dashboard.pager.transportWeek", { defaultValue: "Transporte da semana" })} headerRight={viewAll("/transporte")}>
+            {access.on("transport") && (<CollapsibleCard id="visit-transport" accent="checklist" icon={<Car className="h-4 w-4 text-primary" />} title={t("dashboard.pager.transportWeek", { defaultValue: "Transporte da semana" })} headerRight={viewAll("/transporte")}>
               <WeekGroups
                 items={transportsWeek}
                 getDate={(tr) => tr.event_date}
@@ -1457,7 +1465,7 @@ function Dashboard() {
                   </li>
                 )}
               />
-            </CollapsibleCard>
+            </CollapsibleCard>)}
           </div>
         );
         const pages = [
@@ -1795,7 +1803,7 @@ function Dashboard() {
               )}
         </CollapsibleCard>
       )}
-      {visit && (
+      {visit && access.on("checklist") && (
         <div className="grid gap-4">
           <CollapsibleCard
             id="visit-checklist"

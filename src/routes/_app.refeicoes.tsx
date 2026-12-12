@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { EldersSubtitle, countFilled, emptyRing } from "@/components/templates/TemplateChrome";
 import { VisitDayPills, useVisitDay } from "@/components/visit-week/VisitDayPills";
 import { VisitProgramTabs } from "@/components/visit-week/VisitProgramTabs";
+import { AskField, VisitAccessProvider, useAsk } from "@/components/visit-week/AskField";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -137,6 +138,7 @@ function Page() {
 
 
   return (
+    <VisitAccessProvider visitId={visit.id}>
     <div className="space-y-5">
       <VisitProgramTabs />
       <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -206,6 +208,7 @@ function Page() {
         visitTitle={visit.title}
       />
     </div>
+    </VisitAccessProvider>
   );
 }
 
@@ -250,6 +253,8 @@ function MealCard({ meal: m, isSuper, saving, update, remove }: { meal: Meal; is
     setMealTime(m.meal_time ?? "");
   }, [m.id, m.host_name, m.location, m.contact_phone, m.meal_time]);
 
+  const ask = useAsk();
+  const asked = ask.count("meals", { host_name, location, contact_phone });
   const dirty =
     host_name !== (m.host_name ?? "") ||
     location !== (m.location ?? "") ||
@@ -286,19 +291,19 @@ function MealCard({ meal: m, isSuper, saving, update, remove }: { meal: Meal; is
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <EldersSubtitle className="col-span-2" filled={countFilled([host_name, location, contact_phone])} total={3} />
+          <EldersSubtitle className="col-span-2" filled={asked.filled} total={asked.total} />
           <div className="col-span-2">
             <label className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">{t("meals.host")}</label>
             <Input value={host_name} onChange={(e) => setHostName(e.target.value)} className={cn("h-9 mt-0.5", emptyRing(host_name))} />
           </div>
-          <div className="col-span-2">
+          <AskField part="meals" field="location" className="col-span-2">
             <label className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">{t("meals.address")}</label>
             <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder={t("meals.addressPlaceholder")} className={cn("h-9 mt-0.5", emptyRing(location))} />
-          </div>
-          <div>
+          </AskField>
+          <AskField part="meals" field="contact_phone">
             <label className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">{t("meals.phone")}</label>
             <Input type="tel" value={contact_phone} onChange={(e) => setContactPhone(e.target.value)} className={cn("h-9 mt-0.5", emptyRing(contact_phone))} />
-          </div>
+          </AskField>
           <div>
             <label className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">{t("meals.time")}</label>
             <Input type="time" value={meal_time} onChange={(e) => setMealTime(e.target.value)} disabled={!isSuper} className="h-9 mt-0.5" />

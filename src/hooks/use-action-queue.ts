@@ -28,7 +28,7 @@ export function useActionQueueFlush(): void {
   }, []);
 }
 
-const EMPTY: Record<ActionArea, number> = { program: 0, agenda: 0, messages: 0, schedule: 0 };
+const EMPTY: Record<ActionArea, number> = { program: 0, agenda: 0, messages: 0, schedule: 0, settings: 0 };
 
 /** Contagem por área e lista de mudanças não aceitas, sempre em dia. */
 export function useActionQueueState(): { counts: Record<ActionArea, number>; total: number; refused: QueuedAction[] } {

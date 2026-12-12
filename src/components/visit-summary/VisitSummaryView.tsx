@@ -1,4 +1,5 @@
 // Componente apresentacional compartilhado entre o painel do convidado
+import { useVisitAccess } from "@/hooks/use-visit-access";
 import { ministryModalityLabel } from "@/lib/ministry-modality";
 // (Acesso Corpo de anciãos / ESC) e a nova aba "Resumo da Semana" do
 // superintendente. Aceita o mesmo shape de Snapshot e expõe export
@@ -110,6 +111,9 @@ export function VisitSummaryView({
   onEditEvent?: (eventId: string) => void;
 }) {
   const { t, i18n } = useTranslation();
+  // Recursos desligados pelo superintendente somem das abas (nada é apagado).
+  const access = useVisitAccess(snap.visit?.id);
+  const meetingsOn = access.on("midweek") || access.on("weekend") || access.on("pioneer") || access.on("elders");
   const dateLocale = getDateLocale(i18n.language);
 
   const [openTransKey, setOpenTransKey] = useState<string | null>(null);
@@ -377,7 +381,7 @@ export function VisitSummaryView({
 
           <Tabs defaultValue="hoje">
             <TabsList
-              className={`grid w-full ${snap.wifeMode ? "grid-cols-6" : "grid-cols-9"}`}
+              className="grid w-full grid-flow-col auto-cols-fr"
             >
               <TabsTrigger value="hoje">
                 <Sun className="h-4 w-4 md:mr-1" />
@@ -387,35 +391,35 @@ export function VisitSummaryView({
                 <CalendarDays className="h-4 w-4 md:mr-1" />
                 <span className="hidden md:inline">{t("guest.tabs.schedule")}</span>
               </TabsTrigger>
-              <TabsTrigger value="estudos">
+              {access.on("studies") && (<TabsTrigger value="estudos">
                 <Users className="h-4 w-4 md:mr-1" />
                 <span className="hidden md:inline">{t("guest.tabs.studies")}</span>
-              </TabsTrigger>
-              <TabsTrigger value="campo">
+              </TabsTrigger>)}
+              {access.on("field") && (<TabsTrigger value="campo">
                 <Compass className="h-4 w-4 md:mr-1" />
                 <span className="hidden md:inline">{t("guest.tabs.field")}</span>
-              </TabsTrigger>
-              <TabsTrigger value="ref">
+              </TabsTrigger>)}
+              {access.on("meals") && (<TabsTrigger value="ref">
                 <UtensilsCrossed className="h-4 w-4 md:mr-1" />
                 <span className="hidden md:inline">{t("guest.tabs.meals")}</span>
-              </TabsTrigger>
-              <TabsTrigger value="trans">
+              </TabsTrigger>)}
+              {access.on("transport") && (<TabsTrigger value="trans">
                 <Car className="h-4 w-4 md:mr-1" />
                 <span className="hidden md:inline">{t("guest.tabs.transport")}</span>
-              </TabsTrigger>
-              {!snap.wifeMode && (
+              </TabsTrigger>)}
+              {!snap.wifeMode && meetingsOn && (
                 <TabsTrigger value="reunioes">
                   <Mic className="h-4 w-4 md:mr-1" />
                   <span className="hidden md:inline">{t("guest.tabs.meetings")}</span>
                 </TabsTrigger>
               )}
-              {!snap.wifeMode && (
+              {!snap.wifeMode && (access.on("elderProgram") || access.on("agenda")) && (
                 <TabsTrigger value="pastoreios">
                   <BookOpen className="h-4 w-4 md:mr-1" />
                   <span className="hidden md:inline">Anciãos</span>
                 </TabsTrigger>
               )}
-              {!snap.wifeMode && (
+              {!snap.wifeMode && access.on("checklist") && (
                 <TabsTrigger value="check">
                   <ListChecks className="h-4 w-4 md:mr-1" />
                   <span className="hidden md:inline">{t("guest.tabs.checklist")}</span>
@@ -784,6 +788,7 @@ export function VisitSummaryView({
 
 function TodayDashboard({ snap }: { snap: VisitSnapshot }) {
   const { t, i18n } = useTranslation();
+  const access = useVisitAccess(snap.visit?.id);
   const dateLocale = getDateLocale(i18n.language);
   const todayIso = format(new Date(), "yyyy-MM-dd");
   const todayLabel = format(new Date(), "EEEE, d MMMM", { locale: dateLocale });
@@ -850,7 +855,7 @@ function TodayDashboard({ snap }: { snap: VisitSnapshot }) {
         </CardContent>
       </Card>
 
-      <Card>
+      {access.on("meals") && (<Card>
         <CardContent className="p-4 space-y-2">
           <div className="flex items-center gap-2 font-semibold text-sm">
             <UtensilsCrossed className="h-4 w-4" /> {t("guest.today.meals")}
@@ -891,9 +896,9 @@ function TodayDashboard({ snap }: { snap: VisitSnapshot }) {
             ))
           )}
         </CardContent>
-      </Card>
+      </Card>)}
 
-      <Card>
+      {access.on("transport") && (<Card>
         <CardContent className="p-4 space-y-2">
           <div className="flex items-center gap-2 font-semibold text-sm">
             <Car className="h-4 w-4" /> {t("guest.today.transport")}
@@ -952,9 +957,9 @@ function TodayDashboard({ snap }: { snap: VisitSnapshot }) {
             })
           )}
         </CardContent>
-      </Card>
+      </Card>)}
 
-      <TodayStudyFieldCards studies={todayField} fieldMeetings={todayFieldMeetings} fmtTime={fmtTime} />
+      {(access.on("studies") || access.on("field")) && <TodayStudyFieldCards studies={todayField} fieldMeetings={todayFieldMeetings} fmtTime={fmtTime} />}
 
       <Card>
         <CardContent className="p-4 space-y-3">

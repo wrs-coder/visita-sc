@@ -1,4 +1,7 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { useActiveVisit } from "@/hooks/use-active-visit";
+import { useVisitAccess } from "@/hooks/use-visit-access";
+import type { FeatureKey } from "@/lib/visit-features";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { ChevronDown, BookOpen, Users, MapPin, UtensilsCrossed, Car, ClipboardList } from "lucide-react";
@@ -15,6 +18,16 @@ export const VISIT_PROGRAM_TABS = [
   { to: "/refeicoes", key: "meals", label: "Refeições", icon: UtensilsCrossed },
   { to: "/transporte", key: "transport", label: "Transporte", icon: Car },
 ] as const;
+
+/** Recursos que mantêm cada pílula visível (basta um ligado). */
+const TAB_FEATURES: Record<(typeof VISIT_PROGRAM_TABS)[number]["key"], FeatureKey[]> = {
+  elders: ["elderProgram", "checklist"],
+  agenda: ["agenda"],
+  studies: ["studies"],
+  meetings: ["field", "meetings"],
+  meals: ["meals"],
+  transport: ["transport"],
+};
 
 const TABS_FOLD_KEY = "visita-sc:program-tabs-closed";
 export const VISIT_PROGRAM_PREF = "visita-sc:visit-program-tab";
@@ -33,7 +46,17 @@ export function VisitProgramTabs() {
   const [folded, setFolded] = useState(false);
   useEffect(() => { try { setFolded(localStorage.getItem(TABS_FOLD_KEY) === "1"); } catch { /* sem preferência */ } }, []);
   const fold = () => setFolded((v) => { try { localStorage.setItem(TABS_FOLD_KEY, v ? "0" : "1"); } catch { /* cheio */ } return !v; });
-  const current = VISIT_PROGRAM_TABS.find((x) => x.to === pathname);
+  // Recursos desligados pelo superintendente somem das pílulas (nada é apagado).
+  const { visit } = useActiveVisit();
+  const access = useVisitAccess(visit?.id);
+  const navigate = useNavigate();
+  const tabs = VISIT_PROGRAM_TABS.filter((x) => TAB_FEATURES[x.key].some((f) => access.on(f)));
+  const firstOn = tabs[0]?.to;
+  const currentOff = VISIT_PROGRAM_TABS.some((x) => x.to === pathname) && !tabs.some((x) => x.to === pathname);
+  useEffect(() => {
+    if (currentOff && firstOn) void navigate({ to: firstOn, replace: true });
+  }, [currentOff, firstOn, navigate]);
+  const current = tabs.find((x) => x.to === pathname);
   if (isSuper && folded) return (
     <>
     <button type="button" onClick={fold} aria-expanded={false} className="mb-2 flex w-full items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-left text-sm font-medium">
@@ -55,7 +78,7 @@ export function VisitProgramTabs() {
       </div>
     ) : null}
     <nav aria-label={t("visitProgram.title", { defaultValue: "Programa da visita" })} className="flex flex-wrap gap-1.5 mb-2">
-      {VISIT_PROGRAM_TABS.map(({ to, key, label, icon: Icon }) => {
+      {tabs.map(({ to, key, label, icon: Icon }) => {
         const active = pathname === to;
         return (
           <Link

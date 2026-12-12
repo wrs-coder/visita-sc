@@ -1,3 +1,4 @@
+import type { VisitAccess } from "./visit-features";
 export interface VisitTemplateExtras {
   field: { observations: string | null } | null;
   midweek: { observations: string | null; final_song: string | null } | null;
@@ -9,6 +10,8 @@ export interface VisitTemplateExtras {
   pioneer: { observations: string | null; weekday: number | null; meeting_time: string | null } | null;
   elders: { observations: string | null; weekday: number | null; meeting_time: string | null } | null;
   program: { general_observations: string | null } | null;
+  /** Recursos desligados e campos pedidos aos anciãos (ausente = tudo ligado). */
+  access?: VisitAccess;
 }
 
 export const EMPTY_VISIT_TEMPLATE_EXTRAS: VisitTemplateExtras = {

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { applyAccessToSnapshot } from "@/lib/visit-features";
 import { fieldModalityText } from "@/lib/enum-labels";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -389,5 +390,9 @@ export const getGuestSnapshot = createServerFn({ method: "POST" })
       elderProgram,
       templateExtras,
     };
-    return JSON.parse(JSON.stringify(payload)) as typeof payload;
+    // Recursos desligados somem para todos; campos não pedidos somem para os anciãos.
+    const { loadVisitAccess } = await import("./visit-features.server");
+    const access = await loadVisitAccess(supabaseAdmin, visit.id);
+    const shaped = applyAccessToSnapshot({ ...payload, templateExtras: { ...templateExtras, access } }, access, { stripFields: !wifeMode });
+    return JSON.parse(JSON.stringify(shaped)) as typeof shaped;
   });

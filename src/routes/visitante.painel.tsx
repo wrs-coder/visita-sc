@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { GuestElderAgenda } from "@/components/elder-agenda/GuestElderAgenda";
 import { useServerFn } from "@tanstack/react-start";
 import { getGuestSnapshot } from "@/lib/guest.functions";
+import { featureOn, type FeatureKey } from "@/lib/visit-features";
 import { readGuestSession, clearGuestSession, setSelectedCongregation, setWeekAnchor } from "@/lib/guest-session";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -99,8 +100,13 @@ interface Snapshot {
     pioneer: { observations: string | null; weekday?: number | null; meeting_time?: string | null } | null;
     elders: { observations: string | null; weekday?: number | null; meeting_time?: string | null } | null;
     program: { general_observations: string | null } | null;
+    access?: { disabled: string[] };
   };
 }
+
+/** Recurso ligado pelo superintendente? (sem escolha = tudo ligado) */
+const gOn = (snap: Snapshot, k: FeatureKey) => featureOn(snap.templateExtras?.access?.disabled, k);
+const gMeetingsOn = (snap: Snapshot) => gOn(snap, "midweek") || gOn(snap, "weekend") || gOn(snap, "pioneer") || gOn(snap, "elders");
 
 const FINAL_SONG = "Cântico final";
 // Mesmo dia/horário da aba "Reuniões e Discursos" (modelo ou ajuste da visita).
@@ -234,6 +240,13 @@ function Page() {
     if (snap && !snap.wifeMode) {
       if (isElderUnlocked(snap.congregation.id)) all.push("pastoreios");
       all.push("check");
+    }
+    if (snap) {
+      const on: Record<SectionKey, boolean> = {
+        cron: true, estudos: gOn(snap, "studies"), campo: gOn(snap, "field"), reunioes: gMeetingsOn(snap),
+        ref: gOn(snap, "meals"), trans: gOn(snap, "transport"), pastoreios: gOn(snap, "elderProgram"), check: gOn(snap, "checklist"),
+      };
+      return all.filter((k) => on[k]);
     }
     return all;
   }, [snap]);
@@ -497,20 +510,20 @@ function Page() {
             </div>
 
             <Tabs value={currentTab} onValueChange={setCurrentTab}>
-              <TabsList className={`grid w-full ${snap.wifeMode ? "grid-cols-6" : "grid-cols-9"}`}>
+              <TabsList className="grid w-full grid-flow-col auto-cols-fr">
                 <TabsTrigger value="hoje"><Sun className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.today")}</span></TabsTrigger>
-                <TabsTrigger value="estudos"><Users className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.studies")}</span></TabsTrigger>
-                <TabsTrigger value="campo"><Compass className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.field")}</span></TabsTrigger>
-                <TabsTrigger value="ref"><UtensilsCrossed className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.meals")}</span></TabsTrigger>
-                <TabsTrigger value="trans"><Car className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.transport")}</span></TabsTrigger>
+                {gOn(snap, "studies") && <TabsTrigger value="estudos"><Users className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.studies")}</span></TabsTrigger>}
+                {gOn(snap, "field") && <TabsTrigger value="campo"><Compass className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.field")}</span></TabsTrigger>}
+                {gOn(snap, "meals") && <TabsTrigger value="ref"><UtensilsCrossed className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.meals")}</span></TabsTrigger>}
+                {gOn(snap, "transport") && <TabsTrigger value="trans"><Car className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.transport")}</span></TabsTrigger>}
                 {snap.wifeMode ? (
                   <TabsTrigger value="couple"><Heart className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.couple")}</span></TabsTrigger>
                 ) : (
                   <>
-                    <TabsTrigger value="reunioes"><Mic className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.meetings")}</span></TabsTrigger>
-                    <TabsTrigger value="pastoreios"><BookOpen className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.pastoreios")}</span></TabsTrigger>
-                    <TabsTrigger value="pauta" aria-label="Pauta"><ClipboardList className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">Pauta</span></TabsTrigger>
-                    <TabsTrigger value="check"><ListChecks className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.checklist")}</span></TabsTrigger>
+                    {gMeetingsOn(snap) && <TabsTrigger value="reunioes"><Mic className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.meetings")}</span></TabsTrigger>}
+                    {gOn(snap, "elderProgram") && <TabsTrigger value="pastoreios"><BookOpen className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.pastoreios")}</span></TabsTrigger>}
+                    {gOn(snap, "agenda") && <TabsTrigger value="pauta" aria-label="Pauta"><ClipboardList className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">Pauta</span></TabsTrigger>}
+                    {gOn(snap, "checklist") && <TabsTrigger value="check"><ListChecks className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.checklist")}</span></TabsTrigger>}
                   </>
                 )}
               </TabsList>
@@ -868,7 +881,7 @@ function TodayDashboard({
 
       {snap.wifeMode && code && <WifeCoupleSummaryCard code={code} onOpen={onOpenCouple} />}
 
-      <FoldCard id={`${foldScope}:meals`} icon={<UtensilsCrossed className="h-4 w-4" />} title={t("guest.today.meals")}>
+      {gOn(snap, "meals") && (<FoldCard id={`${foldScope}:meals`} icon={<UtensilsCrossed className="h-4 w-4" />} title={t("guest.today.meals")}>
           {todayNote && (
             <div className="text-sm font-medium text-destructive whitespace-pre-wrap">{todayNote.notes}</div>
           )}
@@ -893,9 +906,9 @@ function TodayDashboard({
               {snap.templateExtras.program.general_observations}
             </div>
           )}
-      </FoldCard>
+      </FoldCard>)}
 
-      <FoldCard id={`${foldScope}:transport`} icon={<Car className="h-4 w-4" />} title={t("guest.today.transport")}>
+      {gOn(snap, "transport") && (<FoldCard id={`${foldScope}:transport`} icon={<Car className="h-4 w-4" />} title={t("guest.today.transport")}>
           {todayTransport.length === 0 ? (
             <div className="text-xs text-muted-foreground">{t("guest.today.noTransport")}</div>
           ) : (
@@ -945,9 +958,9 @@ function TodayDashboard({
               );
             })
           )}
-      </FoldCard>
+      </FoldCard>)}
 
-      <TodayStudyFieldCards studies={todayField} fieldMeetings={todayFieldMeetings} fmtTime={fmtTime} foldScope={foldScope} />
+      {(gOn(snap, "studies") || gOn(snap, "field")) && <TodayStudyFieldCards studies={todayField} fieldMeetings={todayFieldMeetings} fmtTime={fmtTime} foldScope={foldScope} />}
 
       <FoldCard id={`${foldScope}:meetings`} icon={<Mic className="h-4 w-4" />} title={t("guest.today.meetings")}>
           {!hasMeetings ? (

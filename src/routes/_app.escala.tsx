@@ -4,6 +4,7 @@ import { MINISTRY_MODALITIES, splitMinistryModality, joinMinistryModality, minis
 import { EldersSubtitle, countFilled, emptyRing } from "@/components/templates/TemplateChrome";
 import { VisitDayPills, useVisitDay } from "@/components/visit-week/VisitDayPills";
 import { VisitProgramTabs } from "@/components/visit-week/VisitProgramTabs";
+import { AskField, VisitAccessProvider, useAsk } from "@/components/visit-week/AskField";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -115,6 +116,7 @@ function Page() {
 
 
   return (
+    <VisitAccessProvider visitId={visit.id}>
     <div className="space-y-5">
       <VisitProgramTabs />
       <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -176,6 +178,7 @@ function Page() {
         visitTitle={visit.title}
       />
     </div>
+    </VisitAccessProvider>
   );
 }
 
@@ -221,6 +224,8 @@ function RowCard({ row: r, isSuper, saving, update, remove }: { row: Row; isSupe
     contact_phone !== (r.contact_phone ?? "") ||
     modValue !== modOrig;
 
+  const ask = useAsk();
+  const asked = ask.count("studies", { meeting_point, acompanhante, contact_phone });
   const everSaved = !!(r.meeting_point || r.acompanhante || r.contact_phone);
 
   const handleSave = () => {
@@ -265,11 +270,11 @@ function RowCard({ row: r, isSuper, saving, update, remove }: { row: Row; isSupe
             <label className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">{t("fieldStudies.time")}</label>
             <Input type="time" value={meeting_time} readOnly={!isSuper} disabled={!isSuper} onChange={(e) => setMeetingTime(e.target.value)} className="h-9 mt-0.5" />
           </div>
-          <EldersSubtitle className="col-span-2" filled={countFilled([meeting_point, acompanhante, contact_phone])} total={3} />
-          <div className="col-span-2">
+          <EldersSubtitle className="col-span-2" filled={asked.filled} total={asked.total} />
+          <AskField part="studies" field="meeting_point" className="col-span-2">
             <label className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">{t("fieldStudies.meetingPoint")}</label>
             <Input value={meeting_point} onChange={(e) => setMeetingPoint(e.target.value)} className={cn("h-9 mt-0.5", emptyRing(meeting_point))} />
-          </div>
+          </AskField>
           <div className="col-span-2">
             <label className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">{t("fieldStudies.companion")}</label>
             <Input value={acompanhante} onChange={(e) => setAcompanhante(e.target.value)} className={cn("h-9 mt-0.5", emptyRing(acompanhante))} />
@@ -292,10 +297,10 @@ function RowCard({ row: r, isSuper, saving, update, remove }: { row: Row; isSupe
               <Input readOnly value={ACOMPANHANTE_FOR_LABELS[acompanhante_for] ?? "—"} className="h-9 mt-0.5" />
             )}
           </div>
-          <div className="col-span-2">
+          <AskField part="studies" field="contact_phone" className="col-span-2">
             <label className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">{t("fieldStudies.contactPhone")}</label>
             <Input type="tel" value={contact_phone} onChange={(e) => setContactPhone(e.target.value)} className={cn("h-9 mt-0.5", emptyRing(contact_phone))} />
-          </div>
+          </AskField>
         </div>
         <div className="flex justify-end pt-1">
           <Button size="sm" disabled={!dirty || saving} onClick={handleSave}>

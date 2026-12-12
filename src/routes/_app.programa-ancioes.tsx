@@ -7,6 +7,8 @@ import { slotState, nextEventWithoutSlot, pickElderSlot, NO_SLOT, visitSlotOptio
 import { PastoralSlotEditor } from "@/components/elder-program/PastoralSlotEditor";
 import { useQueryClient } from "@tanstack/react-query";
 import { getRow, patchMirrorRow } from "@/lib/local-db";
+import { useVisitAccess } from "@/hooks/use-visit-access";
+import { AskField, VisitAccessProvider } from "@/components/visit-week/AskField";
 import { createFileRoute } from "@tanstack/react-router";
 import { readFnWithMirrorSafe } from "@/lib/local-first";
 import { useEffect, useState, useCallback } from "react";
@@ -100,6 +102,7 @@ function Page() {
   const [editEnabled, setEditEnabled] = useState(false);
   const canEdit = isSuper ? editEnabled : canEditAuth;
   const { visit, loading: visitLoading } = useActiveVisit();
+  const access = useVisitAccess(visit?.id);
   const fnLoad = useServerFn(listElderProgramForVisit);
   // Gravações passam pela fila de ações do aparelho: com a nuvem fora ficam
   // guardadas aqui e sobem sozinhas depois.
@@ -289,7 +292,12 @@ function Page() {
     setListFor(ev.section, listFor(ev.section).filter((x) => x.id !== ev.id));
   };
 
+  // Abas desligadas em "Recursos da semana da visita" somem (nada é apagado).
+  const shownTabs = ELDER_TABS.filter((k) => access.on(k === "questions" ? "checklist" : k));
+  const shown: ElderTab = shownTabs.includes(tab) ? tab : (shownTabs[0] ?? tab);
+
   return (
+    <VisitAccessProvider visitId={visit.id}>
     <div className="space-y-5 max-w-full overflow-x-hidden">
       <VisitProgramTabs />
       <div>
@@ -318,22 +326,22 @@ function Page() {
             <ElderTabPasswordCard congregationId={visit.congregation_id} />
           )}
           <div role="tablist" className="flex flex-wrap gap-1.5">
-            {ELDER_TABS.map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => pickTab(k)}
+            {shownTabs.map((k) => (
+              <button key={k} type="button" role="tab" aria-selected={shown === k} onClick={() => pickTab(k)}
                 className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold tracking-wide transition-colors",
-                  tab === k ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:bg-muted")}>
+                  shown === k ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:bg-muted")}>
                 {ELDER_TAB_LABELS[k]}
               </button>
             ))}
           </div>
-          <div className={tab === "questions" ? "" : "hidden"}><ChecklistPanel /></div>
-          {SECTIONS.map((section) => {
+          {access.on("checklist") && <div className={shown === "questions" ? "" : "hidden"}><ChecklistPanel /></div>}
+          {SECTIONS.filter((x) => access.on(x)).map((section) => {
             const events = section === "pastoral" && pDay !== "__all__"
               ? listFor(section).filter((e) => slotDay(e.slot_label) === pDay)
               : listFor(section);
             const canAddManual = (section === "recommendations" || section === "local") && canEdit;
             return (
-              <Card key={section} className={tab === section ? "" : "hidden"}>
+              <Card key={section} className={shown === section ? "" : "hidden"}>
                 <CardContent className="p-4 space-y-4">
                   {section === "pastoral" && !isSuper && availableSlots.length > 0 && (() => {
                     const st = slotState(availableSlots, pastoral);
@@ -557,6 +565,7 @@ function ElderSlotSwap({ current, free, readOnly, onPick }: {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+    </VisitAccessProvider>
   );
 }
 
@@ -680,11 +689,11 @@ function EventCard({
               </AlertDialogContent>
             </AlertDialog>
             </div>
-            <DebouncedText label="Ancião/S.M acompanhante" value={ev.companion} onSave={(v) => onChange({ companion: v })} readOnly={readOnly} />
-            <DebouncedText label="Família/Irmão(ã)" value={ev.family_name} onSave={(v) => onChange({ family_name: v })} readOnly={readOnly} />
-            <DebouncedText label="Endereço" value={ev.address} onSave={(v) => onChange({ address: v })} readOnly={readOnly} />
-            <DebouncedArea label="Membros da Família" value={ev.family_members} onSave={(v) => onChange({ family_members: v })} readOnly={readOnly} minH={60} />
-            <DebouncedArea label="Informações Espirituais e Pessoais das ovelhas" value={ev.spiritual_info} onSave={(v) => onChange({ spiritual_info: v })} readOnly={readOnly} minH={100} />
+            <AskField part={ev.section} field="companion"><DebouncedText label="Ancião/S.M acompanhante" value={ev.companion} onSave={(v) => onChange({ companion: v })} readOnly={readOnly} /></AskField>
+            <AskField part={ev.section} field="family_name"><DebouncedText label="Família/Irmão(ã)" value={ev.family_name} onSave={(v) => onChange({ family_name: v })} readOnly={readOnly} /></AskField>
+            <AskField part={ev.section} field="address"><DebouncedText label="Endereço" value={ev.address} onSave={(v) => onChange({ address: v })} readOnly={readOnly} /></AskField>
+            <AskField part={ev.section} field="family_members"><DebouncedArea label="Membros da Família" value={ev.family_members} onSave={(v) => onChange({ family_members: v })} readOnly={readOnly} minH={60} /></AskField>
+            <AskField part={ev.section} field="spiritual_info"><DebouncedArea label="Informações Espirituais e Pessoais das ovelhas" value={ev.spiritual_info} onSave={(v) => onChange({ spiritual_info: v })} readOnly={readOnly} minH={100} /></AskField>
           </>
         )}
 
@@ -703,13 +712,13 @@ function EventCard({
                 </SelectContent>
               </Select>
             </FieldRow>
-            <DebouncedText label="Nome" value={ev.person_name} onSave={(v) => onChange({ person_name: v })} readOnly={readOnly} />
-            <DebouncedText label="Endereço" value={ev.address} onSave={(v) => onChange({ address: v })} readOnly={readOnly} />
-            <DebouncedText label="Contato" value={ev.contact} onSave={(v) => onChange({ contact: v })} readOnly={readOnly} />
+            <AskField part={ev.section} field="person_name"><DebouncedText label="Nome" value={ev.person_name} onSave={(v) => onChange({ person_name: v })} readOnly={readOnly} /></AskField>
+            <AskField part={ev.section} field="address"><DebouncedText label="Endereço" value={ev.address} onSave={(v) => onChange({ address: v })} readOnly={readOnly} /></AskField>
+            <AskField part={ev.section} field="contact"><DebouncedText label="Contato" value={ev.contact} onSave={(v) => onChange({ contact: v })} readOnly={readOnly} /></AskField>
             {ev.category === "sick" && (
-              <DebouncedArea label="Problemas de Saúde" value={ev.health_info} onSave={(v) => onChange({ health_info: v })} readOnly={readOnly} minH={80} />
+              <AskField part={ev.section} field="health_info"><DebouncedArea label="Problemas de Saúde" value={ev.health_info} onSave={(v) => onChange({ health_info: v })} readOnly={readOnly} minH={80} /></AskField>
             )}
-            <DebouncedArea label="Informações Espirituais e Pessoais das ovelhas" value={ev.spiritual_info} onSave={(v) => onChange({ spiritual_info: v })} readOnly={readOnly} minH={100} />
+            <AskField part={ev.section} field="spiritual_info"><DebouncedArea label="Informações Espirituais e Pessoais das ovelhas" value={ev.spiritual_info} onSave={(v) => onChange({ spiritual_info: v })} readOnly={readOnly} minH={100} /></AskField>
           </>
         )}
 
@@ -728,19 +737,19 @@ function EventCard({
                 </SelectContent>
               </Select>
             </FieldRow>
-            <DebouncedText label="Nome Completo" value={ev.full_name} onSave={(v) => onChange({ full_name: v })} readOnly={readOnly} />
-            <DebouncedArea label="Membros da Família" value={ev.family_members} onSave={(v) => onChange({ family_members: v })} readOnly={readOnly} minH={60} />
-            <DebouncedText label="Grupo de campo" value={ev.field_group} onSave={(v) => onChange({ field_group: v })} readOnly={readOnly} />
-            <DebouncedArea label="Informações espirituais, pessoais e familiares" value={ev.info} onSave={(v) => onChange({ info: v })} readOnly={readOnly} minH={100} />
+            <AskField part={ev.section} field="full_name"><DebouncedText label="Nome Completo" value={ev.full_name} onSave={(v) => onChange({ full_name: v })} readOnly={readOnly} /></AskField>
+            <AskField part={ev.section} field="family_members"><DebouncedArea label="Membros da Família" value={ev.family_members} onSave={(v) => onChange({ family_members: v })} readOnly={readOnly} minH={60} /></AskField>
+            <AskField part={ev.section} field="field_group"><DebouncedText label="Grupo de campo" value={ev.field_group} onSave={(v) => onChange({ field_group: v })} readOnly={readOnly} /></AskField>
+            <AskField part={ev.section} field="info"><DebouncedArea label="Informações espirituais, pessoais e familiares" value={ev.info} onSave={(v) => onChange({ info: v })} readOnly={readOnly} minH={100} /></AskField>
           </>
         )}
 
         {ev.section === "local" && (
           <>
-            <DebouncedText label="Quem indicou" value={ev.suggested_by} onSave={(v) => onChange({ suggested_by: v })} readOnly={readOnly} />
-            <DebouncedText label="Tema do assunto" value={ev.subject} onSave={(v) => onChange({ subject: v })} readOnly={readOnly} />
-            <DebouncedArea label="Fontes de matéria já pesquisadas" value={ev.sources} onSave={(v) => onChange({ sources: v })} readOnly={readOnly} minH={60} />
-            <DebouncedArea label="Informações sobre o assunto" value={ev.info} onSave={(v) => onChange({ info: v })} readOnly={readOnly} minH={100} />
+            <AskField part={ev.section} field="suggested_by"><DebouncedText label="Quem indicou" value={ev.suggested_by} onSave={(v) => onChange({ suggested_by: v })} readOnly={readOnly} /></AskField>
+            <AskField part={ev.section} field="subject"><DebouncedText label="Tema do assunto" value={ev.subject} onSave={(v) => onChange({ subject: v })} readOnly={readOnly} /></AskField>
+            <AskField part={ev.section} field="sources"><DebouncedArea label="Fontes de matéria já pesquisadas" value={ev.sources} onSave={(v) => onChange({ sources: v })} readOnly={readOnly} minH={60} /></AskField>
+            <AskField part={ev.section} field="info"><DebouncedArea label="Informações sobre o assunto" value={ev.info} onSave={(v) => onChange({ info: v })} readOnly={readOnly} minH={100} /></AskField>
           </>
         )}
 

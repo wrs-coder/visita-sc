@@ -2,6 +2,8 @@ import { cn } from "@/lib/utils";
 import { EldersSubtitle, countFilled, emptyRing } from "@/components/templates/TemplateChrome";
 import { VisitProgramTabs } from "@/components/visit-week/VisitProgramTabs";
 import { useVisitDay, VisitDayPills } from "@/components/visit-week/VisitDayPills";
+import { useVisitAccess } from "@/hooks/use-visit-access";
+import { HiddenFromEldersBadge, countAsked } from "@/components/visit-week/AskField";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -72,6 +74,7 @@ function Page() {
   const [saving, setSaving] = useState(false);
   const editAllowed = !isSuper || editEnabled;
   const [reportOpen, setReportOpen] = useState(false);
+  const access = useVisitAccess(visit?.id);
 
   useEffect(() => {
     if (!visit) return;
@@ -558,7 +561,7 @@ function Page() {
                         )}
                         {showDriver && (
                           <div className="space-y-2 pt-1">
-                            <EldersSubtitle filled={countFilled([r.driver_name, r.contact_phone])} total={2} />
+                            <EldersSubtitle {...countAsked(access.requested, "transport", { driver_name: r.driver_name, contact_phone: r.contact_phone })} />
                             <div>
                               <Label className="text-xs">{t("transport.driverName")}</Label>
                               <Input
@@ -570,7 +573,7 @@ function Page() {
                                 }}
                               />
                             </div>
-                            <div>
+                            {access.asks("transport", "contact_phone") && (<div>
                               <Label className="text-xs">{t("transport.contactPhone")}</Label>
                               <Input
                                 type="tel"
@@ -587,8 +590,9 @@ function Page() {
                                   {r.contact_phone}
                                 </div>
                               )}
-                            </div>
-                            <div>
+                              {access.hidden("transport", "contact_phone") && <HiddenFromEldersBadge />}
+                            </div>)}
+                            {access.asks("transport", "notes") && (<div>
                               <Label className="text-xs">{t("transport.notes")}</Label>
                               <Textarea
                                 rows={2}
@@ -599,7 +603,8 @@ function Page() {
                                   if (v !== (r.notes ?? "")) updateRow(r.id, { notes: v || null });
                                 }}
                               />
-                            </div>
+                              {access.hidden("transport", "notes") && <HiddenFromEldersBadge />}
+                            </div>)}
                           </div>
                         )}
                       </div>
