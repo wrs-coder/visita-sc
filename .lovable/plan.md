@@ -77,6 +77,56 @@ Sim, é possível para quase todas, mas de duas formas diferentes, porque as fun
 
 Essas ações mostram um aviso claro "precisa da nuvem" em vez de erro, e nada do que já está guardado some.
 
+
+## Esboços das telas
+
+Só três pontos visuais mudam; o resto das telas fica igual.
+
+```text
+ 1) Faixa discreta no topo            2) Ação que precisa da nuvem
+┌────────────────────────────┐       ┌────────────────────────────┐
+│ ☰  Visita SC         ⟳  🔔 │       │                            │
+├────────────────────────────┤       │   ☁︎  Precisa da nuvem      │
+│ ☁︎ Nuvem indisponível  ⌄    │       │                            │
+│ Usando os dados do aparelho│       │ Cadastrar um ancião novo   │
+├────────────────────────────┤       │ só funciona com a nuvem    │
+│ ● Agenda  Esboços  Visita  │       │ no ar. Seus dados estão    │
+│ ┌────────────────────────┐ │       │ guardados neste aparelho.  │
+│ │ Cong. Kilunda          │ │       │                            │
+│ │ 10 a 15 de agosto      │ │       │        (  Entendi  )       │
+│ └────────────────────────┘ │       └────────────────────────────┘
+│ ┌────────────────────────┐ │
+│ │ Próximos compromissos  │ │
+│ └────────────────────────┘ │
+└────────────────────────────┘
+
+ 3) Faixa aberta (toque no ⌄)
+┌────────────────────────────┐
+│ ☁︎ Nuvem indisponível  ⌃    │
+│ Usando os dados do aparelho│
+│                            │
+│ 3 mudanças guardadas aqui  │
+│ Sobem sozinhas quando a    │
+│ nuvem voltar.              │
+│        ( Tentar agora )    │
+└────────────────────────────┘
+```
+
+- A faixa segue o estilo de aviso fino do iOS/One UI: uma linha, cor neutra dos tokens existentes, some sozinha quando a nuvem volta.
+- A tela do dashboard e todas as outras continuam exatamente como estão, com os dados do aparelho.
+- Nenhum aviso em tela cheia nem bloqueio: o aviso nunca impede o uso.
+
+## Ajustes sugeridos no instructions.md
+
+O documento já diz "celular primeiro" e "abre sem PIN", mas só fala de "sem internet". Faltou a situação do dia da pausa. Sugiro acrescentar, na regra 13 e na seção de Celular primeiro:
+
+1. **Servidor indisponível vale como sem internet.** "Qualquer resposta de erro do servidor (parado, pausado, em manutenção, fora do ar) é tratada como falta de internet: o app usa os dados do aparelho e guarda as gravações na fila. Só recusas reais (sem permissão, dado inválido) são mostradas como erro."
+2. **Identidade guardada no aparelho.** "A identidade de quem entrou fica guardada no aparelho em cópia própria, apagada apenas pelo botão Sair ou troca de conta; a falta ou recusa da sessão do servidor nunca leva à tela de login."
+3. **Toda função nova nasce com cópia ou fila.** "Função de leitura nova: obrigatório guardar cópia no aparelho. Função de gravação nova: obrigatório passar pela fila do aparelho. Exceções (criar conta, senha, convites) devem mostrar o aviso 'Precisa da nuvem'."
+4. **Teste obrigatório.** Acrescentar ao checklist de entrega: "testado com o servidor respondendo erro, além de modo avião".
+
+Aviso exigido pela seção de arquivos protegidos: este plano altera arquivos vitais do off-line (`local-first-fetch.ts`, `local-first-fn.ts`, `offline-queue.ts`, `offline-supabase.ts`, `local-write.ts`, `use-auth.tsx`). A aprovação deste plano conta como o pedido explícito citando a função afetada: entrada sem servidor, leitura pelo aparelho e fila de gravações.
+
 ## Ordem de entrega
 
 1. Entrada sem servidor + leituras (passos 1 a 5 e 6): resolve "ficar sem as informações". Entrega primeiro.
@@ -103,4 +153,5 @@ Um aparelho só mostra o que já baixou alguma vez. Aparelho novo, ou conta que 
 - `src/lib/offline-supabase.ts`, `src/lib/local-write.ts`, `src/lib/offline-queue.ts`: classificador único "servidor indisponível" (status ≥500/540 ou corpo de pausa) tratado como rede: enfileira e mantém na fila; `isPermanentError` inalterado para recusas reais.
 - Novo estado leve "nuvem indisponível" (evento + faixa no cabeçalho de `src/routes/_app.tsx`), limpo na primeira resposta ok.
 - Testes: novo `offline-server-down.test.ts` cobrindo entrada, leitura REST, leitura por função e gravação; atualizar `src/lib/AGENTS.md` com a regra.
+- `instructions.md`: acrescentar as quatro regras acima.
 - Versão Android nova ao final (necessária para chegar aos aparelhos pela Play Store).
