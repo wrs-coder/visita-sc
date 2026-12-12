@@ -3,7 +3,8 @@
 - [x] Meu Perfil: ligar/desligar recursos da semana (inteiro ou parte), restaurar padrão e exceção por visita.
 - [x] "O que os anciãos preenchem" em todos os modelos (programação, reuniões, programa dos anciãos, perguntas).
 - [x] Acesso dos anciãos, Início, Resumo da semana e compartilhar respeitam a escolha; a nuvem não envia o que está desligado.
-- [ ] Conferir no celular com um acesso real de ancião (código da congregação).
+- [x] Acesso dos anciãos pelo código conferido: campo não pedido some e volta ao marcar (12/12).
+- [x] Exportar/importar o modelo de Reuniões e discursos leva a escolha dos campos.
 - [ ] Gerar e enviar o pacote Android 6.1.5 (57) (computador do Wanderson).
 ## Preparação Play Store — 6.1.1 (06/12)
 - [x] Versão 6.1.1 / versionCode 53, sem novas novidades.

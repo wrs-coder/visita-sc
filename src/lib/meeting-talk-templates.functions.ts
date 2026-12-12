@@ -4,6 +4,13 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { recordTemplateChanged } from "./template-propagation.server";
+import { normalizeRequested } from "@/lib/visit-features";
+
+// Campos pedidos aos anciãos: só guarda quando há escolha (ausente = todos os campos).
+const meetingRequestedOrNull = (x: unknown) => {
+  const m = normalizeRequested(x, "meetings");
+  return Object.keys(m).length > 0 ? m : null;
+};
 
 const MAX_TEMPLATES = 24;
 
@@ -476,6 +483,8 @@ const meetingTalkFileSchema = z.object({
   type: z.literal("meeting_talk_template"),
   version: z.literal(1),
   name: z.string().trim().min(1).max(120),
+  // Opcional: arquivos antigos não têm.
+  requested_fields: z.record(z.string().max(40), z.array(z.string().max(40)).max(8)).optional(),
   midweek: z.object({
     service_talk_theme: z.string().trim().max(400).nullable().optional(),
     chairman: z.string().trim().max(400).nullable().optional(),
@@ -510,7 +519,7 @@ export const exportMeetingTalkTemplate = createServerFn({ method: "POST" })
     const { userId } = context;
     const { data: tpl } = await supabaseAdmin
       .from("meeting_talk_templates")
-      .select("id,name,superintendent_id,weekend_public_talk_theme")
+      .select("id,name,superintendent_id,weekend_public_talk_theme,requested_fields")
       .eq("id", data.id).maybeSingle();
     if (!tpl || tpl.superintendent_id !== userId) return { ok: false as const, error: "Não autorizado." };
     const [mid, themes, pioneer, elders] = await Promise.all([
@@ -526,6 +535,7 @@ export const exportMeetingTalkTemplate = createServerFn({ method: "POST" })
         version: 1 as const,
         exportedAt: new Date().toISOString(),
         name: tpl.name,
+        requested_fields: meetingRequestedOrNull(tpl.requested_fields) ?? undefined,
         midweek: mid.data ?? null,
         weekend_public_talk_theme: tpl.weekend_public_talk_theme ?? null,
         weekend_themes: themes.data ?? [],
@@ -549,7 +559,7 @@ export const importMeetingTalkTemplate = createServerFn({ method: "POST" })
     }
     const { data: row, error } = await supabaseAdmin
       .from("meeting_talk_templates")
-      .insert({ superintendent_id: userId, name: data.file.name, congregation_id: null, weekend_public_talk_theme: data.file.weekend_public_talk_theme ?? null })
+      .insert({ superintendent_id: userId, name: data.file.name, congregation_id: null, weekend_public_talk_theme: data.file.weekend_public_talk_theme ?? null, requested_fields: meetingRequestedOrNull(data.file.requested_fields) })
       .select("id").single();
     if (error || !row) return { ok: false as const, error: error?.message ?? "Falha ao criar." };
     const newId = row.id;
