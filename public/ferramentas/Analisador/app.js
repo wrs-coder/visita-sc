@@ -777,7 +777,6 @@
       blocks.push('<details class="s21year"' + (q === c ? " open" : "") + "><summary>Ano de serviço " + (y || "?") + "</summary>" +
         '<div class="s21wrap"><table class="s21"><thead><tr><th>Ano ' + (y || "?") + "</th><th>Part.</th><th>Est.</th><th>P. aux.</th><th>Horas</th><th>Observações</th></tr></thead><tbody>" + rows +
         '<tr class="s21tot"><td colspan="4">Total</td><td data-tot>' + (tot || "") + "</td><td></td></tr></tbody></table></div>" +
-        '<p class="s21hint">✎ Toque em qualquer campo da tabela para corrigir.</p>' +
         '<div class="sheetbtns"><button class="soft" data-editcard="' + esc(q.id) + '">Nome, grupo e PDF do cartão ' + (y || "") + "</button></div></details>");
     });
     $("sheetTitle").textContent = h.name;
@@ -854,6 +853,8 @@
     Array.from($("sheetBody").querySelectorAll('tr[data-cid="' + c.id + '"]')).slice(0, 1).forEach(function (r) { var t = r.closest("table").querySelector("[data-tot]"); if (t) t.textContent = tot || ""; });
     markDirty();
   }
+  $("sheetBody").addEventListener("input", function (e) { if (e.target.dataset.sk) editMonth(e.target); });
+  $("edgeBody").addEventListener("input", function (e) { if (e.target.dataset.sk) editMonth(e.target); });
   $("saveEdits").addEventListener("click", saveEdits);
   $("sheet").addEventListener("close", function () { $("saveBar").hidden = true; if ($("edgeDlg").open) $("edgeDlg").close(); if (flushEdits()) say("Mudanças aplicadas. Os números foram recalculados."); });
 
@@ -880,13 +881,14 @@
     var obs = c.months.map(function (m, j) {
       return '<label class="obsrow" data-cid="' + esc(c.id) + '" data-m="' + j + '"><span>' + S.MONTHS[j].slice(0, 3) + '</span><input data-sk="comments" value="' + esc(m.comments || "") + '" aria-label="Observações — ' + S.MONTHS[j] + '"></label>';
     }).join("");
-    return sec("👤 Dados", '<div class="chips">' + chip("data-esex", "Male", p.sex === "Male", "Masculino") + chip("data-esex", "Female", p.sex === "Female", "Feminino") + "</div>" +
+    return sec("👤 Dados", '<div class="edgegrid">' + [["firstname", "Primeiro nome"], ["lastname", "Sobrenome"], ["middlename", "Nome do meio"]].map(function (f) { return '<label>' + f[1] + '<input data-ename="' + f[0] + '" value="' + esc(p[f[0]] || "") + '"></label>'; }).join("") + '</div><label class="edgefull">Grupo<select data-earea>' + homeAreas().map(function (a) { return '<option value="' + a.id + '"' + (a.id === c.area ? " selected" : "") + ">" + esc(a.name) + "</option>"; }).join("") + '</select></label><div class="chips edgechips">' + chip("data-esex", "Male", p.sex === "Male", "Masculino") + chip("data-esex", "Female", p.sex === "Female", "Feminino") + "</div>" +
         '<div class="edgegrid"><label>Nascimento<input data-edate="birth" inputmode="numeric" placeholder="dd/mm/aaaa" value="' + esc(A.dateBr(p.birth)) + '"></label>' +
         '<label>Batismo<input data-edate="baptism" inputmode="numeric" placeholder="dd/mm/aaaa" value="' + esc(A.dateBr(p.baptism)) + '"></label></div><p class="edgewarn" id="edgeWarn" hidden></p>', true) +
       sec("🏅 Privilégios", '<div class="chips">' + chip("data-eappt", "Elder", p.appt === "Elder", "Ancião") + chip("data-eappt", "MS", p.appt === "MS", "Servo ministerial") + "</div>" +
         '<label class="edgefull">Situação no cartão ' + y + '<select data-estatus>' + Object.keys(ST).map(function (k) { return '<option value="' + k + '"' + (k === A.statusOf(c) ? " selected" : "") + ">" + esc(ST[k]) + "</option>"; }).join("") + "</select></label>", true) +
-      sec("✅ Confirmar situação", '<p class="edgehelp">“Auto” segue o cálculo. “Sim” ou “Não” vale a sua confirmação nas listas e nos resumos.</p>' + conf, true) +
-      sec("📝 Observações dos meses " + y, obs, false);
+      sec("✅ Confirmar situação", '' + conf, true) +
+      sec("📝 Observações dos meses " + y, obs, false) +
+      sec("📋 Relatórios dos meses " + y, '<div class="s21wrap">' + ($("sheetBody").querySelector('tr[data-cid="' + c.id + '"]') ? $("sheetBody").querySelector('tr[data-cid="' + c.id + '"]').closest("table").outerHTML : "") + "</div>", false);
   }
   function openEdge() { if (!curPerson || !curPerson.cardIds) return; $("edgeBody").innerHTML = edgeHtml(); $("edgeDlg").showModal(); }
   $("edgeBtn").addEventListener("click", openEdge);
@@ -898,7 +900,7 @@
   $("edgeBody").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     var cards = personCardsNow();
-    if (b.dataset.esex) { cards.forEach(function (q) { q.sex = q.sex === b.dataset.esex && cards[0] === q ? q.sex : b.dataset.esex; }); }
+    if (b.dataset.esex) { cards.forEach(function (q) { q.sex = b.dataset.esex; }); }
     else if (b.dataset.eappt) { var on = b.getAttribute("aria-pressed") === "true"; cards.forEach(function (q) { q.appt = on ? "" : b.dataset.eappt; }); }
     else if (b.dataset.cf) {
       state.confirm = state.confirm || {};
@@ -912,6 +914,8 @@
   $("edgeBody").addEventListener("change", function (e) {
     var el = e.target;
     if (el.dataset.sk) { editMonth(el); return; }
+    if (el.dataset.ename) { personCardsNow().forEach(function (q) { q[el.dataset.ename] = el.value.trim(); }); markDirty(); return; }
+    if (el.hasAttribute("data-earea")) { personCardsNow().forEach(function (q) { q.area = el.value; }); markDirty(); return; }
     if (el.hasAttribute("data-estatus")) { var c = cardById(curPerson.cid); if (c) { A.setStatus(c, el.value); markDirty(); } return; }
     if (el.dataset.edate) {
       var dv = A.parseDateAny(el.value), w = $("edgeWarn"), lbl = el.dataset.edate === "birth" ? "Nascimento" : "Batismo";

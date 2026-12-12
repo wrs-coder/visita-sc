@@ -156,3 +156,8 @@
 ## Analisador — subcards e novo visual (03/12)
 - [x] Totais mensais também dentro de cada "Resumo do grupo"; Pauta: marcar, reordenar e mover subcards entre cards.
 - [x] Tela inicial com ícone, cor do Visita SC, barra inferior no celular e animações suaves (cache v23).
+
+## Analisador — edição S-21 (11/12)
+- [x] Edição direta dos relatórios e observações no cartão.
+- [x] Gaveta recolhida com dados, privilégios, confirmações e observações.
+- [ ] Validar navegação, alerta, persistência, exportações e isolamento.

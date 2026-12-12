@@ -17,6 +17,7 @@ const A = (an && "analyze" in an ? an : g["Analisador"]) as {
   defaultPeriod: (c: Card[]) => { from: string; to: string };
   lastMonths: (c: Card[], n: number) => { from: string; to: string };
   periodYears: (f: string, t: string) => number[];
+  setToday: (d: Date | null) => void;
 };
 const S21 = g["S21"] as { fromFields: (f: Record<string, unknown>, file?: string) => Card };
 
@@ -158,8 +159,10 @@ describe("Analisador: período entre dois anos de serviço", () => {
     expect(r.lists["irregular"]).toEqual([]);
     expect(A.periodYears("2026-05", "2026-10")).toEqual([2026, 2027]);
   });
-  it("6 meses termina no último mês com relatório", () => {
-    expect(A.lastMonths(cards(), 6)).toEqual({ from: "2026-05", to: "2026-10" });
+  it("6 meses em novembro cobre maio a outubro", () => {
+    A.setToday(new Date(2026, 10, 15));
+    try { expect(A.lastMonths(cards(), 6)).toEqual({ from: "2026-05", to: "2026-10" }); }
+    finally { A.setToday(null); }
   });
   it("mês sem pregar no cartão novo conta como irregular no período", () => {
     const c = cards(); c.push(card("Bia Souza", { months: all() }), card("Bia Souza", { year: "2026/2027", months: { 1: { participated: true } } }));

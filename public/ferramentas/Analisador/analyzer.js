@@ -546,6 +546,11 @@
     var below = year ? goals.filter(function (x) { return x.area === "rp" && x.diff < 0; }).map(function (x) {
       return { id: x.id, name: x.name, area: x.area, detail: "Faltam " + (Math.round(-x.diff * 10) / 10) + " h · média " + x.avg + " h/mês" };
     }) : [];
+    people(cards).filter(function (h) { return h.area === "rp"; }).forEach(function (h) {
+      var cf = confirmOf(h);
+      if (cf.rpLow === false) below = below.filter(function (x) { return x.id !== h.main.id; });
+      else if (cf.rpLow === true && !below.some(function (x) { return x.id === h.main.id; })) below.push({ id: h.main.id, name: h.name, area: h.area, detail: "Confirmado pelo superintendente" });
+    });
     below.sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); });
     r.lists.below = below;
     r.counts.elderRp = r.counts.elder; r.counts.msRp = r.counts.ms; r.counts.below = below.length;
