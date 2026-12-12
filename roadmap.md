@@ -180,3 +180,7 @@
 - [x] Versão 6.1.3 (55), Ajuda e instructions.md.
 
 - Conferência desta entrega: testes da lógica e simulação de nuvem parada em celular (apoio, recomendações e pauta preservados após recarga; botão no acesso dos anciãos). Reinício físico e sincronização com conta real em dois aparelhos dependem do Android no computador do Wanderson.
+
+## Apoio e menu — ajuste 12/12
+- [ ] Novo parágrafo final, apoio compacto na linha da data e versão/última sincronização no menu, sem consulta adicional.
+- [ ] Conferir celular e computador, traduções e testes.
