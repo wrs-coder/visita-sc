@@ -43,9 +43,44 @@ Não consigo afirmar qual desses quatro pontos você viu na sua tela naquele dia
 2. **Entrada que não depende do servidor.** Guardar no aparelho uma segunda cópia da identidade de quem entrou (sem senha), que só o botão "Sair" apaga. Se o crachá do servidor sumir ou for recusado, o app abre com essa identidade e os dados do aparelho, sem pedir login. Quando o servidor voltar, a sessão é renovada sozinha.
 3. **Qualquer falha do servidor = usar o aparelho.** Nas leituras de tabela e nas listas calculadas, toda resposta de erro do servidor (não só falha de rede) passa a cair na cópia do aparelho, inclusive a cópia antiga. Tela vazia só quando o dado realmente nunca foi baixado.
 4. **Gravações nunca recusadas por servidor parado.** Erros de "servidor indisponível" passam a ser tratados como falha de rede: a mudança fica salva no aparelho e na fila, e sobe quando a nuvem voltar. Recusas reais (sem permissão, dado inválido) continuam avisando como hoje.
-5. **Cobrir as telas principais que ainda dependem do servidor.** Levantar quais das funções sem cópia local alimentam telas do dia a dia (dashboard, visita, pauta, circuito) e dar cópia no aparelho a essas. Funções de administração ou que só fazem sentido on-line ficam como estão.
+5. **Todas as funções de leitura com cópia no aparelho.** Toda função do servidor que só busca informação (listas, resumos, pauta, recados, árvore de esboços, situação de senha da aba) passa a guardar a última resposta no aparelho e a responder por ela. Nenhuma tela de consulta fica dependente do servidor.
+5b. **Todas as funções de gravação com fila no aparelho.** Criar, renomear, duplicar, apagar e aplicar modelos, congregações, recados, pauta, programa dos anciãos e notas: a mudança aparece na tela na hora, fica guardada no aparelho e sobe sozinha quando o servidor voltar, na ordem em que foi feita.
 6. **Aviso claro.** Faixa discreta "Nuvem indisponível — usando os dados do aparelho" quando o servidor responde com erro, para você saber que está tudo guardado e será enviado depois.
 7. **Testes e conferência.** Testes automáticos para os quatro pontos (entrada, leitura, listas, gravação) com servidor parado, e conferência no celular simulado bloqueando o servidor.
+
+
+## Resposta: as 149 funções no aparelho
+
+Sim, é possível para quase todas, mas de duas formas diferentes, porque as funções são de dois tipos:
+
+- **Funções que mostram informação** (cerca de 40; 22 já têm cópia): basta guardar a resposta no aparelho. Simples e seguro. Com isso, tudo o que já foi enviado ao servidor e já passou por este aparelho aparece sempre.
+- **Funções que gravam ou executam algo** (cerca de 100: criar, editar, apagar, duplicar, aplicar modelo): não dá para "copiar" a função, mas dá para guardar o pedido numa fila e mostrar o resultado na tela na hora.
+
+**Prós**
+- O app abre e mostra tudo em qualquer situação: servidor caído, projeto pausado, modo avião, rede fraca.
+- Telas mais rápidas (resposta do aparelho em 0s).
+- Menos consultas ao servidor, portanto menos custo.
+- Nada do que você digita se perde: fica na fila até subir.
+
+**Contras**
+- Trabalho grande: são cerca de 100 funções de gravação para adaptar e testar, em etapas.
+- Mais espaço ocupado no aparelho.
+- Se dois aparelhos mudarem a mesma coisa enquanto o servidor está fora, vale a mudança mais recente quando ele voltar.
+- Uma gravação feita com o servidor fora pode ser recusada depois (por exemplo, sem permissão); o app precisa avisar e desfazer na tela.
+- O anexo da pauta e o backup completo na nuvem são arquivos que vivem no servidor: só abrem sem servidor se já tiverem sido abertos antes neste aparelho.
+
+**O que nunca pode funcionar sem servidor (por segurança, não por limitação do app)**
+- Criar conta, entrar pela primeira vez num aparelho, recuperar senha, trocar senha de ancião.
+- Cadastrar ancião novo e códigos de convite.
+- A resposta do orador no link público de Grandes Eventos.
+- Aparelho novo que nunca baixou os dados.
+
+Essas ações mostram um aviso claro "precisa da nuvem" em vez de erro, e nada do que já está guardado some.
+
+## Ordem de entrega
+
+1. Entrada sem servidor + leituras (passos 1 a 5 e 6): resolve "ficar sem as informações". Entrega primeiro.
+2. Gravações em fila (passo 5b), por área: visitas e modelos, depois circuito e congregações, depois pauta e programa dos anciãos, depois notas e esboços.
 
 ## O que não muda
 
@@ -63,7 +98,8 @@ Um aparelho só mostra o que já baixou alguma vez. Aparelho novo, ou conta que 
 
 - `src/hooks/use-auth.tsx`: gravar um "retrato de identidade" (userId, email) em chave própria a cada sessão válida; `sessionOrStored()` e `enterOfflineSession()` passam a aceitá-lo quando `readStoredSession()` vier vazio, sem exigir abertura prévia do cofre por PIN; apagar apenas em `signOut` deliberado e em troca de conta (`ensureLocalDataOwner`).
 - `src/lib/local-first-fetch.ts`: no caminho de leitura, cair em `localRead()` para qualquer resposta não-ok que indique indisponibilidade (5xx, 540, 502/503/504, e 4xx sem corpo PostgREST válido), mantendo 401/403/404 de regra real como estão.
-- `src/lib/local-first-fn.ts`: mesma regra para funções de leitura; marcar com `readCacheMiddleware` as funções de leitura das telas principais ainda sem cópia.
+- `src/lib/local-first-fn.ts`: mesma regra para funções de leitura; marcar com `readCacheMiddleware` todas as funções de leitura ainda sem cópia (inclusive `getElderAgenda`, `guestGetElderAgenda`, `wifeListCoupleMessages`, `getGuestSnapshot`, `getElderTabPasswordStatus`, `getAvailableElderPositions`).
+- Gravações por função: caixa de saída genérica (nome da função + dados + ordem), aplicação otimista no espelho local para tabelas espelhadas, reenvio em ordem ao voltar, desfazer + aviso em recusa real; ids gerados no aparelho para criações.
 - `src/lib/offline-supabase.ts`, `src/lib/local-write.ts`, `src/lib/offline-queue.ts`: classificador único "servidor indisponível" (status ≥500/540 ou corpo de pausa) tratado como rede: enfileira e mantém na fila; `isPermanentError` inalterado para recusas reais.
 - Novo estado leve "nuvem indisponível" (evento + faixa no cabeçalho de `src/routes/_app.tsx`), limpo na primeira resposta ok.
 - Testes: novo `offline-server-down.test.ts` cobrindo entrada, leitura REST, leitura por função e gravação; atualizar `src/lib/AGENTS.md` com a regra.
