@@ -39,6 +39,17 @@ export const scPublishElderAgenda = createServerFn({ method: "POST" })
     return publishedAt ? { ok: true as const, publishedAt } : { ok: false as const, error: "Salve a pauta antes de enviar." };
   });
 
+/** Superintendente vê a pauta exatamente como os anciãos recebem (mesmo montador do acesso por código). */
+export const scPreviewElderAgenda = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ visitId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { roleForUser, loadAgenda } = await import("./elder-agenda/agenda.server");
+    const role = await roleForUser(context.userId, data.visitId);
+    if (role !== "sc") return { ok: false as const, error: "Sem acesso a esta pauta." };
+    return (await loadAgenda(data.visitId, "elder")) ?? { ok: false as const, error: "Visita não encontrada." };
+  });
+
 /** Acesso "Corpo de anciãos" (sem cadastro): o código da congregação libera só os campos marcados "Todos". */
 export const guestGetElderAgenda = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ inviteCode: codeSchema }).parse(input))

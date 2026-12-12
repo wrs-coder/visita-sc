@@ -9,7 +9,10 @@ import { TodayStudyFieldCards } from "@/components/visit-summary/TodayStudyField
 import { InfoList } from "./InfoList";
 import { formatWeekdayTime, formatAnchorWeekdayTime, anchorWeekday } from "@/components/visit-week/report-schedule";
 import type { VisitTemplateExtras } from "@/lib/visit-template-extras.shared";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useMemo, useRef, useState } from "react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+
+const ScElderAgendaPreview = lazy(() => import("@/components/elder-agenda/ScElderAgendaPreview"));
 import { useTranslation } from "react-i18next";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -45,12 +48,14 @@ import {
   Pencil,
   Eye,
   BookOpen,
+  ClipboardList,
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { getDateLocale } from "@/lib/date-locale";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { saveBlob } from "@/lib/share";
+import { cn } from "@/lib/utils";
 import { DayDetailsDialog } from "@/components/dashboard/DayDetailsDialog";
 import { MeetingsTalksPanel } from "@/components/visit-summary/MeetingsTalksPanel";
 import { ElderProgramReadOnly, type ElderProgramData } from "@/components/visit-summary/ElderProgramReadOnly";
@@ -113,6 +118,9 @@ export function VisitSummaryView({
   const { t, i18n } = useTranslation();
   // Recursos desligados pelo superintendente somem das abas (nada é apagado).
   const access = useVisitAccess(snap.visit?.id);
+  // Só o superintendente tem a aba Pauta aqui (prévia do que os anciãos recebem).
+  const showAgenda = access.isSuper && !snap.wifeMode && access.on("agenda");
+  const [cronOpen, setCronOpen] = useState(false);
   const meetingsOn = access.on("midweek") || access.on("weekend") || access.on("pioneer") || access.on("elders");
   const dateLocale = getDateLocale(i18n.language);
 
@@ -356,6 +364,10 @@ export function VisitSummaryView({
                   {fmtDate(snap.visit.start_date)} — {fmtDate(snap.visit.end_date)}
                 </p>
               </div>
+              <Button variant="ghost" size="icon" className={cn("-mt-1 h-9 w-9 shrink-0 rounded-full", !cardMenuItems && "-mr-2")}
+                aria-label={t("guest.scheduleSheetTitle")} title={t("guest.scheduleSheetTitle")} onClick={() => setCronOpen(true)}>
+                <CalendarDays className="h-5 w-5" />
+              </Button>
               {cardMenuItems && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -387,10 +399,12 @@ export function VisitSummaryView({
                 <Sun className="h-4 w-4 md:mr-1" />
                 <span className="hidden md:inline">{t("guest.tabs.today")}</span>
               </TabsTrigger>
-              <TabsTrigger value="cron">
-                <CalendarDays className="h-4 w-4 md:mr-1" />
-                <span className="hidden md:inline">{t("guest.tabs.schedule")}</span>
-              </TabsTrigger>
+              {showAgenda && (
+                <TabsTrigger value="pauta" aria-label={t("guest.tabs.agenda")}>
+                  <ClipboardList className="h-4 w-4 md:mr-1" />
+                  <span className="hidden md:inline">{t("guest.tabs.agenda")}</span>
+                </TabsTrigger>
+              )}
               {access.on("studies") && (<TabsTrigger value="estudos">
                 <Users className="h-4 w-4 md:mr-1" />
                 <span className="hidden md:inline">{t("guest.tabs.studies")}</span>
@@ -431,7 +445,17 @@ export function VisitSummaryView({
               <TodayDashboard snap={snap} />
             </TabsContent>
 
-            <TabsContent value="cron" className="space-y-2 mt-4">
+            {showAgenda && snap.visit && (
+              <TabsContent value="pauta" className="mt-4">
+                <Suspense fallback={null}><ScElderAgendaPreview visitId={snap.visit.id} /></Suspense>
+              </TabsContent>
+            )}
+
+            {/* Cronograma: mesma lista de antes, aberta pelo ícone de calendário do cartão. */}
+            <Sheet open={cronOpen} onOpenChange={setCronOpen}>
+              <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-2xl">
+                <SheetHeader><SheetTitle>{t("guest.scheduleSheetTitle")}</SheetTitle></SheetHeader>
+                <div className="space-y-2 mt-3">
               {snap.schedule.length === 0 ? (
                 <Empty text={t("guest.empty.schedule")} />
               ) : (
@@ -466,7 +490,9 @@ export function VisitSummaryView({
                   </Card>
                 ))
               )}
-            </TabsContent>
+                </div>
+              </SheetContent>
+            </Sheet>
 
             <TabsContent value="estudos" className="space-y-2 mt-4">
               {snap.field.length === 0 ? (

@@ -1310,7 +1310,8 @@
       "meetings": "Reuniões",
       "pastoreios": "Anciãos",
       "checklist": "Checklist",
-      "couple": "Casal"
+      "couple": "Casal",
+      "agenda": "Pauta"
     },
     "sections": {
       "cron": "Cronograma",
@@ -1394,7 +1395,16 @@
       "pdf": "PDF gerado",
       "pdfFail": "Falha ao gerar PDF"
     },
-    "wifeHello": "Olá, {{name}}"
+    "wifeHello": "Olá, {{name}}",
+    "scheduleSheetTitle": "Cronograma da visita",
+    "agendaPreview": {
+      "banner": "Você está vendo a pauta como os anciãos recebem. Nada é gravado por aqui.",
+      "edit": "Editar pauta",
+      "notSent": "Os anciãos ainda não receberam a pauta.",
+      "open": "Abrir a Pauta",
+      "noCopy": "Sem conexão. A prévia ainda não foi guardada neste aparelho.",
+      "retry": "Tentar de novo"
+    }
   },
   "finishVisit": {
     "trigger": "Finalizar Visita",

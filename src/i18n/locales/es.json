@@ -1297,7 +1297,8 @@
       "meetings": "Reuniones",
       "pastoreios": "Ancianos",
       "checklist": "Lista",
-      "couple": "Pareja"
+      "couple": "Pareja",
+      "agenda": "Agenda"
     },
     "sections": {
       "cron": "Programa",
@@ -1381,7 +1382,16 @@
       "pdf": "PDF generado",
       "pdfFail": "No se pudo generar el PDF"
     },
-    "wifeHello": "Hola, {{name}}"
+    "wifeHello": "Hola, {{name}}",
+    "scheduleSheetTitle": "Cronograma de la visita",
+    "agendaPreview": {
+      "banner": "Está viendo la agenda como la reciben los ancianos. Nada se guarda desde aquí.",
+      "edit": "Editar agenda",
+      "notSent": "Los ancianos aún no han recibido la agenda.",
+      "open": "Abrir la Agenda",
+      "noCopy": "Sin conexión. La vista previa aún no se ha guardado en este dispositivo.",
+      "retry": "Intentar de nuevo"
+    }
   },
   "finishVisit": {
     "trigger": "Finalizar Visita",

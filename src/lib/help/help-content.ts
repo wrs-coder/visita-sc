@@ -408,6 +408,7 @@ export const ELDER_HELP_TOPICS: HelpTopic[] = [
     steps: [
       { before: "No menu lateral, ", labelKey: "sidebar.weekSummary", after: " mostra a semana inteira em uma tela." },
       { before: "Gere o PDF para imprimir ou enviar aos irmãos." },
+      { before: "A aba Pauta mostra a pauta exatamente como os anciãos recebem, só para conferir. O ícone de calendário, ao lado dos três pontinhos, abre ", labelKey: "guest.scheduleSheetTitle", after: "." },
     ],
   },
   {

@@ -1320,7 +1320,8 @@
       "meetings": "Meetings",
       "pastoreios": "Elders",
       "checklist": "Checklist",
-      "couple": "Couple"
+      "couple": "Couple",
+      "agenda": "Agenda"
     },
     "sections": {
       "cron": "Schedule",
@@ -1404,7 +1405,16 @@
       "pdf": "PDF generated",
       "pdfFail": "Failed to generate PDF"
     },
-    "wifeHello": "Hello, {{name}}"
+    "wifeHello": "Hello, {{name}}",
+    "scheduleSheetTitle": "Visit schedule",
+    "agendaPreview": {
+      "banner": "You are viewing the agenda as the elders receive it. Nothing is saved from here.",
+      "edit": "Edit agenda",
+      "notSent": "The elders have not received the agenda yet.",
+      "open": "Open the Agenda",
+      "noCopy": "No connection. The preview has not been stored on this device yet.",
+      "retry": "Try again"
+    }
   },
   "finishVisit": {
     "trigger": "Finish Visit",

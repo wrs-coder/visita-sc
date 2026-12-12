@@ -61,6 +61,7 @@ export interface AgendaData {
   /** Último envio aos anciãos. */ publishedAt?: string | null;
   /** Ancião: o SC ainda não enviou. */ notPublished?: boolean;
   /** SC: ajustes salvos ainda não enviados. */ unsent?: boolean;
+  /** Superintendente vendo como os anciãos veem: nada é gravado por aqui. */ preview?: boolean;
 }
 export type AgendaPublisher = () => Promise<{ ok: boolean; error?: string; queued?: boolean }>;
 export type AgendaSaver = (payload: AgendaPayload) => Promise<{ ok: boolean; error?: string; queued?: boolean }>;
@@ -158,7 +159,8 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
   const [syncing, setSyncing] = useState<string | null>(null);
   const setHeight = (k: string, px: number) => setHeights((cur) => { const next = { ...cur, [k]: px }; try { localStorage.setItem(H_KEY, JSON.stringify(next)); } catch { /* cheio */ } return next; });
   const isSc = data.role === "sc";
-  const offline = !!data.offline;
+  // Prévia do superintendente usa o mesmo caminho somente leitura do "sem internet".
+  const offline = !!data.offline || !!data.preview;
   /** Leitura do SC: tudo visível, sem caixas abertas; campos só do SC editam um por vez. */
   const reading = isSc && mode === "read";
   const preparing = isSc && mode === "prepare" && !offline;
@@ -723,7 +725,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
           {onRefresh ? (
             <div className="flex items-center gap-2 pt-1">
               <span className="flex-1 min-w-0 truncate text-[11px] text-muted-foreground">
-                {offline || data.fromDevice ? "Cópia do aparelho" : data.loadedAt ? `Atualizada às ${new Date(data.loadedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}
+                {data.offline || data.fromDevice ? "Cópia do aparelho" : data.loadedAt ? `Atualizada às ${new Date(data.loadedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}
                 {reading ? ` · ${responseTotal} resposta${responseTotal === 1 ? "" : "s"} dos anciãos` : ""}
               </span>
               <Button type="button" variant="ghost" size="sm" className="shrink-0 text-primary" onClick={() => void refresh()} disabled={refreshing}>
@@ -756,7 +758,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
       {data.pendingSave ? (
         <div role="status" className="flex items-center gap-2 rounded-xl border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"><Hourglass className="h-4 w-4 shrink-0" aria-hidden="true" />Guardado neste aparelho. Sobe sozinho quando a nuvem voltar.</div>
       ) : null}
-      {offline ? (
+      {data.preview ? null : offline ? (
         <div className="flex items-center gap-2 rounded-xl border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"><WifiOff className="h-4 w-4 shrink-0" />Sem internet: mostrando a pauta guardada neste aparelho (somente leitura).</div>
       ) : locked && !isSc ? (
         <div className="flex items-center gap-2 rounded-xl border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"><Lock className="h-4 w-4 shrink-0" />O prazo para preencher terminou. A pauta fica guardada neste aparelho para a reunião.</div>

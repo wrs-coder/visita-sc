@@ -200,3 +200,7 @@
 - [x] Anotações: citação vira link no texto e abre em balões no topo (só fecham no ✕).
 - [x] Versão 6.1.4 (56), Ajuda e regras do projeto.
 - [ ] Gerar a versão Android 6.1.4 e publicar o site (feito pelo Wanderson).
+
+## Resumo da Semana — Pauta como aba e Cronograma no calendário (12/12)
+- [x] Aba "Pauta" (prévia como os anciãos, somente leitura) no lugar do Cronograma.
+- [x] Cronograma aberto pelo ícone de calendário ao lado dos três pontinhos.
