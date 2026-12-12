@@ -55,7 +55,8 @@ export function FloatingDock({
       if (free) {
         setFreePos((p) => {
           const base = p ?? (storageKey ? loadFreePos(storageKey) : null) ?? freeFromSide((storageKey ? loadFloatPos(storageKey) : null) ?? defaultPos, r.width, window.innerWidth);
-          return clampFree(base.x, base.y, r.width, r.height, window.innerWidth, window.innerHeight, topReserved);
+          const n = clampFree(base.x, base.y, r.width, r.height, window.innerWidth, window.innerHeight, topReserved);
+          return p && p.x === n.x && p.y === n.y ? p : n;
         });
         return;
       }
@@ -64,9 +65,11 @@ export function FloatingDock({
     fix();
     window.addEventListener("resize", fix);
     // O conteúdo pode mudar de tamanho (A− / A+): reencaixa na tela.
-    const ro = typeof ResizeObserver !== "undefined" && free && ref.current ? new ResizeObserver(fix) : null;
+    let raf = 0;
+    const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fix); };
+    const ro = typeof ResizeObserver !== "undefined" && free && ref.current ? new ResizeObserver(later) : null;
     if (ro && ref.current) ro.observe(ref.current);
-    return () => { window.removeEventListener("resize", fix); ro?.disconnect(); };
+    return () => { window.removeEventListener("resize", fix); ro?.disconnect(); cancelAnimationFrame(raf); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, topReserved, free, hidden]);
 

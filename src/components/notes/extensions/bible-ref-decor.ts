@@ -50,11 +50,18 @@ export function completedRef(doc: PMNode, hits: RefHit[], cursor: number): RefHi
 
 export const hitAt = (hits: RefHit[], pos: number) => hits.find((h) => pos >= h.from && pos <= h.to) ?? null;
 
-export const BibleRefDecor = Extension.create<{ bridge: BibleRefBridge }>({
+const EMPTY: BibleRefBridge = { books: [] };
+// A opção é uma função: o TipTap copia objetos de opções, e a ponte precisa ser a mesma da tela.
+export const BibleRefDecor = Extension.create<{ getBridge: () => BibleRefBridge }>({
   name: "bibleRefDecor",
-  addOptions() { return { bridge: { books: [] } }; },
+  addOptions() { return { getBridge: () => EMPTY }; },
   addProseMirrorPlugins() {
-    const bridge = this.options.bridge;
+    const get = this.options.getBridge;
+    const bridge: BibleRefBridge = {
+      get books() { return get().books; },
+      get onTap() { return get().onTap; },
+      get onDone() { return get().onDone; },
+    };
     const build = (doc: PMNode) => {
       const hits = collectRefs(doc, bridge.books);
       const deco = hits.length ? DecorationSet.create(doc, hits.map((h) => Decoration.inline(h.from, h.to, { class: "bible-ref-live" }))) : DecorationSet.empty;

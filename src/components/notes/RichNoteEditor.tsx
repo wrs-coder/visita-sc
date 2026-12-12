@@ -251,6 +251,8 @@ export function RichNoteEditor({
   const rootRef = useRef<HTMLDivElement>(null);
   const [verses, setVerses] = useState<OpenVerse[]>([]);
   const [verseAuto, setVerseAuto] = useState(true);
+  // Espaço aberto no topo do texto enquanto há balões, para o início da nota não ficar atrás deles.
+  const [stackH, setStackH] = useState(0);
   useEffect(() => { setVerseAuto(loadVerseAuto()); }, []);
   bridgeRef.current.onTap = bibleOn ? (m) => setVerses((l) => pushVerse(l, m)) : undefined;
   bridgeRef.current.onDone = bibleOn && verseAuto ? (m) => setVerses((l) => pushVerse(l, m)) : undefined;
@@ -300,7 +302,7 @@ export function RichNoteEditor({
         // Localizar e substituir: só destaca na tela, não muda o HTML salvo.
         SearchReplace,
         // Citações bíblicas como link (só na tela, nada muda no HTML salvo).
-        BibleRefDecor.configure({ bridge: bridgeRef.current }),
+        BibleRefDecor.configure({ getBridge: () => bridgeRef.current }),
         // Marca o bloco com `.has-focus` para o modo foco dimar os demais.
         TiptapFocus.configure({ className: "has-focus", mode: "all" }),
         Link.configure({
@@ -398,6 +400,12 @@ export function RichNoteEditor({
     editor.commands.insertContentAt(editor.state.doc.content.size, { type: "paragraph", content: [{ type: "text", text }] }, { updateSelection: false });
     toast.success(t("verseStack.inserted", { defaultValue: "Texto inserido no fim da nota." }));
   };
+  // O espaço mudou: mantém o cursor à vista (sem mexer no foco).
+  useEffect(() => {
+    if (!editor || editor.isDestroyed || !editor.isFocused) return;
+    const id = requestAnimationFrame(() => { try { editor.commands.scrollIntoView(); } catch { /* */ } });
+    return () => cancelAnimationFrame(id);
+  }, [editor, stackH]);
   const toggleVerseAuto = () => setVerseAuto((v) => { saveVerseAuto(!v); return !v; });
 
   useEffect(() => {
@@ -456,7 +464,7 @@ export function RichNoteEditor({
     >
       {bibleOn && (
         <VerseStack items={verses} libraryId={bibleLibrary?.id ?? null} anchor={rootRef.current}
-          onClose={(k) => setVerses((l) => closeVerse(l, k))} onToggle={(k) => setVerses((l) => toggleVerse(l, k))} onInsert={insertVerseText} />
+          onClose={(k) => setVerses((l) => closeVerse(l, k))} onToggle={(k) => setVerses((l) => toggleVerse(l, k))} onInsert={insertVerseText} onHeight={setStackH} />
       )}
       {editor && searchOpen && (
         <RichNoteSearchBar editor={editor} onClose={() => { setSearchOpen(false); editor.chain().focus().run(); }} />
@@ -473,6 +481,7 @@ export function RichNoteEditor({
 
       {/* Folha livre (Samsung Notes): o texto ocupa toda a área, então tocar
           em qualquer espaço vazio abaixo dele leva o cursor para o fim. */}
+      {stackH > 0 && <div aria-hidden className="shrink-0" style={{ height: stackH + 8 }} data-testid="verse-spacer" />}
       <EditorContent editor={editor} className="flex flex-1 flex-col [&>.ProseMirror]:min-h-full [&>.ProseMirror]:flex-1" />
       {dock === "keyboard" && <div aria-hidden className="h-16" />}
       <div className="sticky bottom-0 z-20 shrink-0">

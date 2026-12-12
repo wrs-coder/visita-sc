@@ -7,7 +7,7 @@ import {
   WHATS_NEW_AUTO_SHOW,
   hasReleaseForAudience,
 } from "./release-notes";
-import { APP_VERSION } from "./app-update-check";
+import { APP_VERSION_CODE, APP_VERSION } from "./app-update-check";
 import { shouldAutoOpenWhatsNew } from "./whats-new";
 import pkg from "../../package.json";
 
@@ -18,6 +18,7 @@ describe("release notes por versão", () => {
     expect(pkg.version).toBe("6.1.4");
     const gradle = readFileSync("android/app/build.gradle", "utf8");
     expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("56");
+    expect(APP_VERSION_CODE).toBe("56");
     expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("6.1.4");
     const login = readFileSync("src/components/auth/LoginForm.tsx", "utf8");
     expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("6.1.4");

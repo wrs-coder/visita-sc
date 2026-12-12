@@ -1,3 +1,4 @@
+import { APP_VERSION_CODE } from "@/lib/app-update-check";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DEVICE_SYNC_EVENT, readDeviceSyncReport, type DeviceSyncReport } from "@/lib/device-sync";
@@ -16,7 +17,7 @@ export function SidebarSyncInfo({ userId }: { userId: string | undefined }) {
   const incomplete = report && (report.aborted || report.remaining > 0 || report.tablesFailed.length > 0 || report.screensFailed > 0);
   return (
     <div className="mx-3 mt-2 border-t border-sidebar-border pt-3 pb-2 space-y-1 text-xs text-sidebar-foreground/70">
-      <p>{t("about.versionLine", { version, build: "55" })}</p>
+      <p>{t("about.versionLine", { version, build: APP_VERSION_CODE })}</p>
       <p>{t("support.lastFullSync")}</p>
       <p>{report && Number.isFinite(report.at) ? new Date(report.at).toLocaleString(i18n.language, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : t("support.noSyncRecord")}</p>
       {incomplete && <p>{t("support.syncIncomplete")}</p>}

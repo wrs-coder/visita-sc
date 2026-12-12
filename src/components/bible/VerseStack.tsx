@@ -79,13 +79,17 @@ function VerseCard({ v, libraryId, onClose, onToggle, onInsert, grip }: {
   );
 }
 
-export function VerseStack({ items, libraryId, anchor, onClose, onToggle, onInsert }: {
+export function VerseStack({ items, libraryId, anchor, onClose, onToggle, onInsert, onHeight }: {
   items: OpenVerse[]; libraryId: string | null;
   /** Elemento do editor: a pilha nunca fica acima do topo dele (não cobre as barras da tela). */
   anchor: HTMLElement | null;
   onClose: (key: string) => void; onToggle: (key: string) => void; onInsert?: (text: string) => void;
+  /** Altura ocupada no topo do editor (0 = fechada ou arrastada para outro lugar), para o texto abrir espaço. */
+  onHeight?: (h: number) => void;
 }) {
   const { t } = useTranslation();
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
   const sentinel = useRef<HTMLSpanElement>(null);
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const [top, setTop] = useState(0);
@@ -112,6 +116,21 @@ export function VerseStack({ items, libraryId, anchor, onClose, onToggle, onInse
     };
   }, [has, anchor]);
 
+  // Avisa o editor de quanto espaço a pilha ocupa, para o texto do início da nota não ficar atrás dela.
+  const moved = offset.x !== 0 || offset.y !== 0;
+  useEffect(() => {
+    if (!onHeight) return;
+    if (!box || !has || moved) { onHeight(0); return; }
+    let raf = 0;
+    const report = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => onHeight(Math.round(box.getBoundingClientRect().height))); };
+    report();
+    const ro = new ResizeObserver(report);
+    ro.observe(box);
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [box, has, moved]);
+  useEffect(() => () => onHeight?.(0), []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const grip = (
     <button type="button" onMouseDown={keep} aria-label={t("verseStack.drag", { defaultValue: "Arrastar os versículos" })}
       className="grid h-8 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-muted-foreground active:cursor-grabbing"
@@ -131,6 +150,7 @@ export function VerseStack({ items, libraryId, anchor, onClose, onToggle, onInse
       <span ref={sentinel} hidden aria-hidden />
       {target && has && createPortal(
         <div
+          ref={(n) => { boxRef.current = n; setBox(n); }}
           role="region" aria-label={t("verseStack.title", { defaultValue: "Versículos abertos" })} data-testid="verse-stack"
           onMouseDown={keep}
           style={{ top: `calc(${top}px + max(4px, env(safe-area-inset-top, 0px)))`, translate: `${offset.x}px ${offset.y}px` }}
