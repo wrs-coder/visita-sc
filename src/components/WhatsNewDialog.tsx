@@ -23,9 +23,9 @@ import {
   WHATS_NEW_AUTO_SHOW,
   AUDIENCE_LABEL,
   sectionAudience,
-  splitByAudience,
+  releaseViewer,
+  releaseSectionsFor,
   hasReleaseForAudience,
-  type ReleaseAudience,
   type ReleaseSection,
 } from "@/lib/release-notes";
 
@@ -93,9 +93,10 @@ export function WhatsNewDialog() {
   // Ancião que entra pelo código "Corpo de anciãos" (não a esposa) também vê a parte dos anciãos.
   const guest = typeof window === "undefined" ? null : readGuestSession();
   const elderGuest = !user && pathname.startsWith("/visitante") && !!guest && !isWifeCode(guest.code);
-  const viewer: ReleaseAudience | null =
-    role === "superintendent" ? "super" : role === "elder" || elderGuest ? "elder" : null;
-  const { mine, others } = splitByAudience(current.sections, viewer);
+  const wifeGuest = !user && pathname.startsWith("/visitante") && !!guest && isWifeCode(guest.code);
+  const viewer = releaseViewer(role, !user && pathname.startsWith("/visitante") ? guest?.code ?? null : null);
+  const mine = releaseSectionsFor(current.sections, viewer);
+  const visibleOlder = older.map((entry) => ({ ...entry, sections: releaseSectionsFor(entry.sections, viewer) })).filter((entry) => entry.sections.length > 0);
   const [open, setOpen] = useState(false);
   // "Já usava o app" é medido na primeira montagem, antes de qualquer gravação nova.
   const [previousUse] = useState(() =>
@@ -113,7 +114,7 @@ export function WhatsNewDialog() {
   // ficar escondida atrás da tela de PIN/biometria.
   const signedIn = !!user;
   useEffect(() => {
-    const eligible = (signedIn || elderGuest) && hasReleaseForAudience(current.sections, viewer);
+    const eligible = (signedIn || elderGuest || wifeGuest) && hasReleaseForAudience(current.sections, viewer);
     if (!isNativeApp() || !eligible) return;
     let cancelled = false;
     void (async () => {
@@ -140,7 +141,7 @@ export function WhatsNewDialog() {
     return () => {
       cancelled = true;
     };
-  }, [signedIn, previousUse, role, elderGuest, viewer]);
+  }, [signedIn, previousUse, role, elderGuest, wifeGuest, viewer]);
 
   const close = (next: boolean) => {
     if (next) return;
@@ -168,23 +169,13 @@ export function WhatsNewDialog() {
             <p className="text-sm text-muted-foreground -mt-2">{current.subtitle}</p>
           )}
           <ReleaseSections sections={mine} />
-          {others.length > 0 && (
-            <details className="rounded-lg border border-border">
-              <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-muted-foreground">
-                {t("whatsNew.otherProfiles", "Outros perfis ({{n}})", { n: others.length })}
-              </summary>
-              <div className="px-3 pb-3">
-                <ReleaseSections sections={others} />
-              </div>
-            </details>
-          )}
-          {older.length > 0 && (
+          {visibleOlder.length > 0 && (
             <details className="rounded-lg border border-border">
               <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-muted-foreground">
                 {t("whatsNew.history", "Ver versões anteriores")}
               </summary>
               <div className="space-y-2 px-3 pb-3">
-                {older.map((r) => (
+                {visibleOlder.map((r) => (
                   <details key={r.version} className="rounded-md bg-muted/40">
                     <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">
                       {t("whatsNew.version", "Versão {{v}}", { v: r.version })}

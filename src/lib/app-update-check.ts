@@ -6,6 +6,7 @@
 // rede, no máximo uma vez a cada 6 horas.
 
 import { isNativeApp, resolveApiUrl } from "@/lib/api-origin";
+import type { ReleaseSection, ReleaseAudience } from "./release-notes";
 
 // Versão desta casca — manter igual a package.json / build.gradle / LoginForm.
 export const APP_VERSION = "6.1.5";
@@ -17,13 +18,13 @@ const DISMISS_KEY = "visita-sc:update-dismissed";
 const CHECK_INTERVAL_MS = 30 * 60 * 1000; // 30 min — "Agora não" cobre o resto do dia
 const FETCH_TIMEOUT_MS = 8000;
 
-export type ReleaseNoteSection = { title: string; items: string[] };
+export type ReleaseNoteSection = ReleaseSection;
 
 /** Aceita só seções bem formadas, com limites de tamanho. */
 export function normalizeReleaseNotes(raw: unknown): ReleaseNoteSection[] {
   if (!Array.isArray(raw)) return [];
   return raw
-    .slice(0, 10)
+    .slice(0, 20)
     .filter(
       (s): s is ReleaseNoteSection =>
         !!s &&
@@ -31,13 +32,14 @@ export function normalizeReleaseNotes(raw: unknown): ReleaseNoteSection[] {
         Array.isArray((s as ReleaseNoteSection).items),
     )
     .map((s) => ({
+      ...(Array.isArray(s.audience) ? { audience: s.audience.filter((a): a is ReleaseAudience => ["super", "elder", "wife", "all"].includes(a)) } : {}),
       title: s.title.slice(0, 80),
       items: s.items
         .filter((i): i is string => typeof i === "string")
         .slice(0, 12)
         .map((i) => i.slice(0, 200)),
     }))
-    .filter((s) => s.items.length > 0);
+    .filter((s) => s.items.length > 0 && (!s.audience || s.audience.length > 0));
 }
 
 export type UpdateCheckResult = {

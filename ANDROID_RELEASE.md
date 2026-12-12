@@ -37,9 +37,7 @@ Gera `android/app/visita-sc-release.keystore`. O comando pede:
 - Nome, organização, cidade, etc.
 - Senha da chave (pode ser a mesma do keystore)
 
-Como este é um Package Name novo e ainda não publicado, **não existe fingerprint
-prévio a igualar**: a primeira keystore usada no primeiro AAB define a chave de
-upload registrada pelo Google.
+Este aplicativo já foi publicado. Para atualizar, use a **mesma chave de upload registrada na Play Console**. Não gere outra keystore para substituir a existente.
 
 
 ---
@@ -72,7 +70,7 @@ Não é necessário editar nada. O `android/app/build.gradle` já:
 - define `signingConfigs { release { ... } }`;
 - aplica `signingConfig signingConfigs.release` no `buildTypes.release`;
 - **bloqueia** `assembleRelease` / `bundleRelease` com erro claro se `keystore.properties` estiver ausente (guarda `gradle.taskGraph.whenReady` no fim do arquivo);
-- mantém `minifyEnabled false` de propósito, para evitar regressões de R8/ProGuard nesta submissão.
+- mantém `minifyEnabled true` e `shrinkResources true`, como configurado nesta versão.
 
 Builds de **debug** continuam funcionando sem keystore, para quem clonar o repositório.
 
@@ -94,8 +92,8 @@ locais do aplicativo.
 
 ## 5. Gerar o APK ou o AAB assinado
 
-Versão preparada neste repositório: **6.1.4** (`versionCode 56`), sem novo
-card de "O que há de novo".
+Versão preparada neste repositório: **6.1.5** (`versionCode 57`), com "O que há de novo"
+reunindo as mudanças desde a 6.1.1 e mostrando somente as novidades do perfil atual.
 O empacotamento remove as ferramentas do site e bloqueia APK/AAB se encontrar
 resíduos delas nos arquivos finais. A versão está preparada no código; gerar,
 assinar e enviar o AAB à Play Console continuam sendo etapas separadas.

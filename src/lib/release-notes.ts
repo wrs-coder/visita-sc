@@ -104,7 +104,7 @@ const OLD_SECTIONS: ReleaseSection[] = [
   },
 ];
 
-export const RELEASE_NOTES_VERSION = "6.1.0";
+export const RELEASE_NOTES_VERSION = "6.1.5";
 
 /**
  * Aviso automático "O que há de novo", respeitando o público da versão atual.
@@ -114,6 +114,105 @@ export const RELEASE_NOTES_VERSION = "6.1.0";
 export const WHATS_NEW_AUTO_SHOW = true;
 
 export const RELEASE_HISTORY: ReleaseEntry[] = [
+  {
+    version: "6.1.5",
+    subtitle: "Atualizações do Visita SC desde a versão 6.1.1.",
+    sections: [
+      {
+        title: "Mais segurança no uso sem internet", audience: ["super", "elder"],
+        items: [
+          "As telas usam primeiro os dados já guardados no aparelho, inclusive com sinal fraco ou quando a nuvem está indisponível.",
+          "A sessão guardada permite continuar usando o app após reiniciar o aparelho, sem depender da confirmação da nuvem.",
+          "Avisos mostram quando a nuvem está indisponível ou a sincronização está parada, sem apagar suas informações.",
+          "Os dados precisam ter sido baixados neste aparelho; anexos ainda não baixados e o primeiro acesso continuam precisando de internet.",
+        ],
+      },
+      {
+        title: "Gravações da semana protegidas", audience: ["super", "elder"],
+        items: [
+          "Programa dos anciãos, Pauta, recados do casal e remoções de compromissos têm proteção para guardar alterações no aparelho quando a nuvem falha.",
+          "O selo ‘Guardado neste aparelho’ identifica o que ainda aguarda envio; alterações recusadas ficam preservadas com o motivo e opção de tentar novamente.",
+          "A sincronização avisa sobre pouco espaço disponível no aparelho.",
+        ],
+      },
+      {
+        title: "Sincronização entre aparelhos", audience: ["super"],
+        items: [
+          "A sincronização ao vivo recebe avisos de alterações reais da conta, sem baixar tudo ao abrir o app ou voltar para ele.",
+          "Um aparelho que estava fechado ou sem internet pode atualizar suas cópias pelo botão Sincronizar.",
+          "A Sincronização offline do Perfil prepara uma cópia mais completa e as telas da visita atual e da próxima visita.",
+          "O menu lateral mostra a versão e a Última sincronização geral registrada, sem iniciar novas consultas.",
+        ],
+      },
+      {
+        title: "Recursos da visita à sua escolha", audience: ["super"],
+        items: [
+          "Em Meu Perfil → Recursos do aplicativo, escolha quais recursos ou partes da semana da visita usar, como Transporte e Refeições.",
+          "Use Recursos desta visita para abrir uma exceção naquela visita, ou Restaurar padrão para ligar tudo novamente.",
+          "Desligar um recurso oculta suas informações, sem apagá-las; ao religar, elas reaparecem.",
+        ],
+      },
+      {
+        title: "O que os anciãos preenchem", audience: ["super"],
+        items: [
+          "Organize os campos pedidos em um único painel no topo dos modelos de Programação, Reuniões e discursos, Programa dos anciãos e Perguntas.",
+          "O Campo continua com a seleção que já existia. Campos de identificação com cadeado permanecem obrigatórios.",
+          "Modelos sem seleção continuam mostrando todos os campos. Ocultar nunca apaga informações já preenchidas.",
+          "Exportar e importar o modelo de Reuniões e discursos também leva a escolha dos campos.",
+        ],
+      },
+      {
+        title: "Resumo da Semana: Pauta e calendário", audience: ["super"],
+        items: [
+          "A nova aba Pauta mostra a reunião com os anciãos como eles a recebem, somente para leitura, com atalho Editar pauta.",
+          "Quando a pauta ainda não foi enviada, o Resumo avisa que os anciãos ainda não a receberam.",
+          "O Cronograma abre pelo ícone de calendário ao lado dos três pontinhos, no lugar da antiga aba.",
+        ],
+      },
+      {
+        title: "Reuniões e oradores", audience: ["super"],
+        items: [
+          "Reuniões importadas ou criadas são sincronizadas entre os aparelhos da conta; o tempo do cronômetro continua em cada aparelho.",
+          "As reuniões são excluídas automaticamente na terça-feira seguinte à semana delas, no aparelho e na nuvem; não são arquivadas.",
+          "Oradores tem uma prévia única recolhível: a lista colada preenche só partes vazias e preserva nomes do Programa e do superintendente.",
+          "Nomes digitados à mão só são substituídos quando você ativa essa opção.",
+        ],
+      },
+      {
+        title: "Cronômetro flutuante livre", audience: ["super"],
+        items: [
+          "A boia da reunião acompanha as outras telas do app, pode ser arrastada livremente e lembra a posição escolhida.",
+          "Use A− e A+ para diminuir ou aumentar; os controles de tamanho também estão na boia externa do Android.",
+          "O botão ✕ esconde a boia sem apagar a reunião.",
+        ],
+      },
+      {
+        title: "Versículos nas anotações", audience: ["super", "wife"],
+        items: [
+          "Ao terminar uma citação bíblica com espaço ou pontuação, ela vira link no texto e pode abrir automaticamente o versículo.",
+          "Os balões aparecem no topo, sem fechar o teclado, e só fecham pelo ✕. Vários podem ficar abertos enquanto você escreve.",
+          "A opção Abrir versículo ao digitar permite escolher o comportamento. O antigo balão com a lista de todas as citações foi retirado.",
+          "A leitura usa somente a Bíblia que você importou por EPUB; nenhuma Bíblia vem embutida no app.",
+        ],
+      },
+      {
+        title: "Acesso dos anciãos mais focado", audience: ["elder"],
+        items: [
+          "As telas mostram os recursos e os campos liberados pelo superintendente para a visita.",
+          "Informações ocultadas não são apagadas e voltam a aparecer quando o superintendente as libera novamente.",
+          "O botão compacto ♥ Apoiar fica no extremo direito da linha da data da visita.",
+        ],
+      },
+      {
+        title: "Apoie o desenvolvedor", audience: ["super"],
+        items: [
+          "O convite de apoio fica no topo do Perfil, recolhível, e ao lado das opções de tema no menu lateral, sem repetição no rodapé.",
+          "O coração tem destaque periódico; ao tocar, os efeitos param até o próximo ciclo, respeitando a opção de reduzir animações.",
+          "O texto de contribuição foi atualizado: o Visita SC continua gratuito e sem anúncios, e qualquer apoio é voluntário.",
+        ],
+      },
+    ],
+  },
   {
     version: "6.1.0",
     subtitle: "Pauta integrada ao Analisador, Ponte Rápida sem fio e cartões S-21 na reunião com os anciãos.",
@@ -631,4 +730,18 @@ export function splitByAudience(
     (a.includes("all") || a.includes(viewer) ? mine : others).push(s);
   }
   return { mine, others };
+}
+
+/** Resolve o público sem atribuir novidades de SC a quem entrou por convite. */
+export function releaseViewer(role: string | null, guestCode: string | null): ReleaseAudience | null {
+  if (role === "superintendent") return "super";
+  if (role === "elder") return "elder";
+  if (guestCode) return guestCode.trim().endsWith("*") ? "wife" : "elder";
+  return null;
+}
+
+/** Só o público afetado vê as novidades, inclusive no histórico e no aviso da loja. */
+export function releaseSectionsFor(sections: ReleaseSection[], viewer: ReleaseAudience | null): ReleaseSection[] {
+  if (!viewer) return [];
+  return splitByAudience(sections, viewer).mine;
 }

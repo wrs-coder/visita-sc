@@ -1,4 +1,10 @@
 # Roadmap
+## Entrega Play Store — 6.1.5 (57)
+- [x] Consolidar novidades desde 6.1.1 e filtrar todos os locais de exibição por público.
+- [x] Conferir testes (1.177), tipos, interface/servidor de produção e cópia local Android isolada.
+- [x] Entregar ZIP completo de código + dist + dist-app, instruções e texto da loja (468 caracteres).
+- [ ] Publicar o site/servidor (ação de publicação do Wanderson).
+- [ ] Gerar e enviar AAB com a chave de upload existente (computador do Wanderson; assinatura ausente aqui).
 ## Recursos da semana à escolha do superintendente — 6.1.5 (12/12)
 - [x] Meu Perfil: ligar/desligar recursos da semana (inteiro ou parte), restaurar padrão e exceção por visita.
 - [x] "O que os anciãos preenchem" em todos os modelos (programação, reuniões, programa dos anciãos, perguntas).

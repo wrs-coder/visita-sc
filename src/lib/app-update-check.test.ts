@@ -37,3 +37,10 @@ describe("normalizeReleaseNotes", () => {
     ]);
   });
 });
+
+ it("preserva o público das novidades vindas da loja e não libera público inválido", () => {
+  expect(normalizeReleaseNotes([
+    { title: "SC", items: ["Modelos"], audience: ["super"] },
+    { title: "Inválido", items: ["Não liberar"], audience: ["unknown"] },
+  ])).toEqual([{ title: "SC", items: ["Modelos"], audience: ["super"] }]);
+});

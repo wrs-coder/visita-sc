@@ -1,0 +1,8 @@
+Visita SC 6.1.5
+• Mais proteção dos dados sem internet e com sinal fraco.
+• Gravações da semana guardadas no aparelho quando a nuvem falha.
+• Escolha recursos e campos que os anciãos preenchem, com exceções por visita.
+• Reuniões sincronizadas, oradores preservados e cronômetro livre com A−/A+.
+• Pauta no Resumo da Semana e cronograma no calendário.
+• Citações bíblicas viram links e abrem balões no topo.
+• Menu com última sincronização e convite de apoio renovado.

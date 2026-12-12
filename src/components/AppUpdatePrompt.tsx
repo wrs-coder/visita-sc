@@ -7,6 +7,10 @@ import { useTranslation } from "react-i18next";
 import { Download, X, AlertTriangle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+import { useRouterState } from "@tanstack/react-router";
+import { readGuestSession } from "@/lib/guest-session";
+import { releaseViewer, releaseSectionsFor } from "@/lib/release-notes";
 import {
   Dialog,
   DialogContent,
@@ -24,6 +28,10 @@ import {
 
 export function AppUpdatePrompt() {
   const { t } = useTranslation();
+  const { user, role } = useAuth();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const guest = typeof window === "undefined" ? null : readGuestSession();
+  const viewer = releaseViewer(role, !user && pathname.startsWith("/visitante") ? guest?.code ?? null : null);
   const [result, setResult] = useState<UpdateCheckResult | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -51,6 +59,7 @@ export function AppUpdatePrompt() {
   if (!result || dismissed) return null;
 
   const firm = result.belowMinimum;
+  const notes = releaseSectionsFor(result.notes, viewer);
 
   return (
     <div
@@ -83,7 +92,7 @@ export function AppUpdatePrompt() {
                 )}
           </p>
         </div>
-        {result.notes.length > 0 && (
+        {notes.length > 0 && (
           <Button size="sm" variant="outline" onClick={() => setNotesOpen(true)}>
             {t("appUpdate.seeNews", "Novidades")}
           </Button>
@@ -113,7 +122,7 @@ export function AppUpdatePrompt() {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            {result.notes.map((s) => (
+            {notes.map((s) => (
               <section key={s.title}>
                 <h3 className="mb-1 text-sm font-semibold text-primary">{s.title}</h3>
                 <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">

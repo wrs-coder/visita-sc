@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import {
   RELEASE_HISTORY,
   RELEASE_NOTES,
-  RELEASE_NOTES_VERSION, splitByAudience,
+  RELEASE_NOTES_VERSION, splitByAudience, releaseViewer, releaseSectionsFor,
   WHATS_NEW_AUTO_SHOW,
   hasReleaseForAudience,
 } from "./release-notes";
@@ -12,8 +12,8 @@ import { shouldAutoOpenWhatsNew } from "./whats-new";
 import pkg from "../../package.json";
 
 describe("release notes por versão", () => {
-  it("app e Android na 6.1.5, código 57, sem novas novidades", () => {
-    expect(RELEASE_NOTES_VERSION).toBe("6.1.0");
+  it("app, notas, endpoint e Android na 6.1.5, código 57", () => {
+    expect(RELEASE_NOTES_VERSION).toBe("6.1.5");
     expect(APP_VERSION).toBe("6.1.5");
     expect(pkg.version).toBe("6.1.5");
     const gradle = readFileSync("android/app/build.gradle", "utf8");
@@ -22,11 +22,16 @@ describe("release notes por versão", () => {
     expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("6.1.5");
     const login = readFileSync("src/components/auth/LoginForm.tsx", "utf8");
     expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("6.1.5");
+    const endpoint = readFileSync("src/routes/api/public/version.ts", "utf8");
+    expect(endpoint).toContain('LATEST_APP_VERSION = "6.1.5"');
   });
-  it("6.1.5 não abre O que há de novo", () => {
+  it("6.1.5 abre novidades uma vez após atualizar", () => {
     expect(shouldAutoOpenWhatsNew(
-      { installed: APP_VERSION, notesVersion: RELEASE_NOTES_VERSION, seen: null, hadPreviousUse: true },
+      { installed: APP_VERSION, notesVersion: RELEASE_NOTES_VERSION, seen: "6.1.1", hadPreviousUse: true },
       WHATS_NEW_AUTO_SHOW,
+    )).toBe(true);
+    expect(shouldAutoOpenWhatsNew(
+      { installed: APP_VERSION, notesVersion: RELEASE_NOTES_VERSION, seen: APP_VERSION, hadPreviousUse: true }, true,
     )).toBe(false);
   });
   it("a primeira entrada do histórico é a versão atual", () => {
@@ -37,50 +42,12 @@ describe("release notes por versão", () => {
     const v = RELEASE_HISTORY.map((r) => r.version);
     expect(new Set(v).size).toBe(v.length);
   });
-  it("6.1.0 abre uma vez após atualizar um aparelho já usado", () => {
-    expect(
-      shouldAutoOpenWhatsNew(
-        { installed: "6.1.0", notesVersion: RELEASE_NOTES_VERSION, seen: null, hadPreviousUse: true },
-        WHATS_NEW_AUTO_SHOW,
-      ),
-    ).toBe(true);
+  it("6.1.1 não abre as novidades da 6.1.5 antes de atualizar", () => {
+    expect(shouldAutoOpenWhatsNew({ installed: "6.1.1", notesVersion: RELEASE_NOTES_VERSION, seen: null, hadPreviousUse: true }, true)).toBe(false);
   });
-  it("6.1.0: aviso automático exclusivo do SC", () => {
-    expect(WHATS_NEW_AUTO_SHOW).toBe(true);
-    expect(hasReleaseForAudience(RELEASE_NOTES, "super")).toBe(true);
-    expect(hasReleaseForAudience(RELEASE_NOTES, "elder")).toBe(false);
-    expect(hasReleaseForAudience(RELEASE_NOTES, "wife")).toBe(false);
+  it("há novidades para SC, anciãos e esposa, mas não para desconhecido", () => {
+    for (const viewer of ["super", "elder", "wife"] as const) expect(hasReleaseForAudience(RELEASE_NOTES, viewer)).toBe(true);
     expect(hasReleaseForAudience(RELEASE_NOTES, null)).toBe(false);
-    expect(splitByAudience(RELEASE_NOTES, "elder").mine).toEqual([]);
-    expect(
-      shouldAutoOpenWhatsNew(
-        { installed: "5.6.0", notesVersion: RELEASE_NOTES_VERSION, seen: null, hadPreviousUse: true },
-        WHATS_NEW_AUTO_SHOW,
-      ),
-    ).toBe(false);
-    expect(
-      shouldAutoOpenWhatsNew(
-        {
-          installed: RELEASE_NOTES_VERSION,
-          notesVersion: RELEASE_NOTES_VERSION,
-          seen: null,
-          hadPreviousUse: true,
-        },
-        WHATS_NEW_AUTO_SHOW,
-      ),
-    ).toBe(true);
-    // Com a chave ligada, a mesma situação abriria (a regra continua viva).
-    expect(
-      shouldAutoOpenWhatsNew(
-        {
-          installed: RELEASE_NOTES_VERSION,
-          notesVersion: RELEASE_NOTES_VERSION,
-          seen: null,
-          hadPreviousUse: true,
-        },
-        true,
-      ),
-    ).toBe(true);
   });
   it("não repete novidades já vistas", () => {
     expect(shouldAutoOpenWhatsNew({ installed: "6.1.0", notesVersion: "6.1.0", seen: "6.1.0", hadPreviousUse: true }, true)).toBe(false);
@@ -104,5 +71,35 @@ describe("novidades por perfil", () => {
   });
   it("sem perfil mostra tudo", () => {
     expect(_split(secs, null).others).toEqual([]);
+  });
+});
+
+ describe("somente novidades que afetam o usuário", () => {
+  it("o ancião não vê opções exclusivas do SC", () => {
+    const titles = releaseSectionsFor(RELEASE_NOTES, "elder").map((s) => s.title);
+    expect(titles).toContain("Acesso dos anciãos mais focado");
+    expect(titles).not.toContain("O que os anciãos preenchem");
+    expect(titles).not.toContain("Resumo da Semana: Pauta e calendário");
+  });
+  it("a esposa vê versículos, não modelos e reuniões do SC", () => {
+    expect(releaseSectionsFor(RELEASE_NOTES, "wife").map((s) => s.title)).toEqual(["Versículos nas anotações"]);
+  });
+  it("sem perfil não revela novidades específicas", () => {
+    expect(releaseSectionsFor(RELEASE_NOTES, null)).toEqual([]);
+  });
+  it("convite do corpo de anciãos e da esposa resolve o público", () => {
+    expect(releaseViewer(null, "CODIGO")).toBe("elder");
+    expect(releaseViewer(null, "CODIGO*")).toBe("wife");
+    expect(releaseViewer("superintendent", "CODIGO*")).toBe("super");
+    expect(releaseViewer("elder", null)).toBe("elder");
+    expect(releaseViewer(null, null)).toBeNull();
+  });
+  it("o histórico também só apresenta seções do público afetado", () => {
+    for (const entry of RELEASE_HISTORY) for (const viewer of ["super", "elder", "wife"] as const) {
+      for (const section of releaseSectionsFor(entry.sections, viewer)) {
+        const audiences = section.audience?.length ? section.audience : ["all"];
+        expect(audiences.includes(viewer) || audiences.includes("all")).toBe(true);
+      }
+    }
   });
 });
