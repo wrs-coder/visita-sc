@@ -1522,6 +1522,17 @@
       "expired": "Sessão expirada — faça login para sincronizar"
     }
   },
+  "cloudStatus": {
+    "title": "Nuvem indisponível",
+    "subtitle": "Usando os dados do aparelho",
+    "pending_one": "{{count}} mudança guardada aqui. Sobe sozinha quando a nuvem voltar.",
+    "pending_other": "{{count}} mudanças guardadas aqui. Sobem sozinhas quando a nuvem voltar.",
+    "nothingPending": "Nada esperando envio. Suas informações estão guardadas neste aparelho.",
+    "retry": "Tentar agora",
+    "stillDown": "A nuvem ainda não respondeu.",
+    "needsCloudTitle": "Precisa da nuvem",
+    "needsCloudDesc": "Esta ação só funciona com a nuvem no ar. Seus dados continuam guardados neste aparelho."
+  },
   "connection": {
     "modeOnline": "Modo Online",
     "modeOffline": "Modo Offline",

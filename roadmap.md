@@ -161,3 +161,12 @@
 - [x] Edição direta dos relatórios e observações no cartão.
 - [x] Gaveta recolhida com dados, privilégios, confirmações e observações.
 - [x] Validar navegação, alerta, persistência, exportações e isolamento (150 testes; celular 393×687 e computador 1280×1800; backup, Pauta, PDF e edição sem internet).
+
+## Aparelho como fonte principal — servidor parado (12/12)
+- [x] Entrada sem servidor: segunda cópia da sessão, só o "Sair" apaga.
+- [x] Leituras: qualquer erro do servidor cai nos dados do aparelho; pedido sem conta nunca substitui o que está guardado.
+- [x] Gravações diretas: servidor indisponível vai para a fila em vez de erro.
+- [x] Faixa "Nuvem indisponível" + aviso "Precisa da nuvem"; Ajuda e instructions.md atualizados; versão 6.1.2 (54).
+- [x] Funções de leitura do servidor: conferidas — as que não usam a cópia geral já têm cópia própria no aparelho (pauta, painel da esposa, recados).
+- [ ] Gravações feitas por funções do servidor (criar/duplicar/aplicar modelos, congregações, pauta, programa dos anciãos) com fila no aparelho — trabalho grande, por área; aguarda Wanderson escolher por onde começar.
+- [ ] Gerar a versão Android 6.1.2 e publicar o site (feito pelo Wanderson).

@@ -1509,6 +1509,17 @@
       "expired": "Sesión expirada — inicia sesión para sincronizar"
     }
   },
+  "cloudStatus": {
+    "title": "Nube no disponible",
+    "subtitle": "Usando los datos del dispositivo",
+    "pending_one": "{{count}} cambio guardado aquí. Se envía solo cuando la nube vuelva.",
+    "pending_other": "{{count}} cambios guardados aquí. Se envían solos cuando la nube vuelva.",
+    "nothingPending": "Nada esperando envío. Su información está guardada en este dispositivo.",
+    "retry": "Intentar ahora",
+    "stillDown": "La nube todavía no respondió.",
+    "needsCloudTitle": "Necesita la nube",
+    "needsCloudDesc": "Esta acción solo funciona con la nube activa. Sus datos siguen guardados en este dispositivo."
+  },
   "connection": {
     "modeOnline": "Modo Online",
     "modeOffline": "Modo Offline",

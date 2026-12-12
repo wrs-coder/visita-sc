@@ -94,7 +94,7 @@ locais do aplicativo.
 
 ## 5. Gerar o APK ou o AAB assinado
 
-Versão preparada neste repositório: **6.1.1** (`versionCode 53`), sem novo
+Versão preparada neste repositório: **6.1.2** (`versionCode 54`), sem novo
 card de "O que há de novo".
 O empacotamento remove as ferramentas do site e bloqueia APK/AAB se encontrar
 resíduos delas nos arquivos finais. A versão está preparada no código; gerar,

@@ -39,6 +39,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/s
 import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { SyncButton } from "@/components/SyncButton";
+import { CloudStatusBanner } from "@/components/CloudStatusBanner";
 import { SupportDeveloperDialog } from "@/components/SupportDeveloper";
 import { ChunkErrorBoundary } from "@/components/ChunkErrorBoundary";
 import { CommandPalette } from "@/components/CommandPalette";
@@ -474,6 +475,7 @@ function AppLayout() {
               <span className="truncate text-base font-semibold">{pageTitle}</span>
             </div>
           )}
+          {!focusChrome && <CloudStatusBanner />}
           <div className="max-w-5xl mx-auto px-3 pt-3 min-[400px]:px-4 md:pt-5 lg:pt-8 safe-bottom-content content-x min-w-0">
 
             {blocked ? (

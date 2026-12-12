@@ -10,6 +10,7 @@ import {
   markWriteSucceeded,
   preferNetworkNow,
 } from "@/lib/net-policy";
+import { announceNeedsCloud, isCloudDown, probeCloud } from "@/lib/cloud-status";
 import { fnCacheKey, getCached, headersToRecord, isStale, storeResponse, toResponse } from "@/lib/response-cache";
 
 export const READ_FN_HEADER = "x-visitasc-read";
@@ -17,6 +18,23 @@ const FN_READ_TIMEOUT_MS = 15_000;
 const NON_READ_TIMEOUT_MS = 45_000;
 
 /** Marca a função do servidor como "só leitura" (pode responder da cópia). */
+/**
+ * Uma gravação pelo servidor falhou: confere se a nuvem está fora e, se
+ * estiver, avisa a tela ("Precisa da nuvem") em vez de deixar só o erro.
+ */
+function checkCloudAfterFailure(): void {
+  if (typeof window === "undefined") return;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+  if (isCloudDown()) { announceNeedsCloud(); return; }
+  const base = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+  if (!base || !key) return;
+  void import("@/lib/connection-mode")
+    .then(({ rawFetch }) => probeCloud((u, i) => rawFetch(u, i), base, key))
+    .then((down) => { if (down) announceNeedsCloud(); })
+    .catch(() => undefined);
+}
+
 export const readCacheMiddleware = createMiddleware({ type: "function" }).client(async ({ next }) =>
   next({ headers: { [READ_FN_HEADER]: "1" } }),
 );
@@ -65,8 +83,15 @@ export function createLocalFirstFnFetch(network: FetchLike, isOfflineMode: () =>
 
     if (!isReadFn) {
       if (isOfflineMode()) throw new TypeError("Failed to fetch (offline mode)");
-      const res = await run(NON_READ_TIMEOUT_MS);
+      let res: Response;
+      try {
+        res = await run(NON_READ_TIMEOUT_MS);
+      } catch (err) {
+        checkCloudAfterFailure();
+        throw err;
+      }
       if (res.ok) markWriteSucceeded();
+      else if (res.status >= 500) checkCloudAfterFailure();
       return res;
     }
 

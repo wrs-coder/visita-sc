@@ -29,6 +29,7 @@ import {
 } from "@/lib/response-cache";
 import { evaluatePostgrest, parseFilters, rowMatches, tableFromRestUrl, type Row } from "@/lib/postgrest-local";
 import { isMirrorTable, mirrorIdField } from "@/lib/mirror-tables";
+import { isUnavailableResponse, noteCloudDown, noteCloudFailure, noteCloudOk } from "@/lib/cloud-status";
 
 type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -52,6 +53,18 @@ function headerOf(input: RequestInfo | URL, init: RequestInit | undefined, name:
   const h = new Headers(input instanceof Request ? input.headers : undefined);
   new Headers(init?.headers).forEach((v, k) => h.set(k, v));
   return h.get(name);
+}
+
+/**
+ * Pedido sem a conta de quem entrou (só a chave pública)? Acontece quando a
+ * sessão do servidor se perdeu; a resposta viria vazia e nunca pode
+ * substituir o que está guardado no aparelho.
+ */
+function isAnonymousRequest(input: RequestInfo | URL, init: RequestInit | undefined): boolean {
+  const auth = headerOf(input, init, "authorization");
+  const apikey = headerOf(input, init, "apikey");
+  if (!apikey) return false;
+  return !auth || auth.trim() === `Bearer ${apikey}`;
 }
 
 function isEmptyAnswer(body: string | null | undefined): boolean {
@@ -208,15 +221,29 @@ export function createLocalFirstFetch(deps: LocalFirstDeps): FetchLike {
         if (local && isDeviceOffline()) return local.res;
         // Só cópia vencida: tenta o servidor; se falhar, usa a vencida.
       }
+      // Sem a conta de quem entrou, o servidor responderia vazio: o que está
+      // no aparelho vale mais.
+      if (isAnonymousRequest(input, init)) {
+        const local = await localRead(url, method, accept, prefer);
+        if (local) return local;
+      }
       try {
         const res = await net(READ_TIMEOUT_MS);
-        if (res.ok && method === "GET") await storeResponse(key, "rest", request, res, tableFromRestUrl(url));
-        if (res.status >= 500) {
+        if (res.ok) {
+          noteCloudOk();
+          if (method === "GET") await storeResponse(key, "rest", request, res, tableFromRestUrl(url));
+          return res;
+        }
+        // Servidor parado, pausado ou com erro: vale como sem internet.
+        const unavailable = await isUnavailableResponse(res);
+        if (unavailable) noteCloudDown();
+        if (unavailable || res.status >= 500) {
           const local = await localRead(url, method, accept, prefer);
           if (local) return local;
         }
         return res;
       } catch (err) {
+        noteCloudFailure();
         const local = await localRead(url, method, accept, prefer);
         if (local) return local;
         throw err;
@@ -227,8 +254,16 @@ export function createLocalFirstFetch(deps: LocalFirstDeps): FetchLike {
 
     // Gravação em tabela: servidor com limite; se der certo, espelha.
     if (isRestTable) {
-      const res = await net(WRITE_TIMEOUT_MS);
+      let res: Response;
+      try {
+        res = await net(WRITE_TIMEOUT_MS);
+      } catch (err) {
+        noteCloudFailure();
+        throw err;
+      }
+      if (!res.ok && (await isUnavailableResponse(res))) noteCloudDown();
       if (res.ok) {
+        noteCloudOk();
         markWriteSucceeded();
         const written = tableFromRestUrl(url);
         if (written) markTableStale(written);
@@ -243,7 +278,17 @@ export function createLocalFirstFetch(deps: LocalFirstDeps): FetchLike {
       return res;
     }
 
-    if (url.includes("/auth/v1/")) return net(AUTH_TIMEOUT_MS);
+    if (url.includes("/auth/v1/")) {
+      try {
+        const res = await net(AUTH_TIMEOUT_MS);
+        if (res.ok) noteCloudOk();
+        else if (await isUnavailableResponse(res)) noteCloudDown();
+        return res;
+      } catch (err) {
+        noteCloudFailure();
+        throw err;
+      }
+    }
     const res = await net(isRead ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
     if (res.ok && !isRead && url.includes("/rest/v1/rpc/")) markWriteSucceeded();
     return res;

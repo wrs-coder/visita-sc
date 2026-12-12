@@ -10,6 +10,8 @@ import { clearVault, touchVaultOnline, updateVaultProfile } from "@/lib/offline-
 
 import i18n from "@/i18n";
 import { readStoredSession } from "@/lib/auth-attach-safe";
+import { clearSessionBackup, readSessionBackup, restoreStoredSession, saveSessionBackup } from "@/lib/session-backup";
+import { isCloudDown } from "@/lib/cloud-status";
 
 export type AppRole = "superintendent" | "elder";
 export type ElderPosition = "coordenador" | "secretario" | "sup_servico" | "corpo";
@@ -174,6 +176,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Em Modo Offline: ignora qualquer evento que não seja SIGNED_IN.
       if (isOfflineMode() && event !== "SIGNED_IN") return;
 
+      // Segunda cópia da sessão: só o botão "Sair" a apaga.
+      if (s && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION" || event === "USER_UPDATED")) {
+        saveSessionBackup(s);
+      }
+
       // Ignora eventos "ruidosos" que não mudam identidade do usuário —
       // TOKEN_REFRESHED ocorre a cada ~1h e no foco da aba; INITIAL_SESSION
       // dispara a cada montagem do listener. A sessão já está estável.
@@ -186,6 +193,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const deliberate = sessionStorage.getItem("visita-sc:logout-intent") === "1";
         if (!deliberate) {
           console.warn("[auth] SIGNED_OUT não deliberado ignorado — sessão preservada");
+          // O servidor recusou a renovação (parado/pausado) e a sessão
+          // guardada foi apagada: devolve a cópia para tentar de novo depois.
+          restoreStoredSession(isCloudDown());
           return;
         }
         sessionStorage.removeItem("visita-sc:logout-intent");
@@ -237,6 +247,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch { /* usa a cópia */ }
       const stored = readStoredSession();
       if (stored?.access_token && stored.user?.id) return stored as unknown as Session;
+      // A sessão guardada sumiu sem "Sair": abre com a segunda cópia.
+      const backup = readSessionBackup();
+      if (backup) {
+        restoreStoredSession(true);
+        return backup as unknown as Session;
+      }
       return null;
     };
     void sessionOrStored().then((s) => {
@@ -244,6 +260,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(s);
       setUser(s?.user ?? null);
       // Renova o prazo do acesso offline sempre que há sessão válida.
+      if (s) saveSessionBackup(s);
       if (s?.access_token && s.refresh_token && s.user && !isOfflineMode()) {
         void touchVaultOnline(
           { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at ?? null },
@@ -279,6 +296,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try { sessionStorage.setItem("visita-sc:logout-intent", "1"); } catch { /* noop */ }
     try { await clearVault(); } catch { /* noop */ }
     clearOfflineSession();
+    clearSessionBackup();
     try { await supabase.auth.signOut(); } catch { /* sessão local já limpa abaixo */ }
     // Entrada via PIN não tem sessão do servidor: limpa o estado manualmente.
     setSession(null); setUser(null);

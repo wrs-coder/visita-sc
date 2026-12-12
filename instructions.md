@@ -82,6 +82,7 @@ Antes de encerrar qualquer mudança que toque modelos, papéis ou visitas, confi
 7. Sync offline e invalidação de queries cobertas.
 8. Build passa sem erro de tipo.
 9. A "Ajuda" do app foi atualizada se a mudança afeta o uso (seção 30).
+10. Testado com o servidor respondendo erro (nuvem parada), além de modo avião.
 
 ## 12. Anti-padrões Proibidos
 
@@ -102,6 +103,9 @@ Antes de encerrar qualquer mudança que toque modelos, papéis ou visitas, confi
 - Com o cofre aberto e o servidor inacessível, o app reconhece o usuário pela sessão local (`src/lib/offline-session.ts`) + snapshot `visita-sc:auth-profile:<uid>`. A sessão real do servidor sempre tem prioridade.
 - O app abre direto, sem pedir PIN, enquanto o usuário nunca tocou em "Sair" neste aparelho: a sessão guardada no aparelho é usada mesmo sem internet ou com o token vencido. O PIN só é pedido depois de um "Sair" explícito.
 - Celular primeiro: todas as telas leem do aparelho; o servidor só é usado pelo botão "Sincronizar", logo após uma gravação bem-sucedida, ou quando o dado nunca foi baixado. Toda chamada tem limite de espera.
+- Servidor indisponível vale como sem internet: qualquer resposta de erro do servidor (parado, pausado, em manutenção, fora do ar) é tratada como falta de internet — o app usa os dados do aparelho e guarda as gravações na fila (`src/lib/cloud-status.ts`). Só recusas reais (sem permissão, dado inválido) aparecem como erro.
+- A identidade de quem entrou fica guardada no aparelho em cópia própria (`src/lib/session-backup.ts`), apagada apenas pelo botão "Sair"; a falta ou a recusa da sessão do servidor nunca leva à tela de login. Pedidos sem a conta de quem entrou nunca substituem dados guardados no aparelho.
+- Toda função nova nasce com cópia ou fila: função de leitura guarda cópia no aparelho; gravação passa pela fila do aparelho. Exceções (criar conta, senhas, convites) mostram o aviso "Precisa da nuvem".
 - Diálogos de criação/ativação fecham imediatamente após a confirmação do PIN; a ativação da biometria acontece depois, com aviso próprio.
 - Proibido alterar o fluxo de login online (usuário/senha) ao mexer nesses recursos.
 

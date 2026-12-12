@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { enqueue } from "@/lib/offline-queue";
 import { getActiveContext } from "@/lib/active-context";
 import { isOfflineMode } from "@/lib/connection-mode";
+import { isUnavailableWriteError } from "@/lib/cloud-status";
 
 const TABLES_WITH_CONGREGATION_ID = new Set([
   "congregations",
@@ -55,6 +56,11 @@ function isOffline() {
   return typeof navigator !== "undefined" && navigator.onLine === false;
 }
 
+/** Falha de rede ou servidor indisponível: a gravação vai para a fila. */
+export function shouldQueueWrite(err: unknown, status?: number | null): boolean {
+  return isNetworkError(err) || isUnavailableWriteError(err, status);
+}
+
 function isNetworkError(err: unknown): boolean {
   if (!err) return false;
   const msg = (err as { message?: string }).message ?? "";
@@ -79,8 +85,8 @@ export async function offlineInsert(
     return { error: null, queued: true };
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error } = await (supabase.from(table as any) as any).insert(enriched);
-  if (error && isNetworkError(error)) {
+  const { error, status } = await (supabase.from(table as any) as any).insert(enriched);
+  if (error && shouldQueueWrite(error, status)) {
     enqueue({ table, op: "insert", payload: enriched, dedupeKey: opts.dedupeKey });
     return { error: null, queued: true };
   }
@@ -94,8 +100,8 @@ export async function offlineUpsert(table: string, payload: Payload): Promise<Of
     return { error: null, queued: true };
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error } = await (supabase.from(table as any) as any).upsert(enriched);
-  if (error && isNetworkError(error)) {
+  const { error, status } = await (supabase.from(table as any) as any).upsert(enriched);
+  if (error && shouldQueueWrite(error, status)) {
     enqueue({ table, op: "upsert", payload: enriched });
     return { error: null, queued: true };
   }
@@ -114,8 +120,8 @@ export async function offlineUpdate(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let q: any = (supabase.from(table as any) as any).update(patch);
   for (const [k, v] of Object.entries(match)) q = q.eq(k, v);
-  const { error } = await q;
-  if (error && isNetworkError(error)) {
+  const { error, status } = await q;
+  if (error && shouldQueueWrite(error, status)) {
     enqueue({ table, op: "update", payload: patch, match });
     return { error: null, queued: true };
   }
@@ -133,8 +139,8 @@ export async function offlineDelete(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let q: any = (supabase.from(table as any) as any).delete();
   for (const [k, v] of Object.entries(match)) q = q.eq(k, v);
-  const { error } = await q;
-  if (error && isNetworkError(error)) {
+  const { error, status } = await q;
+  if (error && shouldQueueWrite(error, status)) {
     enqueue({ table, op: "delete", match });
     return { error: null, queued: true };
   }

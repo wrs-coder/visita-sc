@@ -1532,6 +1532,17 @@
       "expired": "Session expired — sign in to sync"
     }
   },
+  "cloudStatus": {
+    "title": "Cloud unavailable",
+    "subtitle": "Using the data on this device",
+    "pending_one": "{{count}} change kept here. It uploads by itself when the cloud is back.",
+    "pending_other": "{{count}} changes kept here. They upload by themselves when the cloud is back.",
+    "nothingPending": "Nothing waiting to upload. Your information is kept on this device.",
+    "retry": "Try now",
+    "stillDown": "The cloud has not answered yet.",
+    "needsCloudTitle": "Needs the cloud",
+    "needsCloudDesc": "This action only works when the cloud is up. Your data is still kept on this device."
+  },
   "connection": {
     "modeOnline": "Online Mode",
     "modeOffline": "Offline Mode",

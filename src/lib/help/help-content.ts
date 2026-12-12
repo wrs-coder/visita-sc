@@ -335,6 +335,8 @@ const RAW_TOPICS: HelpTopic[] = [
     keywords: ["duvida", "offline", "internet", "sincronizar", "atualizar", "perdi"],
     steps: [
       { before: "Funciona sem internet? Sim. Tudo é salvo no aparelho e enviado quando a conexão voltar." },
+      { before: "E se a nuvem estiver fora do ar? O app continua abrindo com tudo o que já está no aparelho. No topo aparece ", labelKey: "cloudStatus.title", after: "; toque nela para ver quantas mudanças esperam envio ou em “Tentar agora”." },
+      { before: "Apareceu ", labelKey: "cloudStatus.needsCloudTitle", after: "? Algumas ações (cadastrar ancião, senhas, convites, aplicar modelos) só funcionam com a nuvem no ar. Nada do que está guardado se perde." },
       { before: "Salvei sem internet, perdi? Não. A mensagem “salvo no aparelho” indica que está guardado e será sincronizado depois." },
       { before: "Troquei de celular: entre com sua conta; para dados só do aparelho, use ", labelKey: "profile.restoreBackup", after: "." },
       { before: "Como procurar uma tela? Nesta Ajuda, toque em “Ir para uma tela ou ação”." },
@@ -431,6 +433,7 @@ export const ELDER_HELP_TOPICS: HelpTopic[] = [
     keywords: ["duvida", "offline", "internet"],
     steps: [
       { before: "Funciona sem internet? Sim. O que você salvar é enviado quando a conexão voltar." },
+      { before: "E se a nuvem estiver fora do ar? O app continua mostrando o que já está no aparelho e avisa no topo com ", labelKey: "cloudStatus.title", after: "." },
       { before: "Vejo outras congregações? Não. O acesso mostra só a visita da sua congregação." },
     ],
   },

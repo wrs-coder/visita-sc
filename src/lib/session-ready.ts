@@ -10,6 +10,7 @@
 // Esta função é idempotente e barata quando o token já está válido.
 
 import { supabase } from "@/integrations/supabase/client";
+import { isCloudDown } from "@/lib/cloud-status";
 
 // Renova quando falta menos que este limiar para o token expirar.
 const REFRESH_SAFETY_WINDOW_S = 60;
@@ -72,5 +73,7 @@ export function shouldWarnSessionExpired(opts: {
   online: boolean;
 }): boolean {
   if (opts.reason !== "refresh-failed" && opts.reason !== "no-session") return false;
+  // Servidor parado não é sessão expirada: as mudanças esperam na fila.
+  if (isCloudDown()) return false;
   return opts.queued > 0 && !opts.isGuest && opts.online;
 }
