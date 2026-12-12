@@ -1,4 +1,101 @@
-# Visita SC — semana da visita gravando sem a nuvem
+# Visita SC — reinício sem perder a sincronização, falhas off-line restantes, apoio e semana da visita
+
+Ordem de entrega: Parte 1 (defeito do reinício) → Parte 2 (falhas off-line que restam) → Parte 3 (Apoie o desenvolvedor) → Parte 4 (gravar sem a nuvem). Uma única versão ao final: 6.1.3 (código 55).
+
+# Parte 1 — Reiniciar o aparelho não pode quebrar a sincronização
+
+## O que encontrei no código
+
+1. Depois de reiniciar, a entrada é pelo PIN. Se o servidor não confirma a conta em até 4 segundos (comum logo após ligar o aparelho), o app liga o "Modo Offline" e grava isso no aparelho.
+2. Nesse modo o app bloqueia toda conversa com a nuvem: não envia, não recebe e não escuta mudanças de outros aparelhos.
+3. Nada desliga esse modo sozinho quando a internet volta. Só o botão "Sair" desliga. Por isso sair e entrar de novo "conserta".
+4. O cofre do PIN guarda uma chave de acesso que só é atualizada ao abrir o app. Depois de um reinício ela costuma estar velha, enquanto o aparelho tem outra cópia mais nova. Usar a velha é a causa provável da recusa do servidor; o primeiro passo confirma isso em teste.
+
+Os dados do aparelho não são apagados nesse processo; o que para é a sincronização.
+
+## Correção
+
+- Ao entrar pelo PIN, usar primeiro a chave de acesso mais nova já guardada no aparelho; a do cofre só quando não houver outra.
+- Atualizar a chave do cofre toda vez que o servidor renovar o acesso, não só ao abrir o app.
+- O "Modo Offline" ligado pelo PIN passa a ser provisório: quando a internet volta, ao abrir o app ou ao tocar em Sincronizar, o app tenta retomar a conta em silêncio e, dando certo, volta ao normal e sincroniza. Sem consulta periódica.
+- Se o servidor realmente não aceitar mais a conta (senha trocada, por exemplo), nada é apagado e a tela continua aberta; aparece só um aviso fino com o botão "Entrar de novo para sincronizar".
+
+```text
+┌──────────────────────────────────┐
+│ ⚠︎ Sincronização parada        ⌃ │
+│ Seus dados continuam aqui.       │
+│                                  │
+│ [ Entrar de novo p/ sincronizar ]│
+└──────────────────────────────────┘
+```
+
+# Parte 2 — Falhas que ainda podem esconder informações
+
+Conferi o código procurando o que ainda pode deixar uma tela incompleta:
+
+1. Modo Offline preso depois do PIN (Parte 1): o aparelho para de receber novidades e mostra só o que tinha.
+2. Telas nunca abertas neste aparelho: o download automático traz as tabelas, mas programa dos anciãos, resumo da semana, temas do fim de semana e recados montam a tela a partir de uma resposta do servidor que só é guardada quando a tela é aberta. Correção: o download automático passa a guardar também essas respostas para a visita ativa e a próxima.
+3. Pauta: hoje ela pergunta primeiro ao servidor e só depois de esperar usa a cópia; e apaga a cópia quando o servidor responde "sem pauta". Correção: mostrar a cópia na hora e atualizar por trás; só apagar a cópia quando a visita for finalizada.
+4. Modelos de pauta: não têm cópia no aparelho. Correção: guardar cópia.
+5. Aparelho cheio: quando falta espaço, algumas cópias e a fila deixam de ser gravadas sem aviso. Correção: avisar "Pouco espaço neste aparelho" em vez de falhar calado.
+6. Anexos da pauta nunca abertos neste aparelho: continuam precisando da nuvem (limite conhecido).
+
+Cada item ganha um teste que reproduz a falha antes da correção.
+
+# Parte 3 — "Apoie o desenvolvedor" com mais destaque
+
+Texto novo (português; inglês e espanhol traduzidos com o mesmo sentido):
+
+> O Visita SC foi criado de irmão para irmão para simplificar a rotina da visita do superintendente, sendo 100% gratuito e sem anúncios.
+>
+> Embora não tenha custos para quem usa, manter um aplicativo ativo exige investimentos contínuos em servidores e ferramentas. Como o projeto é mantido individualmente por um irmão que serve no circuito, sustentar esses gastos sozinho é naturalmente um desafio financeiro.
+>
+> Caso o app lhe seja útil e você queira apoiar a sua continuidade, considere fazer uma contribuição financeira voluntária. Qualquer valor ajuda a aliviar esses custos e valoriza a dedicação investida neste trabalho.
+
+Corrigi só um deslize de digitação: "é um naturalmente um desafio" → "é naturalmente um desafio".
+
+Destaque:
+- No Perfil, o card sobe para o topo da página, com fundo na cor principal suave, ícone de coração e o botão "Copiar chave PIX" em tamanho cheio.
+- No menu, o item "Apoie o desenvolvedor" ganha o coração na cor principal.
+- Os três parágrafos aparecem separados, com a primeira frase em destaque.
+
+```text
+┌──────────────────────────────────┐
+│  Perfil                          │
+│ ┌──────────────────────────────┐ │
+│ │ ♥  Apoie o desenvolvedor     │ │
+│ │                              │ │
+│ │ O Visita SC foi criado de    │ │
+│ │ irmão para irmão…            │ │
+│ │                              │ │
+│ │ Embora não tenha custos…     │ │
+│ │                              │ │
+│ │ Caso o app lhe seja útil…    │ │
+│ │                              │ │
+│ │ [   Copiar chave PIX       ] │ │
+│ │ [ Wise ]      [ WhatsApp ]   │ │
+│ │ Acesso 100% gratuito a todos │ │
+│ └──────────────────────────────┘ │
+│  Meus dados                      │
+│  …                               │
+└──────────────────────────────────┘
+```
+
+Ideia opcional (não incluída): um lembrete discreto no painel inicial a cada 60 dias, que some com um toque.
+
+## Detalhes técnicos das Partes 1 a 3
+
+- `PinUnlockPanel.tsx`: preferir `readStoredSession()` / `readSessionBackup()` ao `payload.session` do cofre; `setMode("offline")` só marca modo provisório.
+- `use-auth.tsx`: `touchVaultOnline` também em `TOKEN_REFRESHED`; nova rotina `resumeOnline()` (evento `online`, abertura do app, Sincronizar) que tenta `refreshSession()` com limite de tempo e, com sucesso, `setMode("online")`, `clearOfflineSession()` e `flushQueue()`; recusa real mostra o aviso sem limpar nada.
+- `connection-mode.ts`, `offline-credentials.ts`, `offline-prefetch.ts`, `use-offline-warmup.ts`: arquivos protegidos; a aprovação do plano vale como o pedido explícito.
+- `offline-prefetch.ts`: após as tabelas, chamar e guardar `listElderProgramForVisit`, `getSuperVisitSummary`, `getVisitWeekendThemes`, `getVisitTemplateExtras`, `listCoupleMessages`, `getElderAgenda` para a visita ativa e a próxima.
+- `use-elder-agenda.ts` / `GuestElderAgenda.tsx`: cópia primeiro, rede por trás; `clearAgendaCache` só na finalização.
+- `mirror-tables.ts`: incluir `elder_agenda_templates`.
+- Gravações em localStorage com `catch { /* quota */ }` nas cópias e filas passam a emitir um evento de pouco espaço.
+- `SupportDeveloper.tsx`, `_app.perfil.tsx`, `_app.tsx`, `pt/en/es.json` (`support.body` vira três chaves); cores só por tokens de `src/styles.css`.
+- Testes: `pin-resume.test.ts` (chave mais nova vence, modo provisório volta ao normal, recusa real não apaga dados), testes de cópia da pauta e do download das respostas.
+
+# Parte 4 — Semana da visita gravando sem a nuvem
 
 ## Objetivo
 
