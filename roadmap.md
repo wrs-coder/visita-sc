@@ -168,5 +168,13 @@
 - [x] Gravações diretas: servidor indisponível vai para a fila em vez de erro.
 - [x] Faixa "Nuvem indisponível" + aviso "Precisa da nuvem"; Ajuda e instructions.md atualizados; versão 6.1.2 (54).
 - [x] Funções de leitura do servidor: conferidas — as que não usam a cópia geral já têm cópia própria no aparelho (pauta, painel da esposa, recados).
-- [ ] Gravações feitas por funções do servidor (criar/duplicar/aplicar modelos, congregações, pauta, programa dos anciãos) com fila no aparelho — trabalho grande, por área; aguarda Wanderson escolher por onde começar.
-- [ ] Gerar a versão Android 6.1.2 e publicar o site (feito pelo Wanderson).
+- [x] Gravações da semana da visita (programa dos anciãos, pauta, recados, resumo) com fila no aparelho.
+- [ ] Gravações de modelos e congregações com fila no aparelho — fora deste plano; só se o Wanderson pedir.
+- [ ] Gerar a versão Android 6.1.3 e publicar o site (feito pelo Wanderson).
+
+## Plano 12/12 (aprovado) — reinício, falhas off-line, apoio e semana da visita
+- [x] Parte 1: reiniciar o aparelho não pode parar a sincronização (Modo Offline do PIN provisório, chave mais nova, cofre atualizado).
+- [x] Parte 2: falhas off-line restantes (respostas das telas no download automático, pauta cópia-primeiro, modelos de pauta com cópia, aviso de pouco espaço).
+- [x] Parte 3: "♥ Apoie o desenvolvedor" (texto novo; Perfil recolhível no topo; botão ao lado de Escuro/Preto; acesso dos anciãos; coração animado com destaque de 2 dias a cada 30).
+- [x] Parte 4: semana da visita gravando sem a nuvem (fila de ações: programa dos anciãos, pauta, recados, resumo).
+- [x] Versão 6.1.3 (55), Ajuda e instructions.md.

@@ -1,4 +1,6 @@
-import { Coffee, Copy, ExternalLink, MessageCircle } from "lucide-react";
+import { Copy, ExternalLink, MessageCircle } from "lucide-react";
+import { SupportHeart } from "@/components/SupportHeart";
+import { dismissSupportNudge } from "@/lib/support-nudge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,7 +34,11 @@ export function SupportDeveloperContent() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm leading-relaxed text-muted-foreground">{t("support.body")}</p>
+      <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
+        <p className="font-medium text-foreground">{t("support.body1")}</p>
+        <p>{t("support.body2")}</p>
+        <p>{t("support.body3")}</p>
+      </div>
 
       <div className="space-y-3">
         <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 space-y-2">
@@ -83,12 +89,19 @@ export function SupportDeveloperDialog({
 }) {
   const { t } = useTranslation();
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        // Tocar no coração encerra o destaque até o próximo ciclo de 30 dias.
+        if (v) dismissSupportNudge();
+        onOpenChange?.(v);
+      }}
+    >
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Coffee className="h-5 w-5 text-primary" />
+            <SupportHeart className="h-5 w-5" />
             {t("support.title")}
           </DialogTitle>
         </DialogHeader>
@@ -100,5 +113,40 @@ export function SupportDeveloperDialog({
         </DialogClose>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Botão do menu lateral, na mesma linha de "Escuro" e "Preto". */
+export function SupportSidebarTile({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={t("support.title")}
+      title={t("support.title")}
+      className="flex flex-col items-center justify-center gap-1 h-14 rounded-xl border text-xs font-semibold transition min-w-0 bg-sidebar-accent/20 border-sidebar-border text-sidebar-foreground/80 hover:bg-sidebar-accent/50 active:scale-[0.97]"
+    >
+      <SupportHeart />
+      <span className="truncate max-w-full px-1">{t("support.short")}</span>
+    </button>
+  );
+}
+
+/** Linha discreta "♥ Apoie o desenvolvedor" que abre o card com tudo. */
+export function SupportInlineButton({ className }: { className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <SupportDeveloperDialog
+      trigger={
+        <button
+          type="button"
+          className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-medium text-foreground active:bg-muted ${className ?? ""}`}
+        >
+          <SupportHeart className="h-3.5 w-3.5" />
+          <span>{t("support.title")}</span>
+        </button>
+      }
+    />
   );
 }

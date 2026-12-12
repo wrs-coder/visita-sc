@@ -113,6 +113,14 @@ export async function runDeviceSync(opts: {
     } catch {
       screensFailed++;
     }
+    // Telas da semana da visita (programa dos anciãos, resumo, pauta, recados):
+    // guarda a resposta mesmo que a tela nunca tenha sido aberta aqui.
+    try {
+      const { warmVisitScreens } = await import("@/lib/visit-screens-warm");
+      screensFailed += await warmVisitScreens(opts.role);
+    } catch {
+      screensFailed++;
+    }
     // Atualiza também as telas já abertas antes (inclusive as fechadas).
     try {
       await opts.queryClient.refetchQueries({ type: "all" });

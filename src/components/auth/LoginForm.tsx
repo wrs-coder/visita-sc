@@ -24,7 +24,7 @@ import { guestLogin } from "@/lib/guest-login";
 import { localDbStats } from "@/lib/local-db";
 import { runFullSync } from "@/lib/local-auto-sync";
 
-const APP_VERSION = "6.1.2";
+const APP_VERSION = "6.1.3";
 const APP_BUILD = "2026.12.12";
 const APP_UPDATED_AT = "12/12/2026";
 

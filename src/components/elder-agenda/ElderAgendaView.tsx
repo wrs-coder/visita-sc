@@ -4,7 +4,7 @@ import { appConfirm } from "@/components/ui/app-dialogs";
 // SC: renomeia, reordena, oculta, apaga e adiciona blocos, escolhe quem edita cada um, define um prazo
 // e usa/salva modelos. Anciãos (com ou sem cadastro) preenchem o que foi liberado até o prazo.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpenCheck, Hammer, Maximize2, RefreshCw } from "lucide-react";
+import { BookOpenCheck, Hammer, Hourglass, Maximize2, RefreshCw } from "lucide-react";
 import { useFocusChromeWhile } from "@/lib/focus-chrome";
 import { toast } from "sonner";
 import {
@@ -54,6 +54,8 @@ export interface AgendaData {
   visitId: string; congregation: string; range: string; role: AgendaRole;
   /** Para ligar com as Notas privadas (só vem do servidor nas versões novas). */ congregationId?: string; startDate?: string;
   payload: AgendaPayload; auto: AgendaAuto; offline?: boolean;
+  /** Mostrando a cópia guardada no aparelho (a nuvem não respondeu); continua editável. */ fromDevice?: boolean;
+  /** Há um salvamento guardado no aparelho esperando a nuvem. */ pendingSave?: boolean;
   attachmentApi?: AgendaAttachmentApi;
   /** Quando a pauta veio da nuvem pela última vez (ms). */ loadedAt?: number | null;
   /** Último envio aos anciãos. */ publishedAt?: string | null;
@@ -472,7 +474,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
           </div>
         )}
         {ATTACHABLE.includes(c.type) ? (
-          <AgendaAttachments card={c} includeLocal={isSc} editable={isSc && !offline && !reading} api={data.attachmentApi} offline={offline} onChange={set} />
+          <AgendaAttachments card={c} includeLocal={isSc} editable={isSc && !offline && !reading} api={data.attachmentApi} offline={offline || !!data.fromDevice} onChange={set} />
         ) : null}
       </>
     );
@@ -721,7 +723,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
           {onRefresh ? (
             <div className="flex items-center gap-2 pt-1">
               <span className="flex-1 min-w-0 truncate text-[11px] text-muted-foreground">
-                {offline ? "Cópia do aparelho" : data.loadedAt ? `Atualizada às ${new Date(data.loadedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}
+                {offline || data.fromDevice ? "Cópia do aparelho" : data.loadedAt ? `Atualizada às ${new Date(data.loadedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}
                 {reading ? ` · ${responseTotal} resposta${responseTotal === 1 ? "" : "s"} dos anciãos` : ""}
               </span>
               <Button type="button" variant="ghost" size="sm" className="shrink-0 text-primary" onClick={() => void refresh()} disabled={refreshing}>
@@ -750,6 +752,9 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
 
       {isSc && !offline && (data.unsent || dirty) ? (
         <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-foreground"><span className="h-2 w-2 shrink-0 rounded-full bg-primary" />{data.publishedAt ? "Alterações não enviadas aos anciãos." : "Os anciãos ainda não veem esta pauta. Toque em “Enviar pauta para os anciãos”."}</div>
+      ) : null}
+      {data.pendingSave ? (
+        <div role="status" className="flex items-center gap-2 rounded-xl border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"><Hourglass className="h-4 w-4 shrink-0" aria-hidden="true" />Guardado neste aparelho. Sobe sozinho quando a nuvem voltar.</div>
       ) : null}
       {offline ? (
         <div className="flex items-center gap-2 rounded-xl border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"><WifiOff className="h-4 w-4 shrink-0" />Sem internet: mostrando a pauta guardada neste aparelho (somente leitura).</div>

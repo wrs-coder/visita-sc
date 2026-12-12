@@ -67,7 +67,7 @@
     "createAccount": "crear cuenta",
     "forgotPassword": "Olvidé mi contraseña",
     "guestAccess": "Acceso Cuerpo de ancianos y ESC",
-    "supportDev": "Apoya al Desarrollador ☕",
+    "supportDev": "Apoya al desarrollador",
     "aboutApp": "Acerca de la Aplicación",
     "accountTitle": "Entrar con su cuenta",
     "codeQuestion": "¿Tiene un código de acceso?",
@@ -227,7 +227,7 @@
     "coupleMessages": "Comunicación de la pareja",
     "fieldConsiderations": "Bosquejos Personales",
     "personalOutlines": "Bosquejos",
-    "supportDev": "Apoya al Desarrollador ☕",
+    "supportDev": "Apoya al desarrollador",
     "appName": "Visita del SC",
     "active": "Activa",
     "noCongregation": "Sin congregación",
@@ -696,8 +696,11 @@
     "subtitleElder": "Edite los datos de pastoreo, estímulo, recomendaciones y asuntos locales definidos por el superintendente."
   },
   "support": {
-    "title": "Apoya al Desarrollador ☕",
-    "body": "Visita SC está hecho de hermano para hermano, 100% gratis y sin anuncios, con el objetivo de simplificar la rutina de la visita del superintendente. Si este proyecto ha sido útil en el circuito y deseas expresar tu gratitud, siéntete libre de enviar un apoyo voluntario como regalo. Es un gesto espontáneo de cariño que valora la dedicación invertida en esta app.",
+    "title": "Apoya al desarrollador",
+    "short": "Apoya",
+    "body1": "Visita SC fue creado de hermano a hermano para simplificar la rutina de la visita del superintendente, y es 100% gratuito y sin anuncios.",
+    "body2": "Aunque no tiene costo para quien lo usa, mantener una aplicación activa exige inversiones continuas en servidores y herramientas. Como el proyecto lo mantiene individualmente un hermano que sirve en el circuito, sostener esos gastos solo es naturalmente un desafío económico.",
+    "body3": "Si la app te resulta útil y quieres apoyar su continuidad, considera hacer una contribución económica voluntaria. Cualquier valor ayuda a aliviar esos costos y valora la dedicación invertida en este trabajo.",
     "pixLabel": "Nacional (PIX):",
     "copyPix": "Copiar clave PIX",
     "wiseLabel": "Internacional (Wise):",
@@ -2284,5 +2287,35 @@
       "living": "Nuestra vida cristiana",
       "close": "Conclusión"
     }
+  },
+  "syncPaused": {
+    "title": "Sincronización detenida",
+    "subtitle": "Tus datos siguen en este dispositivo.",
+    "action": "Entrar de nuevo",
+    "dialogTitle": "Entrar de nuevo para sincronizar",
+    "dialogDesc": "La nube ya no reconoció este dispositivo. Confirma tu contraseña para volver a sincronizar. Nada de lo guardado aquí se borrará.",
+    "password": "Contraseña",
+    "confirm": "Volver a sincronizar",
+    "resumed": "Sincronización reanudada.",
+    "wrongPassword": "Contraseña no aceptada. Revísala e inténtalo de nuevo.",
+    "noAnswer": "La nube no respondió. Inténtalo de nuevo en un momento.",
+    "noEmail": "No encontré el correo de esta cuenta en el dispositivo. Usa Salir y entra de nuevo cuando tengas internet."
+  },
+  "actionQueue": {
+    "area": {
+      "program": "Programa de los ancianos",
+      "agenda": "Agenda",
+      "messages": "Recados",
+      "schedule": "Cronograma"
+    },
+    "refusedTitle_one": "{{count}} cambio no fue aceptado",
+    "refusedTitle_other": "{{count}} cambios no fueron aceptados",
+    "noReason": "El servidor no aceptó este cambio.",
+    "showText": "Ver el texto",
+    "hideText": "Ocultar el texto",
+    "copy": "Copiar",
+    "copied": "Texto copiado.",
+    "copyFailed": "No se pudo copiar.",
+    "discard": "Descartar"
   }
 }

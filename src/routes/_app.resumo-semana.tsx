@@ -18,7 +18,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { getSuperVisitSummary } from "@/lib/visit-summary.functions";
-import { deactivateScheduleEvent } from "@/lib/schedule-cleanup.functions";
+import { runOrQueue } from "@/lib/action-queue";
+import { queuedOk } from "@/lib/visit-week-pending";
 import { VisitSummaryView, type VisitSnapshot } from "@/components/visit-summary/VisitSummaryView";
 import { getHiddenEventIds, hideEventId } from "@/lib/hidden-events";
 import { loadSnapshot, saveSnapshot } from "@/lib/snapshot-cache";
@@ -49,7 +50,6 @@ function Page() {
   const activeCong = useActiveCongregation();
   const nav = useNavigate();
   const fn = useServerFn(getSuperVisitSummary);
-  const deactivateFn = useServerFn(deactivateScheduleEvent);
   const [snap, setSnap] = useState<VisitSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   // ID candidato a ser ocultado localmente (evento "fantasma" que persiste em cache).
@@ -169,7 +169,7 @@ function Page() {
     const circuitId = extractCircuitId(id);
     if (!circuitId) {
       try {
-        const r = await deactivateFn({ data: { eventId: id } });
+        const r = await runOrQueue("schedule.deactivate", { eventId: id }, { area: "schedule", coalesceKey: `schedule:${id}`, queuedResult: queuedOk() });
         if (r.ok) {
           toast.success(t("weekSummary.removedLocally"));
           if (activeCong?.id) load(activeCong.id);
@@ -180,7 +180,7 @@ function Page() {
       }
     }
     toast.success(t("weekSummary.removedLocally"));
-  }, [corruptId, t, deactivateFn, activeCong?.id, load]);
+  }, [corruptId, t, activeCong?.id, load]);
 
   if (!activeCong) {
     return (

@@ -179,6 +179,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Segunda cópia da sessão: só o botão "Sair" a apaga.
       if (s && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION" || event === "USER_UPDATED")) {
         saveSessionBackup(s);
+        // Mantém a chave do cofre do PIN em dia a cada renovação, não só ao
+        // abrir o app: depois de reiniciar o aparelho ela não pode estar velha.
+        if (event !== "INITIAL_SESSION" && s.refresh_token && s.user && !isOfflineMode()) {
+          void touchVaultOnline(
+            { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at ?? null },
+            s.user.id,
+          ).catch(() => undefined);
+        }
       }
 
       // Ignora eventos "ruidosos" que não mudam identidade do usuário —
@@ -292,11 +300,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { flushQueue } = await import("@/lib/offline-queue");
       await flushQueue();
+      const { flushActions } = await import("@/lib/action-queue");
+      await flushActions(true);
     } catch { /* segue com a saída */ }
     try { sessionStorage.setItem("visita-sc:logout-intent", "1"); } catch { /* noop */ }
     try { await clearVault(); } catch { /* noop */ }
     clearOfflineSession();
     clearSessionBackup();
+    try { (await import("@/lib/action-queue")).clearActionQueue(); } catch { /* noop */ }
     try { await supabase.auth.signOut(); } catch { /* sessão local já limpa abaixo */ }
     // Entrada via PIN não tem sessão do servidor: limpa o estado manualmente.
     setSession(null); setUser(null);

@@ -12,17 +12,17 @@ import { shouldAutoOpenWhatsNew } from "./whats-new";
 import pkg from "../../package.json";
 
 describe("release notes por versão", () => {
-  it("app e Android na 6.1.2, código 54, sem novas novidades", () => {
+  it("app e Android na 6.1.3, código 55, sem novas novidades", () => {
     expect(RELEASE_NOTES_VERSION).toBe("6.1.0");
-    expect(APP_VERSION).toBe("6.1.2");
-    expect(pkg.version).toBe("6.1.2");
+    expect(APP_VERSION).toBe("6.1.3");
+    expect(pkg.version).toBe("6.1.3");
     const gradle = readFileSync("android/app/build.gradle", "utf8");
-    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("54");
-    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("6.1.2");
+    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("55");
+    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("6.1.3");
     const login = readFileSync("src/components/auth/LoginForm.tsx", "utf8");
-    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("6.1.2");
+    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("6.1.3");
   });
-  it("6.1.2 não abre O que há de novo", () => {
+  it("6.1.3 não abre O que há de novo", () => {
     expect(shouldAutoOpenWhatsNew(
       { installed: APP_VERSION, notesVersion: RELEASE_NOTES_VERSION, seen: null, hadPreviousUse: true },
       WHATS_NEW_AUTO_SHOW,

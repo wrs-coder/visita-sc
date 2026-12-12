@@ -324,7 +324,7 @@ const RAW_TOPICS: HelpTopic[] = [
       { before: "Em ", labelKey: "profile.language", after: ", escolha o idioma do aplicativo. Se você não escolher, ele segue o idioma do celular." },
       { before: "Em ", labelKey: "profile.immersiveTitle", after: ", ative “Tela cheia na leitura e no esboço” para esconder a barra de hora e bateria. Para vê-la de novo, puxe do topo." },
       { before: "Em ", labelKey: "profile.backupSection", after: ", toque em “Gerar arquivo de backup” para salvar uma cópia dos seus dados, ou em “Restaurar backup” para recuperar uma cópia salva." },
-      { before: "No fim da tela, ", labelKey: "support.title", after: " mostra como ajudar a manter o aplicativo." },
+      { before: "No topo da tela, ", labelKey: "support.title", after: " abre e recolhe com um toque e mostra como ajudar a manter o aplicativo. O mesmo coração fica no menu, ao lado de Escuro e Preto, e no acesso do corpo de anciãos." },
     ],
   },
   {
@@ -336,7 +336,9 @@ const RAW_TOPICS: HelpTopic[] = [
     steps: [
       { before: "Funciona sem internet? Sim. Tudo é salvo no aparelho e enviado quando a conexão voltar." },
       { before: "E se a nuvem estiver fora do ar? O app continua abrindo com tudo o que já está no aparelho. No topo aparece ", labelKey: "cloudStatus.title", after: "; toque nela para ver quantas mudanças esperam envio ou em “Tentar agora”." },
-      { before: "Apareceu ", labelKey: "cloudStatus.needsCloudTitle", after: "? Algumas ações (cadastrar ancião, senhas, convites, aplicar modelos) só funcionam com a nuvem no ar. Nada do que está guardado se perde." },
+      { before: "Apareceu ", labelKey: "cloudStatus.needsCloudTitle", after: "? Algumas ações (cadastrar ancião, senhas, convites, aplicar modelos, enviar anexo da pauta) só funcionam com a nuvem no ar. Nada do que está guardado se perde." },
+      { before: "Na semana da visita, o programa dos anciãos, a pauta e os recados podem ser preenchidos mesmo com a nuvem fora: aparece “Guardado neste aparelho” e a mudança sobe sozinha depois. Se o servidor não aceitar alguma (por exemplo, o prazo da pauta terminou), o topo mostra ", labelKey: "actionQueue.refusedTitle_other", after: " com o motivo e o texto para copiar." },
+      { before: "Reiniciei o aparelho e a sincronização parou? O app volta a sincronizar sozinho quando há sinal. Se aparecer ", labelKey: "syncPaused.title", after: ", toque em “Entrar de novo” e confirme a senha; nada é apagado." },
       { before: "Salvei sem internet, perdi? Não. A mensagem “salvo no aparelho” indica que está guardado e será sincronizado depois." },
       { before: "Troquei de celular: entre com sua conta; para dados só do aparelho, use ", labelKey: "profile.restoreBackup", after: "." },
       { before: "Como procurar uma tela? Nesta Ajuda, toque em “Ir para uma tela ou ação”." },

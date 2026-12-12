@@ -36,6 +36,7 @@ export const createCoupleMessage = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
       .object({
+        id: z.string().uuid().optional(),
         parentId: z.string().uuid().nullable().optional(),
         title: z.string().trim().min(1).max(200).nullable().optional(),
         body: z.string().trim().min(1).max(4000),
@@ -46,6 +47,7 @@ export const createCoupleMessage = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const isReply = !!data.parentId;
     const { error } = await supabase.from("couple_messages").insert({
+      ...(data.id ? { id: data.id } : {}),
       superintendent_id: userId,
       parent_id: data.parentId ?? null,
       author: "super",
@@ -54,7 +56,8 @@ export const createCoupleMessage = createServerFn({ method: "POST" })
       read_by_super: true,
       read_by_wife: false,
     });
-    if (error) throw new Error(error.message);
+    // Reenvio da fila do aparelho: o recado já gravado conta como enviado.
+    if (error && !(data.id && error.code === "23505")) throw new Error(error.message);
     return { ok: true as const };
   });
 
@@ -113,6 +116,7 @@ export const wifeCreateCoupleMessage = createServerFn({ method: "POST" })
     z
       .object({
         inviteCode: codeSchema,
+        id: z.string().uuid().optional(),
         parentId: z.string().uuid().nullable().optional(),
         title: z.string().trim().min(1).max(200).nullable().optional(),
         body: z.string().trim().min(1).max(4000),
@@ -125,6 +129,7 @@ export const wifeCreateCoupleMessage = createServerFn({ method: "POST" })
     if (!superId) return { ok: false as const, error: "Código inválido." };
     const isReply = !!data.parentId;
     const { error } = await supabaseAdmin.from("couple_messages").insert({
+      ...(data.id ? { id: data.id } : {}),
       superintendent_id: superId,
       parent_id: data.parentId ?? null,
       author: "wife",
@@ -133,7 +138,7 @@ export const wifeCreateCoupleMessage = createServerFn({ method: "POST" })
       read_by_super: false,
       read_by_wife: true,
     });
-    if (error) throw new Error(error.message);
+    if (error && !(data.id && error.code === "23505")) throw new Error(error.message);
     return { ok: true as const };
   });
 

@@ -1,5 +1,6 @@
 // Cópia da pauta no aparelho: abre sem internet com os dados do último carregamento
 // (depois do prazo, é a versão fechada que vale na reunião).
+import { noteStorageFull } from "@/lib/storage-warning";
 import { normalizeAgenda, type AgendaAuto, type AgendaPayload, type AgendaRole } from "./agenda";
 
 export interface CachedAgenda {
@@ -9,7 +10,7 @@ export interface CachedAgenda {
 const KEY = (scope: string) => `visita-sc:agenda-cache:${scope}`;
 
 export function writeAgendaCache(scope: string, d: Omit<CachedAgenda, "savedAt">) {
-  try { localStorage.setItem(KEY(scope), JSON.stringify({ ...d, savedAt: new Date().toISOString() })); } catch { /* sem espaço */ }
+  try { localStorage.setItem(KEY(scope), JSON.stringify({ ...d, savedAt: new Date().toISOString() })); } catch { noteStorageFull(); }
 }
 export function readAgendaCache(scope: string): CachedAgenda | null {
   try {

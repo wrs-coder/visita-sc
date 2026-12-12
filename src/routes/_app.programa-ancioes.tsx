@@ -15,23 +15,16 @@ import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/hooks/use-auth";
 import { CollapseProvider, CollapseBody, CollapseItem, CollapseAllButton, CollapseIdToggle } from "@/components/ui/collapsible-blocks";
 import { useActiveVisit } from "@/hooks/use-active-visit";
-import {
-  listElderProgramForVisit,
-  updateElderProgramEvent,
-  createElderRecommendation,
-  createElderLocalMatter,
-  deleteElderProgramEvent,
-  createElderPastoralVisit,
-  addElderVisitSlot,
-  type ElderVisitEventDTO,
-} from "@/lib/elder-program.functions";
+import { listElderProgramForVisit, type ElderVisitEventDTO } from "@/lib/elder-program.functions";
+import { listActions, runOrQueue, subscribeActions } from "@/lib/action-queue";
+import { blankProgramRow, newActionId, overlayProgram, programScope, queuedOk } from "@/lib/visit-week-pending";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BookOpen, Plus, Trash2, Loader2, FileDown, CalendarPlus, StickyNote, Check } from "lucide-react";
+import { BookOpen, Plus, Trash2, Loader2, FileDown, CalendarPlus, StickyNote, Check, Hourglass } from "lucide-react";
 import { ElderExecutiveReportDialog } from "@/components/elder-program/ElderExecutiveReportDialog";
 import { TemplateExtraBlock } from "@/components/meetings/TemplateExtraBlock";
 import {
@@ -108,12 +101,9 @@ function Page() {
   const canEdit = isSuper ? editEnabled : canEditAuth;
   const { visit, loading: visitLoading } = useActiveVisit();
   const fnLoad = useServerFn(listElderProgramForVisit);
-  const fnUpdate = useServerFn(updateElderProgramEvent);
-  const fnCreateRec = useServerFn(createElderRecommendation);
-  const fnCreateLocal = useServerFn(createElderLocalMatter);
-  const fnDelete = useServerFn(deleteElderProgramEvent);
-  const fnCreatePastoral = useServerFn(createElderPastoralVisit);
-  const fnAddSlot = useServerFn(addElderVisitSlot);
+  // Gravações passam pela fila de ações do aparelho: com a nuvem fora ficam
+  // guardadas aqui e sobem sozinhas depois.
+  const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
 
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -149,15 +139,36 @@ function Page() {
     setLoading(false);
     if (!r) { toast.error("Erro"); return; }
     if (!r.ok) { toast.error(r.error ?? "Erro"); return; }
+    // O que aparece = cópia do aparelho + mudanças ainda guardadas na fila.
+    const shown = overlayProgram(
+      { slots: r.slots.map((s) => s.label), pastoral: r.pastoral, encouragement: r.encouragement, recommendations: r.recommendations, local: r.local },
+      listActions(programScope(visit.id)),
+    );
     setSections(r.sections);
-    setSlots(r.slots.map((s) => s.label));
-    setPastoral(r.pastoral);
-    setEncouragement(r.encouragement);
-    setRecommendations(r.recommendations);
-    setLocal(r.local);
+    setSlots(shown.lists.slots);
+    setPastoral(shown.lists.pastoral);
+    setEncouragement(shown.lists.encouragement);
+    setRecommendations(shown.lists.recommendations);
+    setLocal(shown.lists.local);
+    setPendingIds(shown.pendingIds);
   }, [visit, fnLoad]);
 
   useEffect(() => { reload(); }, [reload]);
+
+  // A fila mudou (subiu ou recebeu algo): atualiza as marcas "guardado neste
+  // aparelho"; quando esvazia, relê para trazer o que ficou no servidor.
+  useEffect(() => {
+    if (!visit) return;
+    let had = listActions(programScope(visit.id)).length;
+    return subscribeActions(() => {
+      const now = listActions(programScope(visit.id));
+      const ids = new Set<string>();
+      for (const a of now) { const id = (a.data as { id?: string } | null)?.id; if (id && a.action !== "program.delete") ids.add(id); }
+      setPendingIds(ids);
+      if (had > 0 && now.length === 0) void reload();
+      had = now.length;
+    });
+  }, [visit, reload]);
 
   const search = Route.useSearch();
   const [tab, setTab] = useState<ElderTab>(search.tab ?? "pastoral");
@@ -193,6 +204,8 @@ function Page() {
     else setLocal(v);
   };
 
+  const queueOpts = { area: "program" as const, scope: programScope(visit.id) };
+
   const saveField = async (ev: ElderVisitEventDTO, patch: Partial<ElderVisitEventDTO>) => {
     // Update local imediato; persiste no servidor.
     const list = listFor(ev.section);
@@ -205,14 +218,14 @@ function Page() {
     ] as const;
     const cleanPatch: Record<string, unknown> = {};
     for (const k of allowed) if (k in patch) cleanPatch[k] = (patch as Record<string, unknown>)[k];
-    const r = await fnUpdate({ data: { id: ev.id, visitId: visit.id, section: ev.section, patch: cleanPatch } });
+    const r = await runOrQueue("program.update", { id: ev.id, visitId: visit.id, section: ev.section, patch: cleanPatch }, { ...queueOpts, queuedResult: queuedOk() });
     if (!r.ok) toast.error(r.error);
   };
 
   const savePastoralSlot = async (ev: ElderVisitEventDTO, label: string): Promise<boolean> => {
     if (!isSuper || !canEdit || ev.visit_id !== visit.id) return false;
     try {
-      const r = await fnUpdate({ data: { id: ev.id, visitId: visit.id, section: "pastoral", patch: { slot_label: label } } });
+      const r = await runOrQueue("program.update", { id: ev.id, visitId: visit.id, section: "pastoral", patch: { slot_label: label } }, { ...queueOpts, queuedResult: queuedOk() });
       if (!r.ok) { toast.error(t("elderProgram.slotSaveFailed")); return false; }
       setPastoral((rows) => rows.map((row) => row.id === ev.id ? { ...row, slot_label: label } : row));
       try {
@@ -234,28 +247,35 @@ function Page() {
   };
 
   const addRecommendation = async () => {
-    const r = await fnCreateRec({ data: { visitId: visit.id } });
+    const id = newActionId();
+    const blank = blankProgramRow("recommendations", visit.id, id, (recommendations[recommendations.length - 1]?.sort_order ?? -1) + 1);
+    const r = await runOrQueue("program.createRecommendation", { visitId: visit.id, id }, { ...queueOpts, queuedResult: queuedOk({ row: blank as ElderVisitEventDTO | null }) });
     if (!r.ok || !r.row) { toast.error(r.error ?? "Erro"); return; }
     setRecommendations([...recommendations, r.row]);
   };
 
   const addLocalMatter = async () => {
-    const r = await fnCreateLocal({ data: { visitId: visit.id } });
+    const id = newActionId();
+    const blank = blankProgramRow("local", visit.id, id, (local[local.length - 1]?.sort_order ?? -1) + 1);
+    const r = await runOrQueue("program.createLocal", { visitId: visit.id, id }, { ...queueOpts, queuedResult: queuedOk({ row: blank as ElderVisitEventDTO | null }) });
     if (!r.ok || !r.row) { toast.error(r.error ?? "Erro"); return; }
     setListFor("local", [...listFor("local"), r.row]);
   };
 
   const addPastoral = async () => {
-    const r = await fnCreatePastoral({ data: { visitId: visit.id } });
+    const id = newActionId();
+    const blank = blankProgramRow("pastoral", visit.id, id, (pastoral[pastoral.length - 1]?.sort_order ?? -1) + 1);
+    const r = await runOrQueue("program.createPastoral", { visitId: visit.id, id }, { ...queueOpts, queuedResult: queuedOk({ row: blank as ElderVisitEventDTO | null }) });
     if (!r.ok || !r.row) { toast.error(r.error ?? "Erro"); return; }
-    setPastoral((rows) => [...rows, r.row]);
+    const row = r.row;
+    setPastoral((rows) => [...rows, row]);
     setPDay("__all__");
     toast.success("Pastoreio adicionado");
   };
 
   const addSlot = async (label: string): Promise<boolean> => {
     if (slots.includes(label)) { toast.success("Este horário já está na lista"); return true; }
-    const r = await fnAddSlot({ data: { visitId: visit.id, label } });
+    const r = await runOrQueue("program.addSlot", { visitId: visit.id, label }, { ...queueOpts, queuedResult: queuedOk() });
     if (!r.ok) { toast.error(r.error ?? "Erro"); return false; }
     setSlots((s) => [...s, label]);
     toast.success("Horário adicionado");
@@ -264,7 +284,7 @@ function Page() {
 
   const deleteEvent = async (ev: ElderVisitEventDTO) => {
     if (!await appConfirm("Excluir este card?")) return;
-    const r = await fnDelete({ data: { id: ev.id, visitId: visit.id, section: ev.section } });
+    const r = await runOrQueue("program.delete", { id: ev.id, visitId: visit.id, section: ev.section }, { ...queueOpts, queuedResult: queuedOk() });
     if (!r.ok) { toast.error(r.error); return; }
     setListFor(ev.section, listFor(ev.section).filter((x) => x.id !== ev.id));
   };
@@ -417,6 +437,7 @@ function Page() {
                           <CollapseItem id={`ev:${ev.id}`} summary={section === "local" ? (ev.subject?.trim() || `Assunto ${events.indexOf(ev) + 1}`) : ([ev.slot_label, ev.family_name ?? ev.person_name].filter(Boolean).join(" · ") || SECTION_TITLES[section])}>
                           <EventCard
                             ev={ev}
+                            pending={pendingIds.has(ev.id)}
                             slots={availableSlots}
                             visitStart={visit.start_date}
                             visitEnd={visit.end_date}
@@ -540,12 +561,14 @@ function ElderSlotSwap({ current, free, readOnly, onPick }: {
 }
 
 function EventCard({
-  ev, slots, usedSlots, readOnly, canDelete, onChange, onDelete,
+  ev, pending = false, slots, usedSlots, readOnly, canDelete, onChange, onDelete,
   visitStart, visitEnd, onSaveSlot,
   onScheduleInCronograma, onSaveToPrivateNotes,
   isSuperintendent = true, alreadyScheduled = false, alreadySavedToNotes = false,
 }: {
   ev: ElderVisitEventDTO;
+  /** Mudança deste card ainda guardada só no aparelho. */
+  pending?: boolean;
   slots: string[];
   usedSlots: Set<string>;
   readOnly: boolean;
@@ -583,6 +606,11 @@ function EventCard({
             </Button>
           )}
         </div>
+        {pending && (
+          <p role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Hourglass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Guardado neste aparelho. Sobe sozinho quando a nuvem voltar.
+          </p>
+        )}
 
         {ev.section === "pastoral" && (
           <>

@@ -17,6 +17,9 @@ import {
 import { isBiometricEnabled, unlockWithBiometric } from "@/lib/biometric-unlock";
 import { saveOfflineSession, announceOfflineSession } from "@/lib/offline-session";
 import { setMode } from "@/lib/connection-mode";
+import { readStoredSession } from "@/lib/auth-attach-safe";
+import { readSessionBackup } from "@/lib/session-backup";
+import { pickFreshestSession, resumeOnline } from "@/lib/resume-online";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -68,6 +71,13 @@ export function PinUnlockPanel({ meta, onUsePassword, onUnlocked, onVaultGone }:
     // servidor não responda (modo avião / falha de rede).
     saveOfflineSession(payload.userId, payload.email);
 
+    // A chave do cofre só é regravada ao abrir o app; depois de reiniciar o
+    // aparelho ela costuma ser a mais velha. Usa a mais nova entre as cópias
+    // guardadas, para o servidor não recusar a conta por chave já trocada.
+    const fresh = pickFreshestSession(
+      [payload.session, readStoredSession(), readSessionBackup()],
+      payload.userId,
+    ) ?? payload.session;
     const hasNetwork = typeof navigator === "undefined" || navigator.onLine !== false;
     let online = hasNetwork;
     if (hasNetwork) {
@@ -75,8 +85,8 @@ export function PinUnlockPanel({ meta, onUsePassword, onUnlocked, onVaultGone }:
         // Limite curto: sem isto a restauração pode ficar pendurada sem rede.
         const result = await Promise.race([
           supabase.auth.setSession({
-            access_token: payload.session.access_token,
-            refresh_token: payload.session.refresh_token,
+            access_token: fresh.access_token as string,
+            refresh_token: fresh.refresh_token as string,
           }),
           new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
         ]);
@@ -97,6 +107,8 @@ export function PinUnlockPanel({ meta, onUsePassword, onUnlocked, onVaultGone }:
         }
       } catch { /* quota */ }
       announceOfflineSession();
+      // Modo provisório: tenta voltar ao normal assim que houver sinal.
+      if (hasNetwork) window.setTimeout(() => { void resumeOnline(true); }, 5000);
     }
 
     toast.success(t("offlinePin.unlocked"));

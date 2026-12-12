@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { NEEDS_CLOUD_EVENT, isCloudDown, probeCloud, subscribeCloudStatus } from "@/lib/cloud-status";
 import { flushQueue, queueSize, subscribe as subscribeQueue } from "@/lib/offline-queue";
 import { rawFetch } from "@/lib/connection-mode";
+import { flushActions, type ActionArea } from "@/lib/action-queue";
+import { useActionQueueState } from "@/hooks/use-action-queue";
 
 export function CloudStatusBanner() {
   const { t } = useTranslation();
@@ -18,6 +20,7 @@ export function CloudStatusBanner() {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(0);
   const [trying, setTrying] = useState(false);
+  const actions = useActionQueueState();
 
   useEffect(() => {
     setDown(isCloudDown());
@@ -27,6 +30,7 @@ export function CloudStatusBanner() {
       if (!d) {
         setOpen(false);
         void flushQueue().catch(() => undefined);
+        void flushActions(true).catch(() => undefined);
       }
     });
     const offQueue = subscribeQueue((n) => setPending(n));
@@ -78,8 +82,15 @@ export function CloudStatusBanner() {
       {open && (
         <div className="space-y-2 px-3 pb-3 text-sm">
           <p className="text-muted-foreground">
-            {pending > 0 ? t("cloudStatus.pending", { count: pending }) : t("cloudStatus.nothingPending")}
+            {pending + actions.total > 0 ? t("cloudStatus.pending", { count: pending + actions.total }) : t("cloudStatus.nothingPending")}
           </p>
+          {actions.total > 0 && (
+            <ul className="list-disc pl-5 text-muted-foreground">
+              {(Object.keys(actions.counts) as ActionArea[]).filter((a) => actions.counts[a] > 0).map((a) => (
+                <li key={a}>{t(`actionQueue.area.${a}`)} ({actions.counts[a]})</li>
+              ))}
+            </ul>
+          )}
           <Button size="sm" variant="outline" onClick={() => void retry()} disabled={trying}>
             {trying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {t("cloudStatus.retry")}

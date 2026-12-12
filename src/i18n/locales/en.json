@@ -67,7 +67,7 @@
     "createAccount": "create account",
     "forgotPassword": "I forgot my password",
     "guestAccess": "Body of Elders and CO's wife access",
-    "supportDev": "Support the Developer ☕",
+    "supportDev": "Support the developer",
     "aboutApp": "About the App",
     "accountTitle": "Sign in with your account",
     "codeQuestion": "Do you have an access code?",
@@ -227,7 +227,7 @@
     "coupleMessages": "Couple chat",
     "fieldConsiderations": "Personal Outlines",
     "personalOutlines": "Outlines",
-    "supportDev": "Support the Developer ☕",
+    "supportDev": "Support the developer",
     "appName": "CO's Visit",
     "active": "Active",
     "noCongregation": "No congregation",
@@ -719,8 +719,11 @@
     "subtitleElder": "Edit shepherding, encouragement, recommendations and local matters data set by the superintendent."
   },
   "support": {
-    "title": "Support the Developer ☕",
-    "body": "Visita SC is made from brother to brother, 100% free and ad-free, aiming to simplify the circuit overseer's visit routine. If this project has been useful in the circuit and you'd like to express your gratitude, feel free to send voluntary support as a gift. It's a spontaneous gesture of kindness that values the dedication invested in this app.",
+    "title": "Support the developer",
+    "short": "Support",
+    "body1": "Visita SC was created from brother to brother to simplify the circuit overseer's visit routine, and it is 100% free and ad-free.",
+    "body2": "Although it costs nothing to use, keeping an app running requires ongoing investment in servers and tools. Because the project is maintained by a single brother serving in the circuit, covering these expenses alone is naturally a financial challenge.",
+    "body3": "If the app is useful to you and you would like to support its continuity, please consider making a voluntary financial contribution. Any amount helps ease these costs and values the dedication invested in this work.",
     "pixLabel": "National (PIX):",
     "copyPix": "Copy PIX key",
     "wiseLabel": "International (Wise):",
@@ -2284,5 +2287,35 @@
       "living": "Living as Christians",
       "close": "Closing"
     }
+  },
+  "syncPaused": {
+    "title": "Sync paused",
+    "subtitle": "Your data is still on this device.",
+    "action": "Sign in again",
+    "dialogTitle": "Sign in again to sync",
+    "dialogDesc": "The cloud no longer recognised this device. Confirm your password to resume syncing. Nothing stored here will be erased.",
+    "password": "Password",
+    "confirm": "Resume syncing",
+    "resumed": "Sync resumed.",
+    "wrongPassword": "Password not accepted. Check it and try again.",
+    "noAnswer": "The cloud did not answer. Try again in a moment.",
+    "noEmail": "This account's e-mail was not found on the device. Use Sign out and sign in again when you have internet."
+  },
+  "actionQueue": {
+    "area": {
+      "program": "Elders' program",
+      "agenda": "Agenda",
+      "messages": "Messages",
+      "schedule": "Schedule"
+    },
+    "refusedTitle_one": "{{count}} change was not accepted",
+    "refusedTitle_other": "{{count}} changes were not accepted",
+    "noReason": "The server did not accept this change.",
+    "showText": "Show the text",
+    "hideText": "Hide the text",
+    "copy": "Copy",
+    "copied": "Text copied.",
+    "copyFailed": "Could not copy.",
+    "discard": "Discard"
   }
 }

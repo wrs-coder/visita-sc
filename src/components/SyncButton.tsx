@@ -8,6 +8,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { runDeviceSync } from "@/lib/device-sync";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { syncTables, supabasePull, supabaseTombstones } from "@/lib/local-sync";
+import { resumeOnline } from "@/lib/resume-online";
+import { flushActions } from "@/lib/action-queue";
 import { screenSyncTarget, SCREEN_SYNC_EVENT } from "@/lib/screen-sync";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -59,8 +61,14 @@ export function SyncButton({ className, onSync }: { className?: string; onSync?:
   const sync = async () => {
     if (syncing) return;
     if (offline) {
-      toast.info(t("connection.disabledInOffline"));
-      return;
+      // Modo Offline da entrada por PIN é provisório: tenta voltar ao normal.
+      setSyncing(true);
+      const r = await resumeOnline(true).catch(() => "offline" as const);
+      setSyncing(false);
+      if (r !== "ok") {
+        if (r !== "refused") toast.info(t("connection.disabledInOffline"));
+        return;
+      }
     }
     setSyncing(true);
     // Só a tela aberta: envia pendências e baixa apenas as tabelas dela.
@@ -68,6 +76,7 @@ export function SyncButton({ className, onSync }: { className?: string; onSync?:
     if (target) {
       try {
         if (pathname.startsWith("/estudo-pessoal") || pathname.startsWith("/consideracoes-campo")) await onSync?.();
+        await flushActions(true).catch(() => undefined);
         const sent = await flushQueue();
         const res = await syncTables({ tables: target.tables, pull: supabasePull, tombstones: supabaseTombstones });
         await queryClient.invalidateQueries();
@@ -84,6 +93,7 @@ export function SyncButton({ className, onSync }: { className?: string; onSync?:
     }
     try {
       await onSync?.();
+      await flushActions(true).catch(() => undefined);
       // Celular primeiro: este botão é quem envia o que foi salvo e baixa
       // TUDO para o aparelho (tabelas completas + cópia das telas).
       const res = user?.id

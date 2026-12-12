@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import { Heart, Check, Reply } from "lucide-react";
 import { toast } from "sonner";
@@ -12,7 +11,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { markCoupleMessagesReadSuper, type CoupleThread } from "@/lib/couple-messages.functions";
+import type { CoupleThread } from "@/lib/couple-messages.functions";
+import { runOrQueue } from "@/lib/action-queue";
+import { coupleScope, queuedOk } from "@/lib/visit-week-pending";
 
 /** Ícone discreto de recados da esposa no topo do painel, com contador e popup. */
 export function CoupleMessagesButton({
@@ -27,7 +28,7 @@ export function CoupleMessagesButton({
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const markRead = useServerFn(markCoupleMessagesReadSuper);
+  const markRead = () => runOrQueue("couple.markRead", null, { area: "messages", scope: coupleScope("super"), coalesceKey: "couple:super:read", queuedResult: queuedOk() });
   const label = t("dashboard.couple.title", { defaultValue: "Recados" });
   const unreadThreads = threads.filter((th) => {
     const last = th.replies[th.replies.length - 1] ?? th.root;

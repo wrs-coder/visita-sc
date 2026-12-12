@@ -93,7 +93,17 @@ export function isUnavailableWriteError(error: unknown, status?: number | null):
 }
 
 /** Avisa a tela que a ação pedida só funciona com a nuvem no ar. */
+let needsCloudMutedUntil = 0;
+/**
+ * Ações que entram na fila do aparelho (action-queue.ts) não precisam do
+ * aviso "Precisa da nuvem": a mudança fica guardada e sobe depois.
+ */
+export function muteNeedsCloud(ms = 20_000, now = Date.now()): void {
+  needsCloudMutedUntil = now + ms;
+}
+
 export function announceNeedsCloud(): void {
+  if (Date.now() < needsCloudMutedUntil) return;
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(NEEDS_CLOUD_EVENT));
 }

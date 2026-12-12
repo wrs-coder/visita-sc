@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { MAX_CARDS, newCard, type AgendaAutoRec, type AgendaBlock, type AgendaPayload } from "@/lib/elder-agenda/agenda";
 import { bestMatch, composeSections, defaultLayout, moveSub, parseAnalysisFile, type AnalysisFile, type ImportLayout } from "@/lib/elder-agenda/analysis-import";
 import { DropReceiver } from "./DropReceiver";
-import { createElderRecommendation, updateElderProgramEvent } from "@/lib/elder-program.functions";
+import type { ElderVisitEventDTO } from "@/lib/elder-program.functions";
+import { runOrQueue } from "@/lib/action-queue";
+import { blankProgramRow, newActionId, programScope, queuedOk } from "@/lib/visit-week-pending";
 
 const NEW = "__new", SKIP = "__skip";
 /** Tópico sugerido para cada seção: Recomendações para designações, Assunto local para o resto. */
@@ -33,8 +35,6 @@ export function AnalysisImportDialog({ initialCode = "", open, onOpenChange, vis
   const [step, setStep] = useState<"pick" | "link">("pick");
   const [links, setLinks] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const create = useServerFn(createElderRecommendation);
-  const update = useServerFn(updateElderProgramEvent);
   const cands = recommendations.map((r) => ({ id: r.id, name: r.name || r.title.split(" — ")[0] || r.title }));
 
   const onFile = async (f: File | undefined) => { if (f) loadText(await f.text()); };
@@ -77,10 +77,13 @@ export function AnalysisImportDialog({ initialCode = "", open, onOpenChange, vis
             const r = recs[i]!; let id = links[i] ?? NEW;
             if (id === SKIP) continue;
             if (id === NEW) {
-              const res = await create({ data: { visitId } });
+              // Pela fila do aparelho: sem a nuvem, a recomendação fica guardada e sobe depois.
+              const newId = newActionId();
+              const q = { area: "program" as const, scope: programScope(visitId) };
+              const res = await runOrQueue("program.createRecommendation", { visitId, id: newId }, { ...q, queuedResult: queuedOk({ row: blankProgramRow("recommendations", visitId, newId, 0) as ElderVisitEventDTO | null }) });
               if (!res.ok || !res.row) { toast.error(`Não foi possível criar ${r.name}.`); continue; }
               id = res.row.id;
-              await update({ data: { id, visitId, section: "recommendations", patch: { purpose: r.purpose, full_name: r.name, family_members: r.family.join(", ") || null, field_group: r.fieldGroup || null } } });
+              await runOrQueue("program.update", { id, visitId, section: "recommendations", patch: { purpose: r.purpose, full_name: r.name, family_members: r.family.join(", ") || null, field_group: r.fieldGroup || null } }, { ...q, queuedResult: queuedOk() });
               reload = true;
             }
             const cur = recInfo[id] ?? { family: "", fieldGroup: "", info: "" };

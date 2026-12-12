@@ -34,11 +34,10 @@ import { getDateLocale } from "@/lib/date-locale";
 import { toast } from "sonner";
 import {
   listCoupleMessages,
-  createCoupleMessage,
-  markCoupleMessagesReadSuper,
-  deleteCoupleThread,
   type CoupleThread,
 } from "@/lib/couple-messages.functions";
+import { listActions, runOrQueue, subscribeActions } from "@/lib/action-queue";
+import { coupleScope, newActionId, overlayThreads, queuedOk } from "@/lib/visit-week-pending";
 import { CoupleMessagesReportDialog } from "@/components/visit-week/CoupleMessagesReportDialog";
 import { VisitWeekReportButton } from "@/components/visit-week/VisitWeekReportDialog";
 import { useActiveVisit } from "@/hooks/use-active-visit";
@@ -51,9 +50,12 @@ function Page() {
   const { role, user } = useAuth();
   const nav = useNavigate();
   const listFn = useServerFn(listCoupleMessages);
-  const createFn = useServerFn(createCoupleMessage);
-  const markFn = useServerFn(markCoupleMessagesReadSuper);
-  const delFn = useServerFn(deleteCoupleThread);
+  // Enviar, marcar lido e apagar passam pela fila do aparelho: sem a nuvem
+  // ficam guardados aqui e sobem sozinhos depois.
+  const q = { area: "messages" as const, scope: coupleScope("super") };
+  const createFn = (o: { data: { parentId?: string; title?: string; body: string } }) =>
+    runOrQueue("couple.create", { id: newActionId(), ...o.data }, { ...q, queuedResult: queuedOk() });
+  const delFn = (o: { data: { rootId: string } }) => runOrQueue("couple.delete", o.data, { ...q, queuedResult: queuedOk() });
 
   const [threads, setThreads] = useState<CoupleThread[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,7 +77,7 @@ function Page() {
     if (!user || role !== "superintendent") return;
     try {
       const { data: r } = await readFnWithMirrorSafe("couple-messages:super", () => listFn());
-      if (r?.ok) setThreads(r.threads);
+      if (r?.ok) setThreads(overlayThreads(r.threads, listActions(coupleScope("super")), "super").threads);
     } catch (err) {
       console.warn("[couple] load failed", err);
     } finally {
@@ -86,9 +88,11 @@ function Page() {
   useEffect(() => {
     if (!user || role !== "superintendent") return;
     load();
-    markFn().catch(() => {});
-    return setVisibleInterval(load, 30_000);
-  }, [load, markFn, user, role]);
+    void runOrQueue("couple.markRead", null, { area: "messages", scope: coupleScope("super"), coalesceKey: "couple:super:read", queuedResult: queuedOk() }).catch(() => {});
+    const offQueue = subscribeActions(() => { void load(); });
+    const offTimer = setVisibleInterval(load, 30_000);
+    return () => { offQueue(); offTimer(); };
+  }, [load, user, role]);
 
   const send = async () => {
     if (!title.trim()) return toast.error(t("couple.titleRequired"));

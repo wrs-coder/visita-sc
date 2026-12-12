@@ -67,7 +67,7 @@
     "createAccount": "criar conta",
     "forgotPassword": "Esqueci minha senha",
     "guestAccess": "Acesso Corpo de anciãos e ESC",
-    "supportDev": "Apoie o Desenvolvedor ☕",
+    "supportDev": "Apoie o desenvolvedor",
     "aboutApp": "Sobre o Aplicativo",
     "accountTitle": "Entrar com sua conta",
     "codeQuestion": "Você tem um código de acesso?",
@@ -227,7 +227,7 @@
     "coupleMessages": "Comunicação do casal",
     "fieldConsiderations": "Esboços Pessoais",
     "personalOutlines": "Esboços",
-    "supportDev": "Apoie o Desenvolvedor ☕",
+    "supportDev": "Apoie o desenvolvedor",
     "appName": "Visita do SC",
     "active": "Ativa",
     "noCongregation": "Sem congregação",
@@ -709,8 +709,11 @@
     "subtitleElder": "Edite os dados de pastoreio, encorajamento, recomendações e assuntos locais definidos pelo superintendente."
   },
   "support": {
-    "title": "Apoie o Desenvolvedor ☕",
-    "body": "O Visita SC é feito de irmão para irmão, 100% gratuito e sem anúncios, com o objetivo de simplificar a rotina da visita do superintendente. Se este projeto tem sido útil no circuito e você deseja expressar sua gratidão, sinta-se à vontade para enviar um apoio voluntário em forma de presente. É um gesto espontâneo de carinho que valoriza a dedicação investida neste app.",
+    "title": "Apoie o desenvolvedor",
+    "short": "Apoie",
+    "body1": "O Visita SC foi criado de irmão para irmão para simplificar a rotina da visita do superintendente, sendo 100% gratuito e sem anúncios.",
+    "body2": "Embora não tenha custos para quem usa, manter um aplicativo ativo exige investimentos contínuos em servidores e ferramentas. Como o projeto é mantido individualmente por um irmão que serve no circuito, sustentar esses gastos sozinho é naturalmente um desafio financeiro.",
+    "body3": "Caso o app lhe seja útil e você queira apoiar a sua continuidade, considere fazer uma contribuição financeira voluntária. Qualquer valor ajuda a aliviar esses custos e valoriza a dedicação investida neste trabalho.",
     "pixLabel": "Nacional (PIX):",
     "copyPix": "Copiar chave PIX",
     "wiseLabel": "Internacional (Wise):",
@@ -2251,5 +2254,35 @@
       "living": "Nossa vida cristã",
       "close": "Encerramento"
     }
+  },
+  "syncPaused": {
+    "title": "Sincronização parada",
+    "subtitle": "Seus dados continuam neste aparelho.",
+    "action": "Entrar de novo",
+    "dialogTitle": "Entrar de novo para sincronizar",
+    "dialogDesc": "A nuvem não reconheceu mais este aparelho. Confirme sua senha para voltar a sincronizar. Nada do que está guardado aqui será apagado.",
+    "password": "Senha",
+    "confirm": "Voltar a sincronizar",
+    "resumed": "Sincronização retomada.",
+    "wrongPassword": "Senha não aceita. Confira e tente de novo.",
+    "noAnswer": "A nuvem não respondeu. Tente de novo em instantes.",
+    "noEmail": "Não encontrei o e-mail desta conta no aparelho. Use Sair e entre de novo quando tiver internet."
+  },
+  "actionQueue": {
+    "area": {
+      "program": "Programa dos anciãos",
+      "agenda": "Pauta",
+      "messages": "Recados",
+      "schedule": "Cronograma"
+    },
+    "refusedTitle_one": "{{count}} mudança não foi aceita",
+    "refusedTitle_other": "{{count}} mudanças não foram aceitas",
+    "noReason": "O servidor não aceitou esta mudança.",
+    "showText": "Ver o texto",
+    "hideText": "Esconder o texto",
+    "copy": "Copiar",
+    "copied": "Texto copiado.",
+    "copyFailed": "Não foi possível copiar.",
+    "discard": "Descartar"
   }
 }

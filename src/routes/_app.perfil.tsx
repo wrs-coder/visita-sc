@@ -21,10 +21,12 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { User as UserIcon, Mail, KeyRound, ShieldCheck, Download, Upload, Loader2, Coffee, Globe, Languages, UserCircle2, Maximize2 } from "lucide-react";
+import { User as UserIcon, Mail, KeyRound, ShieldCheck, Download, Upload, Loader2, ChevronDown, Globe, Languages, UserCircle2, Maximize2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { setImmersivePref, useImmersivePref } from "@/lib/immersive";
 import { SupportDeveloperContent } from "@/components/SupportDeveloper";
+import { SupportHeart } from "@/components/SupportHeart";
+import { dismissSupportNudge } from "@/lib/support-nudge";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Badge } from "@/components/ui/badge";
 import { BibleManagerDialog } from "@/components/bible/BibleManagerDialog";
@@ -333,6 +335,7 @@ function Page() {
         <h1 className="sr-only text-2xl md:text-3xl font-bold">{t("profile.title")}</h1>
         <p className="text-sm text-muted-foreground mt-1">{t("profile.subtitle")}</p>
       </header>
+      <SupportProfileCard />
       <WelcomeCard circuitOk={!!profile?.circuit} nameOk={!!profile?.full_name?.trim()} onGoFeatures={() => changeTab("features")} />
       <Tabs value={tab} onValueChange={changeTab} className="space-y-4">
         <TabsList className="sticky top-14 md:top-0 z-10 w-full h-auto p-1 rounded-full bg-muted/80 backdrop-blur grid grid-cols-3">
@@ -560,16 +563,6 @@ function Page() {
         </TabsContent>
       </Tabs>
 
-      <Card className="shadow-card border-primary/30">
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Coffee className="h-4 w-4 text-primary" /> {t("support.title")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <SupportDeveloperContent />
-        </CardContent>
-      </Card>
 
 
 
@@ -609,6 +602,43 @@ function ImmersiveSettingsCard() {
           <Switch id="immersive-pref" checked={on} onCheckedChange={setImmersivePref} />
         </div>
         <p className="text-xs text-muted-foreground">{t("profile.immersiveHelp")}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+const SUPPORT_OPEN_KEY = "visita-sc:support-card-open";
+
+/** "♥ Apoie o desenvolvedor" no topo do Perfil: recolhido mostra só a frase. */
+function SupportProfileCard() {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    try { setOpen(localStorage.getItem(SUPPORT_OPEN_KEY) === "1"); } catch { /* sem preferência */ }
+  }, []);
+  const toggle = () => {
+    dismissSupportNudge();
+    setOpen((v) => {
+      try { localStorage.setItem(SUPPORT_OPEN_KEY, v ? "0" : "1"); } catch { /* sem espaço */ }
+      return !v;
+    });
+  };
+  return (
+    <Card className="shadow-card border-primary/30 bg-primary-soft/40">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        aria-controls="support-profile-card"
+        className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-left"
+      >
+        <SupportHeart className="h-5 w-5" />
+        <span className="truncate text-base font-semibold">{t("support.title")}</span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {/* Recolhido fica escondido, nunca desmontado. */}
+      <CardContent id="support-profile-card" hidden={!open} className="pt-0">
+        <SupportDeveloperContent />
       </CardContent>
     </Card>
   );

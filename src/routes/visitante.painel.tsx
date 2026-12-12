@@ -33,11 +33,16 @@ import { saveBlob } from "@/lib/share";
 import { saveSnapshot, loadSnapshot, snapshotSavedAt } from "@/lib/snapshot-cache";
 import { GuestOfflineDialog } from "@/components/GuestOfflineDialog";
 import { TemplateExtraBlock } from "@/components/meetings/TemplateExtraBlock";
-import { wifeListCoupleMessages, wifeCreateCoupleMessage, wifeMarkCoupleMessagesRead, type CoupleThread } from "@/lib/couple-messages.functions";
+import { wifeListCoupleMessages, type CoupleThread } from "@/lib/couple-messages.functions";
+import { listActions, runOrQueue, subscribeActions } from "@/lib/action-queue";
+import { coupleScope, newActionId, overlayThreads, queuedOk } from "@/lib/visit-week-pending";
+import { useActionQueueFlush } from "@/hooks/use-action-queue";
+import { RefusedActionsBanner } from "@/components/RefusedActionsBanner";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { type ElderProgramEvent } from "@/components/visit-summary/ElderProgramReadOnly";
 import { MeetingsTalksPanel, type MeetingsTalksSnap } from "@/components/visit-summary/MeetingsTalksPanel";
+import { SupportInlineButton } from "@/components/SupportDeveloper";
 import { ElderTabGate } from "@/components/visit-summary/ElderTabGate";
 import { GuestSectionNav, GuestWorkspace, useGuestSection } from "@/components/guest-workspace/GuestWorkspace";
 import { TodayStudyFieldCards } from "@/components/visit-summary/TodayStudyFieldCards";
@@ -138,6 +143,7 @@ function isElderUnlocked(congregationId: string | undefined): boolean {
 function fmtTime(t: string | null) { return t ? t.slice(0, 5) : "—"; }
 
 function Page() {
+  useActionQueueFlush();
   const [guestSection, setGuestSection] = useGuestSection();
   const { t, i18n } = useTranslation();
   const dateLocale = getDateLocale(i18n.language);
@@ -482,9 +488,13 @@ function Page() {
           </CardContent></Card>
         ) : (
           <>
-            <p className="px-1 text-xs text-muted-foreground truncate">
-              <span className="font-medium text-foreground">{snap.visit.title}</span> · {fmtDate(snap.visit.start_date)} — {fmtDate(snap.visit.end_date)}
-            </p>
+            <RefusedActionsBanner />
+            <div className="flex flex-wrap items-center justify-between gap-x-2 px-1">
+              <p className="min-w-0 text-xs text-muted-foreground truncate">
+                <span className="font-medium text-foreground">{snap.visit.title}</span> · {fmtDate(snap.visit.start_date)} — {fmtDate(snap.visit.end_date)}
+              </p>
+              <SupportInlineButton className="ml-auto" />
+            </div>
 
             <Tabs value={currentTab} onValueChange={setCurrentTab}>
               <TabsList className={`grid w-full ${snap.wifeMode ? "grid-cols-6" : "grid-cols-9"}`}>
@@ -1315,8 +1325,9 @@ function WifeCouplePanel({ code }: { code: string }) {
   const { t, i18n } = useTranslation();
   const dateLocale = getDateLocale(i18n.language);
   const listFn = useServerFn(wifeListCoupleMessages);
-  const createFn = useServerFn(wifeCreateCoupleMessage);
-  const markFn = useServerFn(wifeMarkCoupleMessagesRead);
+  const q = { area: "messages" as const, scope: coupleScope(`wife:${code}`) };
+  const createFn = (o: { data: { inviteCode: string; parentId?: string; title?: string; body: string } }) =>
+    runOrQueue("couple.wifeCreate", { id: newActionId(), ...o.data }, { ...q, queuedResult: queuedOk() });
   const [threads, setThreads] = useState<CoupleThread[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -1329,7 +1340,7 @@ function WifeCouplePanel({ code }: { code: string }) {
   const load = useCallback(async () => {
     try {
       const { data: r } = await readFnWithMirrorSafe(`wife-couple:${code}`, () => listFn({ data: { inviteCode: code } }));
-      if (r?.ok) setThreads(r.threads);
+      if (r?.ok) setThreads(overlayThreads(r.threads, listActions(coupleScope(`wife:${code}`)), "wife").threads);
     } catch (err) {
       console.warn("[wife-couple] load failed", err);
     } finally {
@@ -1339,9 +1350,11 @@ function WifeCouplePanel({ code }: { code: string }) {
 
   useEffect(() => {
     load();
-    markFn({ data: { inviteCode: code } }).catch(() => {});
-    return setVisibleInterval(load, 30_000);
-  }, [load, markFn, code]);
+    void runOrQueue("couple.wifeMarkRead", { inviteCode: code }, { area: "messages", scope: coupleScope(`wife:${code}`), coalesceKey: `couple:wife:${code}:read`, queuedResult: queuedOk() }).catch(() => {});
+    const offQueue = subscribeActions(() => { void load(); });
+    const offTimer = setVisibleInterval(load, 30_000);
+    return () => { offQueue(); offTimer(); };
+  }, [load, code]);
 
   const send = async () => {
     if (!title.trim()) return toast.error(t("couple.titleRequired"));

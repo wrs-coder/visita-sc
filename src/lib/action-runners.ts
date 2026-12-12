@@ -1,0 +1,33 @@
+// Liga cada ação da fila do aparelho à função do servidor correspondente.
+// Carregado sob demanda por action-queue.ts.
+import { registerAction } from "@/lib/action-queue";
+import {
+  addElderVisitSlot, createElderLocalMatter, createElderPastoralVisit, createElderRecommendation,
+  deleteElderProgramEvent, updateElderProgramEvent,
+} from "@/lib/elder-program.functions";
+import { guestSaveElderAgenda, saveElderAgenda, scPublishElderAgenda } from "@/lib/elder-agenda.functions";
+import {
+  createCoupleMessage, deleteCoupleThread, markCoupleMessagesReadSuper, wifeCreateCoupleMessage, wifeMarkCoupleMessagesRead,
+} from "@/lib/couple-messages.functions";
+import { deactivateScheduleEvent } from "@/lib/schedule-cleanup.functions";
+
+type In<F> = F extends (opts: { data: infer D }) => unknown ? D : never;
+
+registerAction<In<typeof updateElderProgramEvent>>("program.update", (data) => updateElderProgramEvent({ data }));
+registerAction<In<typeof createElderRecommendation>>("program.createRecommendation", (data) => createElderRecommendation({ data }));
+registerAction<In<typeof createElderLocalMatter>>("program.createLocal", (data) => createElderLocalMatter({ data }));
+registerAction<In<typeof createElderPastoralVisit>>("program.createPastoral", (data) => createElderPastoralVisit({ data }));
+registerAction<In<typeof deleteElderProgramEvent>>("program.delete", (data) => deleteElderProgramEvent({ data }));
+registerAction<In<typeof addElderVisitSlot>>("program.addSlot", (data) => addElderVisitSlot({ data }));
+
+registerAction<In<typeof saveElderAgenda>>("agenda.save", (data) => saveElderAgenda({ data }));
+registerAction<In<typeof scPublishElderAgenda>>("agenda.publish", (data) => scPublishElderAgenda({ data }));
+registerAction<In<typeof guestSaveElderAgenda>>("agenda.guestSave", (data) => guestSaveElderAgenda({ data }));
+
+registerAction<In<typeof createCoupleMessage>>("couple.create", (data) => createCoupleMessage({ data }));
+registerAction<void>("couple.markRead", () => markCoupleMessagesReadSuper());
+registerAction<In<typeof deleteCoupleThread>>("couple.delete", (data) => deleteCoupleThread({ data }));
+registerAction<In<typeof wifeCreateCoupleMessage>>("couple.wifeCreate", (data) => wifeCreateCoupleMessage({ data }));
+registerAction<In<typeof wifeMarkCoupleMessagesRead>>("couple.wifeMarkRead", (data) => wifeMarkCoupleMessagesRead({ data }));
+
+registerAction<In<typeof deactivateScheduleEvent>>("schedule.deactivate", (data) => deactivateScheduleEvent({ data }));

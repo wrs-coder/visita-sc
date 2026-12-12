@@ -98,6 +98,9 @@
   --accent-foreground: oklch(0.25 0.09 264);
 
   --destructive: oklch(0.58 0.22 27);
+  /* Coração "Apoie o desenvolvedor": visíveis em fundo claro e no menu azul. */
+  --support-red: oklch(0.66 0.23 25);
+  --support-blue: oklch(0.7 0.16 250);
   --destructive-foreground: oklch(0.99 0 0);
 
   --success: oklch(0.65 0.16 155);
@@ -819,3 +822,46 @@ html.page-scrollbar-visible::-webkit-scrollbar-thumb { background: color-mix(in 
 
 /* Tela cheia do esboço: boias de anexos dos modos edição/esboço ficam escondidas por trás. */
 body.outline-fs-open .outline-fs-hide { display: none !important; }
+
+/* ---- Coração "Apoie o desenvolvedor" ---------------------------------
+   Pisca a cada 1s. Com data-nudge="1" (2 dias a cada 30) fica maior e, a
+   cada piscada, passa por azul, vermelho e mãozinha. Com "reduzir
+   animações" a regra global encerra no último quadro: coração vermelho. */
+.support-heart {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--support-red);
+}
+.support-heart > * { grid-area: 1 / 1; }
+.support-heart-icon { animation: support-blink 1s ease-in-out infinite; }
+.support-heart-hand { visibility: hidden; }
+.support-heart[data-nudge="1"] { transform: scale(1.35); }
+.support-heart[data-nudge="1"] .support-heart-icon {
+  animation: support-blink 1s ease-in-out infinite, support-colors 3s steps(1, end) infinite;
+}
+.support-heart[data-nudge="1"] .support-heart-hand {
+  transform-origin: 50% 90%;
+  animation: support-hand 3s steps(1, end) infinite, support-wave 1s ease-in-out infinite;
+}
+@keyframes support-blink {
+  0%, 100% { opacity: 1; scale: 1; }
+  50% { opacity: 0.35; scale: 0.86; }
+}
+@keyframes support-colors {
+  0% { color: var(--support-blue); visibility: visible; }
+  33.33% { color: var(--support-red); visibility: visible; }
+  66.66% { visibility: hidden; }
+  100% { color: var(--support-red); visibility: visible; }
+}
+@keyframes support-hand {
+  0% { visibility: hidden; }
+  66.66% { visibility: visible; color: var(--support-blue); }
+  100% { visibility: hidden; }
+}
+@keyframes support-wave {
+  0%, 100% { rotate: 0deg; }
+  25% { rotate: -18deg; }
+  75% { rotate: 18deg; }
+}

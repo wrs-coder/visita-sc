@@ -40,10 +40,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { SyncButton } from "@/components/SyncButton";
 import { CloudStatusBanner } from "@/components/CloudStatusBanner";
-import { SupportDeveloperDialog } from "@/components/SupportDeveloper";
+import { SyncPausedBanner } from "@/components/SyncPausedBanner";
+import { useActionQueueFlush } from "@/hooks/use-action-queue";
+import { RefusedActionsBanner } from "@/components/RefusedActionsBanner";
+import { SupportDeveloperDialog, SupportSidebarTile } from "@/components/SupportDeveloper";
+import { SupportHeart } from "@/components/SupportHeart";
+import { dismissSupportNudge } from "@/lib/support-nudge";
 import { ChunkErrorBoundary } from "@/components/ChunkErrorBoundary";
 import { CommandPalette } from "@/components/CommandPalette";
-import { Coffee, GraduationCap, HelpCircle } from "lucide-react";
+import { GraduationCap, HelpCircle } from "lucide-react";
 import { setActiveContext } from "@/lib/active-context";
 import { useOutlinesSync } from "@/hooks/use-outlines-sync";
 import { accentForPath, accentStyle } from "@/lib/route-accent";
@@ -90,6 +95,7 @@ function AppLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const offlineAttention = useOfflineAttention();
   const [supportOpen, setSupportOpen] = useState(false);
+  useActionQueueFlush();
   // Seções do menu recolhidas (preferência local do aparelho).
   const [closedSections, setClosedSections] = useState<string[]>([]);
   useEffect(() => {
@@ -140,6 +146,7 @@ function AppLayout() {
 
   const openSupport = () => {
     setMobileMenuOpen(false);
+    dismissSupportNudge();
     // espera o Sheet fechar antes de abrir o Dialog (evita conflito de foco/overlay)
     setTimeout(() => setSupportOpen(true), 50);
   };
@@ -309,7 +316,7 @@ function AppLayout() {
                   onClick={openSupport}
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
                 >
-                  <Coffee className="h-4 w-4" /> {t("sidebar.supportDev")}
+                  <SupportHeart /> {t("sidebar.supportDev")}
                 </button>
               )}
             </div>
@@ -328,7 +335,7 @@ function AppLayout() {
                 onClick={openSupport}
                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
               >
-                <Coffee className="h-4 w-4" /> {t("sidebar.supportDev")}
+                <SupportHeart /> {t("sidebar.supportDev")}
               </button>
             )}
           </div>
@@ -372,8 +379,9 @@ function AppLayout() {
                     circuit={profile?.circuit ?? null}
                   />
                 </div>
-                <div className="p-3 pb-0 grid grid-cols-3 gap-2">
+                <div className="p-3 pb-0 grid grid-cols-4 gap-2">
                   <ThemeToggle variant="sidebar" />
+                  <SupportSidebarTile onClick={openSupport} />
                   <OfflineStatusTile />
                 </div>
                 <div className="p-3 flex-1 overflow-y-auto overscroll-contain safe-bottom-content">
@@ -432,8 +440,9 @@ function AppLayout() {
               circuit={profile?.circuit ?? null}
             />
           </div>
-          <div className="p-3 pb-0 grid grid-cols-3 gap-2">
+          <div className="p-3 pb-0 grid grid-cols-4 gap-2">
             <ThemeToggle variant="sidebar" />
+            <SupportSidebarTile onClick={openSupport} />
             <OfflineStatusTile />
           </div>
           <div className="p-3 flex-1 overflow-y-auto overscroll-contain min-h-0">
@@ -476,6 +485,8 @@ function AppLayout() {
             </div>
           )}
           {!focusChrome && <CloudStatusBanner />}
+          <SyncPausedBanner hidden={focusChrome} />
+          <RefusedActionsBanner hidden={focusChrome} />
           <div className="max-w-5xl mx-auto px-3 pt-3 min-[400px]:px-4 md:pt-5 lg:pt-8 safe-bottom-content content-x min-w-0">
 
             {blocked ? (

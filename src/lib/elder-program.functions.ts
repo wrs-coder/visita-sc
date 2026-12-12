@@ -110,18 +110,26 @@ export const updateElderProgramEvent = createServerFn({ method: "POST" })
 
 export const createElderRecommendation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ visitId: z.string().uuid() }).parse(input))
+  .inputValidator((input) => z.object({ visitId: z.string().uuid(), id: z.string().uuid().optional() }).parse(input))
   .handler(async ({ data, context }) => {
     const supabaseAdmin = getAdmin();
     const { userId } = context;
     const auth = await ensureCanEdit(supabaseAdmin, userId, data.visitId);
     if (!auth.ok) return { ok: false as const, error: auth.error, row: null };
+    // Reenvio da fila do aparelho: o card já criado é devolvido, sem duplicar.
+    if (data.id) {
+      const { data: existing } = await supabaseAdmin.from("elder_recommendations").select("*").eq("id", data.id).maybeSingle();
+      if (existing) {
+        if (existing.visit_id !== data.visitId) return { ok: false as const, error: "Card de outra visita.", row: null };
+        return { ok: true as const, error: null, row: toDTO(existing as Record<string, unknown>, "recommendations") };
+      }
+    }
     const { data: rows } = await supabaseAdmin
       .from("elder_recommendations").select("sort_order").eq("visit_id", data.visitId).order("sort_order", { ascending: false }).limit(1);
     const next = ((rows?.[0]?.sort_order as number | null) ?? -1) + 1;
     const { data: row, error } = await supabaseAdmin
       .from("elder_recommendations")
-      .insert({ visit_id: data.visitId, source: "manual", sort_order: next })
+      .insert({ ...(data.id ? { id: data.id } : {}), visit_id: data.visitId, source: "manual", sort_order: next })
       .select("*").single();
     if (error || !row) return { ok: false as const, error: error?.message ?? "Falha.", row: null };
     return { ok: true as const, error: null, row: toDTO(row as Record<string, unknown>, "recommendations") };
@@ -130,18 +138,26 @@ export const createElderRecommendation = createServerFn({ method: "POST" })
 /** Anciãos (com permissão de edição) criam um assunto local; só o superintendente apaga. */
 export const createElderLocalMatter = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ visitId: z.string().uuid() }).parse(input))
+  .inputValidator((input) => z.object({ visitId: z.string().uuid(), id: z.string().uuid().optional() }).parse(input))
   .handler(async ({ data, context }) => {
     const supabaseAdmin = getAdmin();
     const { userId } = context;
     const auth = await ensureCanEdit(supabaseAdmin, userId, data.visitId);
     if (!auth.ok) return { ok: false as const, error: auth.error, row: null };
+    // Reenvio da fila do aparelho: o card já criado é devolvido, sem duplicar.
+    if (data.id) {
+      const { data: existing } = await supabaseAdmin.from("elder_local_matters").select("*").eq("id", data.id).maybeSingle();
+      if (existing) {
+        if (existing.visit_id !== data.visitId) return { ok: false as const, error: "Card de outra visita.", row: null };
+        return { ok: true as const, error: null, row: toDTO(existing as Record<string, unknown>, "local") };
+      }
+    }
     const { data: rows } = await supabaseAdmin
       .from("elder_local_matters").select("sort_order").eq("visit_id", data.visitId).order("sort_order", { ascending: false }).limit(1);
     const next = ((rows?.[0]?.sort_order as number | null) ?? -1) + 1;
     const { data: row, error } = await supabaseAdmin
       .from("elder_local_matters")
-      .insert({ visit_id: data.visitId, source: "manual", sort_order: next })
+      .insert({ ...(data.id ? { id: data.id } : {}), visit_id: data.visitId, source: "manual", sort_order: next })
       .select("*").single();
     if (error || !row) return { ok: false as const, error: error?.message ?? "Falha.", row: null };
     return { ok: true as const, error: null, row: toDTO(row as Record<string, unknown>, "local") };
@@ -177,18 +193,26 @@ export const deleteElderProgramEvent = createServerFn({ method: "POST" })
 /** Só o superintendente cria um pastoreio extra nesta visita (o modelo não muda). */
 export const createElderPastoralVisit = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ visitId: z.string().uuid() }).parse(input))
+  .inputValidator((input) => z.object({ visitId: z.string().uuid(), id: z.string().uuid().optional() }).parse(input))
   .handler(async ({ data, context }) => {
     const supabaseAdmin = getAdmin();
     const auth = await ensureCanEdit(supabaseAdmin, context.userId, data.visitId);
     if (!auth.ok) return { ok: false as const, error: auth.error, row: null };
     if (!auth.isSuper) return { ok: false as const, error: "Apenas o superintendente pode adicionar pastoreios.", row: null };
+    // Reenvio da fila do aparelho: o card já criado é devolvido, sem duplicar.
+    if (data.id) {
+      const { data: existing } = await supabaseAdmin.from("elder_pastoral_visits").select("*").eq("id", data.id).maybeSingle();
+      if (existing) {
+        if (existing.visit_id !== data.visitId) return { ok: false as const, error: "Card de outra visita.", row: null };
+        return { ok: true as const, error: null, row: toDTO(existing as Record<string, unknown>, "pastoral") };
+      }
+    }
     const { data: rows } = await supabaseAdmin
       .from("elder_pastoral_visits").select("sort_order").eq("visit_id", data.visitId).order("sort_order", { ascending: false }).limit(1);
     const next = ((rows?.[0]?.sort_order as number | null) ?? -1) + 1;
     const { data: row, error } = await supabaseAdmin
       .from("elder_pastoral_visits")
-      .insert({ visit_id: data.visitId, source: "manual", sort_order: next })
+      .insert({ ...(data.id ? { id: data.id } : {}), visit_id: data.visitId, source: "manual", sort_order: next })
       .select("*").single();
     if (error || !row) return { ok: false as const, error: error?.message ?? "Falha.", row: null };
     return { ok: true as const, error: null, row: toDTO(row as Record<string, unknown>, "pastoral") };

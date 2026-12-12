@@ -140,6 +140,12 @@ export function useOfflineWarmup() {
           },
           t,
         });
+        // 1b) Respostas das telas da semana da visita, para abrirem sem a nuvem
+        // mesmo que nunca tenham sido abertas neste aparelho.
+        if (!cancelled) {
+          const { warmVisitScreens } = await import("@/lib/visit-screens-warm");
+          await warmVisitScreens(role).catch(() => undefined);
+        }
         // 2) Pré-carga das "shells" HTML/JS/CSS de cada rota.
         await prefetchRouteShells({
           signal: controller.signal,
