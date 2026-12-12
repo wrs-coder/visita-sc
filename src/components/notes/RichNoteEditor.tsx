@@ -28,6 +28,11 @@ import { RichNoteToolbar } from "./RichNoteToolbar";
 import { FontSize } from "./extensions/font-size";
 import { OutlineTopic } from "./extensions/outline-topic";
 import { SearchReplace } from "./extensions/search-replace";
+import { BibleRefDecor, bibleRefKey, type BibleRefBridge } from "./extensions/bible-ref-decor";
+import { VerseStack } from "@/components/bible/VerseStack";
+import { closeVerse, loadVerseAuto, pushVerse, saveVerseAuto, toggleVerse, type OpenVerse } from "@/lib/verse-stack";
+import type { BibleLibrary } from "@/lib/bible-notes-store";
+import { toast } from "sonner";
 import { RichNoteSearchBar } from "./RichNoteSearchBar";
 import { OutlineAttachmentsBar } from "./OutlineAttachmentsBar";
 import { AttachmentAddDialog } from "./AttachmentAddDialog";
@@ -59,6 +64,11 @@ interface RichNoteEditorProps {
   onAttachmentsChange?: (next: NoteAttachment[]) => void;
   /** Quando presente, a barra pode ser recolhida; a escolha fica neste aparelho sob esta chave (inicia aberta). */
   collapsibleToolbarKey?: string;
+  /**
+   * Bíblia ativa da tela (null = ainda não importada). Quando presente, as citações digitadas
+   * viram link no texto e abrem em balões no topo; ausente = editor sem versículos.
+   */
+  bibleLibrary?: BibleLibrary | null;
 }
 
 
@@ -233,7 +243,17 @@ export function RichNoteEditor({
   attachments,
   onAttachmentsChange,
   collapsibleToolbarKey,
+  bibleLibrary,
 }: RichNoteEditorProps) {
+  // Versículos no próprio texto: a ponte é mutável porque a Bíblia chega depois do editor.
+  const bibleOn = bibleLibrary !== undefined;
+  const bridgeRef = useRef<BibleRefBridge>({ books: [] });
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [verses, setVerses] = useState<OpenVerse[]>([]);
+  const [verseAuto, setVerseAuto] = useState(true);
+  useEffect(() => { setVerseAuto(loadVerseAuto()); }, []);
+  bridgeRef.current.onTap = bibleOn ? (m) => setVerses((l) => pushVerse(l, m)) : undefined;
+  bridgeRef.current.onDone = bibleOn && verseAuto ? (m) => setVerses((l) => pushVerse(l, m)) : undefined;
   // Barra sempre no rodapé (Samsung Notes); recolhida só se o usuário recolheu.
   const [toolbarOpen, setToolbarOpen] = useState(true);
   useEffect(() => {
@@ -279,6 +299,8 @@ export function RichNoteEditor({
         CharacterCount.configure({}),
         // Localizar e substituir: só destaca na tela, não muda o HTML salvo.
         SearchReplace,
+        // Citações bíblicas como link (só na tela, nada muda no HTML salvo).
+        BibleRefDecor.configure({ bridge: bridgeRef.current }),
         // Marca o bloco com `.has-focus` para o modo foco dimar os demais.
         TiptapFocus.configure({ className: "has-focus", mode: "all" }),
         Link.configure({
@@ -363,6 +385,21 @@ export function RichNoteEditor({
   }, [value, editor]);
 
   // Contador acompanha também a seleção (palavras do trecho marcado).
+  // Bíblia carregada/trocada: refaz os links das citações (sem mexer no texto).
+  const bibleBooks = bibleLibrary?.books;
+  useEffect(() => {
+    bridgeRef.current.books = bibleBooks ?? [];
+    if (!editor || editor.isDestroyed) return;
+    try { editor.view.dispatch(editor.state.tr.setMeta(bibleRefKey, true).setMeta("addToHistory", false)); } catch { /* editor ainda montando */ }
+  }, [editor, bibleBooks]);
+  // "Inserir o texto na nota": novo parágrafo no fim, sem tirar o cursor do lugar.
+  const insertVerseText = (text: string) => {
+    if (!editor || editor.isDestroyed) return;
+    editor.commands.insertContentAt(editor.state.doc.content.size, { type: "paragraph", content: [{ type: "text", text }] }, { updateSelection: false });
+    toast.success(t("verseStack.inserted", { defaultValue: "Texto inserido no fim da nota." }));
+  };
+  const toggleVerseAuto = () => setVerseAuto((v) => { saveVerseAuto(!v); return !v; });
+
   useEffect(() => {
     if (!editor) return;
     const upd = () => setTick((n) => (n + 1) % 1_000_000);
@@ -392,6 +429,7 @@ export function RichNoteEditor({
 
   return (
     <div
+      ref={rootRef}
       className={cn(
         // Coluna: texto ocupa o espaço e a barra fica sempre no rodapé da
         // caixa (Samsung Notes), mesmo com pouco texto.
@@ -416,6 +454,10 @@ export function RichNoteEditor({
         editor.chain().focus("end").run();
       }}
     >
+      {bibleOn && (
+        <VerseStack items={verses} libraryId={bibleLibrary?.id ?? null} anchor={rootRef.current}
+          onClose={(k) => setVerses((l) => closeVerse(l, k))} onToggle={(k) => setVerses((l) => toggleVerse(l, k))} onInsert={insertVerseText} />
+      )}
       {editor && searchOpen && (
         <RichNoteSearchBar editor={editor} onClose={() => { setSearchOpen(false); editor.chain().focus().run(); }} />
       )}
@@ -475,6 +517,8 @@ export function RichNoteEditor({
           onAddVideoAttachment={onAttachmentsChange ? () => setAttachDialog("videoFile") : undefined}
           onAddLinkAttachment={onAttachmentsChange ? () => setAttachDialog("link") : undefined}
           onOpenSearch={() => setSearchOpen(true)}
+          verseAuto={bibleOn ? verseAuto : undefined}
+          onToggleVerseAuto={bibleOn ? toggleVerseAuto : undefined}
         />
       </div>
 

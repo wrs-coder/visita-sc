@@ -2,7 +2,7 @@ import { appConfirm, appPrompt } from "@/components/ui/app-dialogs";
 import { htmlToDocx, folderToDocxZip, safeFileName } from "@/lib/docx-export";
 // Seções Anotações e Estudo Pessoal da esposa, com Modo Foco e gaveta.
 import { useImmersiveWhile } from "@/lib/immersive";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Download, FileText, FolderOpen, Plus, Settings2, Trash2, Upload, BookOpen, Search, X, Save, Eye, PenLine, StickyNote, Link2, MoreHorizontal, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
@@ -13,7 +13,6 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStableViewportHeight } from "@/hooks/use-stable-viewport-height";
-import { FloatingVersePanel } from "./FloatingVersePanel";
 import { BibleManagerDialog } from "@/components/bible/BibleManagerDialog";
 import { saveBlob } from "@/lib/share";
 import { createJsPdfCompat, slugify } from "@/lib/pdf/pdf-engine";
@@ -28,8 +27,6 @@ import { StarToggle } from "./StarToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { OfflineStatusInfo } from "@/components/OfflineStatusBar";
 import { RichOutlineContent } from "@/lib/rich-content";
-import { findCitations, stripHtmlForDetection } from "@/lib/bible-refs";
-import { appendPlainTextToNote } from "@/lib/note-content";
 import { getActiveLibrary, type BibleLibrary } from "@/lib/bible-notes-store";
 import { noteBlockHtml, internalLinkHtml, filterWsItems } from "@/lib/guest-workspace-store";
 
@@ -299,8 +296,6 @@ function FocusEditor({ item, data, onChange, onDelete, onClose, onSave, onOpenIt
   useEffect(() => { void getActiveLibrary("outlines").then(setLibrary).catch(() => null); }, []);
   const append = (html: string) => { onChange({ body: toNoteHtml(item.body) + html }); };
   const addNote = async () => { const n = (await appPrompt(t("guestWs.notePrompt", { defaultValue: "Nota explicativa" })))?.trim(); if (n) append(noteBlockHtml(n)); };
-  const detected = useMemo(() => (library ? findCitations(library.books, stripHtmlForDetection(item.body)) : []), [library, item.body]);
-  const insertVerse = (text: string) => onChange({ body: appendPlainTextToNote(toNoteHtml(item.body), text) });
   const others = data.items.filter((i) => i.id !== item.id && (i.kind === "research" || i.kind === "note"));
   const size = { sm: "text-sm", md: "text-base", lg: "text-lg" }[data.settings.fontSize];
   const exportAs = async (fmt: "txt" | "md" | "pdf" | "docx") => {
@@ -403,11 +398,10 @@ function FocusEditor({ item, data, onChange, onDelete, onClose, onSave, onOpenIt
           <Suspense fallback={<p className="text-sm text-muted-foreground">{t("guestWs.loading", { defaultValue: "Carregando…" })}</p>}>
             <RichNoteEditor value={toNoteHtml(item.body)} onChange={(html) => onChange({ body: html })} noteId={item.id}
               placeholder={t("guestWs.bodyPh", { defaultValue: "Comece a escrever…" })} minHeight={editorH} maxHeight="none"
-              collapsibleToolbarKey="guestWs.toolbarOpen" className="border-0" />
+              collapsibleToolbarKey="guestWs.toolbarOpen" className="border-0" bibleLibrary={library} />
           </Suspense>
         </div>}
       </div>
-      {mode === "edit" && <FloatingVersePanel library={library} detected={detected} onInsert={insertVerse} />}
     </div>
   );
 }

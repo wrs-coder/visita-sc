@@ -26,6 +26,7 @@ import org.json.JSONObject;
  * Boia do controle de tempo da REUNIÃO por cima de outros apps, com ⏮ ⏸ ⏭ ⤢.
  * O estado exibido é simulado aqui; cada toque é gravado (ação + hora) em
  * SharedPreferences e o app reaplica as ações com a mesma lógica ao voltar.
+ * A− / A+ mudam o tamanho aqui mesmo; o tamanho escolhido volta para o app (takeMeeting).
  */
 public class MeetingOverlayService extends Service {
     static final String PREFS = "meetingOverlay";
@@ -62,7 +63,7 @@ public class MeetingOverlayService extends Service {
             active = o.optInt("active", -1); lastDone = o.optInt("lastDone", -1);
             startedAt = o.optLong("startedAt", 0); pausedAt = o.optLong("pausedAt", 0);
             countUp = o.optBoolean("countUp", false); size = o.optString("size", "m");
-            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("actions", "[]").apply();
+            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("actions", "[]").putString("size", size).apply();
             if (root != null) { try { wm.removeView(root); } catch (Exception ignored) { } root = null; }
             ensureView();
         } catch (Exception e) { stopSelf(); return START_NOT_STICKY; }
@@ -123,6 +124,29 @@ public class MeetingOverlayService extends Service {
         return b;
     }
 
+    /** A− / A+: um passo por toque (s, m, l), parando nas pontas; refaz a boia no tamanho novo. */
+    private void resize(int dir) {
+        int cur = "s".equals(size) ? 0 : "l".equals(size) ? 2 : 1;
+        int next = Math.max(0, Math.min(2, cur + dir));
+        if (next == cur) return;
+        size = next == 0 ? "s" : next == 2 ? "l" : "m";
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("size", size).apply();
+        if (root != null) { try { wm.removeView(root); } catch (Exception ignored) { } root = null; }
+        ensureView(); render();
+    }
+
+    private TextView sizeButton(String txt, int dir, boolean enabled) {
+        TextView b = new TextView(this);
+        b.setText(txt); b.setGravity(Gravity.CENTER);
+        b.setTextColor(Color.argb(enabled ? 220 : 70, 255, 255, 255));
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(40), dp(28)); p.setMargins(dp(2), dp(2), dp(2), 0);
+        b.setLayoutParams(p);
+        if (enabled) b.setOnClickListener(v -> resize(dir));
+        return b;
+    }
+
     private void ensureView() {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         int sz = "s".equals(size) ? 0 : "l".equals(size) ? 2 : 1;
@@ -154,6 +178,11 @@ public class MeetingOverlayService extends Service {
             row.addView(button("⤢", v -> openApp(), sz));
             root.addView(row);
         }
+        LinearLayout sizes = new LinearLayout(this);
+        sizes.setOrientation(LinearLayout.HORIZONTAL); sizes.setGravity(Gravity.CENTER_VERTICAL);
+        sizes.addView(sizeButton("A−", -1, sz > 0));
+        sizes.addView(sizeButton("A+", 1, sz < 2));
+        root.addView(sizes);
         int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
         lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, type,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);

@@ -5,7 +5,7 @@
  * e tela cheia (⤢). O esboço fica em payload.outline_html e os anexos em
  * payload.attachments — notas antigas abrem com o esboço vazio.
  */
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, BookOpen, Check, ChevronDown, Loader2, Maximize2, Minimize2, Trash2 } from "lucide-react";
@@ -18,8 +18,6 @@ import { appendPlainTextToNote } from "@/lib/note-content";
 import type { NoteAttachment } from "@/lib/outline-attachments";
 import { readPastoralOutline } from "@/lib/pastoral-outline";
 import { FullscreenOutline } from "@/components/outlines/OutlinesWorkspace";
-import { FloatingVersePanel } from "@/components/guest-workspace/FloatingVersePanel";
-import { findCitations, stripHtmlForDetection } from "@/lib/bible-refs";
 import { pastoralFieldsSummary } from "@/lib/pastoral-outline";
 import { cn } from "@/lib/utils";
 
@@ -66,11 +64,6 @@ export function PastoralNoteDetail({ note, saving, onSave, onRemove, onClose }: 
     try { localStorage.setItem(FIELDS_COLLAPSED_KEY, v ? "0" : "1"); } catch { /* noop */ }
     return !v;
   });
-  // Textos bíblicos digitados no esboço (mesma detecção dos Esboços Pessoais).
-  const detected = useMemo(
-    () => (library ? findCitations(library.books, stripHtmlForDetection(html)) : []),
-    [library, html],
-  );
   const insertBibleText = (text: string) => setHtml((h) => appendPlainTextToNote(h, text));
 
   const dirty = title !== (note.title ?? "") || date !== (note.note_date ?? "")
@@ -156,15 +149,10 @@ export function PastoralNoteDetail({ note, saving, onSave, onRemove, onClose }: 
               attachments={attachments}
               onAttachmentsChange={setAttachments}
               collapsibleToolbarKey="pastoral.toolbarOpen"
+              bibleLibrary={library}
             />
           </Suspense>
         </div>
-        <FloatingVersePanel
-          library={library}
-          detected={detected}
-          onInsert={insertBibleText}
-          storageKey="pastoral.versePanel.pos"
-        />
       </div>
       {outlineOpen && (
         <FullscreenOutline

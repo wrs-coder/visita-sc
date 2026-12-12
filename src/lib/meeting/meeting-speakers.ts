@@ -43,3 +43,50 @@ export function assignSpeakers(parts: MeetingPart[], names: string[], skip: Set<
   }
   return { byId, used: i, missing, extra: Math.max(0, names.length - i) };
 }
+
+// ---- Lista única do diálogo "Oradores": o que já está preenchido e o que vai entrar ----
+/** program/sc = veio do Programa da visita ou é o superintendente (travado); typed = digitado à mão; new = entra pela lista. */
+export type SpeakerOrigin = "program" | "sc" | "typed" | "new" | "empty";
+export interface SpeakerRow { id: string; theme: string; name: string; origin: SpeakerOrigin }
+export interface SpeakerPlan {
+  rows: SpeakerRow[]; byId: Map<string, string>;
+  /** Já preenchidos (travados + digitados mantidos), novos pela lista, e ainda sem nome. */
+  filled: number; fresh: number; empty: number;
+  /** Nomes que faltam para as partes vazias e nomes sobrando na lista. */
+  missing: number; extra: number;
+}
+
+/**
+ * Distribui a lista SOMENTE nas partes sem orador, na ordem.
+ * - `locked`: nomes vindos do Programa da visita/superintendente: nunca são trocados.
+ * - Nomes digitados à mão ficam, a menos que `replaceTyped` esteja ligado.
+ * - Comentários iniciais e finais usam o mesmo nome; se um deles já tem nome, a lista não gasta um nome com o outro.
+ */
+export function planSpeakers(parts: MeetingPart[], names: string[], locked: ReadonlyMap<string, "program" | "sc"> = new Map(), replaceTyped = false): SpeakerPlan {
+  const rows: SpeakerRow[] = [];
+  const byId = new Map<string, string>();
+  let i = 0, missing = 0;
+  const keeps = (p: MeetingPart) => locked.has(p.id) || (!replaceTyped && !!p.assigned.trim());
+  let commentsName: string | null = parts.find((p) => p.kind === "comments" && keeps(p))?.assigned.trim() || null;
+  const commentsFromList = commentsName == null;
+  let commentsMissed = false;
+  for (const p of parts) {
+    if (!takesSpeaker(p)) continue;
+    const lock = locked.get(p.id);
+    if (lock) { rows.push({ id: p.id, theme: p.theme, name: p.assigned, origin: lock }); continue; }
+    if (keeps(p)) { rows.push({ id: p.id, theme: p.theme, name: p.assigned, origin: "typed" }); continue; }
+    let name: string | null = null;
+    if (p.kind === "comments") {
+      if (commentsName == null && i < names.length) commentsName = names[i++] ?? null;
+      name = commentsName;
+      // Sem lista ainda: comentários vazios só herdam o nome que já existe no outro comentário.
+      if (name == null && !commentsMissed) { missing++; commentsMissed = true; }
+    } else if (i < names.length) name = names[i++] ?? null;
+    else missing++;
+    if (name != null && (names.length > 0 || !commentsFromList)) { byId.set(p.id, name); rows.push({ id: p.id, theme: p.theme, name, origin: "new" }); }
+    else rows.push({ id: p.id, theme: p.theme, name: "", origin: "empty" });
+  }
+  const fresh = rows.filter((r) => r.origin === "new").length;
+  const empty = rows.filter((r) => r.origin === "empty").length;
+  return { rows, byId, filled: rows.length - fresh - empty, fresh, empty, missing, extra: Math.max(0, names.length - i) };
+}

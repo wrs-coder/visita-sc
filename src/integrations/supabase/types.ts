@@ -1442,6 +1442,46 @@ export type Database = {
           },
         ]
       }
+      meeting_programs: {
+        Row: {
+          client_updated_at: string
+          created_at: string
+          id: string
+          meeting_date: string
+          monday: string
+          parts: NonNullable<Json>
+          start_time: string
+          superintendent_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_updated_at?: string
+          created_at?: string
+          id: string
+          meeting_date: string
+          monday: string
+          parts?: NonNullable<Json>
+          start_time?: string
+          superintendent_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          client_updated_at?: string
+          created_at?: string
+          id?: string
+          meeting_date?: string
+          monday?: string
+          parts?: NonNullable<Json>
+          start_time?: string
+          superintendent_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       meeting_talk_template_elders: {
         Row: {
           closing_prayer: string | null

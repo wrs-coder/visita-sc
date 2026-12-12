@@ -1,7 +1,9 @@
-// Reuniões de meio de semana: só no aparelho (localStorage por usuário), sem nuvem e sem tabelas.
+// Reuniões de meio de semana: o aparelho (localStorage por usuário) é a fonte das telas;
+// meeting-sync.ts envia/recebe da nuvem depois. Cada reunião some na terça-feira seguinte à sua semana.
 // O cronômetro reaproveita event-timer.ts com o id "meeting-<id>", sem colidir com Grandes Eventos.
 import { SONG_MIN } from "./mwb-import";
-import type { TimerPart } from "@/lib/big-events/event-timer";
+import { clearTimer, type TimerPart } from "@/lib/big-events/event-timer";
+import { finishDeadline } from "@/lib/finished-visits";
 
 export type MeetingSection = "open" | "treasures" | "ministry" | "living" | "close";
 export interface MeetingPart {
@@ -67,6 +69,29 @@ export function loadPrograms(userId: string): MeetingProgram[] {
 }
 export function savePrograms(userId: string, list: MeetingProgram[]): void {
   try { localStorage.setItem(key(userId), JSON.stringify(sortPrograms(list).slice(-MAX_PROGRAMS))); } catch { /* cheio */ }
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+/** Data de hoje pelo relógio do aparelho (YYYY-MM-DD). */
+export const localToday = (d: Date = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/** Terça-feira seguinte ao domingo da semana da reunião: nesse dia ela é excluída (mesma regra das visitas). */
+export function meetingDeadline(date: string): string {
+  const d = new Date(`${date.slice(0, 10)}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + (6 - ((d.getUTCDay() + 6) % 7)));
+  return finishDeadline(d.toISOString().slice(0, 10));
+}
+export const isExpiredMeeting = (p: Pick<MeetingProgram, "date">, today: string) => today >= meetingDeadline(p.date);
+
+/** Apaga do aparelho as reuniões vencidas (e o tempo marcado delas). `keepId` = reunião com o controle aberto agora. */
+export function purgeExpired(userId: string, today: string = localToday(), keepId: string | null = null): MeetingProgram[] {
+  const all = loadPrograms(userId);
+  const gone = all.filter((p) => p.id !== keepId && isExpiredMeeting(p, today));
+  if (!gone.length) return [];
+  for (const p of gone) clearTimer(timerId(p));
+  const ids = new Set(gone.map((p) => p.id));
+  savePrograms(userId, all.filter((p) => !ids.has(p.id)));
+  return gone;
 }
 
 /** Junta semanas importadas: substitui só as semanas marcadas em `replace`, as demais existentes ficam. */

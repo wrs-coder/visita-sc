@@ -786,6 +786,14 @@ main [role="tabpanel"] [role="tab"][data-state="active"] {
 .reader-font-easy { font-family: "ReaderLato", var(--font-sans); letter-spacing: 0.02em; word-spacing: 0.08em; }
 
 /* Localizar e substituir no editor de esboços (só na tela). */
+/* Citação bíblica reconhecida no texto em edição: aparência de link (só na tela). */
+.ProseMirror .bible-ref-live {
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
 .ProseMirror .search-hit {
   background-color: color-mix(in oklab, var(--primary) 18%, transparent);
   border-radius: 2px;

@@ -58,6 +58,7 @@ import {
   ChevronDown,
   CaseSensitive,
   X,
+  BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OutlineTimer } from "./OutlineTimer";
@@ -114,6 +115,9 @@ interface ToolbarProps {
   visible?: boolean;
   focusMode?: boolean;
   onToggleFocusMode?: () => void;
+  /** "Abrir versículo ao digitar" (só nas telas com Bíblia). */
+  verseAuto?: boolean;
+  onToggleVerseAuto?: () => void;
   /** Quando presente, mostra o cronômetro do esboço no fim da barra. */
   outlineId?: string;
   /** Mantido por compatibilidade: a barra agora é sempre de uma linha. */
@@ -174,6 +178,8 @@ export function RichNoteToolbar({
   visible = true,
   focusMode = false,
   onToggleFocusMode,
+  verseAuto,
+  onToggleVerseAuto,
   outlineId,
   onAddPhotoAttachment,
   onAddLinkAttachment,
@@ -592,6 +598,7 @@ export function RichNoteToolbar({
     ]) : null,
     page("tools", tt("sectionTools", "Ferramentas"), [
       tile("search", items.search, true), tile("focus", items.focus, true),
+      onToggleVerseAuto ? tile("verseAuto", { icon: <BookOpen className={ic} />, label: t("verseStack.auto", { defaultValue: "Abrir versículo ao digitar" }), run: () => onToggleVerseAuto(), active: !!verseAuto }) : null,
       tile("custom", { icon: <SlidersHorizontal className={ic} />, label: tt("customize", "Personalizar barra"), run: () => setSheet("customize") }),
       onToggleCollapsed ? tile("hide", { icon: <ChevronDown className={ic} />, label: tt("hideBar", "Ocultar barra"), run: () => onToggleCollapsed() }, true) : null,
     ]),

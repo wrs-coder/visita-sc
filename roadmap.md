@@ -171,7 +171,7 @@
 - [x] Funções de leitura do servidor: conferidas — as que não usam a cópia geral já têm cópia própria no aparelho (pauta, painel da esposa, recados).
 - [x] Gravações da semana da visita (programa dos anciãos, pauta, recados, resumo) com fila no aparelho.
 - [ ] Gravações de modelos e congregações com fila no aparelho — fora deste plano; só se o Wanderson pedir.
-- [ ] Gerar a versão Android 6.1.3 e publicar o site (feito pelo Wanderson).
+- [x] Versão 6.1.3 substituída pela 6.1.4 antes de ser gerada.
 
 ## Plano 12/12 (aprovado) — reinício, falhas off-line, apoio e semana da visita
 - [x] Parte 1: reiniciar o aparelho não pode parar a sincronização (Modo Offline do PIN provisório, chave mais nova, cofre atualizado).
@@ -185,3 +185,11 @@
 ## Apoio e menu — ajuste 12/12
 - [x] Novo parágrafo final, apoio compacto na linha da data e versão/última sincronização geral registrada no menu, sem consulta adicional.
 - [x] Conferir celular e computador, traduções e testes (1.119 testes; build OK; botão, texto e registro de sincronização conferidos).
+
+## Reuniões e versículos nas anotações — 12/12 (plano aprovado)
+- [x] Reuniões sincronizadas entre aparelhos (tabela nova, fila no aparelho, sininho) e excluídas na terça-feira seguinte.
+- [x] Boia do tempo em todas as telas, solta, com A− / A+ e ✕; A− / A+ também na boia fora do app (Android).
+- [x] Oradores: lista única recolhível; nomes colados entram só nas partes vazias.
+- [x] Anotações: citação vira link no texto e abre em balões no topo (só fecham no ✕).
+- [x] Versão 6.1.4 (56), Ajuda e regras do projeto.
+- [ ] Gerar a versão Android 6.1.4 e publicar o site (feito pelo Wanderson).

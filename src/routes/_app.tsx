@@ -30,7 +30,7 @@ import {
 
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { startPackageAutoSync } from "@/lib/visit-packages";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
@@ -62,6 +62,8 @@ import { VisitTemplateReminder } from "@/components/VisitTemplateReminder";
 import { useFocusChrome } from "@/lib/focus-chrome";
 import { pageTitleKey } from "@/lib/page-titles";
 
+
+const MeetingFloatHost = lazy(() => import("@/components/meeting/MeetingFloatHost"));
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
@@ -499,6 +501,7 @@ function AppLayout() {
       </div>
       <SupportDeveloperDialog open={supportOpen} onOpenChange={setSupportOpen} />
       <CommandPalette />
+      {role === "superintendent" && user && <Suspense fallback={null}><MeetingFloatHost userId={user.id} /></Suspense>}
       <VisitTemplateReminder userId={user?.id ?? null} enabled={role === "superintendent"} />
     </div>
   );

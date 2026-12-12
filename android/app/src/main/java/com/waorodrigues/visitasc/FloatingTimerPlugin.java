@@ -83,6 +83,7 @@ public class FloatingTimerPlugin extends Plugin {
         sp.edit().putString("actions", "[]").apply();
         JSObject r = new JSObject();
         r.put("actions", a);
+        r.put("size", sp.getString("size", ""));
         call.resolve(r);
     }
 }

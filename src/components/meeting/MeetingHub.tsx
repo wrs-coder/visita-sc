@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, CalendarDays, ChevronLeft, ChevronRight, Copy, Download, FileUp, MoreHorizontal, Pencil, Play, Plus, Trash2, Upload, Users, X } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Cloud, Copy, Hourglass, Lock, PenLine, Download, FileUp, MoreHorizontal, Pencil, Play, Plus, Trash2, Upload, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,12 +19,14 @@ import { EventTimerFocus } from "@/components/circuit/EventTimerFocus";
 import { clearTimer } from "@/lib/big-events/event-timer";
 import { parseMwbFile } from "@/lib/meeting/mwb-import";
 import {
-  basePartId, currentProgram, DEFAULT_COUNSEL_MIN, loadPrograms, mergeImported, newBlankProgram, partStarts, savePrograms, sortPrograms, timerId, toTimerParts, totalMinutes,
+  basePartId, currentProgram, DEFAULT_COUNSEL_MIN, loadPrograms, mergeImported, newBlankProgram, partStarts, purgeExpired, savePrograms, sortPrograms, timerId, toTimerParts, totalMinutes,
   type MeetingPart, type MeetingProgram, type MeetingSection,
 } from "@/lib/meeting/meeting-store";
 import type { TimerPart } from "@/lib/big-events/event-timer";
 import { applyVisitWeek } from "@/lib/meeting/visit-week-meeting";
-import { assignSpeakers, parseSpeakerLines } from "@/lib/meeting/meeting-speakers";
+import { parseSpeakerLines, planSpeakers, type SpeakerOrigin } from "@/lib/meeting/meeting-speakers";
+import { MEETING_SYNC_EVENT, pendingMeetingIds, recordMeetingChange, scheduleMeetingSync, syncMeetings } from "@/lib/meeting/meeting-sync";
+import { Switch } from "@/components/ui/switch";
 import { buildMeetingShareFile, MAX_MEETING_SHARE_BYTES, parseMeetingShareFile } from "@/lib/meeting/meeting-share";
 import { useVisitWeekInfo } from "./use-visit-week-info";
 import { cn } from "@/lib/utils";
@@ -51,7 +53,9 @@ export default function MeetingHub({ userId, onClose, onMinimize, initialOpenId,
   onMinimize?: (programId: string, timerKey: string, parts: TimerPart[]) => void; initialOpenId?: string | null; initialTiming?: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const [list, setListState] = useState<MeetingProgram[]>(() => loadPrograms(userId));
+  // Limpeza de terça-feira antes de mostrar (a reunião aberta agora fica até fechar).
+  const [list, setListState] = useState<MeetingProgram[]>(() => { purgeExpired(userId, undefined, initialOpenId ?? null); return loadPrograms(userId); });
+  const [syncRev, setSyncRev] = useState(0);
   const [openId, setOpenId] = useState<string | null>(() => initialOpenId ?? currentProgram(loadPrograms(userId), new Date())?.id ?? null);
   const [timing, setTiming] = useState(!!initialTiming && !!initialOpenId);
   const [speakersFor, setSpeakersFor] = useState<string | null>(null);
@@ -60,7 +64,22 @@ export default function MeetingHub({ userId, onClose, onMinimize, initialOpenId,
   const [review, setReview] = useState<{ weeks: MeetingProgram[]; pick: Set<string>; shared?: boolean } | null>(null);
   useFocusChromeWhile(true);
 
-  const setList = (fn: (l: MeetingProgram[]) => MeetingProgram[]) => setListState((l) => { const n = sortPrograms(fn(l)); savePrograms(userId, n); return n; });
+  const setList = (fn: (l: MeetingProgram[]) => MeetingProgram[]) => setListState((l) => {
+    const n = sortPrograms(fn(l)); savePrograms(userId, n);
+    // Marca o que mudou e envia em seguida (sem nuvem, fica pendente e sobe depois).
+    recordMeetingChange(userId, l, n);
+    scheduleMeetingSync(userId, () => setSyncRev((x) => x + 1));
+    return n;
+  });
+  // Ao abrir: envia pendências e recebe o que mudou em outros aparelhos (uma consulta pequena).
+  useEffect(() => {
+    const reload = () => { setListState(loadPrograms(userId)); setSyncRev((x) => x + 1); };
+    window.addEventListener(MEETING_SYNC_EVENT, reload);
+    void syncMeetings(userId).then(() => setSyncRev((x) => x + 1));
+    return () => window.removeEventListener(MEETING_SYNC_EVENT, reload);
+  }, [userId]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const pendingIds = useMemo(() => pendingMeetingIds(userId, list), [userId, list, syncRev]);
   const patch = (id: string, fn: (p: MeetingProgram) => MeetingProgram) =>
     setList((l) => l.map((p) => (p.id === id ? { ...fn(p), updatedAt: new Date().toISOString() } : p)));
   const prog = list.find((p) => p.id === openId) ?? null;
@@ -210,10 +229,15 @@ export default function MeetingHub({ userId, onClose, onMinimize, initialOpenId,
           ) : (
             <ul className="mx-auto max-w-xl space-y-2 pb-6">
               {list.map((p) => (
-                <li key={p.id} className="flex items-center gap-1 rounded-2xl border bg-card pl-4">
+                <li key={p.id} data-id={p.id} className="flex items-center gap-1 rounded-2xl border bg-card pl-4">
                   <button type="button" className="min-w-0 flex-1 py-3 text-left" onClick={() => setOpenId(p.id)}>
                     <p className="text-sm font-semibold capitalize">{fmtDate(p.date, i18n.language)} · {p.start}</p>
                     <p className="truncate text-xs text-muted-foreground">{p.title || t("meeting.untitled", { defaultValue: "Sem título" })} · {totalMinutes(p)} min</p>
+                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground" data-testid="meeting-sync-badge">
+                      {pendingIds.has(p.id)
+                        ? <><Hourglass className="h-3 w-3" aria-hidden />{t("meeting.syncPending", { defaultValue: "Guardada neste aparelho" })}</>
+                        : <><Cloud className="h-3 w-3" aria-hidden />{t("meeting.syncDone", { defaultValue: "Sincronizada" })}</>}
+                    </p>
                   </button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-10 w-10 rounded-full" aria-label={t("common.more", { defaultValue: "Mais" })}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
@@ -245,7 +269,7 @@ export default function MeetingHub({ userId, onClose, onMinimize, initialOpenId,
       )}
       {whenFor && <WhenDialog prog={whenFor} onClose={() => setWhenFor(null)} onSave={(date, start) => { patch(whenFor.id, (x) => ({ ...x, date, start })); setWhenFor(null); }} />}
       {speakersFor && view && prog && prog.id === speakersFor && (
-        <SpeakersDialog parts={view.program.parts} skip={view.talkId ? new Set([view.talkId]) : new Set()} onClose={() => setSpeakersFor(null)}
+        <SpeakersDialog parts={view.program.parts} locked={view.auto} onClose={() => setSpeakersFor(null)}
           onApply={(byId) => { patch(prog.id, (x) => ({ ...x, parts: x.parts.map((q) => (byId.has(q.id) ? { ...q, assigned: byId.get(q.id)! } : q)) })); setSpeakersFor(null); toast.success(t("meeting.speakersDone", { defaultValue: "Oradores preenchidos." })); }} />
       )}
       {review && (
@@ -416,11 +440,25 @@ function WhenDialog({ prog, onClose, onSave }: { prog: MeetingProgram; onClose: 
   );
 }
 
-function SpeakersDialog({ parts, skip, onClose, onApply }: { parts: MeetingPart[]; skip: Set<string>; onClose: () => void; onApply: (byId: Map<string, string>) => void }) {
+const LIST_OPEN_KEY = "meeting.speakers.listOpen";
+const ORIGIN: Record<SpeakerOrigin, { key: string; def: string; cls: string }> = {
+  program: { key: "meeting.originProgram", def: "Programa", cls: "bg-muted text-muted-foreground" },
+  sc: { key: "meeting.originSc", def: "Superint.", cls: "bg-muted text-muted-foreground" },
+  typed: { key: "meeting.originTyped", def: "Digitado", cls: "bg-muted text-muted-foreground" },
+  new: { key: "meeting.originNew", def: "Novo", cls: "bg-primary/10 text-primary" },
+  empty: { key: "meeting.originEmpty", def: "Sem nome", cls: "border text-muted-foreground" },
+};
+
+function SpeakersDialog({ parts, locked, onClose, onApply }: { parts: MeetingPart[]; locked: ReadonlyMap<string, "program" | "sc">; onClose: () => void; onApply: (byId: Map<string, string>) => void }) {
   const { t } = useTranslation();
   const [text, setText] = useState("");
+  const [replaceTyped, setReplaceTyped] = useState(false);
+  const [listOpen, setListOpen] = useState(true);
+  useEffect(() => { try { setListOpen(localStorage.getItem(LIST_OPEN_KEY) !== "0"); } catch { /* */ } }, []);
+  const toggleList = () => setListOpen((o) => { try { localStorage.setItem(LIST_OPEN_KEY, o ? "0" : "1"); } catch { /* */ } return !o; });
   const names = useMemo(() => parseSpeakerLines(text), [text]);
-  const res = useMemo(() => assignSpeakers(parts, names, skip), [parts, names, skip]);
+  const res = useMemo(() => planSpeakers(parts, names, locked, replaceTyped), [parts, names, locked, replaceTyped]);
+  const hasTyped = useMemo(() => planSpeakers(parts, [], locked, false).rows.some((r) => r.origin === "typed"), [parts, locked]);
   const loadFile = async () => {
     const f = await pickFile(".txt,.csv,text/plain,text/csv");
     if (!f) return;
@@ -429,29 +467,55 @@ function SpeakersDialog({ parts, skip, onClose, onApply }: { parts: MeetingPart[
     const lines = (await f.text()).split(/\r?\n/).map((l) => { const cols = l.split(/[;\t]/).map((c) => c.trim()).filter(Boolean); return cols[cols.length - 1] ?? ""; });
     setText(lines.filter(Boolean).join("\n"));
   };
+  const summary = [
+    res.filled > 0 ? t("meeting.sumFilled", { defaultValue: "{{n}} já preenchido(s)", n: res.filled }) : null,
+    res.fresh > 0 ? t("meeting.sumNew", { defaultValue: "{{n}} novo(s)", n: res.fresh }) : null,
+    res.empty > 0 ? t("meeting.sumEmpty", { defaultValue: "{{n}} sem nome", n: res.empty }) : null,
+  ].filter(Boolean).join(" · ");
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto overflow-x-hidden rounded-2xl [&>*]:min-w-0">
         <DialogHeader>
           <DialogTitle>{t("meeting.speakers", { defaultValue: "Oradores" })}</DialogTitle>
-          <DialogDescription>{t("meeting.speakersHelp", { defaultValue: "Um nome por linha, na ordem das partes. Dois nomes na mesma linha (\"Ana e Bia\" ou \"Ana/Bia\") = demonstração. Cântico sozinho não leva nome; comentários iniciais e finais usam o mesmo nome." })}</DialogDescription>
+          <DialogDescription>{t("meeting.speakersHelp2", { defaultValue: "Um nome por linha, na ordem das partes sem orador. Dois nomes na mesma linha (\"Ana e Bia\" ou \"Ana/Bia\") = demonstração. Cântico sozinho não leva nome; comentários iniciais e finais usam o mesmo nome." })}</DialogDescription>
         </DialogHeader>
         <Button variant="outline" className="w-full rounded-full" onClick={() => void loadFile()}><FileUp className="mr-2 h-4 w-4" />{t("meeting.speakersFile", { defaultValue: "Importar arquivo (.txt/.csv)" })}</Button>
-        <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} className="w-full min-w-0 resize-y break-words" placeholder={"João Silva\nPedro Souza\nLucia Nunes e Fernanda Abreu"} aria-label={t("meeting.speakersPaste", { defaultValue: "Cole ou escreva os nomes" })} />
-        {names.length > 0 && (
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-muted-foreground">{t("meeting.preview", { defaultValue: "Prévia" })}</p>
-            <ul className="min-w-0 divide-y rounded-xl border bg-card text-sm">
-              {parts.filter((p) => res.byId.has(p.id) || skip.has(p.id)).map((p) => (
-                <li key={p.id} className="min-w-0 px-3 py-2">
-                  <p className="whitespace-normal break-words text-xs leading-snug text-muted-foreground [overflow-wrap:anywhere]">{p.theme}</p>
-                  <p className="mt-0.5 whitespace-normal break-words font-medium leading-snug [overflow-wrap:anywhere]">{skip.has(p.id) ? p.assigned : res.byId.get(p.id)}</p>
+        <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} className="w-full min-w-0 resize-y break-words" placeholder={"João Silva\nPedro Souza\nLucia Nunes e Fernanda Abreu"} aria-label={t("meeting.speakersPaste", { defaultValue: "Cole ou escreva os nomes" })} />
+        <div className="min-w-0 rounded-xl border bg-card">
+          <button type="button" onClick={toggleList} aria-expanded={listOpen} className="flex w-full items-start gap-2 px-3 py-2 text-left">
+            <ChevronDown className={cn("mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform", !listOpen && "-rotate-90")} aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">{t("meeting.speakersList", { defaultValue: "Partes e oradores" })}</span>
+              <span className="block text-xs text-muted-foreground" data-testid="speakers-summary">{summary || t("meeting.sumNone", { defaultValue: "Nenhuma parte com orador" })}</span>
+            </span>
+          </button>
+          {/* Recolhido fica só escondido (nunca desmontado). */}
+          <ul className={cn("min-w-0 divide-y border-t text-sm", !listOpen && "hidden")} data-testid="speakers-rows">
+            {res.rows.map((r) => {
+              const o = ORIGIN[r.origin];
+              return (
+                <li key={r.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2" data-origin={r.origin}>
+                  <span className="min-w-0">
+                    <span className="block whitespace-normal break-words text-xs leading-snug text-muted-foreground [overflow-wrap:anywhere]">{r.theme}</span>
+                    <span className="mt-0.5 block whitespace-normal break-words font-medium leading-snug [overflow-wrap:anywhere]">{r.name || "—"}</span>
+                  </span>
+                  <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", o.cls)}>
+                    {(r.origin === "program" || r.origin === "sc") && <Lock className="h-3 w-3" aria-hidden />}
+                    {r.origin === "typed" && <PenLine className="h-3 w-3" aria-hidden />}
+                    {t(o.key, { defaultValue: o.def })}
+                  </span>
                 </li>
-              ))}
-            </ul>
-            {res.missing > 0 && <p className="text-xs text-warning">{t("meeting.speakersMissing", { defaultValue: "Faltam {{n}} nome(s): essas partes ficam como estão.", n: res.missing })}</p>}
-            {res.extra > 0 && <p className="text-xs text-warning">{t("meeting.speakersExtra", { defaultValue: "{{n}} nome(s) sobrando no fim da lista.", n: res.extra })}</p>}
-          </div>
+              );
+            })}
+          </ul>
+        </div>
+        {names.length > 0 && res.missing > 0 && <p className="text-xs text-warning">{t("meeting.speakersMissing2", { defaultValue: "Faltam {{n}} nome(s): essas partes ficam sem orador.", n: res.missing })}</p>}
+        {res.extra > 0 && <p className="text-xs text-warning">{t("meeting.speakersExtra", { defaultValue: "{{n}} nome(s) sobrando no fim da lista.", n: res.extra })}</p>}
+        {(hasTyped || replaceTyped) && (
+          <label className="flex items-center gap-3 rounded-xl border px-3 py-2 text-sm">
+            <span className="min-w-0 flex-1">{t("meeting.replaceTyped", { defaultValue: "Substituir nomes digitados à mão" })}</span>
+            <Switch checked={replaceTyped} onCheckedChange={setReplaceTyped} aria-label={t("meeting.replaceTyped", { defaultValue: "Substituir nomes digitados à mão" })} />
+          </label>
         )}
         <DialogFooter className="flex-row gap-2">
           <Button variant="outline" className="flex-1 rounded-full" onClick={onClose}>{t("common.cancel", { defaultValue: "Cancelar" })}</Button>

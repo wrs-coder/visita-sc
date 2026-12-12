@@ -42,7 +42,6 @@ import {
   Clock,
   MoreHorizontal,
 } from "lucide-react";
-import { FloatingVersePanel } from "@/components/guest-workspace/FloatingVersePanel";
 import { useFocusChromeWhile } from "@/lib/focus-chrome";
 import { useImmersiveWhile } from "@/lib/immersive";
 import { describeLocalSaveError } from "@/lib/save-errors";
@@ -2809,14 +2808,6 @@ function NoteEditor({
       <div className="shrink-0 grid gap-3 w-full max-w-full min-w-0 mb-3 empty:hidden max-h-[38vh] overflow-y-auto overflow-x-hidden pr-1">
         {!metaCollapsed && mode !== "edit" && mode !== "outline" && metaFields}
 
-        {mode === "edit" && (
-          <FloatingVersePanel
-            library={activeBible}
-            detected={detected}
-            onInsert={(text) => { void onInsertBibleText(text); }}
-            storageKey="outlines.versePanel.pos"
-          />
-        )}
       </div>
 
 
@@ -2862,6 +2853,7 @@ function NoteEditor({
               maxHeight={maxH}
               className="flex-1 min-h-0"
               collapsibleToolbarKey="outlines.toolbarOpen"
+              bibleLibrary={activeBible}
               // Missão 01: sem cronômetro embutido no modo edição.
               outlineId={undefined}
               compact={fullHeight}

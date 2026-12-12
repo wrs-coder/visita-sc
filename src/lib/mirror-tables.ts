@@ -13,6 +13,7 @@ export const MIRROR_ID_FIELD: Record<string, string> = {
   circuit_big_event_parts: "id",
   letter_templates: "id",
   visit_packages: "id",
+  meeting_programs: "id",
   // Visitas e tudo que pertence a uma visita
   visits: "id",
   visit_template_overrides: "visit_id",

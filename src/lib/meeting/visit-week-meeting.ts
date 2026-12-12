@@ -16,8 +16,12 @@ export function songNumber(v: string | null | undefined): string | null {
   return m ? m[1] : null;
 }
 
-export function applyVisitWeek(prog: MeetingProgram, info: VisitWeekInfo | null): { program: MeetingProgram; talkId: string | null } {
-  if (!info) return { program: prog, talkId: null };
+/** De onde veio um nome preenchido sozinho: Programa da visita (presidente/oração) ou o superintendente. */
+export type AutoOrigin = "program" | "sc";
+
+export function applyVisitWeek(prog: MeetingProgram, info: VisitWeekInfo | null): { program: MeetingProgram; talkId: string | null; auto: Map<string, AutoOrigin> } {
+  const auto = new Map<string, AutoOrigin>();
+  if (!info) return { program: prog, talkId: null, auto };
   let parts: MeetingPart[] = prog.parts.map((p) => ({ ...p }));
   const studyIdx = parts.findIndex((p) => p.kind === "part" && STUDY.test(p.theme));
   let talkId: string | null = null;
@@ -26,6 +30,7 @@ export function applyVisitWeek(prog: MeetingProgram, info: VisitWeekInfo | null)
     const theme = info.serviceTalk?.trim() || "Discurso de serviço";
     parts[studyIdx] = { ...old, theme: theme.slice(0, 200), minutes: VISIT_TALK_MIN, assigned: info.scName?.trim() || old.assigned, counsel: undefined };
     talkId = old.id;
+    auto.set(old.id, "sc");
     const finIdx = parts.findIndex((p) => p.kind === "comments" && p.section === "close");
     if (finIdx > studyIdx) {
       const [fin] = parts.splice(finIdx, 1);
@@ -38,9 +43,16 @@ export function applyVisitWeek(prog: MeetingProgram, info: VisitWeekInfo | null)
   if (num && lastSong > 0) parts[lastSong] = { ...parts[lastSong], theme: `Cântico ${num} e oração` };
   // Só preenche o que está vazio: nunca troca um nome já digitado.
   const chair = info.chairman?.trim();
-  if (chair) parts = parts.map((p) => (p.kind === "comments" && !p.assigned?.trim() ? { ...p, assigned: chair.slice(0, 120) } : p));
+  if (chair) parts = parts.map((p) => {
+    if (p.kind !== "comments" || p.assigned?.trim()) return p;
+    auto.set(p.id, "program");
+    return { ...p, assigned: chair.slice(0, 120) };
+  });
   const closer = info.closingPrayer?.trim();
-  if (closer && lastSong > 0 && !parts[lastSong].assigned?.trim()) parts[lastSong] = { ...parts[lastSong], assigned: closer.slice(0, 120) };
+  if (closer && lastSong > 0 && !parts[lastSong].assigned?.trim()) {
+    auto.set(parts[lastSong].id, "program");
+    parts[lastSong] = { ...parts[lastSong], assigned: closer.slice(0, 120) };
+  }
   parts = parts.slice();
-  return { program: { ...prog, parts }, talkId };
+  return { program: { ...prog, parts }, talkId, auto };
 }

@@ -105,3 +105,47 @@ describe("semana da visita: presidente e oração final do Programa da visita", 
     expect(program.parts.find((x) => x.id === "s3")!.assigned).toBe("Bebeca");
   });
 });
+
+import { planSpeakers } from "./meeting-speakers";
+import { applyVisitWeek as applyVisit } from "./visit-week-meeting";
+import type { MeetingPart as MP } from "./meeting-store";
+describe("Oradores: a lista só entra nos campos vazios", () => {
+  const P = (id: string, theme: string, kind: MP["kind"], section: MP["section"], assigned = ""): MP => ({ id, theme, minutes: 5, section, kind, assigned });
+  const parts: MP[] = [
+    P("s1", "Cântico 1 e oração", "song", "open"),
+    P("c1", "Comentários iniciais", "comments", "open"),
+    P("p1", "1. Joias espirituais", "part", "treasures"),
+    P("p2", "2. Leitura da Bíblia", "part", "treasures"),
+    P("st", "8. Estudo bíblico de congregação", "part", "living"),
+    P("c2", "Comentários finais", "comments", "close"),
+    P("s2", "Cântico 2 e oração", "song", "close"),
+  ];
+  const prog = { id: "x", monday: "2026-12-14", date: "2026-12-15", start: "19:30", title: "", parts, updatedAt: "" };
+  const view = applyVisit(prog, { serviceTalk: "Tema", finalSong: "45", scName: "Wanderson", chairman: "Carlos Lima", closingPrayer: "José Reis" });
+
+  it("presidente, oração final e superintendente do Programa da visita nunca são trocados", () => {
+    expect(view.auto.get("st")).toBe("sc");
+    expect(view.auto.get("c1")).toBe("program"); expect(view.auto.get("c2")).toBe("program"); expect(view.auto.get("s2")).toBe("program");
+    const r = planSpeakers(view.program.parts, ["Abel", "João Silva", "Pedro Souza"], view.auto);
+    expect([...r.byId.keys()].sort()).toEqual(["p1", "p2", "s1"]);
+    expect(r.byId.get("s1")).toBe("Abel"); expect(r.byId.get("p1")).toBe("João Silva"); expect(r.byId.get("p2")).toBe("Pedro Souza");
+    expect(r.filled).toBe(4); expect(r.fresh).toBe(3); expect(r.empty).toBe(0); expect(r.extra).toBe(0);
+  });
+  it("comentários já preenchidos não gastam nome da lista", () => {
+    const r = planSpeakers(view.program.parts, ["Abel", "João Silva"], view.auto);
+    expect(r.byId.get("p1")).toBe("João Silva"); expect(r.missing).toBe(1);
+  });
+  it("nome digitado à mão fica, a menos que se peça para substituir", () => {
+    const typed = parts.map((p) => (p.id === "p1" ? { ...p, assigned: "Manual" } : p));
+    const keep = planSpeakers(typed, ["A", "B", "C", "D", "E"]);
+    expect(keep.byId.has("p1")).toBe(false);
+    expect(keep.rows.find((x) => x.id === "p1")?.origin).toBe("typed");
+    expect(keep.byId.get("p2")).toBe("C"); // s1=A, comentários=B, p2=C
+    const rep = planSpeakers(typed, ["A", "B", "C", "D", "E"], new Map(), true);
+    expect(rep.byId.get("p1")).toBe("C");
+  });
+  it("sem lista, mostra o que já está preenchido e o que está vazio", () => {
+    const r = planSpeakers(view.program.parts, [], view.auto);
+    expect(r.filled).toBe(4); expect(r.fresh).toBe(0); expect(r.empty).toBe(3); expect(r.byId.size).toBe(0);
+  });
+});
