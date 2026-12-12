@@ -27,7 +27,22 @@ Três ajustes na área "Reuniões" (botão ⏱ do Início) e um nas Anotações 
 
 - **Espaço no banco:** cada semana pesa de 3 a 5 KB. O limite de 80 semanas por conta dá no máximo ~0,4 MB por superintendente. Mesmo que todas as contas usassem o limite, ficaria em poucas dezenas de MB. Custo praticamente nulo.
 - **Sincronização:** nenhuma consulta periódica. Sobe só quando você importa, edita ou apaga uma reunião; os outros aparelhos baixam só quando o sininho toca ou na sincronização que já acontece. Sem download completo ao abrir o app.
-- **Limpeza:** reuniões com mais de 80 semanas guardadas continuam sendo descartadas, as mais antigas primeiro, então o espaço não cresce sem fim.
+- **Limpeza:** como cada reunião é apagada sozinha na terça-feira seguinte (veja abaixo), a nuvem guarda só as semanas que ainda vão acontecer. O espaço usado fica ainda menor e nunca cresce.
+
+**Finalizada junto com a visita (exclusão automática na terça-feira):**
+
+```text
+ seg  ter  qua  qui  sex  sáb  dom │ seg  TER
+ └──── semana da reunião ────────┘ │      ▲
+        (reunião na terça 15)      │      apagada sozinha
+                                   │      (terça 22)
+```
+
+- Cada reunião vale até o domingo da sua semana. **Na terça-feira seguinte ela é excluída automaticamente**, a mesma regra das visitas, junto com o tempo marcado dela.
+- A exclusão acontece nos dois lados: na nuvem (pela limpeza diária da madrugada que já existe para os Grandes Eventos, sem criar tarefa nova) e em cada aparelho ao abrir "Reuniões" ou o Início, **mesmo sem internet**, pela data do próprio aparelho. Assim não depende de outro aparelho avisar.
+- Vale para qualquer reunião, importada ou criada à mão, na semana de visita ou não. A semana é a da **data da reunião** (se você mudar a data, vale a nova).
+- Uma reunião com o controle de tempo em andamento naquele momento não é apagada enquanto a boia/controle estiver aberto; sai na próxima abertura.
+- Reuniões antigas que já estão hoje no aparelho e passaram da terça **serão apagadas** na primeira abertura depois da atualização e não sobem para a nuvem.
 
 **Como vai se comportar:**
 
@@ -35,7 +50,7 @@ Três ajustes na área "Reuniões" (botão ⏱ do Início) e um nas Anotações 
 - Editou a mesma semana em dois aparelhos → vale a alteração mais recente (mesma regra dos modelos de carta).
 - Apagou num aparelho → some dos outros (não "ressuscita").
 - Sem nuvem ou sem sinal → tudo continua funcionando no aparelho; o envio fica pendente e sobe sozinho depois.
-- Reuniões que já existem hoje no aparelho sobem na primeira sincronização, sem perder nada.
+- Reuniões desta semana e das próximas que já existem hoje no aparelho sobem na primeira sincronização.
 
 **O que continua só no aparelho:** o tempo marcado de cada parte (o cronômetro correndo). Assim dois aparelhos nunca brigam pelo relógio durante a reunião.
 
@@ -146,23 +161,33 @@ Gostei da sua ideia de unificar: em vez de um aviso separado mais uma prévia, f
 **É uma boa ideia e é realista.** O aplicativo já reconhece as citações enquanto você digita (é assim que o balão 📖 se enche) e já sabe abrir o versículo num toque (modo esboço). Falta só ligar as duas coisas dentro do texto em edição.
 
 ```text
- 1) Digitando             2) Terminou com espaço ou ponto
-┌────────────────────┐   ┌────────────────────┐
-│ O amor nunca falha │   │ O amor nunca falha │
-│ 1 Cor 13:8|        │   │ 1 Cor 13:8 |       │
-│                    │   │ ‾‾‾‾‾‾‾‾‾‾ (link)  │
-│                    │   │ ┌────────────────┐ │
-│                    │   │ │ 1 Coríntios13:8│ │
-│                    │   │ │ O amor nunca   │ │
-│                    │   │ │ falha...     ✕ │ │
-│                    │   │ └────────────────┘ │
-│ [ teclado ]        │   │ [ teclado ]        │
-└────────────────────┘   └────────────────────┘
- 3) Depois: tocar no link abre o versículo de novo (1 toque)
+┌──────────────────────────────┐
+│ (barra do Android: hora, 4G) │
+├──────────────────────────────┤
+│ ⋮ 1 Coríntios 13:8        ✕ │
+│ O amor nunca falha...        │
+├──────────────────────────────┤
+│ ⋮ Mateus 5:3              ✕ │
+│ Felizes os que têm           │
+│ consciência de sua...        │
+├──────────────────────────────┤
+│                              │
+│ O amor nunca falha           │
+│ 1 Cor 13:8 e também Mat 5:3 |│
+│ ‾‾‾‾‾‾‾‾‾‾           ‾‾‾‾‾‾‾ │
+│                              │
+│ [ barra de formatação ]      │
+│ [ teclado ]                  │
+└──────────────────────────────┘
 ```
 
-- Ao terminar a citação com **espaço, ponto, vírgula, ponto e vírgula ou Enter**, ela fica sublinhada como link e o versículo abre num balão pequeno acima do teclado. **O teclado não fecha e o cursor não sai do lugar**: você continua digitando e o balão some sozinho ao continuar escrevendo ou ao tocar no ✕.
-- Várias citações seguidas ("Mat 5:3; 6:33") abrem juntas no mesmo balão.
+- Ao terminar a citação com **espaço, ponto, vírgula, ponto e vírgula ou Enter**, ela fica sublinhada como link e o versículo abre num balão **no topo da tela**, logo abaixo da barra do Android (respeitando o limite do sistema e o recorte da câmera). Como o texto digitado fica perto do teclado, o balão não cobre o que você está escrevendo.
+- **O balão só fecha no "✕".** Continuar digitando, rolar a nota ou tocar fora não fecha.
+- **Dá para escrever com o balão aberto:** o teclado não fecha e o cursor não sai do lugar.
+- **Mais de um balão:** cada nova citação abre o seu, empilhado abaixo do anterior. Até 3 ficam inteiros; do 4º em diante os mais antigos encolhem para uma linha só com o nome (toque para expandir), para sempre sobrar espaço para o texto. Texto longo rola dentro do próprio balão. A mesma citação nunca abre duas vezes.
+- A pilha de balões ocupa no máximo a metade de cima da área livre; pode ser arrastada pela alça ⋮ se você preferir outro lugar.
+- Várias citações seguidas ("Mat 5:3; 6:33") abrem cada uma no seu balão.
+- Os balões fecham todos ao sair da nota.
 - Tocar numa citação já escrita abre o versículo, como no modo esboço. Para editar a citação, toque logo ao lado dela ou use as setas: o cursor entra normalmente.
 - O balão 📖 com a lista de todos os versículos **deixa de aparecer**. O que ele oferecia continua ao alcance: "Inserir o texto do versículo na nota" passa para dentro do balão do versículo, e as "consultas recentes" continuam na aba Bíblia.
 - Uma chave nova em "⋯" → "Abrir versículo ao digitar" permite desligar a abertura automática (o link continua). Fica guardada no aparelho.
@@ -175,7 +200,7 @@ Gostei da sua ideia de unificar: em vez de um aviso separado mais uma prévia, f
 ## Cuidados para não quebrar o que funciona
 
 - O cronômetro, os toques da boia por cima de outros apps (anterior/iniciar/próxima), a importação da apostila (.zip/.rtf) e o "Exportar/Importar semanas" ficam como estão.
-- As reuniões já guardadas no aparelho são mantidas e enviadas, nunca apagadas na primeira sincronização.
+- As reuniões atuais e futuras já guardadas no aparelho são mantidas e enviadas; só as que passaram da terça-feira seguinte são apagadas, pela regra nova.
 - Sem nuvem, a tela "Reuniões" abre e grava normalmente (regra do off-line).
 - Nas anotações, nada é gravado diferente; o reconhecimento de citações continua o mesmo de hoje.
 - A mudança na boia fora do app mexe na parte Android, então só chega com o novo pacote da Play Store.
@@ -184,13 +209,14 @@ Gostei da sua ideia de unificar: em vez de um aviso separado mais uma prévia, f
 
 ## Detalhes técnicos
 
+- **Exclusão na terça:** `meetingDeadline(date)` em `meeting-store.ts` reaproveita `finishDeadline` de `finished-visits.ts` (domingo da semana da data → terça seguinte); `loadPrograms` filtra e limpa (também `clearTimer`) pela data do aparelho; a função diária `delete_expired_circuit_events()` ganha um `DELETE FROM meeting_programs WHERE meeting_date < (terça corrente − 8 dias, regra equivalente)` usando o agendamento já existente; a migração inicial ignora semanas vencidas e o merge nunca reenvia uma semana vencida.
 - **Banco:** nova tabela `meeting_programs` (id, superintendent_id, monday, meeting_date, start_time, title, parts jsonb, created_at, updated_at), só do dono (RLS + GRANT para authenticated), com os gatilhos existentes `touch_updated_at`, `record_sync_tombstone` e `ring_device_sync_new/old`. Sem FKs para visitas.
 - **Sincronização:** novo `src/lib/meeting/meeting-sync.ts` no padrão de `letter-template-sync.ts` / `visit-packages.ts`: localStorage = cache + fila pendente (alterados e removidos), vence o `updatedAt` mais recente, exclusões respeitam `sync_tombstones`, primeira subida migra o que só existe no aparelho. Registrar em `mirror-tables.ts`, `screen-sync.ts` e no warm-up off-line. `meeting-store.ts` continua sendo a única leitura das telas.
 - **Boia:** novo `src/lib/meeting/meeting-float.ts` (estado minimizado/aberto em memória + localStorage, com evento) e `MeetingFloatHost` montado em `_app.tsx` (lazy, só superintendente, nunca desmontado ao trocar de rota). `MeetingTimerButton` passa a só acionar esse estado. As partes da boia são recalculadas do programa guardado + `applyVisitWeek`, para sobreviver ao reinício. `FloatingDock` ganha a opção `free` (posição x/y livre, só limitada à tela, arrasto pela boia toda com limiar de 8 px para não roubar toques dos botões); as outras boias (esboço, anexos) continuam grudando na borda. `timer-float-prefs.ts` aceita o formato novo sem perder posições antigas.
 - **Boia nativa:** `MeetingOverlayService.java` ganha os botões A−/A+ (reconstrói a vista no tamanho novo) e `takeMeeting` devolve também o tamanho; `meeting-overlay.ts` grava em `meeting.dockSize`.
 - **Oradores:** `assignSpeakers` ganha as partes "travadas" (preenchidas pelo Programa da visita) e a opção `onlyEmpty`; `applyVisitWeek` passa a devolver quais ids foram preenchidos automaticamente e a origem; `SpeakersDialog` troca aviso + prévia por uma lista única recolhível (collapsible-blocks.tsx, estado em localStorage).
-- **Versículos nas anotações:** nova extensão TipTap só de decoração (`bible-ref-decor.ts`, mesmo padrão de `search-replace.ts`) usando `bible-refs.ts`; clique na decoração abre o `BibleVersePopover`; abertura automática quando a citação é fechada por separador, com o balão ancorado acima do teclado (useVisualViewportInset) e sem tirar o foco do editor. `FloatingVersePanel` deixa de ser montado em `GuestWorkspace`, `OutlinesWorkspace` e `PastoralNoteDetail`; a ação "inserir texto" vai para o balão do versículo. Preferência em localStorage.
-- **Testes:** novos casos em `meeting.test.ts`/`meeting-rules.test.ts` (lista vai só para vazios; presidente/oração/SC nunca trocados; comentários já preenchidos não consomem nome), `meeting-sync.test.ts` (mais recente vence, apagado não volta, só-no-aparelho sobe) testes da posição livre da boia e do tamanho (A−/A+), testes da decoração de citações (texto salvo idêntico; abre só em citação completa) e conferência no navegador (boia ao trocar de tela com a nuvem parada; digitar citação com o teclado aberto).
+- **Versículos nas anotações:** nova extensão TipTap só de decoração (`bible-ref-decor.ts`, mesmo padrão de `search-replace.ts`) usando `bible-refs.ts`; clique na decoração abre o `BibleVersePopover`; abertura automática quando a citação é fechada por separador, numa pilha de balões não modais (`VerseStack`, portal, `top: env(safe-area-inset-top)`, `onMouseDown preventDefault` para nunca tirar o foco do editor), fechados só pelo ✕, sem repetir a mesma citação. `FloatingVersePanel` deixa de ser montado em `GuestWorkspace`, `OutlinesWorkspace` e `PastoralNoteDetail`; a ação "inserir texto" vai para o balão do versículo. Preferência em localStorage.
+- **Testes:** novos casos em `meeting.test.ts`/`meeting-rules.test.ts` (lista vai só para vazios; presidente/oração/SC nunca trocados; comentários já preenchidos não consomem nome), `meeting-sync.test.ts` (mais recente vence, apagado não volta, só-no-aparelho sobe) testes da posição livre da boia e do tamanho (A−/A+), teste da terça-feira (reunião de domingo 20 some na terça 22, não na segunda 21; vencida não sobe), testes da decoração de citações (texto salvo idêntico; abre só em citação completa; vários balões, sem repetir) e conferência no navegador (boia ao trocar de tela com a nuvem parada; digitar citação com o teclado aberto).
 - **Documentos:** regras novas em `src/lib/big-events/AGENTS.md`/`AGENTS.md` (reuniões agora sincronizam; boia hospedada na moldura) e `instructions.md` se citar "só no aparelho".
 
 ## Ideia opcional (fora deste plano)
