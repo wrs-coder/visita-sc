@@ -1,6 +1,6 @@
 # Evolução do Analisador em ondas
 
-## Objetivo e limites
+## Objetivo
 
 Melhorar confiança nos dados, conferência e preparação da visita, sem decisões automáticas sobre pessoas.
 
@@ -15,7 +15,7 @@ As sete sugestões ficam em seis ondas independentes: revisão diária → prote
 - Funcionar sem internet e com sinal fraco após baixar os arquivos necessários; primeira abertura sem cópia exige internet.
 - Prévias ASCII abaixo para aprovação, referência iOS/One UI, blocos recolhíveis e ações livres das barras do celular.
 
-## Base conferida
+## Base
 
 Já há avisos, totais, encerramento por grupo, anotações, atualização de cartões, vínculos entre anos e Progresso. A gravação local consultada não mostra aviso final quando ambos os meios falham. A abertura tenta a rede antes da cópia; será protegida contra espera prolongada.
 
@@ -182,7 +182,7 @@ Lista com rolagem; ações visíveis com espaço seguro no rodapé.
 └──────────────────────────────┘
 ```
 
-## Detalhes técnicos e arquivos previstos
+## Detalhes técnicos
 
 - `public/ferramentas/Analisador/app.js`: integração, navegação, importação temporária, gravação e recuperação.
 - `public/ferramentas/Analisador/analyzer.js`: funções puras de busca, pendências, diferenças e cobertura, sem reescrever cálculos.
