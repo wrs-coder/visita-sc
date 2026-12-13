@@ -19,24 +19,19 @@ Regras permanentes:
 
 ## Base conferida
 
-O código atual já contém avisos nos cartões, conferência dos totais, encerramento da análise por grupo, anotações, importação com atualização de cartões, vinculação entre anos e comparação de visitas. Há gravação local em IndexedDB com alternativa em localStorage, mas os caminhos de falha de gravação consultados não mostram confirmação de sucesso ou aviso final ao usuário.
-
-O Progresso já apresenta percentuais e avisos de meses faltantes nas visitas sugeridas. A nova onda complementará isso; não criará outra comparação independente.
-
-O modo sem internet próprio do Analisador usa tentativa de rede antes da cópia na abertura da página. O plano incluirá proteção contra espera prolongada com sinal fraco, limitada a essa ferramenta.
+O código já tem avisos nos cartões, conferência dos totais, encerramento por grupo, anotações, atualização na importação, vinculação entre anos e Progresso. A gravação local tem alternativa, mas os caminhos consultados de falha não mostram aviso final ao usuário. O modo sem internet próprio tenta a rede antes da cópia na abertura; será protegido contra espera prolongada com sinal fraco.
 
 ## Onda 1 — Central de pendências e busca geral
 
 **Resultado:** encontrar rapidamente uma pessoa ou algo que merece conferência, sem percorrer todos os grupos.
 
 ### Etapas
-1. Reunir avisos existentes de cartões e diferenças dos totais em uma Central de pendências. Separar qualidade dos dados de alertas de acompanhamento; um alerta de inatividade não será apresentado como erro do arquivo.
-2. Mostrar origem e motivo de cada item. Abrir o cartão correspondente ou a conferência dos totais, mantendo um caminho claro de volta.
-3. Acrescentar busca pelo nome em toda a congregação, incluindo pioneiros e inativos. Ignorar diferenças de maiúsculas e acentos; apresentar grupo e anos disponíveis sem duplicar a pessoa por cartão.
-4. Oferecer filtros simples: Todos, Com alertas e Ainda não conferidos. A conferência por pessoa será independente do encerramento atual por grupo.
-5. Guardar a marcação de conferência na análise. Quando um cartão mudar, devolver à conferência apenas o que foi afetado; a regra será compartilhada com a importação da Onda 3.
+1. Reunir avisos dos cartões e diferenças dos totais na Central. Separar qualidade dos dados de acompanhamento: inatividade não é erro de arquivo.
+2. Mostrar motivo e origem; abrir o cartão ou a conferência dos totais e permitir voltar ao contexto anterior.
+3. Buscar nomes em toda a congregação, incluindo pioneiros e inativos, sem distinguir acentos/maiúsculas. Mostrar grupo e anos sem duplicar a pessoa.
+4. Filtrar Todos, Com alertas e Ainda não conferidos. Guardar a conferência por pessoa, independente do encerramento por grupo; reabri-la quando dados relevantes mudarem.
 
-**Aceitação:** busca localiza a mesma pessoa em anos diferentes; abrir e voltar mantém o contexto; filtros não alteram totais; marcações sobrevivem ao Back-up e à reabertura. Arquivos não lidos entrarão com motivos detalhados na Onda 3.
+**Aceitação:** busca entre anos, navegação de volta, marcações no Back-up e totais inalterados. Erros detalhados de arquivos entrarão na Onda 3.
 
 ### Prévia de celular
 
@@ -71,15 +66,13 @@ Números e nomes dos desenhos são apenas exemplos, não dados reais.
 **Resultado:** saber quando o trabalho foi guardado e ter uma saída segura quando o aparelho não conseguir gravar.
 
 ### Etapas
-1. Mostrar “Guardado neste aparelho” somente depois da confirmação da gravação; enquanto houver alterações pendentes, indicar “Guardando…”.
-2. Se a gravação principal e a alternativa falharem, manter o conteúdo aberto e mostrar aviso com acesso ao Back-up. Não apresentar sucesso falso nem apagar o trabalho.
-3. Criar uma cópia local de recuperação antes de substituir a análise ou confirmar importações que alterem dados. Manter apenas a última cópia, sem crescimento ilimitado.
-4. Restaurar essa cópia somente após confirmação, mostrando congregação, período e data. Preservar o estado atual antes da restauração; se não for possível protegê-lo, orientar baixar o Back-up antes de continuar.
-5. Acrescentar lembrete discreto e dispensável para baixar o Back-up depois de mudanças importantes. Cópia no mesmo aparelho não protege contra limpeza dos dados do navegador.
-6. Ajustar a abertura do Analisador para usar a cópia disponível sem depender de uma tentativa de rede prolongada. Preservar atualização dos arquivos e restringir a mudança ao modo sem internet próprio.
-7. Incluir a cópia de recuperação no comportamento explícito de “Limpar tudo”, sem deixar dados esquecidos após a limpeza confirmada.
+1. Mostrar “Guardando…” e só confirmar “Guardado neste aparelho” após a gravação.
+2. Se ambos os meios de gravação falharem, manter o conteúdo aberto e oferecer Back-up; nunca anunciar sucesso falso.
+3. Guardar apenas a última cópia de recuperação antes de substituições e importações importantes. Restaurar com confirmação e identificação da análise; proteger o estado atual antes de restaurar.
+4. Oferecer lembrete discreto e dispensável de Back-up. Explicar que limpar o navegador também pode apagar a recuperação local; “Limpar tudo” deve removê-la explicitamente.
+5. Usar a cópia disponível na abertura sem esperar indefinidamente pela rede; preservar atualização dos arquivos, apenas no Analisador.
 
-**Aceitação:** testar gravação normal, falha do armazenamento principal, falha de ambos, restauração, reabertura sem internet e rede que não responde. Nenhuma atualização dos arquivos pode apagar a análise.
+**Aceitação:** gravação normal, falha principal, falha de ambos, restauração, reabertura sem internet e rede sem resposta. Atualização de arquivos não apaga análise.
 
 ### Prévia de celular
 
@@ -110,15 +103,14 @@ O estado de gravação será discreto; recuperação ficará no Back-up existent
 **Resultado:** saber o que entrará e o que será substituído antes de confirmar.
 
 ### Etapas
-1. Ler os arquivos em uma área temporária, sem alterar a análise aberta. Aplicar a conferência a PDFs avulsos, pastas, JSON e XML, sem alterar os leitores que já funcionam.
-2. Separar Novos, Atualizados, Sem mudanças e Não reconhecidos. Mostrar assistência e totais à parte, sem contá-los como pessoas.
-3. Nos atualizados, mostrar diferenças de identificação e relatórios mensais. Permitir manter o cartão atual ou aceitar a substituição; manter IDs e grupo conforme as regras atuais.
-4. Preservar anotações e decisões já guardadas. Reabrir a revisão da pessoa quando os dados relevantes forem alterados.
-5. Explicar o motivo real de cada arquivo não lido, sem afirmar que toda falha significa “sem campos”. Permitir importar os reconhecidos, mantendo os rejeitados visíveis no resultado e na central.
-6. Manter seleção do ano, criação de grupos a partir de pastas e vinculação de cartões entre anos. Não unir nomes automaticamente.
-7. Cancelar sem alterar dados; confirmar só depois da proteção prevista na Onda 2. Não duplicar cartões ao repetir a mesma importação.
+1. Ler em área temporária PDFs avulsos, pastas, JSON e XML, sem alterar a análise antes de confirmar nem mudar os leitores existentes.
+2. Separar Novos, Atualizados, Sem mudanças e Não reconhecidos; assistência e totais ficam à parte, não como pessoas.
+3. Mostrar diferenças de identificação e meses; permitir usar o importado ou manter o cartão atual. Preservar IDs, grupos, anotações e decisões conforme as regras atuais.
+4. Explicar o motivo real de cada falha e manter rejeitados visíveis no resultado e na central. Permitir importar os reconhecidos.
+5. Preservar seleção do ano, grupos por pasta e conferência de vínculos entre anos. Não unir nomes automaticamente.
+6. Cancelar sem alterações; confirmar depois da proteção da Onda 2. Repetir importação não duplica cartões; alteração relevante reabre revisão da pessoa.
 
-**Aceitação:** testar cartão novo, idêntico, alterado, arquivo inválido, importação mista, cancelamento, preservação do anterior, S-88, totais e vinculação. Usar também o cartão do Abílio, se o anexo ainda estiver disponível, e PDFs tradicionais como regressão.
+**Aceitação:** novo, idêntico, alterado, inválido, lote misto, cancelamento, preservação do anterior, S-88, totais e vínculos. Testar o cartão do Abílio se o anexo estiver disponível, além de PDFs tradicionais.
 
 ### Prévia de celular
 
@@ -148,13 +140,12 @@ A lista rola; as ações ficam visíveis com espaço seguro no rodapé.
 **Resultado:** entender os limites dos dados antes de interpretar os números.
 
 ### Etapas
-1. Mostrar os meses com relatórios reconhecidos dentro do período selecionado; separar cobertura de cartões, assistência e totais.
-2. No cartão, distinguir relatório presente, zero explícito e ausência de informação somente quando o formato permitir essa distinção.
-3. Quando o arquivo não permitir distinguir, mostrar “Não é possível confirmar pelo arquivo”. Não converter vazio em zero nem mudar a classificação atual.
-4. Acrescentar avisos na central e junto aos resumos afetados. Cobertura geral de um mês não significa que todos os publicadores tenham relatório nesse mês.
-5. Preservar a informação reconhecida nos novos Back-ups, sem inventar detalhes para arquivos antigos.
+1. Mostrar cobertura no período, separando cartões, assistência e totais. Um mês com dados gerais não prova relatório de todas as pessoas.
+2. Distinguir relatório presente, zero explícito e ausência apenas quando o arquivo permitir. Caso contrário, mostrar “Não é possível confirmar pelo arquivo”.
+3. Acrescentar avisos na central e nos resumos afetados; não converter vazio em zero nem mudar classificações.
+4. Preservar informação reconhecida nos Back-ups novos, sem inventar detalhes para antigos.
 
-**Aceitação:** testar zero explícito, mês ausente, informação ambígua, período atravessando anos e Back-up antigo. Totais e regras de classificação existentes continuam iguais.
+**Aceitação:** zero, mês ausente, ambiguidade, período entre anos e Back-up antigo; cálculos existentes iguais.
 
 ### Prévia de celular
 
@@ -176,13 +167,12 @@ A lista rola; as ações ficam visíveis com espaço seguro no rodapé.
 **Resultado:** transformar itens escolhidos pelo superintendente em um roteiro prático, sem decisões automáticas.
 
 ### Etapas
-1. Permitir adicionar uma pendência ou pessoa ao roteiro por ação explícita.
-2. Usar os estados “A conferir”, “Conferido” e “Conversar na visita”, com observação opcional.
-3. Ligar cada item ao cartão e às anotações existentes, sem copiar texto repetidamente nem sobrescrever anotações.
-4. Guardar o roteiro no Back-up. A marcação não muda relatórios, situação ou designação.
-5. Disponibilizar a lista no próprio Analisador. Nesta onda, não criar envio novo para a Pauta nem alterar o formato compartilhado com o app.
+1. Adicionar pendência ou pessoa ao roteiro somente por escolha do superintendente.
+2. Usar “A conferir”, “Conferido” e “Conversar na visita”, com observação opcional.
+3. Ligar ao cartão e às anotações, sem sobrescrever ou duplicar texto; guardar o roteiro no Back-up.
+4. Marcação não muda relatórios ou designações. Remover item não remove cartão, alerta ou anotação. Não criar envio novo para a Pauta nesta onda.
 
-**Aceitação:** estados e observações sobrevivem à reabertura; itens não duplicam; remover do roteiro não remove cartões, alertas ou anotações.
+**Aceitação:** estados e observações após reabertura/Back-up, ausência de duplicação e remoção segura.
 
 ### Prévia de celular
 
@@ -205,13 +195,12 @@ A lista rola; as ações ficam visíveis com espaço seguro no rodapé.
 **Resultado:** interpretar a comparação já existente sem confundir diferenças nos arquivos com mudanças na atividade.
 
 ### Etapas
-1. Mostrar diferença absoluta junto ao percentual: por exemplo, “+4 publicadores”, mantendo a regra atual de base zero sem percentual.
-2. Mostrar cobertura e quantidade de pessoas analisadas por período, quando os dados disponíveis permitirem. Back-ups antigos sem esses detalhes mostrarão “Não disponível”, nunca uma estimativa apresentada como fato.
-3. Destacar períodos de duração ou cobertura diferentes, mantendo a comparação possível e explicando sua limitação.
-4. Reforçar a diferença entre Atual, Sugerida e Back-up. Não presumir quem entrou ou saiu da congregação usando apenas números agregados.
-5. Preservar limites de visitas, prioridade dos Back-ups sobre sugestões, cores e cálculos atuais. Os novos detalhes ficarão no Analisador e no seu Back-up; o envio existente para a Pauta continuará compatível, sem mudanças no app.
+1. Mostrar diferença absoluta junto ao percentual, mantendo base zero sem percentual.
+2. Mostrar cobertura e quantidade de pessoas por período quando disponíveis; Back-ups antigos sem detalhes mostram “Não disponível”.
+3. Destacar duração/cobertura diferentes, sem impedir a comparação. Reforçar Atual, Sugerida e Back-up; números agregados não identificam quem entrou ou saiu.
+4. Preservar limites, prioridade dos Back-ups, cores e cálculos atuais. Detalhes novos ficam no Analisador/Back-up; envio atual para a Pauta permanece compatível, sem alterar o app.
 
-**Aceitação:** testar aumento, queda, base zero, dados ausentes, períodos diferentes e Back-ups antigos. Conferir que o arquivo para a Pauta mantém o formato atual.
+**Aceitação:** aumento, queda, base zero, dados ausentes, períodos diferentes, Back-ups antigos e formato atual da Pauta.
 
 ### Prévia de celular
 
@@ -233,26 +222,25 @@ A lista rola; as ações ficam visíveis com espaço seguro no rodapé.
 
 ## Detalhes técnicos e arquivos previstos
 
-- `public/ferramentas/Analisador/app.js`: integração das telas, navegação, importação temporária, gravação e recuperação; ponto comum entre as ondas.
-- `public/ferramentas/Analisador/analyzer.js`: funções puras para busca, pendências, diferenças de importação, cobertura e apresentação das diferenças no Progresso, sem reescrever os cálculos existentes.
-- `public/ferramentas/Analisador/index.html` e `style.css`: controles e aparência das ondas, preservando o desenho e os estilos próprios da ferramenta.
-- `public/ferramentas/Analisador/sw.js`: somente proteção da abertura com rede lenta e atualização da cópia dos arquivos da ferramenta. Ler a orientação de PWA antes da implementação.
-- `ferramentas-testes/`: testes de cada regra nova e regressões nos testes existentes, incluindo isolamento.
-- Manter campos novos da análise opcionais para ler Back-ups antigos. Definir chaves estáveis por pessoa/cartão e por pendência; confirmar esse vínculo antes de implementar a Onda 1.
-- Guardar só descrições necessárias dos erros de importação, nunca o conteúdo bruto dos arquivos rejeitados. Limitar os registros ao último lote.
-- Não acrescentar serviço externo, tabela, migração, login ou dependência sem necessidade demonstrada.
-- Em execução, atualizar a lista de tarefas, as regras técnicas e as instruções das ferramentas apenas no que mudar. Cada onda terá commit próprio com prefixo `ferramentas:`.
+- `public/ferramentas/Analisador/app.js`: telas, navegação, importação temporária, gravação e recuperação; integra as ondas.
+- `public/ferramentas/Analisador/analyzer.js`: funções puras de busca, pendências, diferenças, cobertura e apresentação do Progresso, sem reescrever os cálculos existentes.
+- `public/ferramentas/Analisador/index.html` e `style.css`: controles e aparência, mantendo os estilos próprios.
+- `public/ferramentas/Analisador/sw.js`: proteção da abertura com sinal fraco e atualização dos arquivos próprios; consultar orientação de PWA na execução.
+- `ferramentas-testes/`: testes de regras e regressões, incluindo isolamento.
+- Campos novos opcionais para ler Back-ups antigos. Definir vínculos estáveis por pessoa/cartão e pendência antes da Onda 1.
+- Guardar só descrições necessárias dos erros do último lote, nunca conteúdo bruto de arquivos rejeitados. Manter apenas uma recuperação local.
+- Não criar serviço externo, tabela, migração ou login. Não mudar `src/`, versão, Ajuda ou notas do app.
+- Na execução, atualizar tarefas, regras técnicas e instruções das ferramentas no que mudar. Commit próprio por onda, com prefixo `ferramentas:`.
 
-## Validação e encerramento de cada onda
+## Validação por onda
 
-1. Criar ou atualizar testes pequenos para cada regra nova e manter os testes de regressão.
-2. Rodar `bunx vitest run ferramentas-testes --maxWorkers=2`, incluindo a trava de isolamento.
-3. Conferir a checagem de tipos conforme as regras atuais do projeto; nenhuma onda será encerrada com erros.
-4. Testar no navegador em 393×687 e 1280×1800: rolagem, teclado, ações do rodapé, recolher/expandir e retorno ao cartão.
-5. Exercitar reabertura, Back-up antigo e novo, ausência de internet e rede sem resposta. Falhas de gravação serão simuladas na Onda 2.
-6. Comparar os números antes e depois com os mesmos cartões. Uma mudança de usabilidade não pode alterar resultados.
-7. Informar exatamente o que foi validado e qualquer limite não testado. Só avançar depois de concluir a onda atual; publicar o site quando o usuário decidir, sem gerar pacote Android.
+1. Testes pequenos para cada regra nova; executar `bunx vitest run ferramentas-testes --maxWorkers=2`, incluindo isolamento.
+2. Conferir checagem de tipos conforme as regras atuais do projeto; não encerrar com erros.
+3. Navegador em 393×687 e 1280×1800: teclado, rolagem, rodapé, recolher/expandir e retorno ao cartão.
+4. Reabertura, Back-up antigo/novo, ausência de internet e rede sem resposta; simular falhas de gravação na Onda 2.
+5. Comparar números antes/depois com os mesmos cartões. Usabilidade não altera resultados.
+6. Concluir e informar limites testados antes de avançar. Publicação do site por decisão do usuário, sem pacote Android.
 
 ## Fora do escopo
 
-Novas decisões automáticas sobre publicadores, mudanças nas regras atuais de análise, envio do roteiro ao app, novas exportações, alterações no Conversor S-21 e recursos da Play Store. A seleção de ano existente será preservada, não substituída por um fluxo novo neste plano.
+Decisões automáticas sobre pessoas, mudança das regras atuais, envio novo do roteiro ao app, novas exportações, Conversor S-21 e Play Store. A seleção de ano existente será preservada.
