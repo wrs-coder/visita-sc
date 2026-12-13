@@ -768,7 +768,7 @@
       inactive: Object.keys(inKeys).length,
       we: att.has ? att.avg.we : null, mw: att.has ? att.avg.mw : null
     };
-    return { congregation: String(d.congregation || ""), from: per.from, to: per.to, months: n, values: v };
+    return { congregation: String(d.congregation || ""), from: per.from, to: per.to, months: n, span: monthsBetween(per.from, per.to).length, people: people(cards).length, values: v };
   }
   /** Meses do período sem nenhum relatório nos cartões. */
   function missingMonths(cards, from, to) {
@@ -866,7 +866,81 @@
     if (z && now - z < 7 * DAY) return 0;
     return Math.floor((now - c) / DAY);
   }
+  // ---------- importação com conferência: compara o cartão lido com o que já está na análise ----------
+  function cardCore(p) { var o = {}; Object.keys(p || {}).sort().forEach(function (k) { if (k !== "id" && k !== "area" && k !== "file") o[k] = p[k]; }); return JSON.stringify(o); }
+  function cardSame(a, b) { return cardCore(a) === cardCore(b); }
+  function shown(v) { return v == null || v === "" ? "—" : String(v); }
+  var ID_FIELDS = [["Nome", fullName], ["Nascimento", function (p) { return dateBr(p.birth) || p.birth; }], ["Batismo", function (p) { return dateBr(p.baptism) || p.baptism; }], ["Sexo", function (p) { return p.sex; }], ["Designação", function (p) { return p.appt; }], ["Situação", statusOf], ["Ano de serviço", function (p) { return p.serviceYear; }]];
+  var MONTH_FIELDS = [["Participou", function (m) { return m.participated ? "Sim" : "Não"; }], ["Estudos", function (m) { return m.studies; }], ["P. auxiliar", function (m) { return m.auxiliary ? "Sim" : "Não"; }], ["Horas", function (m) { return m.hours; }], ["Observação", function (m) { return m.comments; }]];
+  /** Diferenças entre o cartão atual e o importado: identificação e meses. Lista vazia = nada visível mudou. */
+  function cardDiff(oldCard, newCard) {
+    var out = [];
+    ID_FIELDS.forEach(function (f) { var a = shown(f[1](oldCard)), b = shown(f[1](newCard)); if (a !== b) out.push({ label: f[0], from: a, to: b }); });
+    var om = oldCard.months || [], nm = newCard.months || [];
+    for (var i = 0; i < Math.max(om.length, nm.length); i++) {
+      var x = om[i] || {}, y = nm[i] || {}, when = y.month || x.month ? label(y.month || x.month) : "Mês " + (i + 1);
+      MONTH_FIELDS.forEach(function (f) { var a = shown(f[1](x)), b = shown(f[1](y)); if (a !== b) out.push({ label: f[0] + " · " + when, from: a, to: b }); });
+    }
+    return out;
+  }
+  /**
+   * Plano da importação, sem alterar nada: cada cartão lido vira "new", "upd" (mesma pessoa e ano, com diferença)
+   * ou "same". Arquivo repetido no mesmo lote conta uma vez (vale o último). keyOf = chave pessoa + ano.
+   */
+  function importPlan(existing, incoming, keyOf) {
+    var byKey = {}, pos = {}, items = [];
+    (existing || []).forEach(function (p) { var k = keyOf(p); if (!(k in byKey)) byKey[k] = p; });
+    (incoming || []).forEach(function (p, i) {
+      var k = keyOf(p), old = byKey[k] || null;
+      var it = { kind: !old ? "new" : cardSame(old, p) ? "same" : "upd", card: p, old: old, diff: old ? cardDiff(old, p) : [], index: i };
+      if (k in pos) items[pos[k]] = it; else { pos[k] = items.length; items.push(it); }
+    });
+    return items;
+  }
+
+  // ---------- cobertura: o que os arquivos permitem afirmar em cada mês do período ----------
+  /**
+   * Por mês: pessoas com relatório, com zero escrito (preenchido sem participação), com o mês em branco e sem cartão
+   * daquele ano; e se há S-21 de totais e S-88. Mês em branco nunca vira zero: o arquivo não diz se faltou lançar.
+   */
+  function coverage(cards, totals, s88, from, to) {
+    var ppl = people(cards || []);
+    return monthsBetween(from, to).map(function (k) {
+      var r = { month: k, reported: 0, zero: 0, blank: 0, noCard: 0, totals: false, s88: !!(s88 && s88[k]) };
+      ppl.forEach(function (h) { var e = h.months[k]; if (!e) r.noCard++; else if (shared(e.m)) r.reported++; else if (hasData(e.m)) r.zero++; else r.blank++; });
+      r.totals = ["pub", "aux", "rp"].some(function (t) { return !!(totals && totals[t] && totals[t][k]); });
+      r.ok = r.reported + r.zero > 0;
+      return r;
+    });
+  }
+
+  // ---------- roteiro da visita: lista escolhida pelo superintendente; não muda relatórios nem classificações ----------
+  var ROUTE_STATES = [{ key: "check", label: "A conferir" }, { key: "talk", label: "Conversar na visita" }, { key: "done", label: "Conferido" }];
+  function routeClean(list) {
+    var seen = {};
+    return (Array.isArray(list) ? list : []).filter(function (x) { return x && typeof x === "object" && typeof x.key === "string" && x.key && !seen[x.key] && (seen[x.key] = 1); }).slice(0, 300).map(function (x) {
+      return { key: x.key, name: String(x.name || "").slice(0, 160), status: ROUTE_STATES.some(function (s) { return s.key === x.status; }) ? x.status : "check", note: String(x.note || "").slice(0, 500) };
+    });
+  }
+  /** Acrescenta a pessoa ao roteiro (uma vez só). Devolve uma lista nova. */
+  function routeAdd(list, h) {
+    var k = reviewKey(h), cur = routeClean(list);
+    return cur.some(function (x) { return x.key === k; }) ? cur : cur.concat([{ key: k, name: h.name, status: "check", note: "" }]);
+  }
+  function routeRemove(list, key) { return routeClean(list).filter(function (x) { return x.key !== key; }); }
+
+  // ---------- Progresso: avisos de cobertura e duração diferentes (não impedem a comparação) ----------
+  /** span = meses do período; months = meses com relatório. Back-up antigo sem "span" → cobertura não disponível. */
+  function progressCoverage(visits) {
+    var rows = (visits || []).map(function (v) {
+      var known = typeof v.span === "number" && v.span > 0;
+      return { from: v.from, to: v.to, span: known ? v.span : null, months: known ? v.months : null, people: typeof v.people === "number" ? v.people : null, partial: known && v.months < v.span };
+    });
+    var spans = {}; rows.forEach(function (r) { if (r.span) spans[r.span] = 1; });
+    return { rows: rows, differentSpan: Object.keys(spans).length > 1, partial: rows.some(function (r) { return r.partial; }), unknown: rows.some(function (r) { return r.span == null; }) };
+  }
   var api = { searchPeople: searchPeople, reviewKey: reviewKey, reviewSig: reviewSig, isReviewed: isReviewed, backupDue: backupDue, alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, suggestVisits: suggestVisits, checkVisitPeriod: checkVisitPeriod, missingMonths: missingMonths, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
   api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
+  api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
