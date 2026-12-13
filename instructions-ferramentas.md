@@ -86,3 +86,5 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 
 ### Analisador — navegação e alerta no cartão S-21 (09/12/2026)
 - No topo fixo do cartão S-21 ficam as setas `‹ N de M ›` (seguem a ordem da lista de onde o cartão foi aberto, sem fechar a janela) e o botão `⚠️` (Alerta), que grava `• Nome: observação` nas anotações do grupo da pessoa (ou Pioneiros/Geral), preservando o que já estava escrito.
+
+- Leitura de PDF (Conversor S-21 e Analisador, 13/12/2026): `S21.readFields` lê primeiro o índice do formulário; se o nome do cartão não vier dali, lê os campos direto nas anotações de cada folha (PDFs regravados por outros programas trazem o índice vazio). O cartão comum continua lido como antes.

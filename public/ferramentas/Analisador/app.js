@@ -32,14 +32,7 @@
   // ---------- leitura dos PDFs (mesma do Conversor S-21) ----------
   async function readPdf(file) {
     var doc = await PDFLib.PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
-    var fields = {};
-    doc.getForm().getFields().forEach(function (f) {
-      var n = f.getName();
-      try {
-        if (f instanceof PDFLib.PDFCheckBox) fields[n] = f.isChecked();
-        else if (f instanceof PDFLib.PDFTextField) fields[n] = f.getText() || "";
-      } catch (e) {}
-    });
+    var fields = S.readFields(doc, PDFLib);
     if (A.isS88(fields)) return { special: "s88", data: A.parseS88(fields) };
     if (!("900_1_Text_SanSerif" in fields)) throw new Error("sem campos");
     var card = S.fromFields(fields, file.name), tot = A.totalsFromCard(card);

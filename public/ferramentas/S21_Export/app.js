@@ -5,14 +5,7 @@
 
   async function readPdf(file) {
     var doc = await PDFLib.PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
-    var fields = {};
-    doc.getForm().getFields().forEach(function (f) {
-      var n = f.getName();
-      try {
-        if (f instanceof PDFLib.PDFCheckBox) fields[n] = f.isChecked();
-        else if (f instanceof PDFLib.PDFTextField) fields[n] = f.getText() || "";
-      } catch (e) {}
-    });
+    var fields = S21.readFields(doc, PDFLib);
     if (!("900_1_Text_SanSerif" in fields)) throw new Error("sem campos");
     return S21.fromFields(fields, file.name);
   }

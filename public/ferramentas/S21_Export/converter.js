@@ -84,6 +84,72 @@
     return p.status === "Regular Pioneer" || p.status === "Continuous Auxiliary Pioneer" || !!(m && m.auxiliary);
   }
 
+  /**
+   * Campos do PDF ({nome: valor}). Lê primeiro o índice do formulário; o que faltar é lido
+   * direto nas anotações de cada folha (PDFs regravados por outros programas vêm com o índice vazio).
+   */
+  function readFields(doc, L) {
+    var fields = {};
+    try {
+      doc.getForm().getFields().forEach(function (f) {
+        var n = f.getName();
+        try {
+          if (f instanceof L.PDFCheckBox) fields[n] = f.isChecked();
+          else if (f instanceof L.PDFTextField) fields[n] = f.getText() || "";
+        } catch (e) {}
+      });
+    } catch (e) {}
+    if ("900_1_Text_SanSerif" in fields) return fields;
+    try {
+      var key = function (k) { return L.PDFName.of(k); };
+      var dict = function (o) { return o instanceof L.PDFDict ? o : null; };
+      var text = function (v) {
+        if (!v) return "";
+        if (typeof v.decodeText === "function") { try { return v.decodeText(); } catch (e) {} }
+        if (typeof v.asString === "function") return v.asString();
+        return "";
+      };
+      /** Valor herdado: o campo pode guardar tipo e valor no "pai" da anotação. */
+      var inherited = function (d, k) {
+        for (var n = 0, cur = d; cur && n < 8; n++) {
+          var v = cur.lookup(key(k));
+          if (v) return v;
+          cur = dict(cur.lookup(key("Parent")));
+        }
+        return null;
+      };
+      var fullName = function (d) {
+        var parts = [];
+        for (var n = 0, cur = d; cur && n < 8; n++) {
+          var t = text(cur.lookup(key("T")));
+          if (t) parts.unshift(t);
+          cur = dict(cur.lookup(key("Parent")));
+        }
+        return parts.join(".");
+      };
+      doc.getPages().forEach(function (page) {
+        var annots = page.node.lookup(key("Annots"));
+        if (!(annots instanceof L.PDFArray)) return;
+        for (var i = 0; i < annots.size(); i++) {
+          try {
+            var w = dict(annots.lookup(i));
+            if (!w) continue;
+            var name = fullName(w);
+            if (!name || name in fields) continue;
+            var ft = inherited(w, "FT"), type = ft instanceof L.PDFName ? ft.asString() : "";
+            if (type === "/Tx") fields[name] = text(inherited(w, "V"));
+            else if (type === "/Btn") {
+              var v = inherited(w, "V"), as = w.lookup(key("AS"));
+              var on = function (x) { return x instanceof L.PDFName && x.asString() !== "/Off"; };
+              fields[name] = v ? on(v) : on(as);
+            }
+          } catch (e) {}
+        }
+      });
+    } catch (e) {}
+    return fields;
+  }
+
   /** Campos do PDF ({nome: valor}) → publicador editável. */
   function fromFields(f, fileName) {
     var g = function (k) { return f[k]; };
@@ -409,6 +475,6 @@
     };
   }
 
-  var api = { MONTHS: MONTHS, STATUS: STATUS, toIso: toIso, dateBr: dateBr, setDate: setDate, splitName: splitName, serviceYearEnd: serviceYearEnd, monthIso: monthIso, hoursAllowed: hoursAllowed, setServiceYear: setServiceYear, fromFields: fromFields, warnings: warnings, totals: totals, toRows: toRows, toTswin: toTswin, groupPeople: groupPeople, excelSerial: excelSerial, toCircuit: toCircuit, COUNTRIES: COUNTRIES };
+  var api = { MONTHS: MONTHS, STATUS: STATUS, toIso: toIso, dateBr: dateBr, setDate: setDate, splitName: splitName, serviceYearEnd: serviceYearEnd, monthIso: monthIso, hoursAllowed: hoursAllowed, setServiceYear: setServiceYear, readFields: readFields, fromFields: fromFields, warnings: warnings, totals: totals, toRows: toRows, toTswin: toTswin, groupPeople: groupPeople, excelSerial: excelSerial, toCircuit: toCircuit, COUNTRIES: COUNTRIES };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.S21 = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
