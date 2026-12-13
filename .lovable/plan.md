@@ -4,7 +4,7 @@
 
 Melhorar confiança nos dados, conferência e preparação da visita, sem decisões automáticas sobre pessoas.
 
-As sete sugestões ficam em seis ondas independentes: revisão diária → proteção → importação → cobertura → roteiro → progresso. Cada onda terá entrega e validação próprias.
+As sete sugestões ficam em seis ondas independentes: revisão diária → proteção → importação → cobertura → roteiro → progresso. Cada onda terá validação própria.
 
 ### Regras permanentes
 - Seguir `instructions.md` e `instructions-ferramentas.md`; preservar o funcionamento atual.
