@@ -31,13 +31,11 @@
 
   // ---------- leitura dos PDFs (mesma do Conversor S-21) ----------
   async function readPdf(file) {
-    var doc = await PDFLib.PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
-    var fields = S.readFields(doc, PDFLib);
-    if (A.isS88(fields)) return { special: "s88", data: A.parseS88(fields) };
-    if (!("900_1_Text_SanSerif" in fields)) throw new Error("sem campos");
-    var card = S.fromFields(fields, file.name), tot = A.totalsFromCard(card);
-    if (tot) return { special: "totals", data: tot };
-    return fixDates(card, fields);
+    var rows = await window.S21Review.read(file, {
+      specialPdf: function (fields) { if (A.isS88(fields)) return { special: "s88", data: A.parseS88(fields) }; return null; },
+      excelSpecial: window.AnalisadorExcel.read
+    });
+    return rows.map(function (card) { if (card.special) return card; var total = A.totalsFromCard(card); return total ? { special: "totals", data: total } : card; });
   }
   /** Datas em qualquer formato (inclusive por extenso) → aaaa-mm-dd; o que não for entendido vira aviso. */
   function fixDates(p, fields) {
@@ -78,17 +76,15 @@
     return rd;
   }
   // ---------- importação com conferência: tudo é lido para uma área temporária; a análise só muda ao confirmar ----------
-  function badWhy(e) { return e && e.message === "sem campos" ? "PDF sem os campos preenchíveis do S-21 (digitalizado, impresso como imagem ou outro formulário)" : "o arquivo não abriu como PDF (danificado, incompleto ou protegido por senha)"; }
+  function badWhy(e) { return e && e.message ? String(e.message) : "Arquivo não reconhecido"; }
   var BAD_DATA = "não é .json do Circuit Manager/Hourglass nem .xml do TSWin";
   function newStage() { return { cards: [], specials: [], bad: [] }; }
   async function stageFiles(files, area, inactive, st) {
     for (var i = 0; i < files.length; i++) {
       try {
-        var rd = forceYearOn(await readPdf(files[i]));
-        if (rd.special) { st.specials.push(rd); continue; }
-        if (inactive) rd.inactiveFlag = true;
-        st.cards.push({ p: rd, area: area });
-      } catch (e) { st.bad.push({ name: files[i].name, why: badWhy(e) }); }
+        var rows = await readPdf(files[i]);
+        rows.forEach(function (item) { var rd = forceYearOn(item); if (rd.special) { st.specials.push(rd); return; } if (inactive) rd.inactiveFlag = true; st.cards.push({ p: rd, area: area }); });
+      } catch (e) { if (e.name === "AbortError") throw e; console.warn("[Analisador] Arquivo não lido:", e); st.bad.push({ name: files[i].name, why: badWhy(e) }); }
     }
   }
   function cleanIssues(x) {
@@ -96,6 +92,14 @@
     return { at: String(x.at || "").slice(0, 30), items: x.items.filter(Boolean).slice(0, 60).map(function (i) { return { name: String(i.name || "").slice(0, 200), why: String(i.why || "").slice(0, 200) }; }) };
   }
   function specialLabel(rd) { return rd.special === "s88" ? "S-88 (assistência)" : "S-21 de totais: " + { pub: "Publicadores", aux: "Pioneiros auxiliares", rp: "Pioneiros regulares" }[rd.data.kind]; }
+  function specialPreview(rd) {
+    var rows = [], data = rd.special === "s88" ? rd.data : rd.data.months;
+    Object.keys(data).sort().forEach(function (k) {
+      if (rd.special === "s88") ["we", "mw"].forEach(function (side) { var v = data[k][side]; if (v) rows.push("<tr><th>" + esc(A.label(k)) + " · " + (side === "we" ? "Fim de semana" : "Meio de semana") + "</th><td>" + dash(v.meetings) + " reuniões</td><td>" + dash(v.total) + " assistência</td><td>" + dash(v.average) + " média</td></tr>"); });
+      else { var v = data[k]; rows.push("<tr><th>" + esc(A.label(k)) + "</th><td>" + dash(v.count) + " pessoas</td><td>" + dash(v.studies) + " estudos</td><td>" + dash(v.hours) + " horas</td></tr>"); }
+    });
+    return '<details class="impcard" open><summary>' + esc(specialLabel(rd)) + '</summary><div class="tscroll"><table class="ttable"><tbody>' + rows.join("") + '</tbody></table></div></details>';
+  }
   var staged = null, impTab = "new";
   var IMP_TABS = [["new", "Novos"], ["upd", "Atualizados"], ["same", "Iguais"], ["bad", "Não lidos"]];
   function stagedCount(k) { return k === "bad" ? staged.st.bad.length : staged.items.filter(function (it) { return it.kind === k; }).length; }
@@ -125,7 +129,7 @@
     var sp = staged.st.specials.map(specialLabel).filter(function (x, i, a) { return a.indexOf(x) === i; });
     $("sheetBody").innerHTML = '<div class="pillrow imptabs" role="group" aria-label="O que foi lido">' + IMP_TABS.map(function (t) { var c = stagedCount(t[0]); return '<button class="pill" type="button" data-imptab="' + t[0] + '" aria-pressed="' + (impTab === t[0]) + '"' + (c ? "" : " disabled") + ">" + t[1] + "<small>" + c + "</small></button>"; }).join("") + "</div>" +
       '<div class="implist">' + (body || '<p class="muted small">Nada nesta lista.</p>') + "</div>" +
-      (sp.length ? '<p class="sectlabel">ASSISTÊNCIA E TOTAIS (À PARTE)</p><div class="recog">' + sp.map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + "</div>" : "") +
+      (sp.length ? '<p class="sectlabel">ASSISTÊNCIA E TOTAIS (À PARTE)</p>' + staged.st.specials.map(specialPreview).join("") : "") +
       '<div class="sheetbtns impfoot"><button class="ghost" type="button" data-stcancel>Cancelar</button><button class="primary" type="button" data-stgo>Confirmar</button></div>';
   }
   function noteIssues(bad) { var had = !!state.importIssues; state.importIssues = bad && bad.length ? cleanIssues({ at: today(), items: bad }) : null; if (had || state.importIssues) touch(); }
@@ -174,24 +178,29 @@
     var data = files.filter(function (f) { return isData(f.name); });
     if (data.length) { previewImport(files.map(function (f) { return { path: f.name, file: f }; }), area); return; }
     say("Lendo os arquivos…");
-    var st = newStage(); await stageFiles(files, area, false, st); say("");
+    var st = newStage(); try { await stageFiles(files, area, false, st); } catch (e) { say(e.message); return; } say("");
     reviewImport(st, true);
   }
   async function replaceCard(id, file) {
     var old = state.cards.filter(function (q) { return q.id === id; })[0]; if (!old) return;
     protect("troca de cartão");
     try {
-      var p = await readPdf(file);
-      if (p.special) { say("Esse arquivo não é o S-21 de uma pessoa. Use “Importar S-21” para S-88 ou cartões de totais."); return; }
+      var candidates = (await readPdf(file)).filter(function (p) { return !p.special; });
+      var matching = candidates.filter(function (p) { return S.serviceYearEnd(p.serviceYear) === S.serviceYearEnd(old.serviceYear); });
+      if (candidates.length > 1 && matching.length !== 1) { say("O arquivo contém vários cartões. Importe com conferência e escolha qual atualizar."); return; }
+      var p = matching.length === 1 ? matching[0] : candidates[0];
+      if (!p || p.special) { say("Esse arquivo não é o S-21 de uma pessoa. Use “Importar S-21” para S-88 ou cartões de totais."); return; }
       p.id = old.id; p.area = old.area;
       state.cards[state.cards.indexOf(old)] = p; touch(); say("Cartão atualizado: " + A.fullName(p));
-    } catch (e) { say("Não lido (sem campos preenchíveis): " + file.name); }
+    } catch (e) { console.warn("[Analisador] Troca de cartão:", e); say(e.name === "AbortError" ? e.message : "Não lido: " + file.name + ": " + e.message); }
     fixPeriod(); recalc(); render();
   }
 
   // ---------- período ----------
+  function extraMonths() { var keys = Object.keys(state.s88 || {}); ["pub", "aux", "rp"].forEach(function (k) { keys = keys.concat(Object.keys((state.totals || {})[k] || {})); }); return keys.filter(function (k, i, a) { return a.indexOf(k) === i; }).sort(); }
+  function dataYears() { var ys = A.serviceYears(state.cards); extraMonths().forEach(function (k) { var y = A.yearOfMonth(k); if (ys.indexOf(y) < 0) ys.push(y); }); return ys.sort(); }
   function fixPeriod() {
-    var ys = A.serviceYears(state.cards);
+    var ys = dataYears();
     if (!ys.length) { state.year = null; state.period = { from: "", to: "" }; return; }
     if (!state.preset) state.preset = "6m";
     if (state.preset === "custom" && state.period.from && state.period.to) return;
@@ -201,7 +210,7 @@
     state.period = A.periodOf(state.year);
   }
   function renderPeriod() {
-    var ys = A.serviceYears(state.cards);
+    var ys = dataYears();
     var pill = function (attr, on, txt) { return '<button class="pill" ' + attr + ' aria-pressed="' + on + '">' + txt + "</button>"; };
     $("years").innerHTML = pill('data-preset="6m"', state.preset === "6m", "6 meses") +
       ys.map(function (y) { return pill('data-year="' + y + '"', state.preset === "year" && y === state.year, "Ano " + y + "<small>" + (y - 1) + "/" + y + "</small>"); }).join("") +
@@ -209,7 +218,7 @@
     $("years").hidden = !ys.length; $("range").hidden = !ys.length || state.preset !== "custom";
     $("topMini").textContent = ys.length ? (state.congregation || "Analisador") + " · " + periodLabel() : "Analisador de congregações";
     if (!ys.length) { $("periodInfo").textContent = "Adicione os cartões. O ano de serviço vem do cartão: “2026/2027” = ano 2027."; return; }
-    var all = A.coveredMonths(state.cards);
+    var all = A.coveredMonths(state.cards).concat(extraMonths()).filter(function (k, i, a) { return a.indexOf(k) === i; });
     [state.period.from, state.period.to].forEach(function (k) { if (k && all.indexOf(k) < 0) all.push(k); });
     all.sort();
     var opts = function (sel) { return all.map(function (k) { return '<option value="' + k + '"' + (k === sel ? " selected" : "") + ">" + A.label(k) + "</option>"; }).join(""); };
@@ -538,7 +547,7 @@
   function dash(v) { return v == null ? "—" : String(v).replace(".", ","); }
   function hasTotals() { var t = state.totals || {}; return ["pub", "aux", "rp"].some(function (k) { return t[k] && Object.keys(t[k]).length; }); }
   function renderExtras() {
-    var geral = state.active === "all" && state.cards.length, per = { from: state.period.from, to: state.period.to };
+    var geral = state.active === "all", per = { from: state.period.from, to: state.period.to };
     var att = geral && state.s88 && Object.keys(state.s88).length ? A.attendance(state.s88, view, per) : null;
     var hasS88 = !!(state.s88 && Object.keys(state.s88).length);
     $("attBox").hidden = state.active !== "all";
@@ -546,7 +555,7 @@
     if (att && att.has) {
       $("attTable").innerHTML = '<thead><tr><th></th><th>Fim sem.</th><th>Meio sem.</th><th>Publ.</th><th>Estudos</th></tr></thead><tbody>' +
         '<tr class="avg"><th>Média</th><td><b>' + dash(att.avg.we) + "</b></td><td><b>" + dash(att.avg.mw) + "</b></td><td><b>" + dash(att.avg.pubs) + "</b></td><td><b>" + dash(att.avg.studies) + "</b></td></tr>" +
-        att.rows.map(function (r) { return "<tr><th>" + shortM(r.month) + "</th><td>" + dash(r.we) + "</td><td>" + dash(r.mw) + "</td><td>" + dash(r.pubs) + "</td><td>" + dash(r.studies) + "</td></tr>"; }).join("") + "</tbody>";      var pt = function (lbl, v, p) { return '<div class="atile ' + A.attendanceTone(p) + '"><small>' + lbl + "</small><b>" + dash(v) + " de " + dash(att.avg.potential) + "</b><span>" + (p == null ? "—" : p + "%") + "</span></div>"; };
+        att.rows.map(function (r) { return "<tr><th>" + shortM(r.month) + "</th><td>" + dash(r.we == null ? null : Math.round(r.we * 10) / 10) + "</td><td>" + dash(r.mw == null ? null : Math.round(r.mw * 10) / 10) + "</td><td>" + dash(r.pubs) + "</td><td>" + dash(r.studies) + "</td></tr>"; }).join("") + "</tbody>";      var pt = function (lbl, v, p) { return '<div class="atile ' + A.attendanceTone(p) + '"><small>' + lbl + "</small><b>" + dash(v) + " de " + dash(att.avg.potential) + "</b><span>" + (p == null ? "—" : p + "%") + "</span></div>"; };
             var box = $("attPot"); if (!box) { box = document.createElement("div"); box.id = "attPot"; $("attTable").parentNode.insertBefore(box, $("attTable")); }
       box.innerHTML = '<div class="apot">' + pt("Fim de semana", att.avg.we, att.avg.pctWe) + pt("Meio de semana", att.avg.mw, att.avg.pctMw) + '</div><p class="muted small">Potencial = publicadores (inclui pioneiros, anciãos e servos) + estudos bíblicos. 🟢 80% ou mais · 🟠 60–79% · 🔴 abaixo de 60%.</p>';
     } else if ($("attPot")) $("attPot").innerHTML = "";
@@ -555,7 +564,7 @@
     if (!(chk && chk.rows.length)) { $("checkSum").textContent = ""; $("checkTable").innerHTML = '<tbody><tr><td class="muted">' + (hasTotals() ? (state.cards.length ? "Sem dados neste período." : "Importe também os cartões das pessoas para comparar.") : "Nenhum cartão S-21 de totais importado. Importe em 📁 Nova análise.") + "</td></tr></tbody>"; }
     if (chk && chk.rows.length) {
       var diffs = chk.rows.filter(function (r) { return r.diff; }).length;
-      $("checkSum").textContent = diffs ? "⚠ " + diffs + (diffs === 1 ? " diferença" : " diferenças") : "✓ tudo confere";
+      $("checkSum").textContent = !state.cards.length ? "Importe também os cartões das pessoas para comparar." : diffs ? "⚠ " + diffs + (diffs === 1 ? " diferença" : " diferenças") : "✓ tudo confere";
       $("checkTable").innerHTML = '<thead><tr><th></th><th>Cartão</th><th>Soma</th><th>Dif.</th></tr></thead><tbody>' + chk.months.map(function (k) {
         return '<tr class="sec"><th colspan="4">' + esc(A.label(k)) + "</th></tr>" + chk.rows.filter(function (r) { return r.month === k; }).map(function (r) {
           var d = r.diff == null ? "—" : r.diff === 0 ? '<span class="okc">✓</span>' : '<span class="warnc">⚠ ' + (r.diff > 0 ? "+" : "") + dash(r.diff) + "</span>";
@@ -1152,10 +1161,10 @@
       else if (g.name === null || g.inactive) area = fallback;
       else { var ex = groupByName(g.name); area = ex ? ex.id : "new:" + g.name; }
       if (g.cards) g.cards.forEach(function (c) { forceYearOn(c); st.cards.push({ p: c, area: area }); });
-      else await stageFiles(g.items.map(function (x) { return x.file; }), area, g.inactive, st);
+      else try { await stageFiles(g.items.map(function (x) { return x.file; }), area, g.inactive, st); } catch (e) { say(e.message); return; }
     }
     say("");
-    reviewImport(st, false);
+    reviewImport(st, st.specials.length > 0);
   }
   function linkMeta(p) { return "Cartão " + (A.cardYear(p) || "?") + " · " + (areaName(p.area) || "Sem grupo"); }
   function offerLinks(ids, done, onEmpty) {
@@ -1397,7 +1406,7 @@
     renderGoals();
     renderNotes();
     renderFind(); renderPend(); renderCoverage(); renderRoute(); renderRemind();
-    var w = $("welcome"), empty = !state.cards.length && !hasTotals(); if (w) w.hidden = !empty; document.body.classList.toggle("anz-empty", empty);
+    var w = $("welcome"), empty = !state.cards.length && !hasTotals() && !Object.keys(state.s88 || {}).length; if (w) w.hidden = !empty; document.body.classList.toggle("anz-empty", empty);
   }
 
   // ---------- eventos ----------
@@ -1536,7 +1545,7 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
   $("save").addEventListener("click", function () {
-    if (!state.cards.length) { say("Adicione cartões antes de salvar."); return; }
+    if (!state.cards.length && !hasTotals() && !Object.keys(state.s88 || {}).length) { say("Adicione cartões, assistência ou totais antes de salvar."); return; }
     var data = Object.assign(snapshot(), { savedAt: new Date().toISOString() });
     download(JSON.stringify(data), "analise-" + slug(state.congregation) + "-" + today() + ".json", "application/json;charset=utf-8");
     dirty = false; say("");

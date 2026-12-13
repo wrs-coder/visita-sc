@@ -216,3 +216,11 @@
 - [x] Pacote 2: importação com conferência das alterações, cobertura dos meses, roteiro da visita e Progresso mais claro.
 - [x] Revisão final: roteiro e filtros não recolhem ao editar; celular 393×687 e computador 1280×1800; edição sem rede, Back-up exportado/reaberto e 1.203 testes aprovados (182 das ferramentas).
 - [ ] Publicar o site para disponibilizar os dois pacotes em visitasc.com.br (ação do Wanderson).
+
+## Novos formatos das ferramentas — 13/12
+- [x] Leitor compartilhado de cartões: PDF por página/com texto, Excel e imagem com conferência local.
+- [x] Analisador: S-88 e S-21 de totais em Excel, separados de pessoas e preservados no Back-up.
+- [x] Integração dos dois importadores, cancelamento, atualização sem duplicação e recursos sem internet.
+- [x] Testes com anexos e regressões, celular/computador e registro final, sem alterar Visita SC ou Android.
+
+- [ ] Publicar o site para disponibilizar os novos leitores (ação do Wanderson).

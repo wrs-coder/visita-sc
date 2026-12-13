@@ -3,19 +3,15 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
 
-  async function readPdf(file) {
-    var doc = await PDFLib.PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
-    var fields = S21.readFields(doc, PDFLib);
-    if (!("900_1_Text_SanSerif" in fields)) throw new Error("sem campos");
-    return S21.fromFields(fields, file.name);
-  }
+  async function readPdf(file) { return window.S21Review.read(file); }
 
   async function addFiles(files) {
+    var incoming = [], bad = [];
     for (var i = 0; i < files.length; i++) {
-      try { list.push(await readPdf(files[i])); }
-      catch (e) { failed.push(files[i].name); }
+      try { incoming = incoming.concat(await readPdf(files[i])); }
+      catch (e) { if (e.name === "AbortError") { $("summary").hidden = false; $("warnline").textContent = "Importação cancelada. Nada foi alterado."; return; } console.warn("[Conversor] Arquivo não lido:", e); bad.push(files[i].name + ": " + e.message); }
     }
-    render();
+    list = list.concat(incoming); failed = failed.concat(bad); render();
   }
 
   function sel(key, val, opts) {
@@ -65,7 +61,7 @@
     var nw = list.filter(function (p) { return S21.warnings(p).length; }).length;
     var parts = [];
     if (nw) parts.push(nw + " cartão(ões) com aviso — toque para conferir");
-    if (failed.length) parts.push("Não lidos (sem campos preenchíveis): " + failed.join(", "));
+    if (failed.length) parts.push("Não lidos: " + failed.join(", "));
     $("warnline").textContent = parts.join(" · ");
   }
 
@@ -112,7 +108,7 @@
   var drop = $("drop");
   ["dragover", "dragenter"].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
   ["dragleave", "drop"].forEach(function (t) { drop.addEventListener(t, function () { drop.classList.remove("over"); }); });
-  drop.addEventListener("drop", function (e) { e.preventDefault(); addFiles(Array.from(e.dataTransfer.files).filter(function (f) { return /pdf$/i.test(f.name); })); });
+  drop.addEventListener("drop", function (e) { e.preventDefault(); addFiles(Array.from(e.dataTransfer.files).filter(function (f) { return /\.(pdf|xlsx|png|jpe?g)$/i.test(f.name); })); });
   $("clear").addEventListener("click", function () { if (confirm("Limpar todos os cartões?")) { list = []; failed = []; render(); } });
 
   function confirmTotals(what, extra) {

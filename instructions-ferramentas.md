@@ -95,3 +95,10 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - Roteiro escolhido no cartão: A conferir, Conversar na visita ou Conferido, com observação opcional. Vai no Back-up; remover não apaga o cartão nem muda relatórios ou anotações.
 - Progresso mostra diferença absoluta junto ao percentual e cobertura/duração/pessoas quando disponíveis. Dados antigos sem detalhes mostram indisponibilidade; os cálculos e o envio para a Pauta permanecem compatíveis.
 - Alterar situação, filtro ou mês não recolhe a seção que o usuário abriu.
+
+### Novos formatos de documentos (13/12/2026)
+- Cartões individuais: PDF preenchível por página (inclusive campos com sufixos), PDF com texto fixo, Excel (.xlsx) com controles de caixa e imagens PNG/JPG. A leitura atual vem primeiro; os caminhos por posição/imagem/Excel exigem conferência dos dados e marcações antes de aplicar. Cancelar não altera o trabalho.
+- PDFs com várias páginas retornam cartões separados por pessoa/ano. Na troca de um cartão, o ano identifica o candidato; se houver ambiguidade, usar importação com conferência e excluir os candidatos indesejados.
+- Só o Analisador importa S-88 e S-21 de totais em Excel, nas áreas de assistência e conferência já existentes; nunca viram pessoas. Ano e lados do S-88 ficam separados. Média zero por fórmula sem dados de origem não vira mês informado; zero explícito é preservado.
+- Planilhas com cartões vazios não geram pessoas; intervalos de ano incomuns mostram aviso, sem correção por suposição. Não executar macros, fórmulas ou vínculos externos.
+- Imagens usam reconhecimento no aparelho e conferência obrigatória de todos os campos e caixas. “Preparar leitura de imagens sem internet” baixa apenas os recursos do leitor, nunca os documentos. Cada ferramenta tem cópia sem internet com escopo próprio, fora do Visita SC e do Android.

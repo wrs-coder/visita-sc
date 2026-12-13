@@ -140,7 +140,7 @@
             if (type === "/Tx") fields[name] = text(inherited(w, "V"));
             else if (type === "/Btn") {
               var v = inherited(w, "V"), as = w.lookup(key("AS"));
-              var on = function (x) { return x instanceof L.PDFName && x.asString() !== "/Off"; };
+              var on = function (x) { return x instanceof L.PDFName && !["/Off", "/", "/No"].includes(x.asString()); };
               fields[name] = v ? on(v) : on(as);
             }
           } catch (e) {}

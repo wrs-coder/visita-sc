@@ -1,0 +1,4 @@
+# Architecture
+- Individual documents use document-reader.js with the existing card format, page-local PDF annotations first and positional/OCR fallback; document-review.js holds candidates until explicit confirmation, so old exports and app/Android remain isolated.
+- OCR runs in an on-device worker with resource-only caches shared by the two tool-scoped service workers; no personal document is uploaded, and optional resources are prepared before offline use.
+- S-88 and totals XLSX remain outside this tool; the reader rejects them as individual cards, while the Analisador alone handles their import.

@@ -7,16 +7,19 @@
 <title>Conversor S-21</title>
 <meta name="description" content="Converte cartões S-21 preenchíveis em arquivos de importação (Circuit Manager, Hourglass e TSWin), direto no aparelho.">
 <link rel="stylesheet" href="/ferramentas/S21_Export/style.css">
+<link rel="stylesheet" href="/ferramentas/S21_Export/document-review.css?v=4">
 </head>
 <body>
 <header class="top"><h1>Conversor S-21</h1><p>Os cartões são lidos só neste aparelho. Nada é enviado pela internet.</p></header>
 <main>
   <label class="drop" id="drop">
-    <input type="file" id="files" accept="application/pdf,.pdf" multiple hidden>
+    <input type="file" id="files" accept="application/pdf,.pdf,.xlsx,.png,.jpg,.jpeg" multiple hidden>
     <span class="big">⬆</span>
     <strong>Selecionar cartões S-21</strong>
-    <small>PDF preenchível · pode escolher vários</small>
+    <small>PDF · Excel · PNG/JPG · pode escolher vários</small>
   </label>
+
+  <button type="button" class="ghost" data-prepare-ocr>Preparar leitura de imagens sem internet</button>
 
   <section id="cong" class="cong" hidden>
     <h2>Dados da congregação <small>(opcional · para o Circuit Manager)</small></h2>
@@ -44,7 +47,12 @@
 </main>
 <script src="/ferramentas/S21_Export/pdf-lib.min.js"></script>
 <script src="/ferramentas/S21_Export/xlsx.full.min.js"></script>
-<script src="/ferramentas/S21_Export/converter.js?v=2"></script>
-<script src="/ferramentas/S21_Export/app.js?v=2"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=4"></script>
+<script src="/ferramentas/S21_Export/document-reader.js?v=4"></script>
+<script src="/ferramentas/S21_Export/document-review.js?v=4"></script>
+<script src="/ferramentas/S21_Export/app.js?v=4"></script>
+<script>
+(function(){if(!('serviceWorker' in navigator))return;var h=location.hostname,prev=window.self!==window.top||/^(id-preview|preview).*--/.test(h)||/lovableproject/.test(h),off=/[?&]sw=off/.test(location.search);if(prev||off||!/\/$/.test(location.pathname))return;window.addEventListener('load',function(){navigator.serviceWorker.register('/ferramentas/S21_Export/sw.js',{scope:'/ferramentas/S21_Export/'}).catch(function(e){console.warn('[Conversor] Cópia sem internet:',e);});});})();
+</script>
 </body>
 </html>

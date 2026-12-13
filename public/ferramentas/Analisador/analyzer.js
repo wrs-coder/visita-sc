@@ -228,7 +228,7 @@
    * Retorna [{ key, name, rp, items }] na ordem em que aparecem.
    */
   function folderGroups(items) {
-    var pdf = items.filter(function (i) { return /\.pdf$/i.test(i.path || ""); });
+    var pdf = items.filter(function (i) { return /\.(pdf|xlsx|png|jpe?g)$/i.test(i.path || ""); });
     var deep = {};
     pdf.forEach(function (i) { var s = i.path.split("/").filter(Boolean); if (s.length >= 3) deep[s[0]] = true; });
     var out = [], byKey = {};
@@ -642,7 +642,7 @@
 
   // ---------- S-21 de totais (Publicadores / Pioneiros auxiliares / Pioneiros regulares) ----------
   function totalsKind(name) {
-    var n = normName(name).replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+    var n = normName(name).replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim().replace(/^total dos? /, "");
     if (/^publicador(es)?$/.test(n)) return "pub";
     if (/^pioneiros? auxiliar(es)?$/.test(n)) return "aux";
     if (/^pioneiros? regular(es)?$/.test(n)) return "rp";

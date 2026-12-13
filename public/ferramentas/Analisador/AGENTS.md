@@ -10,3 +10,5 @@
 - Coverage reads existing month values without replacing blanks with zeros or changing classifications; Progress keeps optional span/people metadata and warns about partial or unequal periods, so old backups remain compatible.
 - The visit route is optional snapshot data keyed by reviewKey with status/note only; removing a route item never removes a card or changes monthly totals.
 - Redrawn pendencies, coverage and visit-route sections take open state from the connected details element before saved preferences; detached toggle events are ignored, because toggle persistence is asynchronous.
+- S-88 and totals XLSX readers live only in excel-special-reader.js; existing special-data merge and snapshots preserve missing months and prevent duplicates, so totals never become people or enter the Converter.
+- The period and backup accept attendance/totals even without person cards; fractional Excel attendance averages are rounded only for display, never rewritten in saved data.
