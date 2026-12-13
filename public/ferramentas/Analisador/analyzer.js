@@ -842,7 +842,31 @@
   /** Posição da pessoa na lista de onde o cartão foi aberto (anterior/próxima). Fora da lista = null. */
   function cardNav(ids, id) { var i = (ids || []).indexOf(id); return i < 0 ? null : { pos: i + 1, total: ids.length, prev: i > 0 ? ids[i - 1] : null, next: i < ids.length - 1 ? ids[i + 1] : null }; }
   function attendanceTone(pct) { return pct == null ? "" : pct >= 80 ? "good" : pct >= 60 ? "mid" : "bad"; }
-  var api = { alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, suggestVisits: suggestVisits, checkVisitPeriod: checkVisitPeriod, missingMonths: missingMonths, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
+  /** Busca de pessoas pelo nome, sem diferenciar acentos nem maiúsculas. Todas as palavras digitadas precisam aparecer. */
+  function searchPeople(list, query) {
+    var words = normName(query).split(" ").filter(Boolean);
+    if (!words.length) return (list || []).slice();
+    return (list || []).filter(function (h) { var n = normName(h.name); return words.every(function (w) { return n.indexOf(w) >= 0; }); });
+  }
+  /** Conferência por pessoa: chave = nome + nascimento; assinatura muda quando identificação ou meses mudam (grupo não conta). */
+  function reviewKey(h) { return normName(h.name) + "|" + ((h.main && h.main.birth) || ""); }
+  function reviewSig(h) {
+    var cs = (h.cards || [h.main]).slice().sort(function (a, b) { return String(a.serviceYear).localeCompare(String(b.serviceYear)); });
+    var txt = JSON.stringify(cs.map(function (p) {
+      return [p.firstname, p.middlename, p.lastname, p.birth, p.baptism, p.sex, p.appt, statusOf(p), p.serviceYear, (p.months || []).map(function (m) { return [m.month || "", !!m.participated, m.studies == null ? "" : String(m.studies), !!m.auxiliary, m.hours == null ? "" : String(m.hours), m.comments || ""]; })];
+    }));
+    var h1 = 5381; for (var i = 0; i < txt.length; i++) h1 = ((h1 << 5) + h1 + txt.charCodeAt(i)) | 0;
+    return (h1 >>> 0).toString(36) + "." + txt.length;
+  }
+  function isReviewed(map, h) { var r = map && map[reviewKey(h)]; return !!r && r.sig === reviewSig(h); }
+  /** Lembrete de Back-up: há alterações sem Back-up há `days` dias ou mais e o lembrete não foi dispensado na última semana. 0 = não lembrar. */
+  function backupDue(now, changedAt, snoozedAt, days) {
+    var DAY = 86400000, c = Date.parse(changedAt || ""), z = Date.parse(snoozedAt || "");
+    if (!c || now - c < (days || 3) * DAY) return 0;
+    if (z && now - z < 7 * DAY) return 0;
+    return Math.floor((now - c) / DAY);
+  }
+  var api = { searchPeople: searchPeople, reviewKey: reviewKey, reviewSig: reviewSig, isReviewed: isReviewed, backupDue: backupDue, alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, suggestVisits: suggestVisits, checkVisitPeriod: checkVisitPeriod, missingMonths: missingMonths, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
   api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

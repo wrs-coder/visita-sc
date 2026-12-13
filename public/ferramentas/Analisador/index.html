@@ -11,13 +11,14 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=28">
-<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=28">
+<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=29">
+<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=29">
 </head>
 <body>
 <header class="top topbar" id="topBar">
   <div class="tophead">
     <div class="topmini"><b id="topMini">Analisador de congregações</b></div>
+    <span class="savechip" id="saveChip" role="status" hidden></span>
     <button class="x toptool" id="toolsBtn" type="button" aria-label="Ferramentas" title="Ferramentas">🛠</button>
     <button class="x toptgl" id="topToggle" type="button" aria-expanded="true" aria-label="Recolher topo">⌃</button>
   </div>
@@ -50,6 +51,16 @@
     <button class="primary wbtn" type="button" data-go="menuNew">📁 Começar nova análise</button>
     <ul class="wlist"><li>🔒 Tudo fica só neste aparelho</li><li>✈️ Funciona sem internet</li><li>🔄 Envia o resultado para a Pauta do Visita SC</li></ul>
   </section>
+
+  <p class="msg savewarn" id="saveWarn" role="alert" hidden>⚠ Não foi possível guardar neste aparelho. O trabalho continua aberto: salve um arquivo agora para não perder nada. <button class="link" type="button" data-go="save">💾 Salvar análise</button></p>
+  <p class="msg remind" id="backupRemind" hidden><span id="remindText"></span> <button class="link" type="button" data-go="menuBackup">Fazer Back-up</button><button class="x" id="remindX" type="button" aria-label="Dispensar lembrete">✕</button></p>
+
+  <section class="box findbox" id="findBox" hidden>
+    <div class="findrow"><input id="search" type="text" inputmode="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar publicador…" aria-label="Buscar publicador em toda a congregação"><button class="x" id="searchClear" type="button" aria-label="Limpar busca" hidden>✕</button></div>
+    <div class="pillrow findpills" id="findPills" role="group" aria-label="Filtro da busca"></div>
+    <div id="searchOut"></div>
+  </section>
+  <div id="pendBox"></div>
 
   <div id="area"></div>
 
@@ -118,8 +129,11 @@
 </dialog>
 <dialog class="menu" id="menuBackupDlg" aria-label="Back-up">
   <div class="menuhead">📤 Back-up</div>
+  <p class="savestate" id="saveState" role="status">Tudo o que você faz fica guardado neste aparelho.</p>
   <button class="mitem" id="save" type="button">💾 Salvar análise (.json)<small>Cópia para outro aparelho. Neste aparelho tudo já fica guardado.</small></button>
   <button class="mitem" id="circuitJson" type="button">⬇ Arquivo Circuit Manager<small>.json com publicadores, relatórios e grupos</small></button>
+  <button class="mitem" id="recover" type="button" hidden>↩ Recuperação local<small id="recoverSub"></small></button>
+  <p class="recnote" id="recNote">Antes de importar, trocar cartão ou abrir outra análise, o Analisador guarda aqui uma cópia de recuperação.</p>
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
 </dialog>
 <dialog class="menu" id="menuPdfDlg" aria-label="Exportar PDF">
@@ -162,10 +176,10 @@
 </dialog>
 
 <script src="/ferramentas/S21_Export/pdf-lib.min.js"></script>
-<script src="/ferramentas/S21_Export/converter.js?v=28"></script>
-<script src="/ferramentas/Analisador/qrcode.min.js?v=28"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=28"></script>
-<script src="/ferramentas/Analisador/app.js?v=28"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=29"></script>
+<script src="/ferramentas/Analisador/qrcode.min.js?v=29"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=29"></script>
+<script src="/ferramentas/Analisador/app.js?v=29"></script>
 <script>
 (function(){ // modo sem internet só desta ferramenta; nunca no preview, iframe ou com ?sw=off
   if(!("serviceWorker" in navigator)) return;

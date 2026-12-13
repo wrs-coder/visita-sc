@@ -1,10 +1,11 @@
-# Evolução do Analisador em ondas
+# Evolução do Analisador em dois pacotes
 
 ## Objetivo
 
-Melhorar confiança nos dados, conferência e preparação da visita, sem decisões automáticas sobre pessoas.
+Melhorar confiança nos dados, conferência e preparação da visita, sem decisões automáticas sobre pessoas. Entrega em dois pacotes para economizar créditos, com boa visualização no celular e no site.
 
-As sete sugestões ficam em seis ondas independentes: revisão diária → proteção → importação → cobertura → roteiro → progresso. Cada onda terá validação própria.
+- **Pacote 1 — Essencial (concluído):** Onda 1 (pendências, busca geral, conferência por pessoa) + Onda 2 (proteção e recuperação do trabalho).
+- **Pacote 2 — Restante (a fazer):** Onda 3 (importação com conferência das alterações) + Onda 4 (cobertura e meses sem informação) + Onda 5 (roteiro da visita) + Onda 6 (Progresso mais claro).
 
 ### Regras permanentes
 - Seguir `instructions.md` e `instructions-ferramentas.md`; preservar o funcionamento atual.
@@ -19,7 +20,7 @@ As sete sugestões ficam em seis ondas independentes: revisão diária → prote
 
 Já há avisos, totais, encerramento por grupo, anotações, atualização de cartões, vínculos entre anos e Progresso. A gravação local consultada não mostra aviso final quando ambos os meios falham. A abertura tenta a rede antes da cópia; será protegida contra espera prolongada.
 
-## Onda 1 — Central de pendências e busca geral
+## Pacote 1 · Onda 1 — Central de pendências e busca geral (feito)
 
 **Resultado:** encontrar rapidamente uma pessoa ou algo que merece conferência, sem percorrer todos os grupos.
 
@@ -48,7 +49,7 @@ Já há avisos, totais, encerramento por grupo, anotações, atualização de ca
 
 Busca e central no conteúdo, sem aumentar o topo fixo. Nomes e números de todos os desenhos são exemplos.
 
-## Onda 2 — Proteção e recuperação do trabalho
+## Pacote 1 · Onda 2 — Proteção e recuperação do trabalho (feito)
 
 **Resultado:** saber quando o trabalho foi guardado e ter uma saída segura quando o aparelho não conseguir gravar.
 
@@ -75,7 +76,7 @@ Busca e central no conteúdo, sem aumentar o topo fixo. Nomes e números de todo
 └──────────────────────────────┘
 ```
 
-## Onda 3 — Importação com conferência das alterações
+## Pacote 2 · Onda 3 — Importação com conferência das alterações
 
 **Dependência:** Onda 2 concluída; reutiliza as marcações da Onda 1.
 
@@ -108,7 +109,7 @@ Busca e central no conteúdo, sem aumentar o topo fixo. Nomes e números de todo
 
 Lista com rolagem; ações visíveis com espaço seguro no rodapé.
 
-## Onda 4 — Cobertura e meses sem informação
+## Pacote 2 · Onda 4 — Cobertura e meses sem informação
 
 **Resultado:** entender os limites dos dados antes de interpretar os números.
 
@@ -130,7 +131,7 @@ Lista com rolagem; ações visíveis com espaço seguro no rodapé.
 └──────────────────────────────┘
 ```
 
-## Onda 5 — Roteiro de revisão para a visita
+## Pacote 2 · Onda 5 — Roteiro de revisão para a visita
 
 **Dependências:** pendências, marcações e cobertura já disponíveis.
 
@@ -155,7 +156,7 @@ Lista com rolagem; ações visíveis com espaço seguro no rodapé.
 └──────────────────────────────┘
 ```
 
-## Onda 6 — Progresso mais claro
+## Pacote 2 · Onda 6 — Progresso mais claro
 
 **Dependência:** Onda 4 para detalhar a cobertura.
 

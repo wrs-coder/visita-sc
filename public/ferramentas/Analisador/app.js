@@ -6,9 +6,9 @@
   function uid(prefix) { seq++; return prefix + Date.now().toString(36) + seq; }
 
   var state = blank(), dirty = false, addTo = null, replaceId = null, openAreas = {}, openYear = {}, openPeople = {};
-  function blank() { return { congregation: "", period: { from: "", to: "" }, studyRule: "last", year: null, preset: "6m", active: "all", groups: [{ id: "g1", name: "Grupo 1", overseer: "", note: "" }], pioneersNote: "", notes: "", done: {}, prDecisions: {}, notInactive: {}, confirm: {}, desigFilters: A.desigDefaults(), desigDecisions: { ms: {}, el: {} }, totals: { pub: {}, aux: {}, rp: {} }, s88: {}, recs: {}, progress: [], progressAuto: { periods: null }, cards: [] }; }
+  function blank() { return { congregation: "", period: { from: "", to: "" }, studyRule: "last", year: null, preset: "6m", active: "all", groups: [{ id: "g1", name: "Grupo 1", overseer: "", note: "" }], pioneersNote: "", notes: "", done: {}, prDecisions: {}, notInactive: {}, confirm: {}, desigFilters: A.desigDefaults(), desigDecisions: { ms: {}, el: {} }, totals: { pub: {}, aux: {}, rp: {} }, s88: {}, recs: {}, reviewed: {}, progress: [], progressAuto: { periods: null }, cards: [] }; }
   var INFO = {}, view = [], pend = {};
-  function touch() { dirty = true; scheduleSave(); }
+  function touch() { dirty = true; noteChange(); scheduleSave(); }
   function effArea(p) { var i = INFO[p.id]; return i && i.inactive ? "in" : p.area; }
   /** Recalcula: situação (inativos) e cópia usada nos resumos, totais e meta. Só aqui os números mudam. */
   function recalc() {
@@ -98,6 +98,7 @@
     return A.fromCircuitJson(JSON.parse(text), file.name);
   }
   async function addFiles(files, area) {
+    protect("importação");
     var data = files.filter(function (f) { return isData(f.name); });
     if (data.length) { previewImport(files.map(function (f) { return { path: f.name, file: f }; }), area); return; }
     importWarns = []; importInfo = [];
@@ -116,6 +117,7 @@
   }
   async function replaceCard(id, file) {
     var old = state.cards.filter(function (q) { return q.id === id; })[0]; if (!old) return;
+    protect("troca de cartão");
     try {
       var p = await readPdf(file);
       if (p.special) { say("Esse arquivo não é o S-21 de uma pessoa. Use “Importar S-21” para S-88 ou cartões de totais."); return; }
@@ -830,7 +832,7 @@
     $("navPrev").hidden = $("navNext").hidden = $("navPos").hidden = !curPerson.nav;
     $("navPrev").disabled = !curPerson.nav || !curPerson.nav.prev; $("navNext").disabled = !curPerson.nav || !curPerson.nav.next;
     var nav = (lastList ? '<button class="back" data-back>‹ Voltar</button>' : "") + (cards.length > 1 ? '<span class="sp"></span><button class="back" data-yall="1">Expandir todos</button><button class="back" data-yall="0">Recolher todos</button>' : "");
-    $("sheetBody").innerHTML = (nav ? '<div class="sheetnav">' + nav + "</div>" : "") + head + recBox(h) + inactBox(id) + blocks.join("");
+    $("sheetBody").innerHTML = (nav ? '<div class="sheetnav">' + nav + "</div>" : "") + head + reviewBar(h) + recBox(h) + inactBox(id) + blocks.join("");
     showSheet();
   }
   var curPerson = null, navIds = [];
@@ -1058,6 +1060,7 @@
   }
   async function runImport(groups, extras) {
     var fallback = importArea || defaultArea();
+    protect("importação");
     importInfo = [];
     (extras || []).forEach(function (x) { placeSpecial(x); });
     var made = 0, tot = { ok: 0, upd: 0, bad: [] }, ids = [];
@@ -1147,6 +1150,87 @@
     previewImport(out);
   });
 
+  // ---------- busca geral e conferência por pessoa ----------
+  var findFilter = "all", FIND_MAX = 60;
+  function personWarnCount(h) { return (h.cards || [h.main]).reduce(function (n, q) { return n + cardWarnings(q).length; }, 0); }
+  function personById(id) { return A.people(state.cards).filter(function (x) { return x.main.id === id || (x.cards || []).some(function (q) { return q.id === id; }); })[0]; }
+  function reviewBar(h) {
+    var r = (state.reviewed || {})[A.reviewKey(h)], ok = A.isReviewed(state.reviewed, h);
+    return '<div class="revbar' + (ok ? " on" : "") + '">' + (ok
+      ? "<span>✓ Conferido em " + esc(String(r.at || "").slice(8, 10) + "/" + String(r.at || "").slice(5, 7)) + '</span><button class="link" type="button" data-review="0">Desfazer</button>'
+      : "<span>" + (r ? "Os dados mudaram depois da conferência" : "Ainda não conferido") + '</span><button class="soft" type="button" data-review="1">✓ Marcar como conferido</button>') + "</div>";
+  }
+  $("sheetBody").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-review]"); if (!b || !curPerson) return;
+    var h = personById(curPerson.mainId || curPerson.id); if (!h) return;
+    state.reviewed = state.reviewed || {};
+    if (b.dataset.review === "1") state.reviewed[A.reviewKey(h)] = { sig: A.reviewSig(h), at: today() }; else delete state.reviewed[A.reviewKey(h)];
+    touch(); b.closest(".revbar").outerHTML = reviewBar(h); renderFind();
+  });
+  function renderFind() {
+    var box = $("findBox"); box.hidden = !state.cards.length; if (box.hidden) return;
+    var ppl = A.people(state.cards), q = $("search").value;
+    var warn = ppl.filter(personWarnCount), todo = ppl.filter(function (h) { return !A.isReviewed(state.reviewed, h); });
+    $("findPills").innerHTML = [["all", "Todos", ppl.length], ["warn", "Com alertas", warn.length], ["todo", "Não conferidos", todo.length]].map(function (f) {
+      return '<button class="pill" type="button" data-find="' + f[0] + '" aria-pressed="' + (findFilter === f[0]) + '">' + f[1] + "<small>" + f[2] + "</small></button>";
+    }).join("");
+    $("searchClear").hidden = !q;
+    var out = $("searchOut");
+    if (!A.normName(q) && findFilter === "all") { out.innerHTML = ""; return; }
+    var list = A.searchPeople(findFilter === "warn" ? warn : findFilter === "todo" ? todo : ppl, q).sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); });
+    if (!list.length) { out.innerHTML = '<p class="muted small">Ninguém encontrado' + (A.normName(q) ? " com esse nome" : "") + ".</p>"; return; }
+    out.innerHTML = '<p class="muted small">' + list.length + (list.length === 1 ? " pessoa" : " pessoas") + '</p><div class="findlist">' + list.slice(0, FIND_MAX).map(function (h) {
+      var n = personWarnCount(h), ys = (h.cards || [h.main]).map(function (c) { return A.cardYear(c) || "?"; }).sort().join(" · ");
+      return '<button class="item tap" type="button" data-person="' + esc(h.main.id) + '"><strong>' + esc(h.name) + "</strong><small>" + esc([areaName(effArea(h.main)) || "Sem grupo", "Ano " + ys].join(" · ")) +
+        (n ? ' · <span class="warnc">⚠ ' + n + "</span>" : "") + (A.isReviewed(state.reviewed, h) ? ' · <span class="okc">✓ Conferido</span>' : "") + "</small></button>";
+    }).join("") + "</div>" + (list.length > FIND_MAX ? '<p class="muted small">Mostrando ' + FIND_MAX + " de " + list.length + ". Digite mais letras do nome.</p>" : "");
+  }
+  $("search").addEventListener("input", renderFind);
+  $("searchClear").addEventListener("click", function () { $("search").value = ""; renderFind(); $("search").focus(); });
+  $("findPills").addEventListener("click", function (e) { var b = e.target.closest("[data-find]"); if (!b) return; findFilter = b.dataset.find; renderFind(); });
+  $("searchOut").addEventListener("click", function (e) { var b = e.target.closest("[data-person]"); if (b) { lastList = null; navFrom(b, $("searchOut")); openPerson(b.dataset.person); } });
+
+  // ---------- central de pendências: reúne os avisos que já existem, sem mudar nenhuma regra ----------
+  function followWarnings(p) {
+    var w = [], inf = INFO[p.id]; if (inf && inf.inactive) w.push("Inativo — motivo: " + inf.reason); if (inf && inf.flagNote) w.push(inf.flagNote);
+    else if (inf && inf.risk) w.push("Perigo de ficar inativo: " + inf.streak + " meses seguidos sem pregar");
+    return w;
+  }
+  function pendItems() {
+    var data = [], follow = [], totals = [];
+    A.people(state.cards).forEach(function (h) {
+      var d = [], f = [];
+      (h.cards || [h.main]).forEach(function (q) {
+        var fw = followWarnings(q);
+        fw.forEach(function (x) { if (f.indexOf(x) < 0) f.push(x); });
+        cardWarnings(q).forEach(function (x) { if (fw.indexOf(x) < 0 && d.indexOf(x) < 0) d.push(x); });
+      });
+      if (d.length) data.push({ id: h.main.id, name: h.name, text: d.join(" · ") });
+      if (f.length) follow.push({ id: h.main.id, name: h.name, text: f.join(" · ") });
+    });
+    if (hasTotals() && state.cards.length && state.period.from) {
+      var chk = A.totalsCheck(view, state.totals, { from: state.period.from, to: state.period.to });
+      chk.months.forEach(function (k) { var n = chk.rows.filter(function (r) { return r.month === k && r.diff; }).length; if (n) totals.push({ month: k, n: n }); });
+    }
+    var byName = function (a, b) { return a.name.localeCompare(b.name, "pt"); };
+    return { data: data.sort(byName), follow: follow.sort(byName), totals: totals };
+  }
+  function renderPend() {
+    var box = $("pendBox"); if (!state.cards.length) { box.innerHTML = ""; return; }
+    var p = pendItems(), n = p.data.length + p.totals.length + p.follow.length;
+    if (!n) { box.innerHTML = '<p class="pendok">✓ Nenhuma pendência encontrada nos dados</p>'; return; }
+    var person = function (x) { return '<button class="item tap" type="button" data-person="' + esc(x.id) + '"><strong>' + esc(x.name) + "</strong><small>" + esc(x.text) + "</small></button>"; };
+    var sec = function (title, hint, html) { return html ? '<div class="pendsec"><p class="divider">' + title + "</p>" + (hint ? '<p class="muted small pendhint">' + hint + "</p>" : "") + '<div class="findlist">' + html + "</div></div>" : ""; };
+    box.innerHTML = '<details class="box fold pendbox" data-fold="pend"' + (foldState().pend === 1 ? " open" : "") + "><summary><strong>Pendências · " + n + "</strong></summary>" +
+      sec("Dados dos cartões (" + p.data.length + ")", "Datas, nomes ou marcações que merecem conferência.", p.data.map(person).join("")) +
+      sec("Totais (" + p.totals.length + ")", "Meses em que o cartão de totais difere da soma dos cartões.", p.totals.map(function (t) { return '<button class="item tap" type="button" data-gocheck="1"><strong>' + esc(A.label(t.month)) + "</strong><small>" + t.n + (t.n === 1 ? " diferença" : " diferenças") + " na conferência dos totais</small></button>"; }).join("")) +
+      sec("Acompanhamento (" + p.follow.length + ")", "Não é erro de arquivo: pessoas inativas ou em perigo de ficar inativas.", p.follow.map(person).join("")) + "</details>";
+  }
+  $("pendBox").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-person]"); if (b) { lastList = null; navFrom(b, b.closest(".pendsec") || $("pendBox")); openPerson(b.dataset.person); return; }
+    if (e.target.closest("[data-gocheck]")) { if (state.active !== "all") { state.active = "all"; render(); } $("checkBox").open = true; $("checkBox").scrollIntoView({ block: "center" }); }
+  });
+
   // ---------- anotações (da pílula ativa) ----------
   function noteOf(id) { if (id === "all") return state.notes; if (id === "rp") return state.pioneersNote; var g = state.groups.filter(function (x) { return x.id === id; })[0]; return g ? g.note : ""; }
   function renderNotes() {
@@ -1177,6 +1261,7 @@
     renderExtras();
     renderGoals();
     renderNotes();
+    renderFind(); renderPend(); renderRemind();
     var w = $("welcome"), empty = !state.cards.length && !hasTotals(); if (w) w.hidden = !empty; document.body.classList.toggle("anz-empty", empty);
   }
 
@@ -1320,6 +1405,8 @@
     var data = Object.assign(snapshot(), { savedAt: new Date().toISOString() });
     download(JSON.stringify(data), "analise-" + slug(state.congregation) + "-" + today() + ".json", "application/json;charset=utf-8");
     dirty = false; say("");
+    try { localStorage.removeItem(CHG_KEY); localStorage.removeItem(SNOOZE_KEY); } catch (e) {}
+    renderRemind();
   });
   $("open").addEventListener("click", function () {
     if (dirty && state.cards.length) { askConfirm("Abrir outra análise? O que não foi salvo nesta será perdido.", function () { $("openFile").click(); }, "Abrir outra"); return; }
@@ -1329,6 +1416,8 @@
     var f = e.target.files[0]; e.target.value = ""; if (!f) return;
     try {
       var d = JSON.parse(await f.text());
+      if (!d || d.app !== "visitasc-analisador" || !Array.isArray(d.cards)) throw new Error("formato");
+      protect("abrir outra análise");
       loadData(d); dirty = false; say(""); render();
     } catch (err) { say("Este arquivo não é uma análise salva pelo Analisador de congregações."); }
   });
@@ -1344,15 +1433,18 @@
       });
       var yr = d.year ? Number(d.year) : A.yearOfMonth(d.period && d.period.to);
       state = { congregation: String(d.congregation || ""), period: d.period || { from: "", to: "" }, studyRule: d.studyRule || "last", year: yr, preset: d.preset || (d.period && d.period.from ? "custom" : "6m"), active: "all", groups: groups, pioneersNote: String(d.pioneersNote || ""), notes: String(d.notes || ""), done: d.done && typeof d.done === "object" ? d.done : {}, prDecisions: d.prDecisions && typeof d.prDecisions === "object" ? d.prDecisions : {}, notInactive: d.notInactive && typeof d.notInactive === "object" ? d.notInactive : {}, confirm: d.confirm && typeof d.confirm === "object" ? d.confirm : {}, desigFilters: Object.assign(A.desigDefaults(), d.desigFilters && typeof d.desigFilters === "object" ? d.desigFilters : {}), desigDecisions: Object.assign({ ms: {}, el: {} }, d.desigDecisions && typeof d.desigDecisions === "object" ? d.desigDecisions : {}), totals: Object.assign({ pub: {}, aux: {}, rp: {} }, d.totals && typeof d.totals === "object" ? d.totals : {}), s88: d.s88 && typeof d.s88 === "object" ? d.s88 : {}, decMeta: d.decMeta && typeof d.decMeta === "object" ? d.decMeta : {}, recs: d.recs && typeof d.recs === "object" ? d.recs : {}, progress: cleanProgress(d.progress), progressAuto: cleanAuto(d.progressAuto), cards: cards };
+      state.reviewed = d.reviewed && typeof d.reviewed === "object" ? d.reviewed : {};
       if (d.active) state.active = String(d.active);
       openAreas = {}, openYear = {}, openPeople = {}; fixPeriod(); recalc(); scheduleSave();
   }
   $("clear").addEventListener("click", function () {
-    askConfirm("Limpar grupos, cartões e anotações deste aparelho?", doClear, "Limpar tudo");
+    askConfirm("Limpar grupos, cartões e anotações deste aparelho? A cópia de recuperação também será apagada.", doClear, "Limpar tudo");
   });
   function doClear() {
     state = blank(); openAreas = {}, openYear = {}, openPeople = {}; dirty = false; recalc(); say(""); render();
     store.del().catch(function () {}); try { localStorage.removeItem(LS_KEY); } catch (e) {}
+    dropRecovery(); try { localStorage.removeItem(CHG_KEY); localStorage.removeItem(SNOOZE_KEY); } catch (e) {}
+    clearTimeout(saveT); setSave("idle"); renderRemind();
   }
 
   // ---------- guardar no aparelho (atualizar a página não apaga; só "Limpar tudo") ----------
@@ -1360,16 +1452,67 @@
   var store = (function () {
     function db() { return new Promise(function (res, rej) { if (!window.indexedDB) return rej(new Error("sem idb")); var r = indexedDB.open("analisador", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); }
     function tx(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction("kv", mode), st = t.objectStore("kv"), q = fn(st); t.oncomplete = function () { res(q && q.result); }; t.onerror = function () { rej(t.error); }; }); }); }
-    return { get: function () { return tx("readonly", function (s) { return s.get("state"); }); }, put: function (v) { return tx("readwrite", function (s) { s.put(v, "state"); }); }, del: function () { return tx("readwrite", function (s) { s.delete("state"); }); } };
+    return { get: function (k) { return tx("readonly", function (s) { return s.get(k || "state"); }); }, put: function (v, k) { return tx("readwrite", function (s) { s.put(v, k || "state"); }); }, del: function (k) { return tx("readwrite", function (s) { s.delete(k || "state"); }); } };
   })();
-  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, confirm: state.confirm || {}, desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, recs: state.recs, progress: state.progress || [], progressAuto: cleanAuto(state.progressAuto), cards: state.cards }; }
+  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, confirm: state.confirm || {}, reviewed: state.reviewed || {}, desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, recs: state.recs, progress: state.progress || [], progressAuto: cleanAuto(state.progressAuto), cards: state.cards }; }
+  // Só mostra "Guardado" depois que a gravação terminou; se os dois meios falharem, avisa e oferece o Back-up.
+  var saveSeq = 0, saveSt = "idle";
+  function setSave(st) {
+    saveSt = st;
+    var chip = $("saveChip"), txt = st === "saving" ? "Guardando…" : st === "saved" ? "✓ Guardado" : st === "failed" ? "⚠ Não guardado" : "";
+    chip.textContent = txt; chip.hidden = !txt; chip.classList.toggle("bad", st === "failed");
+    $("saveState").textContent = st === "saving" ? "Guardando neste aparelho…" : st === "failed" ? "⚠ Não foi possível guardar neste aparelho. Salve a análise em arquivo agora." : st === "saved" ? "✓ Guardado neste aparelho" : "Tudo o que você faz fica guardado neste aparelho.";
+    $("saveState").classList.toggle("bad", st === "failed");
+    $("saveWarn").hidden = st !== "failed";
+  }
   function scheduleSave() {
-    clearTimeout(saveT);
+    clearTimeout(saveT); setSave("saving");
     saveT = setTimeout(function () {
-      var d = JSON.parse(JSON.stringify(snapshot()));
-      store.put(d).catch(function () { try { localStorage.setItem(LS_KEY, JSON.stringify(d)); } catch (e) {} });
+      var d = JSON.parse(JSON.stringify(snapshot())), my = ++saveSeq;
+      var end = function (st) { if (my === saveSeq) setSave(st); };
+      store.put(d).then(function () { end("saved"); }, function () { try { localStorage.setItem(LS_KEY, JSON.stringify(d)); end("saved"); } catch (e) { end("failed"); } });
     }, 400);
   }
+
+  // ---------- recuperação local: só a última cópia, feita antes de importar, trocar ou abrir outra análise ----------
+  var REC_KEY = "analisador.recovery", CHG_KEY = "analisador.changedAt", SNOOZE_KEY = "analisador.backupSnooze", recMeta = null;
+  function recInfo(r) { return r && r.data ? { at: r.at, reason: r.reason, congregation: r.data.congregation || "", period: r.data.period || {}, cards: (r.data.cards || []).length } : null; }
+  function protect(reason) {
+    try {
+      if (!state.cards.length) return;
+      var r = { at: new Date().toISOString(), reason: reason, data: JSON.parse(JSON.stringify(snapshot())) };
+      recMeta = recInfo(r); renderRecovery();
+      store.put(r, "recovery").catch(function () { try { localStorage.setItem(REC_KEY, JSON.stringify(r)); } catch (e) { recMeta = null; renderRecovery(); } });
+    } catch (e) { console.warn("[Analisador] Cópia de recuperação não feita:", e); }
+  }
+  function readRecovery() { return store.get("recovery").catch(function () { return null; }).then(function (r) { if (r) return r; try { return JSON.parse(localStorage.getItem(REC_KEY) || "null"); } catch (e) { return null; } }); }
+  function dropRecovery() { recMeta = null; store.del("recovery").catch(function () {}); try { localStorage.removeItem(REC_KEY); } catch (e) {} renderRecovery(); }
+  function dayTime(iso) { var d = new Date(iso); return isNaN(d) ? "" : String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + " às " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  function recLabel(m) { return [(m.congregation || "Sem nome"), m.period && m.period.from ? A.label(m.period.from) + " a " + A.label(m.period.to) : "", m.cards + (m.cards === 1 ? " cartão" : " cartões"), dayTime(m.at)].filter(Boolean).join(" · "); }
+  function renderRecovery() {
+    var b = $("recover"); b.hidden = !recMeta;
+    $("recNote").textContent = recMeta ? "Só a última cópia fica guardada. Limpar os dados do navegador também apaga esta cópia; para segurança, use “Salvar análise”." : "Antes de importar, trocar cartão ou abrir outra análise, o Analisador guarda aqui uma cópia de recuperação.";
+    if (recMeta) $("recoverSub").textContent = "Antes de: " + recMeta.reason + " — " + recLabel(recMeta);
+  }
+  $("recover").addEventListener("click", function () {
+    if (!recMeta) return;
+    askConfirm("Restaurar a análise guardada? " + recLabel(recMeta) + ". A análise aberta agora passa a ser a cópia de recuperação.", function () {
+      readRecovery().then(function (r) {
+        if (!r || !r.data) { say("A cópia de recuperação não está mais neste aparelho."); dropRecovery(); return; }
+        var had = state.cards.length;
+        if (had) protect("restauração");
+        try { loadData(r.data); dirty = false; render(); say("Análise restaurada" + (had ? ". A anterior ficou guardada em 📤 Back-up › Recuperação local." : ".")); if (!had) dropRecovery(); }
+        catch (e) { say("Não foi possível restaurar esta cópia."); }
+      });
+    }, "Restaurar");
+  });
+  // Lembrete discreto de Back-up: alterações sem arquivo de Back-up há 3 dias ou mais.
+  function noteChange() { try { if (!localStorage.getItem(CHG_KEY)) localStorage.setItem(CHG_KEY, new Date().toISOString()); } catch (e) {} }
+  function renderRemind() {
+    var n = 0; try { n = state.cards.length ? A.backupDue(Date.now(), localStorage.getItem(CHG_KEY), localStorage.getItem(SNOOZE_KEY)) : 0; } catch (e) {}
+    $("backupRemind").hidden = !n; if (n) $("remindText").textContent = "💾 Há alterações sem Back-up há " + n + " dias.";
+  }
+  $("remindX").addEventListener("click", function () { try { localStorage.setItem(SNOOZE_KEY, new Date().toISOString()); } catch (e) {} renderRemind(); });
   window.addEventListener("pagehide", function () { if (saveT) { clearTimeout(saveT); saveT = null; try { localStorage.setItem(LS_KEY, JSON.stringify(snapshot())); } catch (e) {} } });
   $("recalc").addEventListener("click", function () { fixPeriod(); recalc(); render(); say("Dados recalculados com as mudanças dos cartões."); });
   $("mergePeople").addEventListener("click", function () {
@@ -1794,8 +1937,8 @@
       var r = await receiveDrop(raw);
       if (r.kind !== "analise") throw new Error("Este código é para a Pauta do Visita SC, não para o Analisador.");
       var d = JSON.parse(r.text);
-      var apply = function () { try { loadData(d); dirty = false; render(); $("sheet").close(); say("Análise recebida."); } catch (err) { $("dropErr").textContent = "O conteúdo recebido não é uma análise válida."; } };
-      if (dirty && state.cards.length) { $("sheet").close(); askConfirm("Abrir a análise recebida? O que não foi salvo nesta será perdido.", function () { loadData(d); dirty = false; render(); say("Análise recebida."); }, "Abrir recebida"); }
+      var apply = function () { try { protect("análise recebida"); loadData(d); dirty = false; render(); $("sheet").close(); say("Análise recebida."); } catch (err) { $("dropErr").textContent = "O conteúdo recebido não é uma análise válida."; } };
+      if (dirty && state.cards.length) { $("sheet").close(); askConfirm("Abrir a análise recebida? O que não foi salvo nesta será perdido.", function () { protect("análise recebida"); loadData(d); dirty = false; render(); say("Análise recebida."); }, "Abrir recebida"); }
       else apply();
     } catch (err) { if ($("dropErr")) $("dropErr").textContent = err.message || "Não foi possível receber."; }
     finally { if (go) go.disabled = false; }
@@ -1856,5 +1999,6 @@
     // Atualizar a página (F5) também recalcula, igual a "⟳ Recalcular dados".
     try { fixPeriod(); recalc(); } catch (e) { console.warn("[Analisador] Recalcular ao abrir falhou:", e); }
     render();
+    readRecovery().then(function (r) { recMeta = recInfo(r); renderRecovery(); });
   })();
 })();

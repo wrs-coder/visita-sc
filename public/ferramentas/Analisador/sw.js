@@ -1,6 +1,6 @@
 // Analisador — modo sem internet próprio (escopo só /ferramentas/Analisador/).
 // Independente do public/sw.js do app VisitaSC. Página: rede primeiro; arquivos: cópia + atualização.
-const CACHE = "analisador-v28";
+const CACHE = "analisador-v29";
 const PAGE = "/ferramentas/Analisador/";
 const FILES = [
   PAGE,
@@ -16,7 +16,7 @@ const FILES = [
   "/ferramentas/S21_Export/converter.js",
 ];
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => (f === PAGE || /\.(png|webmanifest)$/.test(f) || f.endsWith("pdf-lib.min.js") ? f : f + "?v=28")))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => (f === PAGE || /\.(png|webmanifest)$/.test(f) || f.endsWith("pdf-lib.min.js") ? f : f + "?v=29")))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
@@ -31,10 +31,17 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (req.mode === "navigate") {
-    e.respondWith(fetch(req).then((r) => {
-      if (r.ok) { const cp = r.clone(); caches.open(CACHE).then((c) => c.put(PAGE, cp)); }
+    // Rede primeiro, mas sem esperar para sempre: com sinal fraco, abre a cópia guardada depois de 3 s.
+    const net = fetch(req).then((r) => {
+      if (r.ok) { const cp = r.clone(); return caches.open(CACHE).then((c) => c.put(PAGE, cp)).then(() => r, () => r); }
       return r;
-    }).catch(() => caches.match(PAGE)));
+    });
+    e.waitUntil(net.catch(() => {}));
+    e.respondWith(caches.match(PAGE).then((hit) => {
+      if (!hit) return net;
+      const slow = new Promise((res) => setTimeout(() => res(hit), 3000));
+      return Promise.race([net.catch(() => hit), slow]);
+    }));
     return;
   }
   if (!FILES.includes(url.pathname)) return;

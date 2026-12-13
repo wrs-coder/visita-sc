@@ -210,3 +210,7 @@
 ## Resumo da Semana — Pauta como aba e Cronograma no calendário (12/12)
 - [x] Aba "Pauta" (prévia como os anciãos, somente leitura) no lugar do Cronograma.
 - [x] Cronograma aberto pelo ícone de calendário ao lado dos três pontinhos.
+
+## Analisador — evolução em dois pacotes (13/12)
+- [x] Pacote 1: busca geral de publicadores, central de pendências, conferência por pessoa, aviso de gravação, recuperação local, lembrete de Back-up e abertura com sinal fraco
+- [ ] Pacote 2: importação com conferência das alterações, cobertura dos meses, roteiro da visita e Progresso mais claro (aguarda o "pode executar" do usuário)
