@@ -2,20 +2,18 @@
 
 ## Objetivo e limites
 
-Melhorar a confiança nos dados, a rapidez da conferência e a preparação da visita, sem transformar indicadores em decisões automáticas sobre pessoas.
+Melhorar confiança nos dados, conferência e preparação da visita, sem decisões automáticas sobre pessoas.
 
-O plano reúne as sete sugestões em seis ondas. Cada onda terá entrega e validação próprias; não é necessário executar todas de uma vez. A ordem começa pela revisão diária, protege o trabalho antes de mudar a importação e termina na comparação entre visitas.
+As sete sugestões ficam em seis ondas independentes: revisão diária → proteção → importação → cobertura → roteiro → progresso. Cada onda terá entrega e validação próprias.
 
-Regras permanentes:
-- Seguir `instructions.md` e, especificamente para estas ferramentas, `instructions-ferramentas.md`.
-- Manter o Analisador separado do aplicativo Visita SC, da versão do app e do APK/AAB. Não alterar o Conversor S-21 neste plano.
-- Processar e guardar os dados no aparelho. Nenhum envio novo pela internet; preservar a Ponte Rápida existente, apenas por ação do usuário.
-- Funcionar sem internet e com sinal fraco, depois do primeiro carregamento dos arquivos necessários. A primeira abertura em um aparelho sem cópia ainda exige internet.
-- Preservar cartões, anotações, confirmações, grupos, exportações e Back-ups antigos.
-- Não mudar as regras de inatividade, risco de inatividade, estudos, pioneiros ou potenciais designações.
-- Preservar os momentos atuais de atualização dos resumos. Buscar, filtrar ou marcar uma revisão não recalcula relatórios.
-- Antes de mudanças de tela, usar prévia ASCII de celular, com referência iOS/One UI. Os desenhos abaixo fazem parte da aprovação.
-- Novos blocos terão recolher/expandir; nenhum botão ficará encoberto pelas barras do celular.
+### Regras permanentes
+- Seguir `instructions.md` e `instructions-ferramentas.md`; preservar o funcionamento atual.
+- Tudo no aparelho, sem novos envios, login ou nuvem. Preservar a Ponte Rápida por ação explícita.
+- Isolamento do Visita SC, Conversor S-21 e APK/AAB; não mudar versão, notas ou Ajuda do app.
+- Preservar cartões, anotações, grupos, confirmações, exportações e Back-ups antigos.
+- Não mudar cálculos ou regras de classificação. Busca e revisão não recalculam relatórios.
+- Funcionar sem internet e com sinal fraco após baixar os arquivos necessários; primeira abertura sem cópia exige internet.
+- Prévias ASCII abaixo para aprovação, referência iOS/One UI, blocos recolhíveis e ações livres das barras do celular.
 
 ## Base conferida
 
@@ -35,31 +33,22 @@ O código já tem avisos nos cartões, conferência dos totais, encerramento por
 
 ### Prévia de celular
 
-Manter os atalhos atuais e as pílulas de grupos. A busca e a central ficam no conteúdo, sem aumentar o topo fixo.
-
 ```text
-┌──────────────────────────────────┐
-│ Analisador                 🛠  ⌃ │
-│ [Geral] [Grupo 1] [Pioneiros] →   │
-├──────────────────────────────────┤
-│ [ Buscar publicador…           ] │
-│ [Todos] [Com alertas] →           │
-│                                  │
-│ Pendências · 5                 ⌄ │
-│ Dados a conferir                 │
-│ Ana · data de batismo          › │
-│ Totais · diferença em outubro  › │
-│ Acompanhamento                   │
-│ João · alerta existente        › │
-│                                  │
-│ Resumo atual                  ⌃ │
-│ … conteúdo preservado …          │
-├──────────────────────────────────┤
-│ Nova    Progresso    Pauta    PDF │
-└──────────────────────────────────┘
+┌──────────────────────────────┐
+│ Analisador              🛠 ⌃ │
+│ [Geral] [Grupo 1] [PR] →      │
+│ [Buscar publicador…        ] │
+│ [Todos] [Com alertas] →       │
+│ Pendências · 5             ⌄ │
+│ Dados: Ana · data          › │
+│ Totais: outubro            › │
+│ Acompanhamento: João       › │
+│ Resumo existente           ⌃ │
+│ Nova  Progresso  Pauta  PDF   │
+└──────────────────────────────┘
 ```
 
-Números e nomes dos desenhos são apenas exemplos, não dados reais.
+Busca e central no conteúdo, sem aumentar o topo fixo. Nomes e números de todos os desenhos são exemplos.
 
 ## Onda 2 — Proteção e recuperação do trabalho
 
@@ -76,24 +65,18 @@ Números e nomes dos desenhos são apenas exemplos, não dados reais.
 
 ### Prévia de celular
 
-O estado de gravação será discreto; recuperação ficará no Back-up existente.
-
 ```text
-┌──────────────────────────────────┐
-│ Back-up                       ✕ │
-├──────────────────────────────────┤
-│ ✓ Guardado neste aparelho        │
-│ [ Salvar análise (.json)       ] │
-│ [ Abrir análise               ] │
-│                                  │
-│ Recuperação local             ⌄ │
-│ Antes da última importação       │
-│ Congregação · período · data     │
-│ [ Ver e restaurar             ] │
-│                                  │
-│ Limpar dados do navegador pode   │
-│ apagar também esta cópia.        │
-└──────────────────────────────────┘
+┌──────────────────────────────┐
+│ Back-up                    ✕ │
+│ ✓ Guardado neste aparelho    │
+│ [Salvar análise (.json)    ] │
+│ [Abrir análise            ] │
+│ Recuperação local          ⌄ │
+│ Congregação · período · data │
+│ [Ver e restaurar          ] │
+│ Limpar o navegador pode      │
+│ apagar também esta cópia.    │
+└──────────────────────────────┘
 ```
 
 ## Onda 3 — Importação com conferência das alterações
@@ -115,25 +98,21 @@ O estado de gravação será discreto; recuperação ficará no Back-up existent
 ### Prévia de celular
 
 ```text
-┌──────────────────────────────────┐
-│ Conferir importação           ✕ │
-├──────────────────────────────────┤
-│ [Novos 3] [Atualizados 2] →       │
-│ Sem mudanças: 8 · Não lidos: 1    │
-│                                  │
-│ Ana · ano de serviço          ⌃ │
-│ Outubro · estudos: 1 → 2         │
-│ [● Usar importado]               │
-│ [○ Manter cartão atual]          │
-│                                  │
-│ Assistência e totais           ⌄ │
-│ Arquivos não reconhecidos      ⌄ │
-│                                  │
-│ [Cancelar] [Confirmar importação] │
-└──────────────────────────────────┘
+┌──────────────────────────────┐
+│ Conferir importação        ✕ │
+│ [Novos 3] [Atualizados 2] →   │
+│ Iguais: 8 · Não lidos: 1      │
+│ Ana · ano                  ⌃ │
+│ Estudos: outubro · 1 → 2     │
+│ [● Usar importado]           │
+│ [○ Manter atual]             │
+│ Assistência e totais        ⌄ │
+│ Não reconhecidos            ⌄ │
+│ [Cancelar] [Confirmar]       │
+└──────────────────────────────┘
 ```
 
-A lista rola; as ações ficam visíveis com espaço seguro no rodapé.
+Lista com rolagem; ações visíveis com espaço seguro no rodapé.
 
 ## Onda 4 — Cobertura e meses sem informação
 
@@ -150,14 +129,13 @@ A lista rola; as ações ficam visíveis com espaço seguro no rodapé.
 ### Prévia de celular
 
 ```text
-┌──────────────────────────────────┐
-│ Cobertura do período          ⌃ │
-│ Cartões · 5 de 6 meses           │
-│ [Jun ✓] [Jul ✓] [Ago ?] →        │
-│ Agosto: conferir informações     │
-│ Assistência: cobertura própria   │
-│ [ Ver detalhes                ] │
-└──────────────────────────────────┘
+┌──────────────────────────────┐
+│ Cobertura do período       ⌃ │
+│ Cartões · 5 de 6 meses       │
+│ [Jun ✓] [Jul ✓] [Ago ?] →    │
+│ Agosto: conferir informação  │
+│ [Ver detalhes             ] │
+└──────────────────────────────┘
 ```
 
 ## Onda 5 — Roteiro de revisão para a visita
@@ -177,15 +155,14 @@ A lista rola; as ações ficam visíveis com espaço seguro no rodapé.
 ### Prévia de celular
 
 ```text
-┌──────────────────────────────────┐
-│ Roteiro da visita             ⌃ │
-│ [A conferir] [Conferidos] →       │
-│                                  │
-│ Ana · Grupo 1                  › │
-│ [Conversar na visita         ▾] │
-│ Observação: …                    │
-│ [ Abrir cartão                ] │
-└──────────────────────────────────┘
+┌──────────────────────────────┐
+│ Roteiro da visita          ⌃ │
+│ [A conferir] [Conferidos] →   │
+│ Ana · Grupo 1              › │
+│ [Conversar na visita     ▾] │
+│ Observação: …                │
+│ [Abrir cartão             ] │
+└──────────────────────────────┘
 ```
 
 ## Onda 6 — Progresso mais claro
@@ -205,19 +182,16 @@ A lista rola; as ações ficam visíveis com espaço seguro no rodapé.
 ### Prévia de celular
 
 ```text
-┌──────────────────────────────────┐
-│ Progresso                     ✕ │
-│ Visitas comparadas            ⌄ │
-│                                  │
-│ Publicadores                  ⌃ │
-│ 80 → 84                          │
-│ +4 publicadores · +5%            │
-│                                  │
-│ Cobertura dos períodos        ⌄ │
-│ Anterior: 6/6 · Atual: 5/6        │
-│ Atenção: cobertura diferente     │
-│ Gráficos e tabela existentes   ⌄ │
-└──────────────────────────────────┘
+┌──────────────────────────────┐
+│ Progresso                  ✕ │
+│ Visitas comparadas         ⌄ │
+│ Publicadores               ⌃ │
+│ 80 → 84 · +4 · +5%           │
+│ Cobertura                  ⌄ │
+│ Anterior: 6/6 · Atual: 5/6    │
+│ Atenção: cobertura diferente │
+│ Gráficos e tabela atuais    ⌄ │
+└──────────────────────────────┘
 ```
 
 ## Detalhes técnicos e arquivos previstos
