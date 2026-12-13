@@ -5,7 +5,7 @@
 Melhorar confiança nos dados, conferência e preparação da visita, sem decisões automáticas sobre pessoas. Entrega em dois pacotes para economizar créditos, com boa visualização no celular e no site.
 
 - **Pacote 1 — Essencial (concluído):** Onda 1 (pendências, busca geral, conferência por pessoa) + Onda 2 (proteção e recuperação do trabalho).
-- **Pacote 2 — Restante (a fazer):** Onda 3 (importação com conferência das alterações) + Onda 4 (cobertura e meses sem informação) + Onda 5 (roteiro da visita) + Onda 6 (Progresso mais claro).
+- **Pacote 2 — Restante (concluído):** Onda 3 (importação com conferência das alterações) + Onda 4 (cobertura e meses sem informação) + Onda 5 (roteiro da visita) + Onda 6 (Progresso mais claro).
 
 ### Regras permanentes
 - Seguir `instructions.md` e `instructions-ferramentas.md`; preservar o funcionamento atual.

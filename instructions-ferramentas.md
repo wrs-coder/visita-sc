@@ -88,3 +88,10 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - No topo fixo do cartão S-21 ficam as setas `‹ N de M ›` (seguem a ordem da lista de onde o cartão foi aberto, sem fechar a janela) e o botão `⚠️` (Alerta), que grava `• Nome: observação` nas anotações do grupo da pessoa (ou Pioneiros/Geral), preservando o que já estava escrito.
 
 - Leitura de PDF (Conversor S-21 e Analisador, 13/12/2026): `S21.readFields` lê primeiro o índice do formulário; se o nome do cartão não vier dali, lê os campos direto nas anotações de cada folha (PDFs regravados por outros programas trazem o índice vazio). O cartão comum continua lido como antes.
+
+### Analisador — Pacote 2 (13/12/2026)
+- Importação mostra novos, atualizados (diferenças), iguais e arquivos não lidos; só a confirmação aplica alterações, após a cópia de recuperação. Cancelar preserva a análise.
+- Cobertura distingue participação, zero escrito, mês em branco e falta do cartão do ano; vazio não vira zero nem muda as classificações.
+- Roteiro escolhido no cartão: A conferir, Conversar na visita ou Conferido, com observação opcional. Vai no Back-up; remover não apaga o cartão nem muda relatórios ou anotações.
+- Progresso mostra diferença absoluta junto ao percentual e cobertura/duração/pessoas quando disponíveis. Dados antigos sem detalhes mostram indisponibilidade; os cálculos e o envio para a Pauta permanecem compatíveis.
+- Alterar situação, filtro ou mês não recolhe a seção que o usuário abriu.

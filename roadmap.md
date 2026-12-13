@@ -213,4 +213,6 @@
 
 ## Analisador — evolução em dois pacotes (13/12)
 - [x] Pacote 1: busca geral de publicadores, central de pendências, conferência por pessoa, aviso de gravação, recuperação local, lembrete de Back-up e abertura com sinal fraco
-- [ ] Pacote 2: importação com conferência das alterações, cobertura dos meses, roteiro da visita e Progresso mais claro (aguarda o "pode executar" do usuário)
+- [x] Pacote 2: importação com conferência das alterações, cobertura dos meses, roteiro da visita e Progresso mais claro.
+- [x] Revisão final: roteiro e filtros não recolhem ao editar; celular 393×687 e computador 1280×1800; edição sem rede, Back-up exportado/reaberto e 1.203 testes aprovados (182 das ferramentas).
+- [ ] Publicar o site para disponibilizar os dois pacotes em visitasc.com.br (ação do Wanderson).

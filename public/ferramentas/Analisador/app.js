@@ -289,12 +289,17 @@
   // Listas de alerta recolhíveis; aberto/fechado fica salvo neste aparelho.
   var FOLD_KEY = "analisador.fold";
   function foldState() { try { return JSON.parse(localStorage.getItem(FOLD_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  // O toggle é assíncrono: ao redesenhar, vale a seção atual, não o evento ainda pendente.
+  function foldOpen(box, key) {
+    var d = box.querySelector("details[data-fold]");
+    return d ? d.open : foldState()[key] === 1;
+  }
   function foldBox(key, cls, title, body) {
     var closed = foldState()[key] === 0;
     return '<details class="' + cls + ' fold" data-fold="' + esc(key) + '"' + (closed ? "" : " open") + '><summary><strong>' + esc(title) + "</strong></summary>" + body + "</details>";
   }
   document.addEventListener("toggle", function (e) {
-    var d = e.target; if (!d || !d.getAttribute || !d.getAttribute("data-fold")) return;
+    var d = e.target; if (!d || !d.isConnected || !d.getAttribute || !d.getAttribute("data-fold")) return;
     var s = foldState(); s[d.getAttribute("data-fold")] = d.open ? 1 : 0; try { localStorage.setItem(FOLD_KEY, JSON.stringify(s)); } catch (x) { /* sem espaço */ }
   }, true);
   function riskHtml(id) {
@@ -1291,12 +1296,13 @@
   }
   function renderPend() {
     var box = $("pendBox"); if (!state.cards.length) { box.innerHTML = ""; return; }
+    var opened = foldOpen(box, "pend");
     var p = pendItems(), iss = cleanIssues(state.importIssues), cov = state.period.from ? A.coverage(state.cards, state.totals, state.s88, state.period.from, state.period.to).filter(function (c) { return !c.ok; }) : [];
     var n = p.data.length + p.totals.length + p.follow.length + (iss ? iss.items.length : 0) + cov.length;
     if (!n) { box.innerHTML = '<p class="pendok">✓ Nenhuma pendência encontrada nos dados</p>'; return; }
     var person = function (x) { return '<button class="item tap" type="button" data-person="' + esc(x.id) + '"><strong>' + esc(x.name) + "</strong><small>" + esc(x.text) + "</small></button>"; };
     var sec = function (title, hint, html) { return html ? '<div class="pendsec"><p class="divider">' + title + "</p>" + (hint ? '<p class="muted small pendhint">' + hint + "</p>" : "") + '<div class="findlist">' + html + "</div></div>" : ""; };
-    box.innerHTML = '<details class="box fold pendbox" data-fold="pend"' + (foldState().pend === 1 ? " open" : "") + "><summary><strong>Pendências · " + n + "</strong></summary>" +
+    box.innerHTML = '<details class="box fold pendbox" data-fold="pend"' + (opened ? " open" : "") + "><summary><strong>Pendências · " + n + "</strong></summary>" +
       (iss ? sec("Arquivos não lidos (" + iss.items.length + ")", "Última importação" + (iss.at ? " em " + iss.at.slice(8, 10) + "/" + iss.at.slice(5, 7) : "") + '. Ficaram de fora da análise. <button class="link" type="button" data-issclear>Dispensar aviso</button>', iss.items.map(function (i) { return '<div class="item"><strong>' + esc(i.name) + "</strong><small>" + esc(i.why) + "</small></div>"; }).join("")) : "") +
       sec("Cobertura (" + cov.length + ")", "Meses do período sem nenhum relatório nos cartões. Pelo arquivo não é possível confirmar se ninguém relatou ou se faltou lançar.", cov.map(function (c) { return '<button class="item tap" type="button" data-gocov="' + c.month + '"><strong>' + esc(A.label(c.month)) + "</strong><small>Nenhum cartão com relatório neste mês</small></button>"; }).join("")) +
       sec("Dados dos cartões (" + p.data.length + ")", "Datas, nomes ou marcações que merecem conferência.", p.data.map(person).join("")) +
@@ -1315,6 +1321,7 @@
   function renderCoverage() {
     var box = $("covBox");
     if (!state.cards.length || !state.period.from || state.active !== "all") { box.innerHTML = ""; return; }
+    var opened = foldOpen(box, "cov");
     var list = A.coverage(state.cards, state.totals, state.s88, state.period.from, state.period.to), ok = list.filter(function (c) { return c.ok; }).length;
     if (!list.some(function (c) { return c.month === covMonth; })) covMonth = (list.filter(function (c) { return !c.ok; })[0] || list[list.length - 1] || {}).month || "";
     var c = list.filter(function (x) { return x.month === covMonth; })[0], yn = function (v) { return v ? "✓ recebido" : "— não recebido"; };
@@ -1324,7 +1331,7 @@
       (c.blank ? "<li><b>" + c.blank + "</b> com o mês em branco — não é possível confirmar pelo arquivo se não participou ou se faltou lançar</li>" : "") +
       (c.noCard ? "<li><b>" + c.noCard + "</b> sem cartão do ano de serviço deste mês</li>" : "") +
       "<li>S-21 de totais: " + yn(c.totals) + "</li><li>Assistência (S-88): " + yn(c.s88) + "</li></ul></div>";
-    box.innerHTML = '<details class="box fold covbox" data-fold="cov"' + (foldState().cov === 1 ? " open" : "") + "><summary><strong>Cobertura do período · " + ok + " de " + list.length + (list.length === 1 ? " mês" : " meses") + (ok < list.length ? " ⚠" : "") + "</strong></summary>" +
+    box.innerHTML = '<details class="box fold covbox" data-fold="cov"' + (opened ? " open" : "") + "><summary><strong>Cobertura do período · " + ok + " de " + list.length + (list.length === 1 ? " mês" : " meses") + (ok < list.length ? " ⚠" : "") + "</strong></summary>" +
       '<p class="muted small">Mostra o que os arquivos trazem em cada mês. Ter dados no mês não prova que todos relataram.</p>' +
       '<div class="pillrow covpills" role="group" aria-label="Meses do período">' + list.map(function (x) { return '<button class="pill' + (x.ok ? "" : " covmiss") + '" type="button" data-cov="' + x.month + '" aria-pressed="' + (x.month === covMonth) + '">' + esc(shortM(x.month)) + " " + (x.ok ? "✓" : "?") + "</button>"; }).join("") + "</div>" + det + "</details>";
   }
@@ -1334,6 +1341,7 @@
   var routeFilter = "all";
   function renderRoute() {
     var box = $("routeBox"); if (!state.cards.length) { box.innerHTML = ""; return; }
+    var opened = foldOpen(box, "route");
     var list = A.routeClean(state.route), by = {}; A.people(state.cards).forEach(function (h) { by[A.reviewKey(h)] = h; });
     var cnt = function (k) { return list.filter(function (x) { return x.status === k; }).length; };
     if (routeFilter !== "all" && !cnt(routeFilter)) routeFilter = "all";
@@ -1344,7 +1352,7 @@
         '<div class="routerow"><select data-rstatus aria-label="' + esc("Situação de " + x.name) + '">' + A.ROUTE_STATES.map(function (s) { return '<option value="' + s.key + '"' + (s.key === x.status ? " selected" : "") + ">" + s.label + "</option>"; }).join("") + '</select><button class="x" type="button" data-rdel aria-label="' + esc("Tirar " + x.name + " do roteiro") + '">✕</button></div>' +
         '<input data-rnote type="text" autocomplete="off" maxlength="500" placeholder="Observação (opcional)" aria-label="' + esc("Observação sobre " + x.name) + '" value="' + esc(x.note) + '"></div>';
     }).join("");
-    box.innerHTML = '<details class="box fold routebox" data-fold="route"' + (foldState().route === 1 ? " open" : "") + "><summary><strong>📋 Roteiro da visita · " + list.length + "</strong></summary>" +
+    box.innerHTML = '<details class="box fold routebox" data-fold="route"' + (opened ? " open" : "") + "><summary><strong>📋 Roteiro da visita · " + list.length + "</strong></summary>" +
       (list.length ? '<div class="pillrow" role="group" aria-label="Filtro do roteiro">' + pills.map(function (f) { return '<button class="pill" type="button" data-rfilter="' + f[0] + '" aria-pressed="' + (routeFilter === f[0]) + '">' + f[1] + "<small>" + f[2] + "</small></button>"; }).join("") + '</div><div class="routelist">' + rows + "</div>"
         : '<p class="muted small">Ainda vazio. Abra o cartão de uma pessoa e toque em “＋ Adicionar ao roteiro”.</p>') +
       '<p class="muted small">O roteiro é só seu: não muda relatórios nem alertas e vai junto no Back-up.</p></details>';

@@ -6,3 +6,7 @@
 - The pendencies center and the global search only regroup existing card warnings and the totals check; they never recalculate or classify, so numbers cannot drift from the summaries.
 - "Guardado" is shown only after the on-device write resolves; one last recovery copy (IndexedDB key "recovery", localStorage fallback) is taken before imports, card replacement and opening another analysis, and "Limpar tudo" deletes it, because a failed write must never look like success.
 - The Analisador service worker serves the cached page after 3 s without a network answer, so weak signal never blocks opening.
+- Import batches are staged without mutations and show new/updated/unchanged/unread files before confirmation; recovery precedes applying cards, so cancellation preserves the analysis.
+- Coverage reads existing month values without replacing blanks with zeros or changing classifications; Progress keeps optional span/people metadata and warns about partial or unequal periods, so old backups remain compatible.
+- The visit route is optional snapshot data keyed by reviewKey with status/note only; removing a route item never removes a card or changes monthly totals.
+- Redrawn pendencies, coverage and visit-route sections take open state from the connected details element before saved preferences; detached toggle events are ignored, because toggle persistence is asynchronous.

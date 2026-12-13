@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { runInNewContext } from "node:vm";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -88,6 +89,21 @@ describe("Analisador — cobertura do período", () => {
   it("mês fora do ano do cartão conta como sem cartão", () => {
     const cov = A.coverage([card("a", "Ana Lima")], {}, {}, "2026-09", "2026-09");
     expect(cov[0]).toMatchObject({ noCard: 1, reported: 0, blank: 0, ok: false });
+  });
+});
+
+describe("Analisador — seções abertas durante a edição", () => {
+  const source = APP.slice(APP.indexOf("function foldOpen("), APP.indexOf("function foldBox("));
+  const resolveOpen = runInNewContext("(" + source.trim() + ")", { foldState: () => ({ route: 0, cov: 1 }) }) as (box: { querySelector: () => { open: boolean } | null }, key: string) => boolean;
+  it("preserva roteiro aberto mesmo antes de o toggle salvar a preferência", () => {
+    expect(resolveOpen({ querySelector: () => ({ open: true }) }, "route")).toBe(true);
+  });
+  it("preserva seção fechada mesmo quando a preferência antiga diz aberta", () => {
+    expect(resolveOpen({ querySelector: () => ({ open: false }) }, "cov")).toBe(false);
+  });
+  it("usa a preferência do aparelho quando a seção ainda não existe", () => {
+    expect(resolveOpen({ querySelector: () => null }, "cov")).toBe(true);
+    expect(resolveOpen({ querySelector: () => null }, "route")).toBe(false);
   });
 });
 
