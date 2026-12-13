@@ -134,7 +134,7 @@ Lista com rolagem; ações visíveis com espaço seguro no rodapé.
 
 **Dependências:** pendências, marcações e cobertura já disponíveis.
 
-**Resultado:** transformar itens escolhidos pelo superintendente em um roteiro prático, sem decisões automáticas.
+**Resultado:** organizar um roteiro escolhido pelo superintendente.
 
 ### Etapas
 1. Adicionar pendência ou pessoa ao roteiro somente por escolha do superintendente.
@@ -159,7 +159,7 @@ Lista com rolagem; ações visíveis com espaço seguro no rodapé.
 
 **Dependência:** Onda 4 para detalhar a cobertura.
 
-**Resultado:** interpretar a comparação já existente sem confundir diferenças nos arquivos com mudanças na atividade.
+**Resultado:** interpretar a comparação sem confundir arquivos incompletos com atividade.
 
 ### Etapas
 1. Mostrar diferença absoluta junto ao percentual, mantendo base zero sem percentual.
@@ -203,4 +203,4 @@ Lista com rolagem; ações visíveis com espaço seguro no rodapé.
 
 ## Fora do escopo
 
-Decisões automáticas sobre pessoas, mudança das regras atuais, envio novo do roteiro ao app, novas exportações, Conversor S-21 e Play Store. A seleção de ano existente será preservada.
+Novas exportações, envio do roteiro ao app e Play Store. Preservar a seleção de ano existente.
