@@ -17,7 +17,7 @@ As sete sugestões ficam em seis ondas independentes: revisão diária → prote
 
 ## Base conferida
 
-O código já tem avisos nos cartões, conferência dos totais, encerramento por grupo, anotações, atualização na importação, vinculação entre anos e Progresso. A gravação local tem alternativa, mas os caminhos consultados de falha não mostram aviso final ao usuário. O modo sem internet próprio tenta a rede antes da cópia na abertura; será protegido contra espera prolongada com sinal fraco.
+Já há avisos, totais, encerramento por grupo, anotações, atualização de cartões, vínculos entre anos e Progresso. A gravação local consultada não mostra aviso final quando ambos os meios falham. A abertura tenta a rede antes da cópia; será protegida contra espera prolongada.
 
 ## Onda 1 — Central de pendências e busca geral
 
@@ -28,8 +28,6 @@ O código já tem avisos nos cartões, conferência dos totais, encerramento por
 2. Mostrar motivo e origem; abrir o cartão ou a conferência dos totais e permitir voltar ao contexto anterior.
 3. Buscar nomes em toda a congregação, incluindo pioneiros e inativos, sem distinguir acentos/maiúsculas. Mostrar grupo e anos sem duplicar a pessoa.
 4. Filtrar Todos, Com alertas e Ainda não conferidos. Guardar a conferência por pessoa, independente do encerramento por grupo; reabri-la quando dados relevantes mudarem.
-
-**Aceitação:** busca entre anos, navegação de volta, marcações no Back-up e totais inalterados. Erros detalhados de arquivos entrarão na Onda 3.
 
 ### Prévia de celular
 
@@ -61,8 +59,6 @@ Busca e central no conteúdo, sem aumentar o topo fixo. Nomes e números de todo
 4. Oferecer lembrete discreto e dispensável de Back-up. Explicar que limpar o navegador também pode apagar a recuperação local; “Limpar tudo” deve removê-la explicitamente.
 5. Usar a cópia disponível na abertura sem esperar indefinidamente pela rede; preservar atualização dos arquivos, apenas no Analisador.
 
-**Aceitação:** gravação normal, falha principal, falha de ambos, restauração, reabertura sem internet e rede sem resposta. Atualização de arquivos não apaga análise.
-
 ### Prévia de celular
 
 ```text
@@ -93,8 +89,6 @@ Busca e central no conteúdo, sem aumentar o topo fixo. Nomes e números de todo
 5. Preservar seleção do ano, grupos por pasta e conferência de vínculos entre anos. Não unir nomes automaticamente.
 6. Cancelar sem alterações; confirmar depois da proteção da Onda 2. Repetir importação não duplica cartões; alteração relevante reabre revisão da pessoa.
 
-**Aceitação:** novo, idêntico, alterado, inválido, lote misto, cancelamento, preservação do anterior, S-88, totais e vínculos. Testar o cartão do Abílio se o anexo estiver disponível, além de PDFs tradicionais.
-
 ### Prévia de celular
 
 ```text
@@ -124,8 +118,6 @@ Lista com rolagem; ações visíveis com espaço seguro no rodapé.
 3. Acrescentar avisos na central e nos resumos afetados; não converter vazio em zero nem mudar classificações.
 4. Preservar informação reconhecida nos Back-ups novos, sem inventar detalhes para antigos.
 
-**Aceitação:** zero, mês ausente, ambiguidade, período entre anos e Back-up antigo; cálculos existentes iguais.
-
 ### Prévia de celular
 
 ```text
@@ -149,8 +141,6 @@ Lista com rolagem; ações visíveis com espaço seguro no rodapé.
 2. Usar “A conferir”, “Conferido” e “Conversar na visita”, com observação opcional.
 3. Ligar ao cartão e às anotações, sem sobrescrever ou duplicar texto; guardar o roteiro no Back-up.
 4. Marcação não muda relatórios ou designações. Remover item não remove cartão, alerta ou anotação. Não criar envio novo para a Pauta nesta onda.
-
-**Aceitação:** estados e observações após reabertura/Back-up, ausência de duplicação e remoção segura.
 
 ### Prévia de celular
 
@@ -177,8 +167,6 @@ Lista com rolagem; ações visíveis com espaço seguro no rodapé.
 3. Destacar duração/cobertura diferentes, sem impedir a comparação. Reforçar Atual, Sugerida e Back-up; números agregados não identificam quem entrou ou saiu.
 4. Preservar limites, prioridade dos Back-ups, cores e cálculos atuais. Detalhes novos ficam no Analisador/Back-up; envio atual para a Pauta permanece compatível, sem alterar o app.
 
-**Aceitação:** aumento, queda, base zero, dados ausentes, períodos diferentes, Back-ups antigos e formato atual da Pauta.
-
 ### Prévia de celular
 
 ```text
@@ -196,15 +184,13 @@ Lista com rolagem; ações visíveis com espaço seguro no rodapé.
 
 ## Detalhes técnicos e arquivos previstos
 
-- `public/ferramentas/Analisador/app.js`: telas, navegação, importação temporária, gravação e recuperação; integra as ondas.
-- `public/ferramentas/Analisador/analyzer.js`: funções puras de busca, pendências, diferenças, cobertura e apresentação do Progresso, sem reescrever os cálculos existentes.
-- `public/ferramentas/Analisador/index.html` e `style.css`: controles e aparência, mantendo os estilos próprios.
-- `public/ferramentas/Analisador/sw.js`: proteção da abertura com sinal fraco e atualização dos arquivos próprios; consultar orientação de PWA na execução.
-- `ferramentas-testes/`: testes de regras e regressões, incluindo isolamento.
-- Campos novos opcionais para ler Back-ups antigos. Definir vínculos estáveis por pessoa/cartão e pendência antes da Onda 1.
-- Guardar só descrições necessárias dos erros do último lote, nunca conteúdo bruto de arquivos rejeitados. Manter apenas uma recuperação local.
-- Não criar serviço externo, tabela, migração ou login. Não mudar `src/`, versão, Ajuda ou notas do app.
-- Na execução, atualizar tarefas, regras técnicas e instruções das ferramentas no que mudar. Commit próprio por onda, com prefixo `ferramentas:`.
+- `public/ferramentas/Analisador/app.js`: integração, navegação, importação temporária, gravação e recuperação.
+- `public/ferramentas/Analisador/analyzer.js`: funções puras de busca, pendências, diferenças e cobertura, sem reescrever cálculos.
+- `public/ferramentas/Analisador/index.html` e `style.css`: controles e estilos próprios.
+- `public/ferramentas/Analisador/sw.js`: abertura com rede lenta e atualização; consultar orientação de PWA na execução.
+- `ferramentas-testes/`: regras novas, regressões e isolamento.
+- Campos novos opcionais; confirmar vínculos estáveis por pessoa/cartão antes da Onda 1. Erros guardam só descrição do último lote, não arquivos brutos.
+- Atualizar tarefas e regras das ferramentas na execução. Commit próprio por onda, prefixo `ferramentas:`.
 
 ## Validação por onda
 
