@@ -10,6 +10,8 @@ Permitir que Conversor S-21 e Analisador leiam os formatos dos anexos, mantendo 
 - Moisés_Sebastião.pdf tem duas páginas com texto fixo, sem campos preenchíveis; Patricia_Domingos.pdf tem uma página no mesmo tipo. Seus dados e marcas estão no conteúdo da página.
 - S-21.png é uma imagem legível do cartão de Mariquinha Neves Satumbo, ano 2026; exige reconhecimento de texto e das caixas marcadas.
 - Grupo_01.xlsx tem uma aba `G 01`, com 30 blocos de cartões. Valores e datas estão nas células; caixas de seleção estão nos controles e nas descrições de objetos do Excel.
+- S-88.xlsx tem uma aba `Assistências` com quatro quadros: fim de semana em cima e meio de semana embaixo, anos 2025/2026 e 2026/2027 lado a lado. Há médias de fórmula iguais a zero em meses sem número de reuniões nem assistência total.
+- S-21-Totais.xlsx tem uma aba `Total` com três blocos: TOTAL DOS PUBLICADORES, TOTAL DOS PIONEIROS REGULARES e TOTAL DOS PIONEIROS AUXILIARES, ano 2025/2026. Quantidades aparecem nas observações (por exemplo, `126 PUBLICADORES`); estudos e horas estão em suas colunas. O identificador atual de totais aceita os nomes sem o prefixo `TOTAL DOS`, por isso precisa reconhecer esses títulos explicitamente.
 - O Conversor usa PDF com campos como entrada; a biblioteca de Excel é usada na exportação. O Analisador tem entrada de PDF com campos e caminhos de JSON/XML. Não foi encontrado leitor de imagens nessas entradas.
 
 ## Implementação, em ordem
@@ -35,6 +37,16 @@ Permitir que Conversor S-21 e Analisador leiam os formatos dos anexos, mantendo 
 3. Separar cartões por pessoa/ano; manter vazios diferentes de zeros e ignorar linhas de total como relatórios mensais.
 4. No Analisador, mostrar o destino dos cartões e permitir escolher o grupo; a aba pode sugerir o nome, mas não substituir grupos já existentes ao atualizar.
 5. Não executar macros, links externos ou fórmulas; ler valores disponíveis e avisar quando faltar resultado necessário.
+
+### 3.1. Excel de assistência S-88 e S-21 de totais
+
+1. Reconhecer os quadros do S-88 pelos cabeçalhos e anos, separando fim de semana de meio de semana e sem misturar os dois anos lado a lado.
+2. Ler número de reuniões, assistência total e média disponível. Média zero de fórmula com os dois campos de origem vazios não significa mês informado. Preservar zero explícito quando houver informação de origem e mostrar inconsistências para conferência.
+3. Ignorar linhas de resumo anual como registros mensais; preservar a regra atual de apresentação das médias, sem recalcular fórmulas do Excel.
+4. Reconhecer os três títulos `TOTAL DOS ...` e extrair quantidades das observações, estudos e horas pelas colunas correspondentes. Não transformar totais em pessoas ou marcar privilégios pelos controles do modelo.
+5. No Analisador, alimentar os blocos existentes de Assistência às reuniões e Conferência dos totais, guardando no Back-up. Reimportação atualiza o mesmo mês/categoria, sem somar em duplicidade nem apagar períodos ausentes no novo arquivo.
+6. No Conversor, separar assistência e totais dos cartões pessoais e nunca exportá-los como publicadores individuais. A forma de apresentação desses dados no Conversor depende da escolha do usuário: aviso com orientação ao Analisador ou conferência separada sem mudar as exportações.
+7. Incluir os dois arquivos na conferência antes de aplicar. Cancelar preserva cartões, assistência e totais existentes.
 
 ### 4. Imagens e PDFs digitalizados
 
@@ -102,9 +114,11 @@ A indicação de dúvida é um exemplo de estado da tela, não uma afirmação d
 3. Conferir a imagem de Mariquinha campo por campo, incluindo os meses marcados e os estudos, com dúvidas expostas.
 4. PDFs tradicionais e o caso Abílio continuam com os mesmos resultados.
 5. Cancelamento preserva o trabalho; repetição não duplica cartões no Analisador; troca de PDF com várias páginas exige escolha.
-6. Conferir arquivos corrompidos, estrutura não reconhecida, campos vazios, zeros, múltiplas páginas e anos.
-7. Rodar testes das ferramentas, isolamento e checagem de tipos; testar as duas telas em 393×687 e 1280×1800, incluindo confirmação e exportações.
-8. Conferir leitura local após baixar os recursos necessários, sem rede e com sinal sem resposta; informar limitações do teste e do reconhecimento visual.
+6. S-88: conferir setembro de 2025 (fim de semana: 3 reuniões, 595 de assistência; meio de semana: 3 e 514) e setembro de 2026 (3 e 732; 3 e 585). Meses posteriores vazios não entram como assistência zero só pela fórmula da média.
+7. S-21 de totais: conferir setembro de 2025 — publicadores: 126 e 88 estudos; pioneiros regulares: 21, 90 estudos e 919 horas; auxiliares: 26, 47 estudos e 422 horas. Junho dos auxiliares mantém estudos em branco, 2 pessoas e 76 horas.
+8. Conferir arquivos corrompidos, estrutura não reconhecida, campos vazios, zeros, múltiplas páginas e anos.
+9. Rodar testes das ferramentas, isolamento e checagem de tipos; testar as duas telas em 393×687 e 1280×1800, incluindo confirmação e exportações.
+10. Conferir leitura local após baixar os recursos necessários, sem rede e com sinal sem resposta; informar limitações do teste e do reconhecimento visual.
 
 ## Fora do escopo
 
