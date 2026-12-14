@@ -1,4 +1,4 @@
-# Analisador — grupos automáticos, totais e assistência editáveis
+# Analisador — grupos automáticos e pasta "S-21 Totais, S-1 e S-88"
 
 Pacote único, somente no Analisador (`public/ferramentas/Analisador/`). O Visita SC, o Conversor S-21 e a versão Android não são alterados.
 
@@ -31,49 +31,50 @@ Ainda não reproduzi o caso exato das duas pastas "Grupo 1". O primeiro passo da
 └──────────────────────┘   └──────────────────────┘
 ```
 
-## 2. S-21 de totais e S-88 abertos e editáveis
+## 2. Pasta base "S-21 Totais, S-1 e S-88"
 
-Cada card ganha o botão "Ver e editar", que abre uma janela no mesmo estilo do cartão S-21 das pessoas (gaveta de baixo no celular, painel lateral no computador).
-
-Conferência dos totais:
+Em vez de editar dentro dos cards, o Analisador ganha uma pasta própria, ao lado de Geral, dos grupos e de Pioneiros. Ela aparece sempre, mesmo vazia, e nunca conta como grupo nem cria pessoas.
 
 ```text
 ┌────────────────────────────────┐
-│ Conferência dos totais    ✏️   │
-│ ⚠ 2 diferenças                 │
+│ Geral  Grupo 1  Grupo 2        │
+│ Pioneiros  [S-21 Totais, S-1   │
+│             e S-88]            │
 ├────────────────────────────────┤
+│ 📊 S-21 de totais      3 de 3 ›│
+│    Publicadores · Auxiliares · │
+│    Regulares · 2025/2026       │
+│ 🌐 S-1 (jwhub)      12 meses  ›│
+│    nov/25 a out/26             │
+│ 🏛️ S-88 (assistência)  2 anos ›│
+│ ⚠ 2 observações para decidir   │
+│ [＋ Importar]  [＋ Digitar]     │
+└────────────────────────────────┘
+```
+
+Ao tocar em um documento, ele abre como o cartão S-21 das pessoas (gaveta de baixo no celular, painel lateral no computador), para ver e editar:
+
+```text
+┌────────────────────────────────┐
 │ S-21 de totais · 2025/2026  ✕  │
 │ (Publicad.)(Auxiliares)(Regul.)│
 │ Mês   Relat.  Estudos  Horas   │
 │ Set   [126]   [ 88 ]   —       │
 │ Out   [   ]   [ 91 ]   —       │
-│  Obs: "Rel. 124"  → 124 ⚠ conf.│
-│ ...                            │
+│  Obs: "AT 130 (124)"           │
+│  Qual número conta? (130)(124) │
 │        [Cancelar] [Salvar]     │
 └────────────────────────────────┘
 ```
 
-Assistência às reuniões (S-88):
-
-```text
-┌────────────────────────────────┐
-│ S-88 · 2025/2026            ✕  │
-│ (Fim de semana)(Meio de semana)│
-│ Mês   Reuniões  Total   Média  │
-│ Set   [ 3 ]    [595]    198    │
-│ Out   [ 4 ]    [   ]    —      │
-│        [Cancelar] [Salvar]     │
-└────────────────────────────────┘
-```
-
-- Mostra os 12 meses do ano de serviço, com troca de ano quando houver mais de um.
+- S-21 de totais: 12 meses do ano de serviço, com Relataram, Estudos e Horas (Horas não aparece para Publicadores).
+- S-88: Fim de semana e Meio de semana, com Reuniões, Total e Média; a média é recalculada quando Reuniões e Total são preenchidos.
+- S-1: um quadro por mês (veja o item 5).
 - Campo vazio continua vazio; zero só quando digitado.
-- A média do S-88 é recalculada quando Reuniões e Total são preenchidos.
-- Horas não aparecem para Publicadores.
-- É possível digitar tudo à mão, mesmo sem ter importado arquivo.
-- As tabelas e a conferência só recalculam ao Salvar; Cancelar não muda nada.
-- O aviso "Guardado" segue a regra atual: só depois que a gravação no aparelho termina.
-- Vai no Back-up no mesmo formato de hoje; Back-ups antigos abrem normalmente.
+- É possível digitar tudo à mão, sem importar arquivo.
+- Só recalcula ao Salvar; Cancelar não muda nada. "Guardado" só aparece depois que a gravação no aparelho termina.
+- Vai no Back-up; Back-ups antigos abrem normalmente.
+- Os cards "Conferência dos totais" e "Assistência às reuniões (S-88)" continuam no Geral, só para mostrar o resultado, com um atalho "Abrir pasta".
 
 ## 3. Totais mensais
 
@@ -108,18 +109,55 @@ Formas reconhecidas, sem diferenciar maiúsculas, acentos ou pontuação:
 - só o número: "126"
 - entre parênteses ou colchetes: "(126)", "[126]"
 
-Regras de segurança:
+Quando a observação tem mais de um número possível, o Analisador não escolhe sozinho: ele alerta e pergunta qual deve ser contabilizado.
 
-- Se houver "relataram/relatórios/rel" e "ativos/AT" na mesma observação, vale o de relataram.
-- Se houver vários números e nenhum critério claro, o campo fica em branco com aviso "confira", e a observação original aparece na janela de edição para você decidir.
-- Nunca é inventado um número.
+```text
+┌────────────────────────────────┐
+│ ⚠ Qual número conta?           │
+│ Publicadores · Out 2025        │
+│ Obs: "AT 130 (124) 2 novos"    │
+│  (130)   (124)   (2)           │
+│  (Nenhum — deixar em branco)   │
+└────────────────────────────────┘
+```
+
+- O alerta aparece na conferência antes de importar e fica na pasta base até ser resolvido.
+- Enquanto não houver escolha, o mês fica em branco na conferência; nunca é inventado um número.
+- A escolha é guardada e reimportar o mesmo arquivo com a mesma observação não pergunta de novo.
 - O texto original da observação passa a ser guardado junto do mês, apenas para consulta.
-- Totais já importados antes desta mudança não guardaram a observação: para aproveitá-la, reimporte o arquivo ou preencha na edição.
+- Totais importados antes desta mudança não guardaram a observação: para aproveitá-la, reimporte o arquivo ou preencha na edição.
+
+## 5. S-1 do jwhub (totais enviados à filial)
+
+Analisei o anexo: é um PDF de texto com 6 páginas, da congregação MAYÉ-MAYÉ 01, com 12 meses (nov/2025 a out/2026). Cada mês traz: publicadores ativos, média de assistência do fim de semana e, para Publicadores, Pioneiros auxiliares e Pioneiros regulares, número de relatórios, horas e estudos. Exemplo de out/2026: 200 ativos, assistência 326, publicadores 159 relatórios e 366 estudos, auxiliares 14/395 h/61, regulares 20/1076 h/99.
+
+- O Analisador passa a reconhecer esse PDF e guardá-lo à parte, como S-1, na pasta base. Não vira pessoa e não substitui o S-21 de totais.
+- Os rótulos são reconhecidos em inglês e em português, pois o site muda conforme o idioma.
+- "Conferência dos totais" passa a comparar três fontes, mês a mês:
+
+```text
+┌────────────────────────────────┐
+│ Conferência dos totais         │
+│ Out 2026      S-21  S-1  Soma  │
+│ Publ. relat.   159  159  157 ⚠ │
+│ Publ. estudos  366  366  366 ✓ │
+│ Aux. horas     395  395  395 ✓ │
+│ Assist. fim sem. (S-88 × S-1)  │
+│                326  326      ✓ │
+└────────────────────────────────┘
+```
+
+- Coluna sem documento importado mostra "—"; a conferência funciona com qualquer combinação das fontes.
+- A média de fim de semana do S-1 é comparada com a do S-88. "Publicadores ativos" fica visível na pasta, só para consulta.
+- Somente no Analisador; o Conversor recusa esse arquivo como cartão individual.
 
 ## Detalhes técnicos
 
 - `analyzer.js`: `countFromObs(text)` substitui `leadNum` em `totalsFromCard`, devolvendo `{ count, doubt }`; mês de totais ganha campos opcionais `note` e `doubt`. `monthlyTotals` devolve também `distinct { irregular, pubIrregular, aux }`. `TOTAL_SECTIONS.pub` ganha `pubReported`. Nova `sameGroupName` (número sem zeros à esquerda) usada por `groupByName`. Funções puras para montar e limpar as linhas do editor (12 meses do ano de serviço).
-- `app.js`: `blank()` sem grupo inicial; grupo criado no momento de aplicar cartões sem grupo; limpeza da pasta automática vazia ao abrir análise/Back-up; editor de totais e de S-88 gravando em `state.totals` e `state.s88` no formato atual; `renderTotals` e os geradores de PDF/exportação usando `distinct`.
+- Novo `Analisador/s1-reader.js`: lê o texto do PDF do jwhub (mês, ativos, assistência e os três blocos) para `state.s1["aaaa-mm"]`, campo opcional do Back-up. `totalsCheck` aceita `s1` e devolve as três colunas.
+- `countFromObs` devolve `{ count, options }`; escolhas guardadas em `state.obsChoice` por tipo+mês+texto.
+- Nova área `"docs"` nas pílulas, fora de `state.groups`, com os editores de totais, S-1 e S-88.
+- `app.js`: `blank()` sem grupo inicial; grupo criado no momento de aplicar cartões sem grupo; limpeza da pasta automática vazia ao abrir análise/Back-up; editores na pasta base gravando em `state.totals` e `state.s88` no formato atual; `renderTotals` e os geradores de PDF/exportação usando `distinct`.
 - `index.html`/`style.css`: botão nos dois cards, janela de edição, nota do Total; uma coluna no celular e painel lateral a partir de 640px.
 - Versão dos arquivos `?v=33` e cache `analisador-v33`.
 - Registro das regras em `instructions-ferramentas.md` e em `public/ferramentas/Analisador/AGENTS.md`.
@@ -131,7 +169,8 @@ Regras de segurança:
 2. Testes novos em `ferramentas-testes/`: nomes de grupo equivalentes; pasta automática só com cartões soltos; cada forma de observação da lista acima, mais os casos duvidosos; Total com pessoas distintas; linha Relataram; edição preservando branco e zero; Back-up antigo abrindo igual.
 3. Rodar todos os testes existentes do projeto.
 4. Conferir no navegador em 393×687 e 1280×1800 com `Grupo 01.xlsx`, `S-88.xlsx` e `S-21-Totais.xlsx`: importar, editar, cancelar, salvar, editar sem internet, exportar e reabrir o Back-up.
-5. Conferir os valores já conhecidos: publicadores 126 e 88 estudos em set/2025; regulares 21/90/919 h; auxiliares 26/47/422 h; S-88 595 e 514.
+5. S-1 do anexo: 12 meses lidos; out/2026 = 200, 326, 159/366, 14/395/61, 20/1076/99; nov/2025 = 176, 264, 134/306, 11/331/66, 19/981/124. Observação com vários números abre o alerta e fica em branco até a escolha.
+6. Conferir os valores já conhecidos: publicadores 126 e 88 estudos em set/2025; regulares 21/90/919 h; auxiliares 26/47/422 h; S-88 595 e 514.
 
 ## Fora do escopo
 
