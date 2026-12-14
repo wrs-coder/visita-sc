@@ -1,8 +1,8 @@
 # Roadmap
 ## Analisador — destaque do período avaliado (14/12)
-- [ ] Meses dentro do período destacados e demais meses atenuados, sem ocultar nem alterar dados.
-- [ ] Mesma identificação nos grupos, cartões, documentos, totais, assistência e conferência.
-- [ ] Testes da regra, conferência em celular/computador e cópia sem internet atualizada.
+- [x] Meses dentro do período destacados e demais meses atenuados, sem ocultar nem alterar dados.
+- [x] Mesma identificação nos grupos, cartões, documentos, totais, assistência e conferência.
+- [x] Testes da regra, conferência em celular/computador e cópia sem internet atualizada.
 ## Analisador — grupos automáticos e pasta "S-21 Totais, S-1 e S-88" (14/12)
 - [x] Pasta "Grupo 1" só quando há cartões sem grupo; "Grupo 01" = "Grupo 1"; pasta automática antiga vazia some.
 - [x] Pasta base para ver, digitar e corrigir S-21 de totais, S-1 e S-88.
