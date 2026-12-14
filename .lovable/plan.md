@@ -106,6 +106,7 @@ Formas reconhecidas, sem diferenciar maiúsculas, acentos ou pontuação:
 - "Relatórios 126", "Relataram: 126", "Rel. 126", "Rel 126"
 - "Ativos 126", "AT 126", "AT: 126"
 - "126 publicadores", "126 pioneiros"
+- "Relatórios: 32;  Média: 16h39" (vale o 32; a média de horas é ignorada)
 - só o número: "126"
 - entre parênteses ou colchetes: "(126)", "[126]"
 
@@ -151,12 +152,24 @@ Analisei o anexo: é um PDF de texto com 6 páginas, da congregação MAYÉ-MAY�
 - A média de fim de semana do S-1 é comparada com a do S-88. "Publicadores ativos" fica visível na pasta, só para consulta.
 - Somente no Analisador; o Conversor recusa esse arquivo como cartão individual.
 
+## 6. S-21 de totais em PDF com dois anos (anexos novos)
+
+Analisei `Publicadores.pdf`, `Pioneiros_auxiliares.pdf` e `Pioneiros_regulares_e_especiais.pdf`: cada um tem 2 páginas (anos de serviço 2026 e 2027), com estudos, horas e a observação no formato "Relatórios: 32;  Média: 16h39".
+
+- As duas páginas são lidas como dois anos do mesmo documento de totais.
+- O título "Pioneiros regulares e especiais" passa a ser reconhecido como totais de pioneiros regulares; hoje ele não é reconhecido.
+- "Relatórios: N" vira o número de quem relatou.
+- "Média: 16h39" é média de horas: é ignorada e não gera alerta.
+- A linha de total do ano no rodapé é ignorada, para não virar um mês.
+- Com o S-1 do mesmo período, a conferência mostra diferenças reais. Exemplo de out/2026: auxiliares 14 / 395 h / 61 nos dois; publicadores 166 e 379 no S-21 contra 159 e 366 no S-1.
+
 ## Detalhes técnicos
 
 - `analyzer.js`: `countFromObs(text)` substitui `leadNum` em `totalsFromCard`, devolvendo `{ count, doubt }`; mês de totais ganha campos opcionais `note` e `doubt`. `monthlyTotals` devolve também `distinct { irregular, pubIrregular, aux }`. `TOTAL_SECTIONS.pub` ganha `pubReported`. Nova `sameGroupName` (número sem zeros à esquerda) usada por `groupByName`. Funções puras para montar e limpar as linhas do editor (12 meses do ano de serviço).
 - Novo `Analisador/s1-reader.js`: lê o texto do PDF do jwhub (mês, ativos, assistência e os três blocos) para `state.s1["aaaa-mm"]`, campo opcional do Back-up. `totalsCheck` aceita `s1` e devolve as três colunas.
 - `countFromObs` devolve `{ count, options }`; escolhas guardadas em `state.obsChoice` por tipo+mês+texto.
 - Nova área `"docs"` nas pílulas, fora de `state.groups`, com os editores de totais, S-1 e S-88.
+- `totalsKind` aceita "pioneiros regulares e especiais"; `countFromObs` descarta trechos de média e horas ("Média: 16h39", "32h") antes de procurar opções.
 - `app.js`: `blank()` sem grupo inicial; grupo criado no momento de aplicar cartões sem grupo; limpeza da pasta automática vazia ao abrir análise/Back-up; editores na pasta base gravando em `state.totals` e `state.s88` no formato atual; `renderTotals` e os geradores de PDF/exportação usando `distinct`.
 - `index.html`/`style.css`: botão nos dois cards, janela de edição, nota do Total; uma coluna no celular e painel lateral a partir de 640px.
 - Versão dos arquivos `?v=33` e cache `analisador-v33`.
@@ -170,7 +183,8 @@ Analisei o anexo: é um PDF de texto com 6 páginas, da congregação MAYÉ-MAY�
 3. Rodar todos os testes existentes do projeto.
 4. Conferir no navegador em 393×687 e 1280×1800 com `Grupo 01.xlsx`, `S-88.xlsx` e `S-21-Totais.xlsx`: importar, editar, cancelar, salvar, editar sem internet, exportar e reabrir o Back-up.
 5. S-1 do anexo: 12 meses lidos; out/2026 = 200, 326, 159/366, 14/395/61, 20/1076/99; nov/2025 = 176, 264, 134/306, 11/331/66, 19/981/124. Observação com vários números abre o alerta e fica em branco até a escolha.
-6. Conferir os valores já conhecidos: publicadores 126 e 88 estudos em set/2025; regulares 21/90/919 h; auxiliares 26/47/422 h; S-88 595 e 514.
+6. Três PDFs de totais novos: dois anos cada; set/2025 = publicadores 106 relatórios e 211 estudos, auxiliares 32/118/533 h, regulares 26/145/1206 h; out/2026 = 166/379, 14/61/395 h, 20/99/1076 h; nenhum alerta por causa de "Média"; nenhum vira pessoa.
+7. Conferir os valores já conhecidos: publicadores 126 e 88 estudos em set/2025; regulares 21/90/919 h; auxiliares 26/47/422 h; S-88 595 e 514.
 
 ## Fora do escopo
 
