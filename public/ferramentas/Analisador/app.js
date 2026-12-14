@@ -279,11 +279,16 @@
     return w;
   }
   var ST = { "Regular Pioneer": "Pioneiro regular", "Baptized Publisher": "Publicador batizado", "Unbaptized Publisher": "Publicador não batizado", "Continuous Auxiliary Pioneer": "Pioneiro auxiliar contínuo", "Special Pioneer": "Pioneiro especial", "FieldMissionary": "Missionário em campo" };
+  function periodClass(month) { return A.inPeriod(month, state.period) ? "inp" : "out"; }
+  function periodMark(note) {
+    if (!state.period.from || !state.period.to) return "";
+    return '<p class="periodmark"><span>Período avaliado</span><b>' + esc(periodLabel()) + '</b>' + (note ? '<small>Meses fora dele continuam visíveis, só ficam mais suaves.</small>' : "") + "</p>";
+  }
   function cardHtml(p) {
     var w = cardWarnings(p);
     var role = p.appt === "Elder" ? "Ancião" : p.appt === "MS" ? "Servo ministerial" : "";
     var rows = p.months.map(function (m, j) {
-      return '<tr data-m="' + j + '"><td>' + (m.month ? A.label(m.month).replace(/ \d\d(\d\d)$/, " $1") : S.MONTHS[j].slice(0, 3)) + "</td>" +
+      return '<tr class="' + periodClass(m.month) + '" data-m="' + j + '"><td>' + (m.month ? A.label(m.month).replace(/ \d\d(\d\d)$/, " $1") : S.MONTHS[j].slice(0, 3)) + "</td>" +
         '<td><input type="checkbox" data-mk="participated"' + (m.participated ? " checked" : "") + ' aria-label="Participou"></td>' +
         '<td><input inputmode="numeric" data-mk="studies" value="' + esc(m.studies) + '" aria-label="Estudos"></td>' +
         '<td><input type="checkbox" data-mk="auxiliary"' + (m.auxiliary ? " checked" : "") + ' aria-label="Pioneiro auxiliar"></td>' +
@@ -306,7 +311,7 @@
       '<label>Batismo<input data-date="baptism" inputmode="numeric" placeholder="dd/mm/aaaa" value="' + esc(A.dateBr(p.baptism)) + '"></label>' +
       '<label class="full">Ano de serviço<input data-k="serviceYear" value="' + esc(p.serviceYear) + '" placeholder="Ex.: 2026/2027"></label>' +
       '<label class="full">Situação' + sel("status", A.statusOf(p), Object.keys(ST).map(function (k) { return [k, ST[k]]; })) + "</label>" +
-      '</div><table class="months"><thead><tr><th>Mês</th><th>Part.</th><th>Est.</th><th>P.A.</th><th>Horas</th><th>Obs.</th></tr></thead><tbody>' + rows + "</tbody></table>" +
+      '</div>' + periodMark(true) + '<table class="months"><thead><tr><th>Mês</th><th>Part.</th><th>Est.</th><th>P.A.</th><th>Horas</th><th>Obs.</th></tr></thead><tbody>' + rows + "</tbody></table>" +
       '<div class="pendbar"' + (pend[p.id] ? "" : " hidden") + '><span>● Há mudanças não aplicadas</span><button class="primary" data-apply>✓ Aplicar mudanças</button></div>' +
       '<div class="cardtools"><button class="soft" data-replace>⟳ Trocar por PDF novo</button><button class="rm" data-rm>Remover este cartão</button></div></div></details>';
   }
@@ -315,7 +320,7 @@
     var list = cardsOf(id).slice().sort(function (a, b) { return A.fullName(a).localeCompare(A.fullName(b), "pt") || String(a.serviceYear).localeCompare(String(b.serviceYear)); });
     var people = A.people(list).length, open = !!openAreas[id];
     var count = people + (people === 1 ? " pessoa" : " pessoas");
-    return '<div class="area" data-a="' + id + '"><div class="areahead">' +
+    return '<div class="area" data-a="' + id + '">' + periodMark(false) + '<div class="areahead">' +
       (g ? '<input data-g="name" value="' + esc(g.name) + '" aria-label="Nome do grupo" placeholder="Nome do grupo">' +
         '<input data-g="overseer" value="' + esc(g.overseer) + '" aria-label="Superintendente do grupo" placeholder="Superintendente do grupo">' : "") +
       '<span class="count">' + count + "</span></div>" +
@@ -508,7 +513,7 @@
       var ppl = A.people(list).sort(function (x, y) { return x.name.localeCompare(y.name, "pt"); });
       return '<p class="divider">' + esc(a.name) + " (" + ppl.length + ")</p>" + ppl.map(personHtml).join("");
     }).join("") : "";
-    return '<div class="area" data-a="all">' + desigHtml("all") + riskHtml("all") + '<div class="arow"><button class="soft" data-view aria-expanded="' + open + '">' + (open ? "Ocultar cartões" : "Ver cartões") + "</button></div>" +
+    return '<div class="area" data-a="all">' + periodMark(false) + desigHtml("all") + riskHtml("all") + '<div class="arow"><button class="soft" data-view aria-expanded="' + open + '">' + (open ? "Ocultar cartões" : "Ver cartões") + "</button></div>" +
       '<div class="cards"' + (open ? "" : " hidden") + ">" + body + "</div></div>";
   }
 
@@ -566,16 +571,16 @@
     var t = A.monthlyTotals(view, { from: state.period.from, to: state.period.to, area: state.active });
     box.hidden = !t.months.length; if (!t.months.length) return;
     var secs = A.TOTAL_SECTIONS.filter(function (s) { return state.active === "in" ? s.key !== "rp" : state.active === "rp" ? s.key === "rp" : state.active === "all" ? true : s.key !== "rp"; });
-    var head = "<tr><th></th>" + t.months.map(function (k) { return "<th>" + A.label(k).replace(/ \d\d(\d\d)$/, " $1") + "</th>"; }).join("") + "<th>Total</th></tr>";
+    var head = '<tr class="inp"><th></th>' + t.months.map(function (k) { return "<th>" + A.label(k).replace(/ \d\d(\d\d)$/, " $1") + "</th>"; }).join("") + "<th>Total</th></tr>";
     var body = secs.map(function (s) {
-      return '<tr class="sec"><th colspan="' + (t.months.length + 2) + '">' + esc(s.label) + "</th></tr>" + s.rows.map(function (r) {
+      return '<tr class="sec inp"><th colspan="' + (t.months.length + 2) + '">' + esc(s.label) + "</th></tr>" + s.rows.map(function (r) {
         var vals = t.months.map(function (k) { return t.rows[k][r[0]]; });
         var tot = String(A.totalOf(t, r[0]));
-        return "<tr><th>" + esc(r[1]) + "</th>" + vals.map(function (v) { return "<td>" + (Math.round(v * 10) / 10) + "</td>"; }).join("") + "<td><b>" + tot + "</b></td></tr>";
+        return '<tr class="inp"><th>' + esc(r[1]) + "</th>" + vals.map(function (v) { return "<td>" + (Math.round(v * 10) / 10) + "</td>"; }).join("") + "<td><b>" + tot + "</b></td></tr>";
       }).join("");
     }).join("");
     $("totalsTable").innerHTML = "<thead>" + head + "</thead><tbody>" + body + "</tbody>";
-    $("totalsNote").textContent = A.TOTAL_NOTE;
+    $("totalsNote").textContent = "Período avaliado: " + periodLabel() + ". " + A.TOTAL_NOTE;
     $("totalsTitle").textContent = "Totais mensais — " + (state.active === "all" ? "Geral" : areaName(state.active));
   }
 
@@ -593,8 +598,8 @@
     if (!(att && att.has)) $("attTable").innerHTML = '<tbody><tr><td class="muted">' + (hasS88 ? "Sem dados neste período." : "Nenhum S-88 importado. Importe em 📁 Nova análise.") + "</td></tr></tbody>";
     if (att && att.has) {
       $("attTable").innerHTML = '<thead><tr><th></th><th>Fim sem.</th><th>Meio sem.</th><th>Publ.</th><th>Estudos</th></tr></thead><tbody>' +
-        '<tr class="avg"><th>Média</th><td><b>' + dash(att.avg.we) + "</b></td><td><b>" + dash(att.avg.mw) + "</b></td><td><b>" + dash(att.avg.pubs) + "</b></td><td><b>" + dash(att.avg.studies) + "</b></td></tr>" +
-        att.rows.map(function (r) { return "<tr><th>" + shortM(r.month) + "</th><td>" + dash(r.we == null ? null : Math.round(r.we * 10) / 10) + "</td><td>" + dash(r.mw == null ? null : Math.round(r.mw * 10) / 10) + "</td><td>" + dash(r.pubs) + "</td><td>" + dash(r.studies) + "</td></tr>"; }).join("") + "</tbody>";      var pt = function (lbl, v, p) { return '<div class="atile ' + A.attendanceTone(p) + '"><small>' + lbl + "</small><b>" + dash(v) + " de " + dash(att.avg.potential) + "</b><span>" + (p == null ? "—" : p + "%") + "</span></div>"; };
+        '<tr class="avg inp"><th>Média</th><td><b>' + dash(att.avg.we) + "</b></td><td><b>" + dash(att.avg.mw) + "</b></td><td><b>" + dash(att.avg.pubs) + "</b></td><td><b>" + dash(att.avg.studies) + "</b></td></tr>" +
+        att.rows.map(function (r) { return '<tr class="inp"><th>' + shortM(r.month) + "</th><td>" + dash(r.we == null ? null : Math.round(r.we * 10) / 10) + "</td><td>" + dash(r.mw == null ? null : Math.round(r.mw * 10) / 10) + "</td><td>" + dash(r.pubs) + "</td><td>" + dash(r.studies) + "</td></tr>"; }).join("") + "</tbody>";      var pt = function (lbl, v, p) { return '<div class="atile ' + A.attendanceTone(p) + '"><small>' + lbl + "</small><b>" + dash(v) + " de " + dash(att.avg.potential) + "</b><span>" + (p == null ? "—" : p + "%") + "</span></div>"; };
             var box = $("attPot"); if (!box) { box = document.createElement("div"); box.id = "attPot"; $("attTable").parentNode.insertBefore(box, $("attTable")); }
       box.innerHTML = '<div class="apot">' + pt("Fim de semana", att.avg.we, att.avg.pctWe) + pt("Meio de semana", att.avg.mw, att.avg.pctMw) + '</div><p class="muted small">Potencial = publicadores (inclui pioneiros, anciãos e servos) + estudos bíblicos. 🟢 80% ou mais · 🟠 60–79% · 🔴 abaixo de 60%.</p>';
     } else if ($("attPot")) $("attPot").innerHTML = "";
@@ -607,8 +612,8 @@
       $("checkSum").textContent = (!cmp ? "Importe também os cartões das pessoas para comparar." : diffs ? "⚠ " + diffs + (diffs === 1 ? " diferença" : " diferenças") : "✓ tudo confere") + (po ? " · ⚠ " + po + " obs. para decidir" : "");
       var cols = chk.hasS1 ? 5 : 4;
       $("checkTable").innerHTML = "<thead><tr><th></th><th>S-21</th>" + (chk.hasS1 ? "<th>S-1</th>" : "") + "<th>Soma</th><th>Dif.</th></tr></thead><tbody>" + chk.months.map(function (k) {
-        return '<tr class="sec"><th colspan="' + cols + '">' + esc(A.label(k)) + "</th></tr>" + chk.rows.filter(function (r) { return r.month === k; }).map(function (r) {
-          return "<tr><th>" + esc(r.label) + "</th><td>" + dash(r.card) + "</td>" + (chk.hasS1 ? "<td>" + dash(r.s1) + "</td>" : "") + "<td>" + dash(r.sum) + "</td><td>" + checkMark(r, true) + "</td></tr>";
+        return '<tr class="sec inp"><th colspan="' + cols + '">' + esc(A.label(k)) + "</th></tr>" + chk.rows.filter(function (r) { return r.month === k; }).map(function (r) {
+          return '<tr class="inp"><th>' + esc(r.label) + "</th><td>" + dash(r.card) + "</td>" + (chk.hasS1 ? "<td>" + dash(r.s1) + "</td>" : "") + "<td>" + dash(r.sum) + "</td><td>" + checkMark(r, true) + "</td></tr>";
         }).join("");
       }).join("") + "</tbody>";
     }
@@ -931,7 +936,7 @@
     var c = cards.filter(function (p) { return A.cardYear(p) === year; })[0] || cards[0];
     var p = h.main, role = p.appt === "Elder" ? "Ancião" : p.appt === "MS" ? "Servo ministerial" : "";
     var dbr = function (iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return m ? m[3] + "/" + m[2] + "/" + m[1] : ""; };
-    var inP = function (k) { return k && k >= state.period.from && k <= state.period.to; };
+    var inP = function (k) { return A.inPeriod(k, state.period); };
     var rep = A.reportedMonths(state.cards);
     var bx = function (on) { return '<span class="s21b">' + (on ? "☑" : "☐") + "</span>"; };
     var st = A.statusOf(c);
@@ -967,7 +972,7 @@
     $("navPrev").hidden = $("navNext").hidden = $("navPos").hidden = !curPerson.nav;
     $("navPrev").disabled = !curPerson.nav || !curPerson.nav.prev; $("navNext").disabled = !curPerson.nav || !curPerson.nav.next;
     var nav = (lastList ? '<button class="back" data-back>‹ Voltar</button>' : "") + (cards.length > 1 ? '<span class="sp"></span><button class="back" data-yall="1">Expandir todos</button><button class="back" data-yall="0">Recolher todos</button>' : "");
-    $("sheetBody").innerHTML = (nav ? '<div class="sheetnav">' + nav + "</div>" : "") + head + reviewBar(h) + recBox(h) + inactBox(id) + blocks.join("");
+    $("sheetBody").innerHTML = (nav ? '<div class="sheetnav">' + nav + "</div>" : "") + head + periodMark(true) + reviewBar(h) + recBox(h) + inactBox(id) + blocks.join("");
     showSheet();
   }
   var curPerson = null, navIds = [];
@@ -1453,11 +1458,12 @@
   function docInfo(doc) {
     var ms = docMonths(doc); if (!ms.length) return "Vazio — toque para digitar";
     var extra = doc === "totals" ? ["pub", "aux", "rp"].filter(function (k) { return Object.keys(state.totals[k] || {}).length; }).map(function (k) { return { pub: "Publicadores", aux: "Auxiliares", rp: "Regulares" }[k]; }).join(" · ") + " — " : "";
-    return extra + ms.length + (ms.length === 1 ? " mês" : " meses") + " · " + shortM(ms[0]) + (ms.length > 1 ? " a " + shortM(ms[ms.length - 1]) : "");
+    var selected = ms.filter(function (k) { return A.inPeriod(k, state.period); }).length;
+    return extra + ms.length + (ms.length === 1 ? " mês" : " meses") + " · " + shortM(ms[0]) + (ms.length > 1 ? " a " + shortM(ms[ms.length - 1]) : "") + (state.period.from ? " · " + selected + " no período" : "");
   }
   function docsHtml() {
     var po = pendingObs(state.totals);
-    return '<section class="box docsbox"><h2 class="boxh">' + esc(DOCS_NAME) + '</h2><p class="muted small">Documentos da congregação inteira. Ficam à parte: não viram pessoas nem grupos. Toque para ver, digitar ou corrigir.</p>' +
+    return '<section class="box docsbox"><h2 class="boxh">' + esc(DOCS_NAME) + '</h2><p class="muted small">Documentos da congregação inteira. Ficam à parte: não viram pessoas nem grupos. Toque para ver, digitar ou corrigir.</p>' + periodMark(true) +
       ["totals", "s1", "s88"].map(function (d) { return '<button class="item tap docrow" type="button" data-doc="' + d + '"><strong>' + DOCS[d].icon + " " + DOCS[d].title + "</strong><small>" + esc(docInfo(d)) + "</small></button>"; }).join("") +
       (po ? '<button class="pwarn docpend" type="button" data-doc="totals" data-pend="1">⚠ ' + po + (po === 1 ? " observação para decidir" : " observações para decidir") + " ›</button>" : "") +
       '<div class="sheetbtns"><button class="soft" type="button" data-docimport>＋ Importar arquivos</button></div>' +
@@ -1485,11 +1491,11 @@
     var pills = function (attr, list, cur, lbl) { return '<div class="pillrow" role="group" aria-label="' + lbl + '">' + list.map(function (x) { return '<button class="pill" type="button" ' + attr + '="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '">' + esc(x[1]) + "</button>"; }).join("") + "</div>"; };
     var rows = A.serviceMonths(e.year).map(function (k) {
       var c = docCell(e.doc, e.data, e.tab, k, false) || {};
-      var tr = "<tr><th>" + esc(shortM(k)) + "</th>" + cols.map(function (col) { return '<td><input type="text" inputmode="decimal" autocomplete="off" data-dk="' + col[0] + '" data-dm="' + k + '" value="' + esc(c[col[0]] == null ? "" : String(c[col[0]]).replace(".", ",")) + '" aria-label="' + esc(col[1] + " · " + A.label(k)) + '"></td>'; }).join("") + "</tr>";
-      if (e.doc === "totals" && c.note && (e.obs || (c.options && c.options.length > 1))) tr += '<tr class="obsline"><td colspan="' + (cols.length + 1) + '"><small>Obs.: “' + esc(c.note) + "”</small>" + obsAsk(c, 'data-dpick="' + k + '" data-v') + "</td></tr>";
+      var tr = '<tr class="' + periodClass(k) + '"><th>' + esc(shortM(k)) + "</th>" + cols.map(function (col) { return '<td><input type="text" inputmode="decimal" autocomplete="off" data-dk="' + col[0] + '" data-dm="' + k + '" value="' + esc(c[col[0]] == null ? "" : String(c[col[0]]).replace(".", ",")) + '" aria-label="' + esc(col[1] + " · " + A.label(k)) + '"></td>'; }).join("") + "</tr>";
+      if (e.doc === "totals" && c.note && (e.obs || (c.options && c.options.length > 1))) tr += '<tr class="obsline ' + periodClass(k) + '"><td colspan="' + (cols.length + 1) + '"><small>Obs.: “' + esc(c.note) + "”</small>" + obsAsk(c, 'data-dpick="' + k + '" data-v') + "</td></tr>";
       return tr;
     }).join("");
-    $("sheetBody").innerHTML = '<div class="doced">' + pills("data-dyear", docYears(e.doc, e.data).map(function (y) { return [y, (y - 1) + "/" + y]; }), e.year, "Ano de serviço") + pills("data-dtab", D.tabs, e.tab, "Parte do documento") +
+    $("sheetBody").innerHTML = '<div class="doced">' + pills("data-dyear", docYears(e.doc, e.data).map(function (y) { return [y, (y - 1) + "/" + y]; }), e.year, "Ano de serviço") + pills("data-dtab", D.tabs, e.tab, "Parte do documento") + periodMark(true) +
       '<div class="tscroll"><table class="ttable dtable"><thead><tr><th>Mês</th>' + cols.map(function (c) { return "<th>" + esc(c[1]) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table></div>" +
       '<p class="muted small">Campo vazio continua vazio; o zero só vale quando digitado.' + (e.doc === "s88" ? " A média é calculada quando Reuniões e Total estão preenchidos." : e.doc === "s1" ? " “Assist. fim sem.” é comparada com o S-88." : "") + '</p>' +
       (e.doc === "totals" ? '<label class="obstoggle"><input type="checkbox" data-dobs' + (e.obs ? " checked" : "") + '> Mostrar as observações originais do arquivo</label>' : "") +

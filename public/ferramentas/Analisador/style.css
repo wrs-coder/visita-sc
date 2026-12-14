@@ -143,6 +143,20 @@ table.s21 th,table.s21 td{border:1px solid var(--muted);padding:5px 4px;text-ali
 table.s21 th:first-child,table.s21 td:first-child,table.s21 td:last-child{text-align:left}
 table.s21 tr.out td{opacity:.55}
 .s21tot td{font-weight:600}
+
+/* Período avaliado: destaque discreto; os outros meses continuam visíveis e editáveis. */
+.periodmark{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 0;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,var(--card));font-size:13px}
+.periodmark span{color:var(--accent);font-weight:700}
+.periodmark span::before{content:"▌";margin-right:5px}
+.periodmark b{font-weight:600}
+.periodmark small{flex-basis:100%;color:var(--muted);line-height:1.35}
+.months td:first-child,.ttable tr>th:first-child,table.s21 tr>td:first-child{box-shadow:inset 3px 0 transparent}
+.months tr.inp td{background:color-mix(in srgb,var(--accent) 7%,var(--card))}
+.months tr.inp td:first-child,.ttable tr.inp>th:first-child,table.s21 tr.inp>td:first-child{box-shadow:inset 3px 0 var(--accent)}
+.months tr.out>td,.ttable tr.out,table.s21 tr.out{opacity:.58}
+.ttable tr.inp>th,.ttable tr.inp>td,table.s21 tr.inp>td{background:color-mix(in srgb,var(--accent) 7%,var(--card))}
+.ttable tr.obsline.inp>td{background:color-mix(in srgb,var(--accent) 4%,var(--card))}
+.ttable tr.obsline.out{opacity:.58}
 .s21gap{margin:10px 0;padding:10px 12px;border:1px dashed var(--muted);border-radius:12px;font-size:13px;opacity:.8}
 .s21year>summary::-webkit-details-marker{display:none}
 .s21year>summary{list-style:none}
