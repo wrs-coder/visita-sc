@@ -374,3 +374,22 @@ dialog.menu .savestate{font-weight:600;color:var(--ok);text-align:center}dialog.
 .routebar.on{color:var(--accent)}
 .pcov{padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.pcov:last-of-type{border:0}.pcov b{display:block}.pcov span{color:var(--muted)}
 .anz-empty #covBox,.anz-empty #routeBox{display:none !important}
+
+/* Pasta base "S-21 Totais, S-1 e S-88" e editores */
+.docsbox .docrow{width:100%;text-align:left}
+.docsbox .docpend{display:block;width:100%;text-align:left;border:0;cursor:pointer;margin:8px 0;font:inherit}
+.pill.docpill{border-style:dashed}
+.doced .pillrow{margin-bottom:8px}
+.dtable input{width:100%;min-width:56px;min-height:40px;padding:6px 8px;font:inherit;text-align:center;border:1px solid var(--line,#cbd5e1);border-radius:8px;background:var(--card,#fff);color:inherit}
+.dtable th:first-child{white-space:nowrap}
+.ttable tr.obsline td{text-align:left;white-space:normal;padding-top:2px}
+.obstoggle{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px}
+.obstoggle input{width:22px;height:22px}
+#checkTable tbody th{white-space:normal;min-width:0}
+#checkTable td,#checkTable thead th{padding-left:5px;padding-right:5px}
+.obsask{margin-top:4px;padding:8px;border-radius:10px;background:rgba(148,163,184,.14)}
+.obsask.todo{background:rgba(245,158,11,.16)}
+.obsask b{display:block;font-size:13px;margin-bottom:6px}
+.obsask .pill{min-height:40px}
+.welcome .wbtn+.wbtn{margin-top:8px}
+@media (min-width:640px){.docsbox{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.docsbox>h2,.docsbox>p,.docsbox>.sheetbtns,.docsbox>.docpend{grid-column:1/-1}.dtable input{max-width:140px}}

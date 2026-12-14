@@ -27,12 +27,12 @@ describe("S-21 de totais", () => {
   it("P. Auxiliar set/2025: 18 relataram, 423 h, 34 estudos", () => {
     const t = A.totalsFromCard(S.fromFields(F["P.AUXILIAR_2025-2026"], "x.pdf"));
     expect(t.kind).toBe("aux");
-    expect(t.months["2025-09"]).toEqual({ count: 18, studies: 34, hours: 423 });
+    expect(t.months["2025-09"]).toMatchObject({ count: 18, studies: 34, hours: 423 });
   });
   it("Publicadores out/2026: 101 relataram, 73 estudos, sem horas", () => {
     const t = A.totalsFromCard(S.fromFields(F["PUBLICADORES_2026_-2027"], "x.pdf"));
     expect(t.kind).toBe("pub");
-    expect(t.months["2026-10"]).toEqual({ count: 101, studies: 73, hours: null });
+    expect(t.months["2026-10"]).toMatchObject({ count: 101, studies: 73, hours: null });
   });
   it("cartão de pessoa não é cartão de totais", () => { expect(A.totalsFromCard(mk("1", "Ana"))).toBeNull(); });
   it("conferência mostra diferença entre cartão e soma", () => {

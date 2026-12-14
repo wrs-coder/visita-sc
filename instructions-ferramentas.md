@@ -102,3 +102,13 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - Só o Analisador importa S-88 e S-21 de totais em Excel, nas áreas de assistência e conferência já existentes; nunca viram pessoas. Ano e lados do S-88 ficam separados. Média zero por fórmula sem dados de origem não vira mês informado; zero explícito é preservado.
 - Planilhas com cartões vazios não geram pessoas; intervalos de ano incomuns mostram aviso, sem correção por suposição. Não executar macros, fórmulas ou vínculos externos.
 - Imagens usam reconhecimento no aparelho e conferência obrigatória de todos os campos e caixas. “Preparar leitura de imagens sem internet” baixa apenas os recursos do leitor, nunca os documentos. Cada ferramenta tem cópia sem internet com escopo próprio, fora do Visita SC e do Android.
+
+### Analisador — pasta de grupo automática e pasta "S-21 Totais, S-1 e S-88" (14/12/2026)
+- Análise nova começa sem pasta de grupo. "Grupo N" só é criado quando entram cartões sem grupo e não existe nenhuma pasta; a pasta automática antiga (id g1, "Grupo 1") some apenas se estiver totalmente vazia.
+- Nomes de grupo equivalentes são o mesmo grupo: zeros à esquerda e espaços não contam ("Grupo 01" = "Grupo 1"). "+ Grupo" nunca repete um nome.
+- A pasta base "S-21 Totais, S-1 e S-88" aparece sempre, fora dos grupos; nela se vê, digita e corrige o S-21 de totais, o S-1 e o S-88. Campo vazio continua vazio, zero só quando digitado; só recalcula ao Salvar. Os cards do Geral apenas mostram o resultado.
+- Observação do S-21 de totais: aceita "Relatórios: N", "Rel. N", "Relataram N", "Ativos N", "AT N", "N publicadores", "(N)", "[N]" ou só "N"; médias e horas ("Média: 16h39") são ignoradas. Com mais de um número possível o Analisador nunca escolhe: pergunta "Qual número conta?", deixa o mês em branco até a resposta e lembra a escolha para a mesma observação.
+- "Pioneiros regulares e especiais" é cartão de totais de pioneiros regulares (nunca pessoa), também recusado no Conversor.
+- S-1 (PDF de texto do jwhub) é lido só no Analisador, guardado à parte (`s1` no Back-up), nunca substitui o S-21 de totais e nunca tem o ano deslocado. O Conversor recusa o arquivo.
+- "Conferência dos totais" compara S-21 de totais × S-1 × soma dos cartões, e a assistência de fim de semana S-88 × S-1; fonte ausente mostra "—" e não vira diferença.
+- "Totais mensais": Publicadores tem a linha "Relataram"; na coluna Total, Irregulares e Pioneiros auxiliares contam cada pessoa uma vez (os meses não mudam); vale também para PDF e .visitasc.

@@ -1,4 +1,12 @@
 # Roadmap
+## Analisador — grupos automáticos e pasta "S-21 Totais, S-1 e S-88" (14/12)
+- [x] Pasta "Grupo 1" só quando há cartões sem grupo; "Grupo 01" = "Grupo 1"; pasta automática antiga vazia some.
+- [x] Pasta base para ver, digitar e corrigir S-21 de totais, S-1 e S-88.
+- [x] Observações dos totais: formatos novos, alerta "Qual número conta?" e escolha lembrada.
+- [x] S-1 do jwhub lido só no Analisador e incluído na Conferência dos totais.
+- [x] Totais mensais: linha Relataram e Total por pessoa em Irregulares e Pioneiros auxiliares.
+- [x] Conferido em 393×687 e 1280×1800 com os anexos; testes das ferramentas aprovados.
+- [ ] Publicar o site (ação do Wanderson).
 ## Entrega Play Store — 6.1.5 (57)
 - [x] Consolidar novidades desde 6.1.1 e filtrar todos os locais de exibição por público.
 - [x] Conferir testes (1.177), tipos, interface/servidor de produção e cópia local Android isolada.

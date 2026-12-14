@@ -257,7 +257,9 @@
     var months = monthsBetween(opts.from, opts.to).filter(function (k) { return reported[k]; });
     var rows = {}, keys = ["pubReported", "pubStudies", "pubIrregular", "auxReported", "auxHours", "auxStudies", "rpReported", "rpHours", "rpStudies", "studies", "aux", "irregular", "newUnbap", "newBap"];
     months.forEach(function (k) { rows[k] = {}; keys.forEach(function (x) { rows[k][x] = 0; }); });
+    var seen = { irregular: {}, pubIrregular: {}, aux: {} }, pid = 0;
     people(cards).forEach(function (h) {
+      var id = ++pid;
       if (opts.area && opts.area !== "all" && h.area !== opts.area) return;
       var unbap = h.main.status === "Unbaptized Publisher" && !h.baptism;
       months.forEach(function (k) {
@@ -268,16 +270,24 @@
         t.studies += st;
         if (unbap && ((h.firstShared === k && h.keys.some(function (x) { return x < k; })) || NEW_PUB.test(m.comments || ""))) t.newUnbap++;
         if (q.status === "Regular Pioneer") { if (sh) t.rpReported++; t.rpHours += hr; t.rpStudies += st; return; }
-        if (m.auxiliary || (q.status === "Continuous Auxiliary Pioneer" && hasData(m))) { t.aux++; if (sh) t.auxReported++; t.auxHours += hr; t.auxStudies += st; return; }
+        if (m.auxiliary || (q.status === "Continuous Auxiliary Pioneer" && hasData(m))) { t.aux++; seen.aux[id] = 1; if (sh) t.auxReported++; t.auxHours += hr; t.auxStudies += st; return; }
         if (sh) t.pubReported++;
         t.pubStudies += st;
-        if (!sh && !(h.firstShared && k < h.firstShared)) { t.pubIrregular++; t.irregular++; }
+        if (!sh && !(h.firstShared && k < h.firstShared)) { t.pubIrregular++; t.irregular++; seen.pubIrregular[id] = seen.irregular[id] = 1; }
       });
     });
-    return { months: months, rows: rows };
+    var distinct = {}; Object.keys(seen).forEach(function (x) { distinct[x] = Object.keys(seen[x]).length; });
+    return { months: months, rows: rows, distinct: distinct };
   }
+  /** Coluna Total: "Relataram" não soma; Irregulares e Pioneiros auxiliares contam cada pessoa uma vez; o resto soma os meses. */
+  function totalOf(tt, key) {
+    if (/Reported$/.test(key)) return "";
+    if (tt.distinct && tt.distinct[key] != null) return tt.distinct[key];
+    return Math.round(tt.months.reduce(function (q, k) { return q + tt.rows[k][key]; }, 0) * 10) / 10;
+  }
+  var TOTAL_NOTE = "Total: em Irregulares e Pioneiros auxiliares, cada pessoa conta uma vez no período.";
   var TOTAL_SECTIONS = [
-    { key: "pub", label: "Publicadores", rows: [["pubStudies", "Estudos"], ["pubIrregular", "Irregulares"]] },
+    { key: "pub", label: "Publicadores", rows: [["pubReported", "Relataram"], ["pubStudies", "Estudos"], ["pubIrregular", "Irregulares"]] },
     { key: "aux", label: "Pioneiros auxiliares", rows: [["auxReported", "Relataram"], ["auxHours", "Horas"], ["auxStudies", "Estudos"]] },
     { key: "rp", label: "Pioneiros regulares", rows: [["rpReported", "Relataram"], ["rpHours", "Horas"], ["rpStudies", "Estudos"]] },
     { key: "all", label: "Geral", rows: [["studies", "Estudos bíblicos"], ["aux", "Pioneiros auxiliares"], ["irregular", "Irregulares"], ["newUnbap", "Novos não batizados"], ["newBap", "Novos batizados"]] }
@@ -645,19 +655,34 @@
     var n = normName(name).replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim().replace(/^total dos? /, "");
     if (/^publicador(es)?$/.test(n)) return "pub";
     if (/^pioneiros? auxiliar(es)?$/.test(n)) return "aux";
-    if (/^pioneiros? regular(es)?$/.test(n)) return "rp";
+    if (/^pioneiros? regular(es)?( e especia(l|is))?$/.test(n)) return "rp";
     return "";
   }
-  function leadNum(s) { var m = /^\s*(\d+)/.exec(String(s || "")); return m ? +m[1] : null; }
+  /**
+   * Observação do S-21 de totais → quantos relataram. Aceita "Relatórios: 106", "Rel. 106", "AT 106", "106 publicadores", "(106)", "[106]" ou só "106".
+   * Médias e horas ("Média: 16h39", "32h", "21,5") são ignoradas. Um só número possível → count; vários → options, para o usuário decidir.
+   */
+  function countFromObs(text) {
+    var t = normName(text).replace(/\d+\s*h\s*\d*\b/g, " ").replace(/\d+\s*:\s*\d+/g, " ").replace(/\d+(?:[.,]\d+)?\s*%/g, " ")
+      .replace(/\bmedia\W{0,3}\d+(?:[.,]\d+)?/g, " ").replace(/\d+(?:[.,]\d+)?\s*horas?\b/g, " ").replace(/\bhoras?\W{0,3}\d+(?:[.,]\d+)?/g, " ");
+    var nums = [], m, re = /\d+(?:[.,]\d+)?/g;
+    while ((m = re.exec(t))) { if (/[.,]/.test(m[0])) continue; var n = +m[0]; if (nums.indexOf(n) < 0) nums.push(n); }
+    return nums.length === 1 ? { count: nums[0], options: null } : { count: null, options: nums.length ? nums.slice(0, 8) : null };
+  }
+  /** Mês de totais ainda espera a escolha do usuário entre os números da observação. */
+  function obsPending(m) { return !!(m && Array.isArray(m.options) && m.options.length > 1 && m.pick === undefined && m.count == null); }
+  function obsKey(kind, month, note) { return kind + "|" + month + "|" + normName(note); }
   /** Cartão lido pelo Conversor → { kind, months: { "aaaa-mm": { count, studies, hours } } }, ou null se não é cartão de totais. */
   function totalsFromCard(p) {
     var kind = totalsKind(fullName(p)); if (!kind) return null;
     var months = {};
     (p.months || []).forEach(function (m) {
       if (!m.month) return;
-      var c = leadNum(m.comments), st = m.studies, hr = m.hours;
-      if (c == null && st == null && hr == null) return;
+      var o = countFromObs(m.comments), c = o.count, st = m.studies, hr = m.hours, note = String(m.comments || "").trim().slice(0, 200);
+      if (c == null && st == null && hr == null && !o.options) return;
       months[m.month] = { count: c, studies: st == null ? null : st, hours: kind === "pub" ? null : (hr == null ? null : hr) };
+      if (note) months[m.month].note = note;
+      if (o.options) months[m.month].options = o.options;
     });
     return { kind: kind, months: months };
   }
@@ -666,20 +691,67 @@
     ["aux", "count", "auxReported", "P. auxiliares relataram"], ["aux", "hours", "auxHours", "P. auxiliares · horas"], ["aux", "studies", "auxStudies", "P. auxiliares · estudos"],
     ["rp", "count", "rpReported", "P. regulares relataram"], ["rp", "hours", "rpHours", "P. regulares · horas"], ["rp", "studies", "rpStudies", "P. regulares · estudos"]
   ];
-  /** Compara, mês a mês do período, o total do cartão com a soma dos cartões individuais. */
-  function totalsCheck(cards, totals, opts) {
-    totals = totals || {}; opts = opts || {};
-    var months = monthsBetween(opts.from, capMonth(opts.to)).filter(function (k) { return ["pub", "aux", "rp"].some(function (t) { return totals[t] && totals[t][k]; }); });
+  /**
+   * Compara, mês a mês do período, três fontes: S-21 de totais (card), S-1 enviado à filial (s1) e a soma dos cartões individuais (sum).
+   * Fonte ausente fica null; bad = duas fontes presentes diferem. opts.s88 acrescenta a assistência de fim de semana (S-88 × S-1).
+   */
+  function totalsCheck(cards, totals, opts, s1) {
+    totals = totals || {}; opts = opts || {}; s1 = s1 || {};
+    var s88 = opts.s88 || {};
+    var months = monthsBetween(opts.from, capMonth(opts.to)).filter(function (k) { return !!s1[k] || ["pub", "aux", "rp"].some(function (t) { return totals[t] && totals[t][k]; }); });
     var sum = monthlyTotals(cards, { from: opts.from, to: opts.to });
     var rows = [];
     months.forEach(function (k) {
       CHECK_ROWS.forEach(function (r) {
-        var tm = totals[r[0]] && totals[r[0]][k]; if (!tm || tm[r[1]] == null) return;
+        var tm = totals[r[0]] && totals[r[0]][k], cv = tm && tm[r[1]] != null ? tm[r[1]] : null;
+        var sm = s1[k] && s1[k][r[0]], sv = sm && sm[r[1]] != null ? sm[r[1]] : null;
+        if (cv == null && sv == null) return;
         var s = sum.rows[k] ? Math.round(sum.rows[k][r[2]] * 10) / 10 : null;
-        rows.push({ month: k, label: r[3], card: tm[r[1]], sum: s, diff: s == null ? null : Math.round((s - tm[r[1]]) * 10) / 10 });
+        var vals = [cv, sv, s].filter(function (x) { return x != null; });
+        rows.push({ month: k, label: r[3], card: cv, s1: sv, sum: s, diff: s == null || cv == null ? null : Math.round((s - cv) * 10) / 10, bad: vals.some(function (v) { return v !== vals[0]; }) });
       });
+      var w = s1[k] && s1[k].weekend != null ? s1[k].weekend : null, a = s88[k] && s88[k].we && s88[k].we.average != null ? Math.round(s88[k].we.average) : null;
+      if (w != null) rows.push({ month: k, label: "Assistência fim de semana (S-88 × S-1)", card: a, s1: w, sum: null, diff: null, bad: a != null && a !== w, att: true });
     });
-    return { months: months, rows: rows };
+    return { months: months, rows: rows, hasS1: rows.some(function (r) { return r.s1 != null; }) };
+  }
+
+  // ---------- nomes de grupo equivalentes e pasta automática ----------
+  /** "Grupo 01", "GRUPO  1" e "Grupo 1" são o mesmo grupo: zeros à esquerda dos números não contam. */
+  function groupKey(name) { return normName(name).replace(/\b0+(\d)/g, "$1"); }
+  function sameGroupName(a, b) { return groupKey(a) === groupKey(b); }
+  /** Próximo "Grupo N" que ainda não existe (nunca repete um nome). */
+  function nextGroupName(groups) { var used = {}; (groups || []).forEach(function (g) { used[groupKey(g.name)] = true; }); for (var n = 1; ; n++) if (!used["grupo " + n]) return "Grupo " + n; }
+  /** Pasta automática antiga ("Grupo 1" criada sozinha) sem nenhum conteúdo: pode sumir. Com qualquer conteúdo, nunca. */
+  function autoEmptyGroup(g, cards, done) {
+    return !!g && g.id === "g1" && g.name === "Grupo 1" && !String(g.note || "").trim() && !String(g.overseer || "").trim() && !(done && done.g1) && !(cards || []).some(function (p) { return p.area === "g1"; });
+  }
+
+  // ---------- pasta "S-21 Totais, S-1 e S-88": edição manual sem inventar valores ----------
+  /** Texto digitado → número; vazio continua vazio (null), zero só quando digitado. */
+  function numIn(v) { var t = String(v == null ? "" : v).replace(",", ".").trim(); if (t === "") return null; var n = Number(t); return isFinite(n) && n >= 0 ? n : null; }
+  function serviceMonths(endYear) { return monthsBetween((endYear - 1) + "-09", endYear + "-08"); }
+  function allNull(o, keys) { return !o || keys.every(function (k) { return o[k] == null; }); }
+  /** Remove meses em que nada foi informado, sem tocar nos demais. */
+  function pruneTotals(t) {
+    var out = { pub: {}, aux: {}, rp: {} };
+    ["pub", "aux", "rp"].forEach(function (kd) { Object.keys((t && t[kd]) || {}).forEach(function (k) { var m = t[kd][k]; if (m && (!allNull(m, ["count", "studies", "hours"]) || obsPending(m))) out[kd][k] = m; }); });
+    return out;
+  }
+  function pruneS88(s) {
+    var out = {};
+    Object.keys(s || {}).forEach(function (k) { ["we", "mw"].forEach(function (sd) { var v = s[k] && s[k][sd]; if (!allNull(v, ["meetings", "total", "average"])) (out[k] = out[k] || {})[sd] = v; }); });
+    return out;
+  }
+  function pruneS1(s) {
+    var out = {};
+    Object.keys(s || {}).forEach(function (k) {
+      var m = s[k] || {}, o = {};
+      if (m.active != null) o.active = m.active; if (m.weekend != null) o.weekend = m.weekend;
+      ["pub", "aux", "rp"].forEach(function (kd) { if (!allNull(m[kd], ["count", "studies", "hours"])) o[kd] = m[kd]; });
+      if (Object.keys(o).length) out[k] = o;
+    });
+    return out;
   }
 
   // ---------- S-88 (assistência às reuniões) ----------
@@ -942,5 +1014,6 @@
   var api = { searchPeople: searchPeople, reviewKey: reviewKey, reviewSig: reviewSig, isReviewed: isReviewed, backupDue: backupDue, alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, suggestVisits: suggestVisits, checkVisitPeriod: checkVisitPeriod, missingMonths: missingMonths, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
   api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
   api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
+  api.countFromObs = countFromObs; api.obsPending = obsPending; api.obsKey = obsKey; api.totalOf = totalOf; api.TOTAL_NOTE = TOTAL_NOTE; api.groupKey = groupKey; api.sameGroupName = sameGroupName; api.nextGroupName = nextGroupName; api.autoEmptyGroup = autoEmptyGroup; api.numIn = numIn; api.serviceMonths = serviceMonths; api.pruneTotals = pruneTotals; api.pruneS88 = pruneS88; api.pruneS1 = pruneS1;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

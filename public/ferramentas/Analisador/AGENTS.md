@@ -12,3 +12,8 @@
 - Redrawn pendencies, coverage and visit-route sections take open state from the connected details element before saved preferences; detached toggle events are ignored, because toggle persistence is asynchronous.
 - S-88 and totals XLSX readers live only in excel-special-reader.js; existing special-data merge and snapshots preserve missing months and prevent duplicates, so totals never become people or enter the Converter.
 - The period and backup accept attendance/totals even without person cards; fractional Excel attendance averages are rounded only for display, never rewritten in saved data.
+- Group folders are created only when cards arrive without a group; names compare through groupKey (leading zeros ignored), because a fixed starter folder produced duplicated groups.
+- The base folder ("docs" tab) lives outside state.groups and edits totals/S-1/S-88 on a draft copy applied only on Save, pruning empty months without turning blanks into zeros, so backups keep the same shapes.
+- Totals observations are parsed by countFromObs; several candidate numbers stay pending (options) until the user picks, and picks are remembered in obsChoice by kind+month+text, because the tool must never guess a count.
+- S-1 text PDFs are parsed only by Analisador/s1-reader.js through the shared reader's specialText hook and stored in optional state.s1; totalsCheck takes it as a third source, so the S-21 totals are never overwritten.
+- The Total column uses totalOf (distinct people for irregular/aux, sum otherwise) in screen, PDF and .visitasc, so the three never disagree.

@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=32">
-<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=32">
-<link rel="stylesheet" href="/ferramentas/S21_Export/document-review.css?v=4">
+<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=33">
+<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=33">
+<link rel="stylesheet" href="/ferramentas/S21_Export/document-review.css?v=5">
 </head>
 <body>
 <header class="top topbar" id="topBar">
@@ -50,6 +50,7 @@
     <h2>Bem-vindo ao Analisador</h2>
     <p>Importe os cartões S-21 e S-88 da congregação para ver resumos por grupo, alertas e o progresso entre visitas.</p>
     <button class="primary wbtn" type="button" data-go="menuNew">📁 Começar nova análise</button>
+    <button class="soft wbtn" type="button" data-opendocs>📊 Digitar S-21 de totais, S-1 ou S-88</button>
     <ul class="wlist"><li>🔒 Tudo fica só neste aparelho</li><li>✈️ Funciona sem internet</li><li>🔄 Envia o resultado para a Pauta do Visita SC</li></ul>
   </section>
 
@@ -82,19 +83,22 @@
   <details class="box tbox" id="totalsBox" hidden>
     <summary id="totalsTitle">Totais mensais</summary>
     <div class="tscroll"><table class="ttable" id="totalsTable"></table></div>
+    <p class="muted small" id="totalsNote"></p>
   </details>
   <details class="box tbox" id="attBox" hidden>
     <summary>Assistência às reuniões (S-88)</summary>
     <p class="muted small">Média por semana no período analisado, comparada com quantos relataram e com os estudos bíblicos relatados nos cartões.</p>
     <div class="tscroll"><table class="ttable" id="attTable"></table></div>
+    <button class="link" type="button" data-opendocs>Ver e editar na pasta “S-21 Totais, S-1 e S-88”</button>
   </details>
   <details class="box tbox" id="checkBox" hidden>
     <summary>Conferência dos totais <span class="muted small" id="checkSum"></span></summary>
-    <p class="muted small">Total do S-21 de totais comparado com a soma dos cartões das pessoas importados.</p>
+    <p class="muted small">S-21 de totais e S-1 (enviado à filial) comparados com a soma dos cartões das pessoas importados.</p>
     <div class="tscroll"><table class="ttable" id="checkTable"></table></div>
+    <button class="link" type="button" data-opendocs>Ver e editar na pasta “S-21 Totais, S-1 e S-88”</button>
   </details>
 
-  <section class="box">
+  <section class="box" id="noteBox">
     <label class="notefield"><span id="noteTitle">Anotações</span><textarea id="note" placeholder="Escreva aqui…"></textarea></label>
   </section>
 
@@ -102,6 +106,7 @@
   <input type="file" id="pdfs" accept="application/pdf,.pdf,.xlsx,.png,.jpg,.jpeg,.json,.xml" multiple hidden>
   <input type="file" id="dataIn" accept=".pdf,.xlsx,.png,.jpg,.jpeg,.json,.xml" multiple hidden>
   <input type="file" id="folderIn" webkitdirectory directory multiple hidden>
+  <input type="file" id="docsIn" accept="application/pdf,.pdf,.xlsx" multiple hidden>
   <input type="file" id="pdfOne" accept="application/pdf,.pdf,.xlsx,.png,.jpg,.jpeg" hidden>
   <input type="file" id="openFile" accept="application/json,.json" hidden>
   <input type="file" id="progIn" accept="application/json,.json" multiple hidden>
@@ -120,7 +125,7 @@
     <button class="mitem" id="importData" type="button">⬆ Arquivo .json ou .xml<small>TSWin, Hourglass e outros programas</small></button>
     <button class="mitem" id="open" type="button">📂 Abrir análise salva<small>Arquivo .json salvo pelo Back-up</small></button>
     <button class="mitem" id="dropIn" type="button">📡 Receber sem fio<small>Código ou QR Code gerado em outro aparelho (precisa de internet)</small></button>
-    <p class="muted small">ℹ Também aceita cartões S-21, S-21 de totais e S-88 em PDF. No computador, pode arrastar tudo para cá.</p>
+    <p class="muted small">ℹ Também aceita cartões S-21, S-21 de totais, S-1 (jwhub) e S-88 em PDF. No computador, pode arrastar tudo para cá.</p>
   </div>
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
 </dialog>
@@ -180,13 +185,14 @@
 </dialog>
 
 <script src="/ferramentas/S21_Export/pdf-lib.min.js"></script>
-<script src="/ferramentas/S21_Export/converter.js?v=32"></script>
-<script src="/ferramentas/Analisador/qrcode.min.js?v=32"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=32"></script>
-<script src="/ferramentas/S21_Export/document-reader.js?v=4"></script>
-<script src="/ferramentas/S21_Export/document-review.js?v=4"></script>
-<script src="/ferramentas/Analisador/excel-special-reader.js?v=32"></script>
-<script src="/ferramentas/Analisador/app.js?v=32"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=33"></script>
+<script src="/ferramentas/Analisador/qrcode.min.js?v=33"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=33"></script>
+<script src="/ferramentas/S21_Export/document-reader.js?v=5"></script>
+<script src="/ferramentas/S21_Export/document-review.js?v=5"></script>
+<script src="/ferramentas/Analisador/excel-special-reader.js?v=33"></script>
+<script src="/ferramentas/Analisador/s1-reader.js?v=33"></script>
+<script src="/ferramentas/Analisador/app.js?v=33"></script>
 <script>
 (function(){ // modo sem internet só desta ferramenta; nunca no preview, iframe ou com ?sw=off
   if(!("serviceWorker" in navigator)) return;

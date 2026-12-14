@@ -1,10 +1,10 @@
 /* Leitores locais de cartões individuais. Nunca importa assistência/totais como pessoas. */
 (function (root) {
   'use strict';
-  var BASE = '/ferramentas/S21_Export/', VERSION = '4', MAX = 25 * 1024 * 1024;
+  var BASE = '/ferramentas/S21_Export/', VERSION = '5', MAX = 25 * 1024 * 1024;
   function norm(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
   function num(v) { if (v == null || String(v).trim() === '') return null; var n = Number(String(v).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : null; }
-  function totalName(s) { return /^(?:total dos? )?(?:publicadores?|pioneiros? (?:regulares?|auxiliares?))$/.test(norm(s)); }
+  function totalName(s) { return /^(?:total dos? )?(?:publicadores?|pioneiros? (?:regulares?(?: e especia(?:l|is))?|auxiliares?))$/.test(norm(s)); }
   function xml(text) { if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new Error('XML não seguro'); var d = new DOMParser().parseFromString(text, 'application/xml'); if (d.getElementsByTagName('parsererror').length) throw new Error('XML inválido'); return d; }
   function elements(d, tag) { return Array.from(d.getElementsByTagNameNS('*', tag)); }
   function localText(d, tag) { var e = elements(d, tag)[0]; return e ? e.textContent.trim() : ''; }
@@ -71,6 +71,13 @@
     var loading = P.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false, useSystemFonts: true });
     var loaded = await loading.promise, out = [];
     try {
+      if (!fields.pages.length) {
+        // PDF de texto sem campos: o Analisador pode reconhecer quadros de totais (S-1); aqui nunca viram cartão individual.
+        var lines = [];
+        for (var t = 1; t <= loaded.numPages; t++) { var tc = await (await loaded.getPage(t)).getTextContent(), line = ''; tc.items.forEach(function (it) { line += it.str || ''; if (it.hasEOL) { lines.push(line); line = ''; } }); if (line) lines.push(line); }
+        var sp = opts && opts.specialText ? opts.specialText(lines) : null; if (sp) return [sp];
+        if (/\(s-1\)/i.test(lines.join('\n'))) throw new Error('Este PDF é um S-1 de totais, não um cartão individual');
+      }
       for (var i = 1; i <= loaded.numPages; i++) {
         notify(opts, 'Lendo página ' + i + ' de ' + loaded.numPages + '…');
         var fp = fields.pages.find(function (p) { return p.page === i; });
