@@ -27,6 +27,20 @@
     if (!pages.length && all['900_1_Text_SanSerif']) pages.push({ fields: all, page: 1 });
     return { all: all, pages: pages };
   }
+  /** Textos e campos com posição (para quem precisa saber o que está impresso acima de cada quadro). Usa uma cópia do arquivo. */
+  async function pdfLayout(buffer) {
+    var P = await import(BASE + 'vendor/pdf.min.mjs'); P.GlobalWorkerOptions.workerSrc = BASE + 'vendor/pdf.worker.min.mjs';
+    var loading = P.getDocument({ data: new Uint8Array(buffer.slice(0)), isEvalSupported: false, useSystemFonts: true });
+    var loaded = await loading.promise, texts = [], flds = [];
+    try {
+      for (var i = 1; i <= Math.min(loaded.numPages, 4); i++) {
+        var page = await loaded.getPage(i), tc = await page.getTextContent(), an = await page.getAnnotations();
+        tc.items.forEach(function (it) { if (it.str && it.transform) texts.push({ page: i, str: it.str, x: it.transform[4], y: it.transform[5] }); });
+        an.forEach(function (a) { if (a.fieldName && a.rect) flds.push({ page: i, name: a.fieldName, y: Math.max(a.rect[1], a.rect[3]) }); });
+      }
+    } finally { await loading.destroy(); }
+    return { texts: texts, fields: flds };
+  }
   function itemCard(fields, file, origin, review) {
     var p = root.S21.fromFields(fields, file); p.source = origin;
     if (review) p.readIssues = ['Leitura por posição: confira os dados e todas as marcações com o original.'];
@@ -65,7 +79,7 @@
     var doc = await L.PDFDocument.load(buffer, { ignoreEncryption: false });
     if (doc.getPageCount() > 60) throw new Error('Limite de 60 páginas por arquivo');
     var fields = await fieldPages(doc, L); cancelled(opts);
-    if (opts && opts.specialPdf) { var special = opts.specialPdf(fields.all); if (special) return [special]; }
+    if (opts && opts.specialPdf) { var special = await opts.specialPdf(fields.all, { layout: function () { return pdfLayout(buffer); } }); cancelled(opts); if (special) return [special]; }
     if (fields.pages.length === doc.getPageCount()) return fields.pages.map(function (p) { return itemCard(p.fields, file.name, 'Página ' + p.page, false); });
     var P = await import(BASE + 'vendor/pdf.min.mjs'); P.GlobalWorkerOptions.workerSrc = BASE + 'vendor/pdf.worker.min.mjs';
     var loading = P.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false, useSystemFonts: true });

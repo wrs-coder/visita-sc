@@ -92,3 +92,37 @@ describe("Potenciais servos ministeriais e anciãos", () => {
     expect(A.designations([c], {}, { pr: { bapMax: "5" } }, {}, opts).pr.length).toBe(0);
   });
 });
+
+describe("S-88: a reunião de cada quadro vem do título impresso", () => {
+  const fields = [1, 2, 3, 4].map((q) => ({ page: 1, name: "Service Year_" + q, y: q <= 2 ? 737 : 388 }));
+  const layout = (top: string[], bottom: string[]) => ({
+    fields,
+    texts: [
+      ...top.map((str, i) => ({ page: 1, str, x: 21 + i * 40, y: 757 })),
+      ...bottom.map((str, i) => ({ page: 1, str, x: 21 + i * 40, y: 408 })),
+      { page: 1, str: "Ano de serviço Quantidade de reuniões Assistência total Assistência média por semana Ano de serviço", x: 20, y: 724 },
+    ],
+  });
+  const f = { "Service Year_1": "2027", "1-Meeting_1": "4", "1-Attendance_1": "400", "Service Year_3": "2027", "3-Meeting_1": "4", "3-Attendance_1": "800" };
+
+  it("modelo com fim de semana em cima", () => {
+    const sides = A.s88Sides(layout(["Reunião de fim de semana"], ["Reunião de semana"]));
+    expect(sides).toEqual({ 1: "we", 2: "we", 3: "mw", 4: "mw" });
+    const s = A.parseS88(f, sides);
+    expect(s["2026-09"].we.average).toBe(100);
+    expect(s["2026-09"].mw.average).toBe(200);
+  });
+  it("modelo com meio de semana em cima: os dados não se invertem", () => {
+    const sides = A.s88Sides(layout(["Reuni", "˜ao do meio de semana"], ["Reunião do fim de semana"]));
+    expect(sides).toEqual({ 1: "mw", 2: "mw", 3: "we", 4: "we" });
+    const s = A.parseS88(f, sides);
+    expect(s["2026-09"].mw.average).toBe(100);
+    expect(s["2026-09"].we.average).toBe(200);
+  });
+  it("título ilegível ou repetido mantém o padrão anterior", () => {
+    expect(A.s88Sides(null)).toBeNull();
+    expect(A.s88Sides(layout(["Registro"], ["Assistência"]))).toBeNull();
+    expect(A.s88Sides(layout(["Reunião do fim de semana"], ["Reunião do fim de semana"]))).toBeNull();
+    expect(A.parseS88(f, null)["2026-09"].we.average).toBe(100);
+  });
+});

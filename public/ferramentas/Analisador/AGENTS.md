@@ -17,3 +17,4 @@
 - Totals observations are parsed by countFromObs; several candidate numbers stay pending (options) until the user picks, and picks are remembered in obsChoice by kind+month+text, because the tool must never guess a count.
 - S-1 text PDFs are parsed only by Analisador/s1-reader.js through the shared reader's specialText hook and stored in optional state.s1; totalsCheck takes it as a third source, so the S-21 totals are never overwritten.
 - The Total column uses totalOf (distinct people for irregular/aux, sum otherwise) in screen, PDF and .visitasc, so the three never disagree.
+- S-88 PDF sides come from the title printed above each table (s88Sides over the shared reader's lazy layout()), with the old top=weekend order only as fallback, because form models differ in meeting order.

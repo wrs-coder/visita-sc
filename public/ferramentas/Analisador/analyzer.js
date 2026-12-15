@@ -760,13 +760,56 @@
   }
 
   // ---------- S-88 (assistência às reuniões) ----------
-  /** Campos do S-88 → { "aaaa-mm": { we: {meetings,total,average}, mw: {...} } }. Quadros 1 e 2 = fim de semana; 3 e 4 = meio de semana. */
-  function parseS88(f) {
+  /** Título de um quadro do S-88 → "we" (fim de semana), "mw" (meio de semana) ou "". Aceita acentos quebrados pelo PDF. */
+  function s88TitleSide(text) {
+    var t = String(text || "").normalize("NFD").toLowerCase().replace(/[^a-z]/g, "");
+    if (/(?:fimdesemana|findesemana|weekend)/.test(t)) return "we";
+    if (/(?:meiodesemana|entresemana|midweek|reuni[a-z]{0,3}desemana)/.test(t)) return "mw";
+    return "";
+  }
+  /**
+   * Descobre, pelo título impresso acima de cada quadro, qual reunião ele registra.
+   * layout = { texts: [{page,str,x,y}], fields: [{page,name,y}] } (y cresce para cima, como no PDF).
+   * Devolve { 1: "we"|"mw", ... 4 } ou null quando os títulos não puderem ser lidos com segurança.
+   */
+  function s88Sides(layout) {
+    if (!layout || !layout.texts || !layout.texts.length) return null;
+    var lines = [];
+    layout.texts.forEach(function (it) {
+      if (!it || !String(it.str || "").trim()) return;
+      var ln = null; for (var i = 0; i < lines.length; i++) if (lines[i].page === it.page && Math.abs(lines[i].y - it.y) <= 3) { ln = lines[i]; break; }
+      if (!ln) lines.push(ln = { page: it.page, y: it.y, parts: [] });
+      ln.parts.push({ x: it.x, str: String(it.str) });
+    });
+    var titles = [];
+    lines.forEach(function (ln) {
+      var txt = ln.parts.sort(function (a, b) { return a.x - b.x; }).map(function (p) { return p.str; }).join("");
+      if (txt.length > 60) return; // cabeçalho das colunas ("Número de reuniões…") não é título
+      var side = s88TitleSide(txt); if (side) titles.push({ page: ln.page, y: ln.y, side: side });
+    });
+    titles.sort(function (a, b) { return a.page - b.page || b.y - a.y; });
+    if (titles.length !== 2 || titles[0].side === titles[1].side) return null;
+    var top = {}; (layout.fields || []).forEach(function (fd) {
+      var m = /(?:^|\.)(?:Service Year_([1-4])|([1-4])-(?:Meeting|Attendance|Average)_1)(?:\.|$)/.exec(String(fd.name || "")); if (!m) return;
+      var q = +(m[1] || m[2]); if (!top[q] || fd.page < top[q].page || (fd.page === top[q].page && fd.y > top[q].y)) top[q] = { page: fd.page, y: fd.y };
+    });
+    var out = {};
+    for (var q = 1; q <= 4; q++) {
+      var pos = top[q];
+      if (!pos) { out[q] = q <= 2 ? titles[0].side : titles[1].side; continue; } // sem posição: ordem de leitura da folha
+      var best = null; titles.forEach(function (t) { if (t.page === pos.page && t.y >= pos.y - 2 && (!best || t.y < best.y)) best = t; });
+      if (!best) return null;
+      out[q] = best.side;
+    }
+    return out;
+  }
+  /** Campos do S-88 → { "aaaa-mm": { we: {meetings,total,average}, mw: {...} } }. A reunião de cada quadro vem de `sides` (título lido no PDF); sem ele, quadros 1 e 2 = fim de semana; 3 e 4 = meio de semana. */
+  function parseS88(f, sides) {
     var out = {}, n = function (v) { var s = String(v == null ? "" : v).replace(",", ".").trim(); return s === "" || isNaN(+s) ? null : +s; };
     for (var q = 1; q <= 4; q++) {
       var sy = String(f["Service Year_" + q] || "").trim(); if (!sy) continue;
       var end = S() ? S().serviceYearEnd(sy) : null; if (!end) continue;
-      var side = q <= 2 ? "we" : "mw";
+      var side = (sides && (sides[q] === "we" || sides[q] === "mw")) ? sides[q] : (q <= 2 ? "we" : "mw");
       for (var i = 1; i <= 12; i++) {
         var mt = n(f[q + "-Meeting_" + i]), tot = n(f[q + "-Attendance_" + i]), avg = n(f[q + "-Average_" + i]);
         if (mt == null && tot == null && avg == null) continue;
@@ -1019,6 +1062,6 @@
   var api = { searchPeople: searchPeople, reviewKey: reviewKey, reviewSig: reviewSig, isReviewed: isReviewed, backupDue: backupDue, alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, inPeriod: inPeriod, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, suggestVisits: suggestVisits, checkVisitPeriod: checkVisitPeriod, missingMonths: missingMonths, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
   api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
   api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
-  api.countFromObs = countFromObs; api.obsPending = obsPending; api.obsKey = obsKey; api.totalOf = totalOf; api.TOTAL_NOTE = TOTAL_NOTE; api.groupKey = groupKey; api.sameGroupName = sameGroupName; api.nextGroupName = nextGroupName; api.autoEmptyGroup = autoEmptyGroup; api.numIn = numIn; api.serviceMonths = serviceMonths; api.pruneTotals = pruneTotals; api.pruneS88 = pruneS88; api.pruneS1 = pruneS1;
+  api.countFromObs = countFromObs; api.obsPending = obsPending; api.obsKey = obsKey; api.totalOf = totalOf; api.TOTAL_NOTE = TOTAL_NOTE; api.groupKey = groupKey; api.sameGroupName = sameGroupName; api.nextGroupName = nextGroupName; api.autoEmptyGroup = autoEmptyGroup; api.numIn = numIn; api.serviceMonths = serviceMonths; api.pruneTotals = pruneTotals; api.pruneS88 = pruneS88; api.pruneS1 = pruneS1; api.s88Sides = s88Sides; api.s88TitleSide = s88TitleSide;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

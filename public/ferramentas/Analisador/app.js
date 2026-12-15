@@ -33,7 +33,12 @@
   // ---------- leitura dos PDFs (mesma do Conversor S-21) ----------
   async function readPdf(file) {
     var rows = await window.S21Review.read(file, {
-      specialPdf: function (fields) { if (A.isS88(fields)) return { special: "s88", data: A.parseS88(fields) }; return null; },
+      specialPdf: async function (fields, ctx) {
+        if (!A.isS88(fields)) return null;
+        // A ordem das reuniões muda conforme o modelo do S-88: vale o título impresso acima de cada quadro.
+        var sides = null; try { sides = ctx && ctx.layout ? A.s88Sides(await ctx.layout()) : null; } catch (e) { sides = null; }
+        return { special: "s88", data: A.parseS88(fields, sides) };
+      },
       excelSpecial: window.AnalisadorExcel.read,
       specialText: window.AnalisadorS1.fromLines
     });
