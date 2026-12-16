@@ -1,4 +1,9 @@
 # Roadmap
+## Analisador — navegação compacta dos grupos (16/12)
+- [x] Linha única deslizante e lista rápida “Grupos ▾”, sem alterar cartões ou cálculos.
+- [x] Conferir 12 grupos em 393×687 e 1280×1800: linha única, seleção, fechar/Escape, documentos, Ferramentas e dados preservados; 1.257 testes passaram, sem imagens de teste.
+- [x] Atualizar a versão da cópia sem internet (Analisador v36); navegação também conferida sem rede após abrir.
+- [ ] Publicar o site (ação do Wanderson); atualização do PWA instalado e aparelho físico não conferidos aqui.
 ## Analisador — destaque do período avaliado (14/12)
 - [x] Meses dentro do período destacados e demais meses atenuados, sem ocultar nem alterar dados.
 - [x] Mesma identificação nos grupos, cartões, documentos, totais, assistência e conferência.

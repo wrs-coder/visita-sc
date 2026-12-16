@@ -1546,6 +1546,7 @@
     $("note").value = noteOf(state.active) || "";
   }
   function renderTabs() {
+    var left = $("tabs").scrollLeft;
     var tabs = [{ id: "all", name: "Geral" }].concat(areas()).concat([{ id: "docs", name: DOCS_NAME }]);
     if (!tabs.some(function (t) { return t.id === state.active; })) state.active = "all";
     $("tabs").innerHTML = tabs.map(function (t) {
@@ -1554,7 +1555,33 @@
       if (t.id === "in") return '<button class="pill inpill" role="tab" data-tab="in" aria-selected="' + (state.active === "in") + '">Inativos<small>' + n + "</small></button>";
       return '<button class="pill" role="tab" data-tab="' + t.id + '" aria-selected="' + (t.id === state.active) + '">' + (state.done[t.id] ? '<i class="done" aria-label="analisado">✓</i>' : "") + esc(t.id === "rp" ? "Pioneiros reg." : t.name) + "<small>" + n + "</small></button>";
     }).join("") + '<button class="pill add" data-addgroup>+ Grupo</button>';
+    $("tabs").scrollLeft = left;
   }
+
+  function centerGroup() {
+    var row = $("tabs"), active = row.querySelector('[aria-selected="true"]');
+    if (!active) return;
+    var r = row.getBoundingClientRect(), b = active.getBoundingClientRect();
+    row.scrollTo({ left: row.scrollLeft + b.left - r.left - (r.width - b.width) / 2, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+  function selectGroup(id) { state.active = id; render(); centerGroup(); }
+  $("groupJump").addEventListener("click", function () {
+    $("groupChoices").replaceChildren();
+    $("tabs").querySelectorAll("[data-tab]").forEach(function (tab) {
+      var b = tab.cloneNode(true);
+      b.removeAttribute("role"); b.removeAttribute("aria-selected");
+      b.setAttribute("aria-pressed", String(tab.dataset.tab === state.active));
+      $("groupChoices").appendChild(b);
+    });
+    $("groupDlg").showModal();
+  });
+  $("groupClose").addEventListener("click", function () { $("groupDlg").close(); });
+  $("groupDlg").addEventListener("click", function (e) { if (e.target === $("groupDlg")) $("groupDlg").close(); });
+  $("groupChoices").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-tab]"); if (!b) return;
+    $("groupDlg").close(); selectGroup(b.dataset.tab);
+    var active = $("tabs").querySelector('[aria-selected="true"]'); if (active) active.focus({ preventScroll: true });
+  });
 
   function render() {
     var ps = $("pautaSub"); if (ps) ps.textContent = "Arquivo .visitasc" + (recsCount() ? " · " + recsCount() + (recsCount() === 1 ? " recomendado incluído" : " recomendados incluídos") : "") + (((state.progress || []).length || autoPeriods().length) && state.cards.length ? " · com Progresso" : "");
@@ -1590,11 +1617,11 @@
   $("tabs").addEventListener("click", function (e) {
     if (e.target.closest("[data-addgroup]")) {
       var g = { id: uid("g"), name: A.nextGroupName(state.groups), overseer: "", note: "" };
-      state.groups.push(g); state.active = g.id; touch(); render();
+      state.groups.push(g); state.active = g.id; touch(); render(); centerGroup();
       var inp = document.querySelector('#area [data-g="name"]'); if (inp) inp.select();
       return;
     }
-    var b = e.target.closest("[data-tab]"); if (b) { state.active = b.dataset.tab; render(); }
+    var b = e.target.closest("[data-tab]"); if (b) selectGroup(b.dataset.tab);
   });
   $("rule").addEventListener("change", function (e) { state.studyRule = e.target.value; touch(); renderSummary(); });
   $("rpList").addEventListener("click", function (e) { var b = e.target.closest("[data-person]"); if (b) { lastList = null; navFrom(b, $("rpList")); openPerson(b.dataset.person); } });

@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=35">
-<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=35">
+<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=36">
+<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=36">
 <link rel="stylesheet" href="/ferramentas/S21_Export/document-review.css?v=6">
 </head>
 <body>
@@ -39,7 +39,10 @@
     <div class="range" id="range" hidden><label>De<select id="pFrom"></select></label><label>Até<select id="pTo"></select></label></div>
     <p class="muted small" id="periodInfo"></p>
   </div>
-  <div class="pillrow tabs" id="tabs" role="tablist" aria-label="Grupos"></div>
+  <div class="groupnav">
+    <div class="pillrow tabs" id="tabs" role="tablist" aria-label="Grupos"></div>
+    <button class="pill groupjump" id="groupJump" type="button" aria-haspopup="dialog" aria-controls="groupDlg">Grupos ▾</button>
+  </div>
 </header>
 <button id="installBtn" class="installbtn" type="button" hidden>📲 Instalar Analisador no computador</button>
 <main>
@@ -164,6 +167,11 @@
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
 </dialog>
 
+<dialog id="groupDlg" aria-labelledby="groupTitle">
+  <div class="sheethead"><h3 id="groupTitle">Escolher grupo</h3><button class="x" id="groupClose" type="button" aria-label="Fechar lista de grupos">✕</button></div>
+  <div class="groupchoices" id="groupChoices"></div>
+</dialog>
+
 <dialog id="sheet" aria-labelledby="sheetTitle">
   <div class="sheethead"><button class="x" id="sheetClose" aria-label="Fechar">✕</button><h3 id="sheetTitle"></h3>
     <span class="sheettools" id="sheetTools" hidden><button class="navb" id="navPrev" type="button" aria-label="Cartão anterior">‹</button><span id="navPos" class="navpos"></span><button class="navb" id="navNext" type="button" aria-label="Próximo cartão">›</button><button class="navb alertb" id="alertBtn" type="button" aria-label="Adicionar alerta">⚠️</button></span></div>
@@ -185,14 +193,14 @@
 </dialog>
 
 <script src="/ferramentas/S21_Export/pdf-lib.min.js"></script>
-<script src="/ferramentas/S21_Export/converter.js?v=35"></script>
-<script src="/ferramentas/Analisador/qrcode.min.js?v=35"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=35"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=36"></script>
+<script src="/ferramentas/Analisador/qrcode.min.js?v=36"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=36"></script>
 <script src="/ferramentas/S21_Export/document-reader.js?v=6"></script>
 <script src="/ferramentas/S21_Export/document-review.js?v=6"></script>
-<script src="/ferramentas/Analisador/excel-special-reader.js?v=35"></script>
-<script src="/ferramentas/Analisador/s1-reader.js?v=35"></script>
-<script src="/ferramentas/Analisador/app.js?v=35"></script>
+<script src="/ferramentas/Analisador/excel-special-reader.js?v=36"></script>
+<script src="/ferramentas/Analisador/s1-reader.js?v=36"></script>
+<script src="/ferramentas/Analisador/app.js?v=36"></script>
 <script>
 (function(){ // modo sem internet só desta ferramenta; nunca no preview, iframe ou com ?sw=off
   if(!("serviceWorker" in navigator)) return;

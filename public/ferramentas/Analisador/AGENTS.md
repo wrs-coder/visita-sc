@@ -18,3 +18,4 @@
 - S-1 text PDFs are parsed only by Analisador/s1-reader.js through the shared reader's specialText hook and stored in optional state.s1; totalsCheck takes it as a third source, so the S-21 totals are never overwritten.
 - The Total column uses totalOf (distinct people for irregular/aux, sum otherwise) in screen, PDF and .visitasc, so the three never disagree.
 - S-88 PDF sides come from the title printed above each table (s88Sides over the shared reader's lazy layout()), with the old top=weekend order only as fallback, because form models differ in meeting order.
+- Group navigation uses a single horizontally scrollable row and a separate quick-picker dialog cloned from its tabs; both call selectGroup without changing snapshots or calculations, so group order and data remain identical.
