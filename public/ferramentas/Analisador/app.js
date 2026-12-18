@@ -6,7 +6,7 @@
   function uid(prefix) { seq++; return prefix + Date.now().toString(36) + seq; }
 
   var state = blank(), dirty = false, addTo = null, replaceId = null, openAreas = {}, openYear = {}, openPeople = {};
-  function blank() { return { congregation: "", period: { from: "", to: "" }, studyRule: "last", year: null, preset: "6m", active: "all", groups: [], pioneersNote: "", notes: "", done: {}, prDecisions: {}, notInactive: {}, confirm: {}, desigFilters: A.desigDefaults(), desigDecisions: { ms: {}, el: {} }, totals: { pub: {}, aux: {}, rp: {} }, s88: {}, s1: {}, obsChoice: {}, recs: {}, reviewed: {}, route: [], importIssues: null, progress: [], progressAuto: { periods: null }, cards: [] }; }
+  function blank() { return { congregation: "", period: { from: "", to: "" }, studyRule: "last", year: null, preset: "6m", active: "all", groups: [], pioneersNote: "", notes: "", done: {}, prDecisions: {}, notInactive: {}, confirm: {}, desigFilters: A.desigDefaults(), desigDecisions: { ms: {}, el: {} }, totals: { pub: {}, aux: {}, rp: {} }, s88: {}, s1: {}, obsChoice: {}, a2: { list: [], links: {}, date: "" }, recs: {}, reviewed: {}, route: [], importIssues: null, progress: [], progressAuto: { periods: null }, cards: [] }; }
   var INFO = {}, view = [], pend = {}, DOCS_NAME = "S-21 Totais, S-1 e S-88";
   function touch() { dirty = true; noteChange(); scheduleSave(); }
   function effArea(p) { var i = INFO[p.id]; return i && i.inactive ? "in" : p.area; }
@@ -15,7 +15,7 @@
     A.setConfirm(state.confirm || {});
     INFO = A.inactiveMap(state.cards, state.period && state.period.to, state.notInactive || {});
     view = JSON.parse(JSON.stringify(state.cards)).map(function (p) { p.area = effArea(p); return p; });
-    pend = {};
+    pend = {}; a2Cache = null;
   }
 
   function areaName(id) {
@@ -40,7 +40,7 @@
         return { special: "s88", data: A.parseS88(fields, sides) };
       },
       excelSpecial: window.AnalisadorExcel.read,
-      specialText: window.AnalisadorS1.fromLines
+      specialText: function (lines) { return window.AnalisadorA2.fromLines(lines) || window.AnalisadorS1.fromLines(lines); }
     });
     return rows.map(function (card) { if (card.special) return card; var total = A.totalsFromCard(card); return total ? { special: "totals", data: total } : card; });
   }
@@ -68,6 +68,11 @@
   /** S-88 e S-21 de totais não viram pessoas: ficam guardados à parte, mês a mês (reimportar atualiza). */
   function placeSpecial(rd) {
     if (rd.special === "s88") { state.s88 = state.s88 || {}; Object.keys(rd.data).forEach(function (k) { state.s88[k] = Object.assign({}, state.s88[k] || {}, rd.data[k]); }); importInfo.push("S-88 (assistência)"); return; }
+    if (rd.special === "a2") {
+      // Lista nova substitui a anterior; os vínculos feitos à mão continuam valendo para os mesmos nomes.
+      state.a2 = A.a2Clean({ list: rd.data.list, links: A.a2Clean(state.a2).links, date: rd.data.date }); a2Cache = null;
+      importInfo.push("Petição A-2: " + state.a2.list.length + (state.a2.list.length === 1 ? " nome" : " nomes") + (rd.data.expected != null && rd.data.expected !== state.a2.list.length ? " (o arquivo informa " + rd.data.expected + "; confira)" : "")); return;
+    }
     if (rd.special === "s1") { state.s1 = state.s1 || {}; Object.keys(rd.data).forEach(function (k) { state.s1[k] = rd.data[k]; }); importInfo.push("S-1 (totais enviados à filial)"); return; }
     state.totals = state.totals || { pub: {}, aux: {}, rp: {} };
     var t = state.totals[rd.data.kind] = state.totals[rd.data.kind] || {};
@@ -92,7 +97,7 @@
   function forceYearOn(rd) {
     if (!forceYear) return rd;
     if (rd.special === "s88") rd.data = A.shiftYearKeys(rd.data, forceYear);
-    else if (rd.special === "s1") return rd; // o S-1 traz mês e ano por extenso: nunca é deslocado
+    else if (rd.special === "s1" || rd.special === "a2") return rd; // o S-1 traz mês e ano por extenso: nunca é deslocado
     else if (rd.special === "totals") rd.data.months = A.shiftYearKeys(rd.data.months, forceYear);
     else S.setServiceYear(rd, (forceYear - 1) + "/" + forceYear);
     return rd;
@@ -113,7 +118,7 @@
     if (!x || typeof x !== "object" || !Array.isArray(x.items) || !x.items.length) return null;
     return { at: String(x.at || "").slice(0, 30), items: x.items.filter(Boolean).slice(0, 60).map(function (i) { return { name: String(i.name || "").slice(0, 200), why: String(i.why || "").slice(0, 200) }; }) };
   }
-  function specialLabel(rd) { return rd.special === "s88" ? "S-88 (assistência)" : rd.special === "s1" ? "S-1 (totais enviados à filial)" : "S-21 de totais: " + { pub: "Publicadores", aux: "Pioneiros auxiliares", rp: "Pioneiros regulares" }[rd.data.kind]; }
+  function specialLabel(rd) { return rd.special === "a2" ? "Petição A-2 (lista do JW Hub)" : rd.special === "s88" ? "S-88 (assistência)" : rd.special === "s1" ? "S-1 (totais enviados à filial)" : "S-21 de totais: " + { pub: "Publicadores", aux: "Pioneiros auxiliares", rp: "Pioneiros regulares" }[rd.data.kind]; }
   var KIND_NAMES = { pub: "Publicadores", aux: "Pioneiros auxiliares", rp: "Pioneiros regulares" };
   /** Pergunta "Qual número conta?" para uma observação com vários números. attr identifica onde gravar a escolha. */
   function obsAsk(m, attr) {
@@ -122,6 +127,7 @@
     return '<div class="obsask' + (A.obsPending(m) ? " todo" : "") + '"><b>⚠ Qual número conta?</b><div class="pillrow">' + m.options.map(function (v) { return chip(v, String(v)); }).join("") + chip("none", "Nenhum — deixar em branco") + "</div></div>";
   }
   function specialPreview(rd, idx) {
+    if (rd.special === "a2") return '<details class="impcard" open><summary>' + esc(specialLabel(rd)) + " · " + rd.data.list.length + (rd.data.list.length === 1 ? " nome" : " nomes") + (rd.data.date ? " · " + esc(rd.data.date) : "") + '</summary><p class="muted small">Os nomes serão ligados aos cartões S-21. Nenhum relatório ou número muda.</p>' + rd.data.list.map(function (e) { return '<div class="item"><strong>' + esc(e.name) + "</strong>" + (e.role ? "<small>" + esc(e.role) + "</small>" : "") + "</div>"; }).join("") + "</details>";
     var rows = [], data = rd.special === "totals" ? rd.data.months : rd.data;
     Object.keys(data).sort().forEach(function (k) {
       if (rd.special === "s88") ["we", "mw"].forEach(function (side) { var v = data[k][side]; if (v) rows.push("<tr><th>" + esc(A.label(k)) + " · " + (side === "we" ? "Fim de semana" : "Meio de semana") + "</th><td>" + dash(v.meetings) + " reuniões</td><td>" + dash(v.total) + " assistência</td><td>" + dash(v.average) + " média</td></tr>"); });
@@ -534,7 +540,7 @@
     var warn = cards.reduce(function (n, q) { return n + cardWarnings(q).length; }, 0);
     var editing = cards.some(function (q) { return editCards[q.id]; });
     return '<div class="prow' + (picked[key] ? " on" : "") + '"><label class="pick"><input type="checkbox" data-pick="' + esc(key) + '"' + (picked[key] ? " checked" : "") + ' aria-label="Selecionar ' + esc(h.name) + '"></label>' +
-      '<button class="item tap" data-person="' + esc(key) + '"><strong>' + esc(h.name) + "</strong><small>" + esc(["Ano " + cards.map(function (q) { return A.cardYear(q) || "?"; }).join(" · "), role, ST[A.statusOf(cards[cards.length - 1] || p)]].filter(Boolean).join(" · ")) + "</small></button>" +
+      '<button class="item tap" data-person="' + esc(key) + '"><strong>' + esc(h.name) + (a2Ids()[key] ? ' <span class="a2tag">Petição A-2</span>' : "") + "</strong><small>" + esc(["Ano " + cards.map(function (q) { return A.cardYear(q) || "?"; }).join(" · "), role, ST[A.statusOf(cards[cards.length - 1] || p)]].filter(Boolean).join(" · ")) + "</small></button>" +
       '<span class="badge ' + (warn ? "warn" : "ok") + '">' + (warn ? "⚠ " + warn : "✓") + "</span></div>" +
       (editing ? '<div class="pedit">' + personHtml(h) + '<button class="soft" data-endedit="' + esc(key) + '">✓ Fechar edição</button></div>' : "");
   }
@@ -593,7 +599,7 @@
   function shortM(k) { return A.label(k).split(" ")[0].toLowerCase() + " " + k.slice(2, 4); }
   function dash(v) { return v == null ? "—" : String(v).replace(".", ","); }
   function hasS1() { return Object.keys(state.s1 || {}).length > 0; }
-  function noData() { return !state.cards.length && !hasTotals() && !hasS1() && !Object.keys(state.s88 || {}).length; }
+  function noData() { return !state.cards.length && !hasTotals() && !hasS1() && !a2Has() && !Object.keys(state.s88 || {}).length; }
   function hasTotals() { var t = state.totals || {}; return ["pub", "aux", "rp"].some(function (k) { return t[k] && Object.keys(t[k]).length; }); }
   function renderExtras() {
     var geral = state.active === "all", per = { from: state.period.from, to: state.period.to };
@@ -687,13 +693,63 @@
     ab.textContent = state.active === "all" ? "📄 PDF dos grupos" : state.active === "rp" ? "📄 PDF dos pioneiros" : "📄 PDF deste grupo";
     if (!state.cards.length) return;
     var r = analysis(state.active);
-    $("tiles").innerHTML = tilesFor().map(function (t) {
-      var inner = "<b>" + r.counts[t.key] + "</b><span>" + esc(t.label) + "</span>" + (t.hint ? "<small>" + esc(t.hint) + "</small>" : "");
-      return t.list ? '<button class="tile" data-tile="' + t.key + '" aria-label="' + esc(t.label + ": " + r.counts[t.key] + ". Ver lista") + '">' + inner + "</button>" : '<div class="tile">' + inner + "</div>";
-    }).join("");
+    var tiles = tilesFor(), byKey = {}; tiles.forEach(function (t) { byKey[t.key] = t; });
+    var inner = function (n, label, hint) { return "<b>" + n + "</b><span>" + esc(label) + "</span>" + (hint ? "<small>" + esc(hint) + "</small>" : ""); };
+    var one = function (t) { return t.list ? '<button class="tile" data-tile="' + t.key + '" aria-label="' + esc(t.label + ": " + r.counts[t.key] + ". Ver lista") + '">' + inner(r.counts[t.key], t.label, t.hint) + "</button>" : '<div class="tile">' + inner(r.counts[t.key], t.label, t.hint) + "</div>"; };
+    var half = function (t) { return '<button class="half" type="button" data-tile="' + t.key + '" aria-label="' + esc(t.label + ": " + r.counts[t.key] + ". Ver lista") + '">' + inner(r.counts[t.key], t.label, t.hint) + "</button>"; };
+    var used = {}, out = [];
+    // Cards duplos: duas informações irmãs no mesmo card, cada metade com o seu próprio toque.
+    DUO.forEach(function (d) { if (!byKey[d[0]] || !byKey[d[1]]) return; used[d[0]] = used[d[1]] = 1; out.push('<div class="tile duo">' + half(byKey[d[0]]) + half(byKey[d[1]]) + "</div>"); });
+    if (state.active !== "in") {
+      if (state.active === "all") { var rs = rpSum(); out.push('<button class="tile" data-tile="rpAll" aria-label="' + esc("Pioneiros regulares: " + rs.count + ". Ver lista") + '">' + inner(rs.count, "Pioneiros regulares", rs.sub) + "</button>"); }
+      var a = a2Has() ? a2Sum(state.active) : null, miss = a ? a.unmatched.length : 0;
+      out.push('<button class="tile" data-tile="a2" aria-label="' + esc("Petição A-2: " + (a ? a.count : "lista não importada") + ". Ver lista") + '">' + inner(a ? a.count : "—", "Petição A-2", a ? [a.sub, miss ? miss + " sem cartão" : ""].filter(Boolean).join(" · ") : "Importe a lista do JW Hub") + "</button>");
+    }
+    tiles.forEach(function (t) { if (!used[t.key]) out.push(one(t)); });
+    $("tiles").innerHTML = out.join("");
   }
+  // ---------- Petição A-2 e pioneiros regulares no resumo (só leitura: nenhum cálculo muda) ----------
+  var DUO = [["elder", "ms"], ["bap", "unbap"], ["newBap", "newUnbap"], ["elderRp", "msRp"]], a2Cache = null;
+  function a2Has() { return !!(state.a2 && Array.isArray(state.a2.list) && state.a2.list.length); }
+  function a2Sum(scope) { return A.a2Summary(view, state.a2, scope || "all"); }
+  function a2Ids() { if (!a2Cache) a2Cache = a2Has() ? a2Sum("all").ids : {}; return a2Cache; }
+  function rpSum() {
+    var r = analysis("rp"), list = r.lists.bap.concat(r.lists.unbap).sort(function (x, y) { return x.name.localeCompare(y.name, "pt"); });
+    return { count: r.counts.bap + r.counts.unbap, sub: A.roleSub({ elder: r.counts.elder, ms: r.counts.ms }), list: list.map(function (i) { return Object.assign({}, i, { detail: i.detail || "Pioneiro regular" }); }) };
+  }
+  function scopeName() { return state.active === "all" ? "Geral" : areaName(state.active); }
+  function listRow(i) { return '<button class="item tap" data-person="' + esc(i.id) + '"><strong>' + esc(i.name) + "</strong><small>" + esc(areaName(i.area)) + "</small><p>" + esc(i.detail) + "</p></button>"; }
+  function openA2() {
+    $("sheetTitle").textContent = "Petição A-2 · " + scopeName() + (state.a2 && state.a2.date ? " · lista de " + state.a2.date : "");
+    if (!a2Has()) { $("sheetBody").innerHTML = '<p class="muted">Nenhuma lista importada ainda.</p><p class="muted small">No JW Hub, abra “Registros de pessoa”, filtre por “Petição para Fazer Mais no Serviço” e guarde em PDF. Depois traga esse PDF por “Importar S-21”: o Analisador liga cada nome ao cartão S-21 da pessoa, sem mudar relatórios nem números.</p>'; return; }
+    var a = a2Sum(state.active), geral = state.active === "all";
+    var free = geral && a.unmatched.length ? A.people(view).filter(function (h) { return !a.ids[h.main.id]; }).map(function (h) { return { k: A.reviewKey(h), name: h.name, area: areaName(h.area) }; }).sort(function (x, y) { return x.name.localeCompare(y.name, "pt"); }) : [];
+    var opts = free.map(function (f) { return '<option value="' + esc(f.k) + '">' + esc(f.name + (f.area ? " · " + f.area : "")) + "</option>"; }).join("");
+    $("sheetBody").innerHTML = '<p class="muted small">' + esc(a.count + (geral ? " de " + a.total + " nomes da lista ligados a cartões" : a.count === 1 ? " pessoa deste grupo na lista" : " pessoas deste grupo na lista") + (a.sub ? " · " + a.sub : "")) + "</p>" +
+      (a.list.length ? a.list.map(function (i) { return i.how === "exact" ? listRow(i) : '<div class="a2row">' + listRow(i) + '<button class="back" type="button" data-a2un="' + esc(A.a2Key(i.entry)) + '">Desvincular</button></div>'; }).join("") : '<p class="muted">Ninguém ' + (geral ? "vinculado ainda." : "deste grupo na lista.") + "</p>") +
+      (a.unmatched.length ? '<p class="sectlabel">SEM CARTÃO VINCULADO (' + a.unmatched.length + ")</p>" + a.unmatched.map(function (u) {
+        return '<div class="item"><strong>' + esc(u.entry.name) + "</strong><small>" + esc([u.why, u.entry.role].filter(Boolean).join(" · ")) + '</small><label class="a2link">Vincular a<select data-a2link="' + esc(A.a2Key(u.entry.name)) + '"><option value="">Escolher pessoa…</option>' + opts + "</select></label></div>";
+      }).join("") : "") +
+      (geral ? '<div class="sheetbtns"><button class="ghost" type="button" data-a2clear>Remover lista da Petição A-2</button></div>' : "");
+  }
+  function a2Changed() { a2Cache = null; touch(); render(); openA2(); }
+  $("sheetBody").addEventListener("change", function (e) {
+    var sel = e.target.closest && e.target.closest("[data-a2link]"); if (!sel || !sel.value) return;
+    state.a2 = A.a2Clean(state.a2); state.a2.links[sel.dataset.a2link] = sel.value; a2Changed();
+  });
+  $("sheetBody").addEventListener("click", function (e) {
+    var un = e.target.closest("[data-a2un]");
+    if (un) { state.a2 = A.a2Clean(state.a2); state.a2.links[un.dataset.a2un] = ""; a2Changed(); return; }
+    if (e.target.closest("[data-a2clear]")) askConfirm("Remover a lista da Petição A-2 desta análise? Os cartões e os números não mudam.", function () { protect("remoção da lista A-2"); state.a2 = { list: [], links: {}, date: "" }; a2Cache = null; touch(); render(); if ($("sheet").open) $("sheet").close(); say("Lista da Petição A-2 removida."); }, "Remover");
+  });
   function periodLabel() { return state.period.from ? A.label(state.period.from) + " a " + A.label(state.period.to) : ""; }
   function openList(key) {
+    if (key === "a2") { openA2(); lastList = key; showSheet(); return; }
+    if (key === "rpAll") {
+      var rs = rpSum(); $("sheetTitle").textContent = "Pioneiros regulares · Geral" + (rs.sub ? " · " + rs.sub : "");
+      $("sheetBody").innerHTML = rs.list.length ? rs.list.map(listRow).join("") : '<p class="muted">Nenhum cartão na pasta Pioneiros regulares.</p>';
+      lastList = key; showSheet(); return;
+    }
     var t = tilesFor().filter(function (x) { return x.key === key; })[0], r = analysis(state.active), items = r.lists[key] || [];
     $("sheetTitle").textContent = t.label + " · " + (state.active === "all" ? "Geral" : areaName(state.active)) + " · " + periodLabel();
     $("sheetBody").innerHTML = items.length ? items.map(function (i) {
@@ -949,7 +1005,7 @@
       "<p><b>Data de nascimento:</b> " + esc(dbr(p.birth) || p.birth || "") + " &nbsp; " + bx(p.sex === "Male") + " Masc. " + bx(p.sex === "Female") + " Fem.</p>" +
       "<p><b>Data de batismo:</b> " + esc(dbr(h.baptism)) + "</p>" +
       "<p>" + bx(p.appt === "Elder") + " Ancião " + bx(p.appt === "MS") + " Servo " + bx(st === "Regular Pioneer") + " P. regular " + bx(st === "Special Pioneer") + " P. especial " + bx(st === "FieldMissionary") + " Missionário</p>" +
-      '<p class="pmeta">' + esc([areaName(c.area), role, ST_PT[st]].filter(Boolean).join(" · ")) + "</p></div>";
+      '<p class="pmeta">' + esc([areaName(c.area), role, ST_PT[st], a2Ids()[p.id] ? "Petição A-2 ativa" : ""].filter(Boolean).join(" · ")) + "</p></div>";
     var years = cards.map(function (q) { return A.cardYear(q); });
     var blocks = [];
     cards.forEach(function (q, idx) {
@@ -1772,6 +1828,7 @@
       state = { congregation: String(d.congregation || ""), period: d.period || { from: "", to: "" }, studyRule: d.studyRule || "last", year: yr, preset: d.preset || (d.period && d.period.from ? "custom" : "6m"), active: "all", groups: groups, pioneersNote: String(d.pioneersNote || ""), notes: String(d.notes || ""), done: d.done && typeof d.done === "object" ? d.done : {}, prDecisions: d.prDecisions && typeof d.prDecisions === "object" ? d.prDecisions : {}, notInactive: d.notInactive && typeof d.notInactive === "object" ? d.notInactive : {}, confirm: d.confirm && typeof d.confirm === "object" ? d.confirm : {}, desigFilters: Object.assign(A.desigDefaults(), d.desigFilters && typeof d.desigFilters === "object" ? d.desigFilters : {}), desigDecisions: Object.assign({ ms: {}, el: {} }, d.desigDecisions && typeof d.desigDecisions === "object" ? d.desigDecisions : {}), totals: Object.assign({ pub: {}, aux: {}, rp: {} }, d.totals && typeof d.totals === "object" ? d.totals : {}), s88: d.s88 && typeof d.s88 === "object" ? d.s88 : {}, decMeta: d.decMeta && typeof d.decMeta === "object" ? d.decMeta : {}, recs: d.recs && typeof d.recs === "object" ? d.recs : {}, progress: cleanProgress(d.progress), progressAuto: cleanAuto(d.progressAuto), cards: cards };
       state.reviewed = d.reviewed && typeof d.reviewed === "object" ? d.reviewed : {};
       state.s1 = A.pruneS1(d.s1 && typeof d.s1 === "object" ? d.s1 : {}); state.obsChoice = d.obsChoice && typeof d.obsChoice === "object" ? d.obsChoice : {};
+      state.a2 = A.a2Clean(d.a2);
       dropAutoEmpty();
       state.route = A.routeClean(d.route); state.importIssues = cleanIssues(d.importIssues);
       if (d.active) state.active = String(d.active);
@@ -1794,7 +1851,7 @@
     function tx(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction("kv", mode), st = t.objectStore("kv"), q = fn(st); t.oncomplete = function () { res(q && q.result); }; t.onerror = function () { rej(t.error); }; }); }); }
     return { get: function (k) { return tx("readonly", function (s) { return s.get(k || "state"); }); }, put: function (v, k) { return tx("readwrite", function (s) { s.put(v, k || "state"); }); }, del: function (k) { return tx("readwrite", function (s) { s.delete(k || "state"); }); } };
   })();
-  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, confirm: state.confirm || {}, reviewed: state.reviewed || {}, route: A.routeClean(state.route), importIssues: cleanIssues(state.importIssues), desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, s1: state.s1 || {}, obsChoice: state.obsChoice || {}, recs: state.recs, progress: state.progress || [], progressAuto: cleanAuto(state.progressAuto), cards: state.cards }; }
+  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, confirm: state.confirm || {}, reviewed: state.reviewed || {}, route: A.routeClean(state.route), importIssues: cleanIssues(state.importIssues), desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, s1: state.s1 || {}, obsChoice: state.obsChoice || {}, a2: A.a2Clean(state.a2), recs: state.recs, progress: state.progress || [], progressAuto: cleanAuto(state.progressAuto), cards: state.cards }; }
   // Só mostra "Guardado" depois que a gravação terminou; se os dois meios falharem, avisa e oferece o Back-up.
   var saveSeq = 0, saveSt = "idle";
   function setSave(st) {

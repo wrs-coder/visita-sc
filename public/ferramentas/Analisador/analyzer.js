@@ -1059,9 +1059,74 @@
     var spans = {}; rows.forEach(function (r) { if (r.span) spans[r.span] = 1; });
     return { rows: rows, differentSpan: Object.keys(spans).length > 1, partial: rows.some(function (r) { return r.partial; }), unknown: rows.some(function (r) { return r.span == null; }) };
   }
+
+  // ---------- Petição A-2 (lista do JW Hub) ----------
+  var A2_SKIP = { da: 1, de: 1, do: 1, das: 1, dos: 1, e: 1 };
+  function a2Words(s) { return normName(s).replace(/[^a-z ]/g, " ").split(/\s+/).filter(function (w) { return w && !A2_SKIP[w]; }); }
+  function a2Key(name) { return a2Words(name).sort().join(" "); }
+  function a2Clean(x) {
+    var o = x && typeof x === "object" ? x : {}, seen = {}, list = [];
+    (Array.isArray(o.list) ? o.list : []).slice(0, 2000).forEach(function (e) {
+      var name = String((e && e.name) || "").slice(0, 160).trim(), k = a2Key(name); if (!k || seen[k]) return; seen[k] = 1;
+      list.push({ name: name, cong: String((e && e.cong) || "").slice(0, 120), role: String((e && e.role) || "").slice(0, 120) });
+    });
+    var links = {}; Object.keys(o.links && typeof o.links === "object" ? o.links : {}).slice(0, 2000).forEach(function (k) { if (typeof o.links[k] === "string") links[k] = o.links[k].slice(0, 220); });
+    return { list: list, links: links, date: String(o.date || "").slice(0, 20) };
+  }
+  /**
+   * Liga cada nome da lista A-2 a uma pessoa dos cartões. Nunca adivinha: nome igual (em qualquer ordem) liga direto;
+   * nome abreviado só liga quando existe uma única pessoa possível e ela não serve a outro nome da lista; o resto fica "sem cartão".
+   * links: escolha manual { chave do nome → reviewKey da pessoa, ou "" para ignorar o automático }.
+   */
+  function a2Link(cards, a2) {
+    a2 = a2Clean(a2);
+    var hs = people(cards), by = {}, used = {}, out = { matched: [], unmatched: [] };
+    hs.forEach(function (h) { h._rk = reviewKey(h); h._w = a2Words(h.name); h._k = h._w.slice().sort().join(" "); by[h._rk] = h; });
+    var fits = function (a, b) { var sh = a.length <= b.length ? a : b, lg = a.length <= b.length ? b : a; return sh.length >= 2 && sh.every(function (w) { return lg.some(function (z) { return w === z || (w.length === 1 && z[0] === w) || (z.length === 1 && w[0] === z); }); }); };
+    var pend = [];
+    a2.list.forEach(function (e) {
+      var k = a2Key(e.name), man = a2.links[k];
+      if (man !== undefined) { if (man && by[man] && !used[man]) { used[man] = 1; out.matched.push({ entry: e, h: by[man], how: "manual" }); } else out.unmatched.push({ entry: e, why: man ? "A pessoa vinculada não está mais nos cartões" : "Sem cartão S-21 vinculado" }); return; }
+      var same = hs.filter(function (h) { return h._k === k; });
+      if (same.length === 1 && !used[same[0]._rk]) { used[same[0]._rk] = 1; out.matched.push({ entry: e, h: same[0], how: "exact" }); return; }
+      if (same.length > 1) { out.unmatched.push({ entry: e, why: "Mais de um cartão com este nome" }); return; }
+      pend.push(e);
+    });
+    var cand = pend.map(function (e) { var w = a2Words(e.name); return hs.filter(function (h) { return !used[h._rk] && fits(w, h._w); }); }), claims = {};
+    cand.forEach(function (c) { if (c.length === 1) claims[c[0]._rk] = (claims[c[0]._rk] || 0) + 1; });
+    pend.forEach(function (e, i) {
+      var c = cand[i];
+      if (c.length === 1 && claims[c[0]._rk] === 1) { used[c[0]._rk] = 1; out.matched.push({ entry: e, h: c[0], how: "similar" }); }
+      else out.unmatched.push({ entry: e, why: c.length ? "Mais de um cartão parecido" : "Sem cartão S-21 com este nome" });
+    });
+    return out;
+  }
+  function a2Plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  /** "2 Anciãos; 1 Servo ministerial; 1 Pioneiro regular" (só o que existe). */
+  function roleSub(c, withRp) {
+    var parts = [];
+    if (c.elder) parts.push(a2Plural(c.elder, "Ancião", "Anciãos"));
+    if (c.ms) parts.push(a2Plural(c.ms, "Servo ministerial", "Servos ministeriais"));
+    if (withRp && c.rp) parts.push(a2Plural(c.rp, "Pioneiro regular", "Pioneiros regulares"));
+    return parts.join("; ");
+  }
+  /** Card "Petição A-2" de uma área ("all" ou id). As designações vêm do cartão S-21 da pessoa. Não altera nenhum cálculo. */
+  function a2Summary(cards, a2, area) {
+    var lk = a2Link(cards, a2), c = { elder: 0, ms: 0, rp: 0 }, items = [], ids = {};
+    lk.matched.forEach(function (m) {
+      var h = m.h, p = h.main; ids[p.id] = 1;
+      if (area && area !== "all" && h.area !== area) return;
+      var isRp = h.area === "rp" || statusOf(p) === "Regular Pioneer", role = [p.appt === "Elder" ? "Ancião" : p.appt === "MS" ? "Servo ministerial" : "", isRp ? "Pioneiro regular" : ""].filter(Boolean);
+      if (p.appt === "Elder") c.elder++; if (p.appt === "MS") c.ms++; if (isRp) c.rp++;
+      items.push({ id: p.id, name: h.name, area: h.area, key: h._rk, entry: m.entry.name, how: m.how, detail: (role.join(" · ") || "Publicador") + (m.how === "similar" ? " · nome parecido na lista: " + m.entry.name : m.how === "manual" ? " · vinculado por você: " + m.entry.name : "") });
+    });
+    items.sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); });
+    return { count: items.length, elder: c.elder, ms: c.ms, rp: c.rp, sub: roleSub(c, true), list: items, unmatched: !area || area === "all" ? lk.unmatched : [], total: a2Clean(a2).list.length, ids: ids };
+  }
   var api = { searchPeople: searchPeople, reviewKey: reviewKey, reviewSig: reviewSig, isReviewed: isReviewed, backupDue: backupDue, alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, inPeriod: inPeriod, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, suggestVisits: suggestVisits, checkVisitPeriod: checkVisitPeriod, missingMonths: missingMonths, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
   api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
   api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
   api.countFromObs = countFromObs; api.obsPending = obsPending; api.obsKey = obsKey; api.totalOf = totalOf; api.TOTAL_NOTE = TOTAL_NOTE; api.groupKey = groupKey; api.sameGroupName = sameGroupName; api.nextGroupName = nextGroupName; api.autoEmptyGroup = autoEmptyGroup; api.numIn = numIn; api.serviceMonths = serviceMonths; api.pruneTotals = pruneTotals; api.pruneS88 = pruneS88; api.pruneS1 = pruneS1; api.s88Sides = s88Sides; api.s88TitleSide = s88TitleSide;
+  api.a2Key = a2Key; api.a2Clean = a2Clean; api.a2Link = a2Link; api.a2Summary = a2Summary; api.roleSub = roleSub;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
