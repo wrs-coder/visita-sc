@@ -1,140 +1,92 @@
-# Plano — ajustes no Visita SC (7 pedidos, em 2 pacotes)
+# Analisador — cards duplos compactos e cards inteligentes
 
-Nada disto toca no Analisador nem no Conversor. Nenhuma mudança no banco de dados. Os dados já salvos (esboços, notas, pautas, reuniões) não são reescritos.
+Só o Analisador muda. O Visita SC, o Conversor, o Android e os dados guardados ficam como estão. É um pacote único.
 
-## Pacote 1 — correções e nomes (o que hoje incomoda)
+## 1. Card duplo do tamanho de um card normal
 
-### 1. Controle de tempo das reuniões
-
-**1.1 Dois relógios fora do aplicativo.** Causa encontrada: a tela do controle de tempo liga um relógio "só de leitura" para quando o app vai para o fundo, e o desligamento dele falha quando a tela é fechada rápido demais. Ele continua ligado escondido e aparece junto com a boia normal.
-
-- Corrigir o desligamento para o relógio de leitura nunca sobrar.
-- Nas Reuniões, usar sempre a mesma boia (com anterior / iniciar-pausar / próxima, A− e A+), esteja a reunião minimizada ou na tela inteira.
-- Grandes Eventos continuam como estão (bolinha com a parte atual), apenas sem o risco de duplicar.
+Hoje cada metade tem a altura de um card inteiro, por isso o card duplo fica com o dobro da altura. Cada metade passa a ter metade da altura, com número e texto menores, para o card duplo ficar igual ao card vizinho (como na sua imagem).
 
 ```text
- Fora do Visita SC (antes)        Fora do Visita SC (depois)
-┌──────────────────────┐        ┌──────────────────────┐
-│  ┌────────┐          │        │                      │
-│  │ 04:12  │ leitura  │        │        ┌───────────┐ │
-│  │ Parte… │          │        │        │ Joias…    │ │
-│  └────────┘          │        │        │ 04:12 /10 │ │
-│        ┌───────────┐ │        │        │ «  ▶  »  ⤢│ │
-│        │ 04:12 /10 │ │        │        │ A−  A+   ✕│ │
-│        │ «  ▶  »   │ │        │        └───────────┘ │
-│        └───────────┘ │        │   uma boia só        │
-└──────────────────────┘        └──────────────────────┘
+ANTES                         DEPOIS
+┌──────────┐ ┌──────────┐     ┌──────────┐ ┌──────────┐
+│ 11 ›     │ │ 22 ›     │     │ 11 ›     │ │ 22 ›     │
+│ Anciãos  │ │ Pioneiros│     │ Anciãos  │ │ Pioneiros│
+│          │ │ regulares│     ├──────────┤ │ regulares│
+├──────────┤ │ 3 Anciãos│     │ 4 ›      │ │ 3 Anciãos│
+│ 4 ›      │ └──────────┘     │ Servos   │ └──────────┘
+│ Servos   │                  └──────────┘
+│          │
+└──────────┘
 ```
 
-**1.2 Relatório de tempo.**
+Cada metade continua com o seu próprio toque.
 
-- Nome do arquivo e título: `Relatório de Tempo - Semana de 14 a 20 de dezembro` e, em semana de visita, `Relatório de Tempo - Semana de 14 a 20 de dezembro - Congregação Central`.
-- "Por ancião" passa a "Por participantes" na tela e no PDF.
-- Nos Grandes Eventos o nome continua com o nome do evento.
+## 2. "Pioneiros auxiliares diferentes" inteligente
 
-### 2.1 Balão de multimídia que fica na tela
-
-Causa encontrada: ao voltar para a lista, o esboço fica guardado "por trás" (para não perder o que foi digitado) e o balão não era avisado. O cronômetro flutuante já era; o balão não.
-
-- O balão (modo criação e modo esboço) some na hora em que você sai do esboço e volta ao abrir de novo. Nada do esboço é descarregado.
-
-### 3. Nomes dos arquivos e códigos internos
-
-Nomes novos, em português e legíveis (exemplos):
-
-| Hoje | Passa a ser |
-|---|---|
-| `programacao-central.pdf` | `Programação da visita - Central.pdf` |
-| `quadro-…-semana-da-visita-2026-12-14.pdf` | `Quadro de anúncios - Semana de 14 a 20 de dezembro.pdf` |
-| `relatorio-executivo-ancioes-….pdf` | `Relatório executivo dos anciãos - Central.pdf` |
-| `pauta-reuniao-anciaos-…-a1b2c3d4.pdf` | `Pauta da reunião de anciãos - Central.pdf` |
-| `notas-privadas-20261219-1314.pdf` | `Notas privadas - 19-12-2026.pdf` |
-| `checklist-central.csv` | `Checklist - Central.csv` |
-
-Códigos internos confirmados que hoje aparecem escritos:
-
-- "Acompanhante de" mostra `esposa_sc_substituto` no Resumo da semana e nos cartões de hoje → passa a "Esposa do S.C Substituto".
-- Refeição mostra `lunch` no relatório completo da visita → passa a "Almoço".
-- Vou conferir os demais relatórios (período, modalidade, tipo de transporte) e trocar qualquer código restante pelo texto da tela.
-
-### 5. Textos bíblicos recentes
-
-- Retirar a faixa "Consultas recentes" dos Esboços e da tela cheia do Dashboard. O histórico guardado no aparelho não é apagado, só deixa de ser mostrado.
-
-### 7. Pauta — Assuntos Locais
-
-Cada assunto ganha o próprio subcard numerado, com as suas anotações, como nas recomendações. A anotação única que já existe continua visível acima (nada se perde).
+- Subtítulo com quantos são Anciãos e Servos ministeriais (ex.: "2 Anciãos; 1 Servo ministerial").
+- Ao abrir, pílulas no topo: **Todos · Ancião · S. Ministerial**. Pode marcar mais de uma; "Todos" limpa as outras.
+- O card "Anciãos e servos como P.A." sai da tela, porque a informação passa a estar aqui.
 
 ```text
-┌─────────────────────────────┐
-│ 4. Assuntos locais    10 min│
-│ ┌─────────────────────────┐ │
-│ │ 4.1 — Limpeza do salão  │ │
-│ │ Quem indicou: João      │ │
-│ │ Fontes: w23.05 p.12     │ │
-│ │ Anotações  [ ……… ]      │ │
-│ └─────────────────────────┘ │
-│ ┌─────────────────────────┐ │
-│ │ 4.2 — Território rural  │ │
-│ │ Quem indicou: Pedro     │ │
-│ │ Anotações  [ ……… ]      │ │
-│ └─────────────────────────┘ │
-└─────────────────────────────┘
+┌─ Pioneiros auxiliares diferentes ─┐
+│ (Todos) (Ancião) (S. Ministerial) │
+│ ───────────────────────────────── │
+│ João Silva · Grupo 2              │
+│ Ancião · P.A. em mar, abr         │
+│ ...                               │
+└───────────────────────────────────┘
 ```
 
-Vale para o superintendente, comissão/anciãos, tela cheia da pauta e PDF.
+## 3. Card duplo "Irregulares" em cima e "Inativos" embaixo
 
-## Pacote 2 — conteúdo completo e telas
+- Em cima: Irregulares (como hoje).
+- Embaixo: Inativos da área aberta (no Geral, toda a congregação; num grupo, os que pertenciam a ele). Ao tocar, abre a lista com o motivo de cada um, usando a mesma regra de inativos que já existe.
 
-### 2.2 Faixa de multimídia recolhível na tela cheia
+## 4. "Dirigem estudos" inteligente
+
+- Subtítulo: "Sem estudos: 2 Anciãos; 1 Servo ministerial" (some quando não há ninguém).
+- Ao abrir, a lista normal aparece e no topo há a pílula **Anciãos e servos sem estudos**. Ao tocar nela, aparece a mesma lista que o card antigo mostrava; tocar de novo volta à lista normal.
+- O card "Anciãos e servos sem estudos" sai da tela. Vale também na aba Pioneiros.
+
+## 5. Card duplo "Pioneiros auxiliares diferentes" + "Pioneiros regulares"
+
+No Geral os dois ficam no mesmo card, auxiliares em cima e regulares embaixo, cada um com o seu subtítulo. Nos grupos, onde não existe o card de pioneiros regulares, o de auxiliares fica sozinho.
+
+## Como fica o resumo Geral
 
 ```text
- Expandida                       Recolhida
-┌─────────────────────────┐     ┌─────────────────────────┐
-│ ✕  Título do esboço  A± │     │ ✕  Título do esboço  A± │
-│ Mídias (3)           ⌃  │     │ Mídias (3)           ⌄  │
-│ [img] [img] [▶ vídeo]   │     │                         │
-│─────────────────────────│     │ texto do esboço ocupa   │
-│ texto do esboço…        │     │ a tela toda…            │
-└─────────────────────────┘     └─────────────────────────┘
+┌────────────┐ ┌────────────┐
+│ Anciãos    │ │ Batizados  │
+├────────────┤ ├────────────┤
+│ Servos     │ │ Não batiz. │
+└────────────┘ └────────────┘
+┌────────────┐ ┌────────────┐
+│ Novos bat. │ │ P. auxil.  │
+├────────────┤ ├────────────┤
+│ Novos publ.│ │ P. regul.  │
+└────────────┘ └────────────┘
+┌────────────┐ ┌────────────┐
+│ Irregulares│ │ Dirigem    │
+├────────────┤ │ estudos    │
+│ Inativos   │ │ Sem est.: …│
+└────────────┘ └────────────┘
+┌────────────┐
+│ Petição A-2│
+└────────────┘
 ```
 
-- Em Esboços e no Dashboard. A escolha fica lembrada no aparelho. As mídias não são descarregadas ao recolher.
+De 9 cards na tela para 7, todos com a mesma altura. No computador a mesma ordem aparece em 4 colunas.
 
-### 3 (conteúdo) e 4. Mesmos dados da Agenda no Resumo da semana e nos PDFs
+## O que não muda
 
-- Criar uma única "lista de detalhes" por tipo de compromisso (reunião, reunião de campo, estudos/revisitas, refeição, transporte, pastoreio) e usá-la na Agenda, no Resumo da semana e nos PDFs. Assim o que aparece num lugar aparece nos outros.
-- Exemplo pedido: designação de campo passa a mostrar "Acompanhante: Carlos — acompanha: Esposa do S.C".
-- A Agenda do Dashboard não muda de aparência; ela vira a referência.
-- Recursos ocultados pelo superintendente continuam ocultos para anciãos e convidados.
-
-```text
-┌─────────────────────────────┐
-│ Qua 16 · 09:00  Campo       │
-│ Casa em casa                │
-│ Ponto: Rua A, 120           │
-│ Acompanhante: Carlos        │
-│ Acompanha: Esposa do S.C    │
-│ Contato: (11) 9…            │
-└─────────────────────────────┘
-```
-
-### 6. Anotações no acesso da esposa
-
-Avaliação: as anotações do SC usam lista + editor no estilo Samsung Notes (barra colada no teclado, topo só com ícones, modo leitura). As da esposa já usam o mesmo editor de texto, mas numa tela mais simples.
-
-- Aplicar à esposa a mesma organização de tela do SC (lista, abrir nota, topo com ícones, barra no rodapé, tela cheia).
-- As notas dela continuam só no aparelho, por código de convite, com o mesmo Back-up. As notas atuais abrem sem conversão.
+- Os números, as regras de cálculo, os cartões, o Back-up e o uso sem internet.
+- O PDF dos grupos e o "Enviar para a Pauta" continuam trazendo "Anciãos e servos como P.A." e "Anciãos e servos sem estudos" como hoje, com a mesma opção de incluir ou não. A mudança é só na tela do resumo.
 
 ## Detalhes técnicos
 
-- 1.1: `EventTimerFocus.tsx` — guarda `alive` no efeito de `appStateChange`; nova prop para as Reuniões usarem `showMeetingOverlay`/`takeMeetingOverlay` (mesma lógica de `MeetingFloatingTimer`), sem mudança em Java.
-- 1.2: `timer-report-pdf.ts`, `EventTimerFocus.tsx`, `MeetingHub.tsx` (semana e congregação via `useVisitWeekInfo`).
-- 2.1: `OutlinesWorkspace.tsx` e `RichNoteEditor.tsx` — balão só com `visible`.
-- 2.2: `FullscreenOutline`, `FieldNoteFullscreenDialog.tsx`, `OutlineAttachmentsBar` (modo `strip`), preferência em localStorage, conteúdo oculto e não desmontado.
-- 3: função única de nome de arquivo sobre `safeFileName`; rótulos via i18n (pt/en/es); `VisitSummaryView.tsx`, `TodayStudyFieldCards.tsx`, `FullVisitReportDialog.tsx` e demais relatórios de `visit-week/`.
-- 4: extrair os `toDetails` de `_app.dashboard.tsx` para um módulo em `src/lib`, com teste; `visit-summary.functions.ts` só ganha colunas se faltar alguma (sem alterar regras de acesso).
-- 5: remover `BibleHistoryChips` dos dois usos, da Ajuda e textos.
-- 7: `ElderAgendaView.tsx`, `ElderAgendaFullscreen.tsx`, `agenda-pdf.ts`; anotação por assunto em `card.notes[idDoAssunto]` (campo já existente), com teste em `agenda.test.ts`.
-- 6: `GuestWorkspace.tsx` (seção `notes`), sem servidor.
-- Fechamento de cada pacote: testes, verificação de tipos, Ajuda e "O que há de novo" atualizados, número de versão conforme `instructions.md`. Para chegar ao celular é preciso gerar o novo pacote Android; no site basta publicar.
+- `style.css`: `.half` sem `min-height:76px`, padding e fonte menores; pílulas de filtro reutilizando o estilo de pílula existente.
+- `app.js`: `DUO` passa a `[elder,ms] [bap,unbap] [newBap,newUnbap] [aux,rpAll] [irregular,inactive] [elderRp,msRp]`; `apptAux` e `apptNoStudies` ficam fora da tela mas continuam em `A.TILES` para PDF e Pauta; metades "rpAll" e "inactive" montadas a partir de `rpSum()` e de `INFO` (sem novo cálculo); `openList` ganha os filtros de `aux` (função lida do detalhe do item, como `apptSub`) e a pílula de `studies` que mostra `r.lists.apptNoStudies`.
+- `analyzer.js`: pequeno auxiliar para a função (Ancião/Servo) de um item de lista, reutilizado por `apptSub`.
+- Versão `?v=39` / `analisador-v39` no HTML e no worker juntos.
+- Testes em `ferramentas-testes` para subtítulos, filtros e lista de inativos por área; rodar a bateria completa; conferência no navegador em celular e computador sem capturas de imagem.
+- Atualizar a memória dos cards compactos e o `AGENTS.md` do Analisador.
