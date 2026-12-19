@@ -15,6 +15,7 @@ const an = req("../public/ferramentas/Analisador/analyzer.js") as Record<string,
 const A = (an && "analyze" in an ? an : g["Analisador"]) as {
   analyze: (c: Card[], o: { from: string; to: string; studyRule?: string; area?: string }) => Result;
   apptSub: (items: Item[]) => string;
+  apptRole: (item: Item) => string;
   defaultPeriod: (c: Card[]) => { from: string; to: string };
   lastMonths: (c: Card[], n: number) => { from: string; to: string };
   periodYears: (f: string, t: string) => number[];
@@ -71,6 +72,10 @@ describe("Analisador de congregações", () => {
     expect(r.counts["apptAux"]).toBe(2);
     expect(r.lists["apptAux"]?.map(x => x.name)).toEqual(["João Dias", "Rui Melo"]);
     expect(A.apptSub(r.lists["apptAux"] ?? [])).toBe("1 Ancião; 1 Servo ministerial");
+    // Filtro do card "Pioneiros auxiliares diferentes": a função vem da lista de designados, e quem não é designado fica sem função.
+    const roles = (r.lists["apptAux"] ?? []).map((i) => A.apptRole(i)).sort();
+    expect(roles).toEqual(["elder", "ms"]);
+    expect((r.lists["aux"] ?? []).every((i) => A.apptRole(i) === "")).toBe(true);
   });
 
   it("novos batizados: batismo dentro do período", () => {

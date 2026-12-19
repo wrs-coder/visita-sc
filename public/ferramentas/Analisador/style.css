@@ -22,8 +22,10 @@ button.link{background:none;color:var(--accent);font-weight:600;padding:8px 4px;
 .tile b{font-size:24px;line-height:1.1}.tile small{font-size:11px;color:var(--muted);opacity:.8}.tile span{font-size:12px;color:var(--muted);line-height:1.25}
 .tile{min-width:0;overflow-wrap:anywhere}
 .tile.duo{padding:0;display:flex;flex-direction:column;gap:0;overflow:hidden}
-.half{display:flex;flex:1;flex-direction:column;gap:3px;text-align:left;min-width:0;min-height:76px;padding:10px;background:none;color:var(--text);font:inherit;cursor:pointer;border:0;border-radius:0;overflow-wrap:anywhere}
+.half{display:flex;flex:1;flex-direction:column;justify-content:center;gap:1px;text-align:left;min-width:0;min-height:0;padding:5px 10px;background:none;color:var(--text);font:inherit;cursor:pointer;border:0;border-radius:0;overflow-wrap:anywhere}
 .half+.half{border-top:1px solid var(--line)}
+.half b{font-size:17px;line-height:1.1}.half span{font-size:11px;line-height:1.2}.half small{font-size:10px;line-height:1.2}
+.lfrow{margin:0 0 10px;gap:6px}.lfrow .pill{min-height:36px;padding:6px 12px;font-size:13px}
 .half b::after{content:" ›";color:var(--accent);font-weight:600}
 .half:active{background:var(--bg)}
 .half:focus-visible,.tile:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}

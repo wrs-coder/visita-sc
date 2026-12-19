@@ -695,25 +695,39 @@
     if (!state.cards.length && !a2Has()) return;
     var r = analysis(state.active);
     var tiles = tilesFor(), byKey = {}; tiles.forEach(function (t) { byKey[t.key] = t; });
+    var cnt = {}, hints = {}; tiles.forEach(function (t) { cnt[t.key] = r.counts[t.key]; hints[t.key] = t.hint; });
+    // Cards inteligentes: o subtítulo resume listas que já existem (nenhum cálculo novo).
+    if (byKey.aux) hints.aux = A.apptSub(r.lists.apptAux || []);
+    if (byKey.studies) { var ns = A.apptSub(r.lists.apptNoStudies || []); hints.studies = ns ? "Sem estudos: " + ns : ""; }
+    if (state.active !== "in") {
+      if (state.active === "all") { var rs = rpSum(); byKey.rpAll = { key: "rpAll", label: "Pioneiros regulares", list: true }; cnt.rpAll = rs.count; hints.rpAll = rs.sub; }
+      byKey.inactive = { key: "inactive", label: "Inativos", list: true }; cnt.inactive = inactiveList(state.active).length;
+    }
     var inner = function (n, label, hint) { return "<b>" + n + "</b><span>" + esc(label) + "</span>" + (hint ? "<small>" + esc(hint) + "</small>" : ""); };
-    var one = function (t) { return t.list ? '<button class="tile" data-tile="' + t.key + '" aria-label="' + esc(t.label + ": " + r.counts[t.key] + ". Ver lista") + '">' + inner(r.counts[t.key], t.label, t.hint) + "</button>" : '<div class="tile">' + inner(r.counts[t.key], t.label, t.hint) + "</div>"; };
-    var half = function (t) {
-      var hint = t.key === "apptAux" || t.key === "apptNoStudies" ? A.apptSub(r.lists[t.key] || []) : t.hint;
-      return '<button class="half" type="button" data-tile="' + t.key + '" aria-label="' + esc(t.label + ": " + r.counts[t.key] + ". Ver lista") + '">' + inner(r.counts[t.key], t.label, hint) + "</button>";
-    };
-    var used = {}, out = [];
+    var aria = function (t) { return ' data-tile="' + t.key + '" aria-label="' + esc(t.label + ": " + cnt[t.key] + ". Ver lista") + '">' + inner(cnt[t.key], t.label, hints[t.key]); };
+    var one = function (t) { return t.list ? '<button class="tile"' + aria(t) + "</button>" : '<div class="tile">' + inner(cnt[t.key], t.label, hints[t.key]) + "</div>"; };
+    var half = function (t) { return '<button class="half" type="button"' + aria(t) + "</button>"; };
+    // "Anciãos e servos como P.A." e "sem estudos" vivem dentro dos cards inteligentes (continuam no PDF e na Pauta).
+    var used = { apptAux: 1, apptNoStudies: 1, rpAll: 1, inactive: 1 }, out = [];
     // Cards duplos: duas informações irmãs no mesmo card, cada metade com o seu próprio toque.
     DUO.forEach(function (d) { if (!byKey[d[0]] || !byKey[d[1]]) return; used[d[0]] = used[d[1]] = 1; out.push('<div class="tile duo">' + half(byKey[d[0]]) + half(byKey[d[1]]) + "</div>"); });
+    tiles.forEach(function (t) { if (!used[t.key]) out.push(one(t)); });
     if (state.active !== "in") {
-      if (state.active === "all") { var rs = rpSum(); out.push('<button class="tile" data-tile="rpAll" aria-label="' + esc("Pioneiros regulares: " + rs.count + ". Ver lista") + '">' + inner(rs.count, "Pioneiros regulares", rs.sub) + "</button>"); }
       var a = a2Has() ? a2Sum(state.active) : null, miss = a ? a.unmatched.length : 0;
       out.push('<button class="tile" data-tile="a2" aria-label="' + esc("Petição A-2: " + (a ? a.count : "lista não importada") + ". Ver lista") + '">' + inner(a ? a.count : "—", "Petição A-2", a ? [a.sub, miss ? miss + " sem cartão" : ""].filter(Boolean).join(" · ") : "Importe a lista do JW Hub") + "</button>");
     }
-    tiles.forEach(function (t) { if (!used[t.key]) out.push(one(t)); });
     $("tiles").innerHTML = out.join("");
   }
   // ---------- Petição A-2 e pioneiros regulares no resumo (só leitura: nenhum cálculo muda) ----------
-  var DUO = [["elder", "ms"], ["apptAux", "apptNoStudies"], ["bap", "unbap"], ["newBap", "newUnbap"], ["elderRp", "msRp"]], a2Cache = null;
+  var DUO = [["elder", "ms"], ["bap", "unbap"], ["newBap", "newUnbap"], ["aux", "rpAll"], ["irregular", "inactive"], ["elderRp", "msRp"]], a2Cache = null;
+  /** Inativos de uma área (no Geral, todos; num grupo, os que pertenciam a ele). Lê a regra de inativos que já existe. */
+  function inactiveList(scope) {
+    var l = inactiveAnalysis().lists, all = l.inBap.concat(l.inUnbap).sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); });
+    return scope === "all" ? all : all.filter(function (i) { return i.area === scope; });
+  }
+  // Filtros das listas inteligentes (só o que se vê; valem enquanto a lista está aberta).
+  var listFilter = { elder: false, ms: false, noStudies: false };
+  function lfPill(k, label, on) { return '<button class="pill" type="button" data-lf="' + k + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + "</button>"; }
   function a2Has() { return !!(state.a2 && Array.isArray(state.a2.list) && state.a2.list.length); }
   function a2Sum(scope) { return A.a2Summary(view, state.a2, scope || "all"); }
   function a2Ids() { if (!a2Cache) a2Cache = a2Has() ? a2Sum("all").ids : {}; return a2Cache; }
@@ -741,6 +755,8 @@
   $("sheetBody").addEventListener("click", function (e) {
     var un = e.target.closest("[data-a2un]");
     if (un) { state.a2 = A.a2Clean(state.a2); state.a2.links[un.dataset.a2un] = ""; a2Changed(); return; }
+    var lf = e.target.closest("[data-lf]");
+    if (lf && lastList) { var k = lf.dataset.lf; if (k === "all") listFilter.elder = listFilter.ms = false; else listFilter[k] = !listFilter[k]; openList(lastList); var again = $("sheetBody").querySelector('[data-lf="' + k + '"]'); if (again) again.focus(); return; }
     if (e.target.closest("[data-a2clear]")) askConfirm("Remover a lista da Petição A-2 desta análise? Os cartões e os números não mudam.", function () { protect("remoção da lista A-2"); state.a2 = { list: [], links: {}, date: "" }; a2Cache = null; touch(); render(); if ($("sheet").open) $("sheet").close(); say("Lista da Petição A-2 removida."); }, "Remover");
   });
   function periodLabel() { return state.period.from ? A.label(state.period.from) + " a " + A.label(state.period.to) : ""; }
@@ -751,11 +767,27 @@
       $("sheetBody").innerHTML = rs.list.length ? rs.list.map(listRow).join("") : '<p class="muted">Nenhum cartão na pasta Pioneiros regulares.</p>';
       lastList = key; showSheet(); return;
     }
-    var t = tilesFor().filter(function (x) { return x.key === key; })[0], r = analysis(state.active), items = r.lists[key] || [];
-    $("sheetTitle").textContent = t.label + " · " + (state.active === "all" ? "Geral" : areaName(state.active)) + " · " + periodLabel();
-    $("sheetBody").innerHTML = items.length ? items.map(function (i) {
-      return '<button class="item tap" data-person="' + esc(i.id) + '"><strong>' + esc(i.name) + "</strong><small>" + esc(areaName(i.area)) + "</small><p>" + esc(i.detail) + "</p></button>";
-    }).join("") : '<p class="muted">Ninguém neste período.</p>';
+    if (key === "inactive") {
+      var ina = inactiveList(state.active); $("sheetTitle").textContent = "Inativos · " + scopeName();
+      $("sheetBody").innerHTML = ina.length ? ina.map(listRow).join("") : '<p class="muted">Nenhum inativo ' + (state.active === "all" ? "na congregação." : "que pertencia a este grupo.") + "</p>";
+      lastList = key; showSheet(); return;
+    }
+    var t = tilesFor().filter(function (x) { return x.key === key; })[0], r = analysis(state.active), items = r.lists[key] || [], head = "", label = t.label;
+    if (key === "aux" && state.active !== "rp") {
+      // Função de cada pioneiro auxiliar, lida da lista "Anciãos e servos como P.A." que já existe.
+      var role = {}; (r.lists.apptAux || []).forEach(function (i) { role[i.id] = A.apptRole(i); });
+      var any = listFilter.elder || listFilter.ms;
+      head = '<div class="pillrow lfrow" role="group" aria-label="Filtrar a lista">' + lfPill("all", "Todos", !any) + lfPill("elder", "Ancião", listFilter.elder) + lfPill("ms", "S. Ministerial", listFilter.ms) + "</div>";
+      if (any) items = items.filter(function (i) { return (listFilter.elder && role[i.id] === "elder") || (listFilter.ms && role[i.id] === "ms"); });
+      items = items.map(function (i) { return role[i.id] ? Object.assign({}, i, { detail: (role[i.id] === "elder" ? "Ancião" : "Servo ministerial") + " · " + i.detail }) : i; });
+    }
+    if (key === "studies") {
+      var no = r.lists.apptNoStudies || [];
+      head = '<div class="pillrow lfrow" role="group" aria-label="Filtrar a lista">' + lfPill("noStudies", "Anciãos e servos sem estudos (" + no.length + ")", listFilter.noStudies) + "</div>";
+      if (listFilter.noStudies) { items = no; label = "Anciãos e servos sem estudos"; }
+    }
+    $("sheetTitle").textContent = label + " · " + (state.active === "all" ? "Geral" : areaName(state.active)) + " · " + periodLabel();
+    $("sheetBody").innerHTML = head + (items.length ? items.map(listRow).join("") : '<p class="muted">Ninguém neste período.</p>');
     lastList = key; showSheet();
   }
   var lastList = null, pending = null, pendingLink = null, pendingExtras = [], pendingBad = [];
@@ -1684,7 +1716,7 @@
   $("rpList").addEventListener("click", function (e) { var b = e.target.closest("[data-person]"); if (b) { lastList = null; navFrom(b, $("rpList")); openPerson(b.dataset.person); } });
   $("importData").addEventListener("click", function () { $("dataIn").click(); });
   $("dataIn").addEventListener("change", function (e) { var items = Array.from(e.target.files).map(function (f) { return { path: f.name, file: f }; }); e.target.value = ""; if (items.length) previewImport(items); });
-  $("tiles").addEventListener("click", function (e) { var b = e.target.closest("[data-tile]"); if (b) openList(b.dataset.tile); });
+  $("tiles").addEventListener("click", function (e) { var b = e.target.closest("[data-tile]"); if (b) { listFilter.elder = listFilter.ms = listFilter.noStudies = false; openList(b.dataset.tile); } });
   $("sheetClose").addEventListener("click", function () { $("sheet").close(); });
   $("sheet").addEventListener("click", function (e) { if (e.target === $("sheet")) $("sheet").close(); });
   $("note").addEventListener("input", function (e) {
