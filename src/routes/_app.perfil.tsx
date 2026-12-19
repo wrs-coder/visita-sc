@@ -34,6 +34,9 @@ import { BibleScopePicker } from "@/components/bible/BibleScopePicker";
 import { OfflinePinCard } from "@/components/auth/OfflinePinCard";
 import { SyncStatusCard } from "@/components/SyncStatusCard";
 import { VisitFeaturesCard } from "@/components/visit-features/VisitFeaturesCard";
+import { CircuitsCard } from "@/components/account/CircuitsCard";
+import { ConnectedDevicesCard } from "@/components/account/ConnectedDevicesCard";
+import { DangerZoneCard } from "@/components/account/DangerZoneCard";
 import { getActiveLibrary, type BibleLibrary } from "@/lib/bible-notes-store";
 
 import { useTranslation } from "react-i18next";
@@ -87,12 +90,10 @@ function Page() {
   const [busyBackup, setBusyBackup] = useState<null | "export" | "restore">(null);
   const [backupPhase, setBackupPhase] = useState<string>("");
   const [fullName, setFullName] = useState(profile?.full_name ?? "");
-  const [circuit, setCircuit] = useState(profile?.circuit ?? "");
   const [email, setEmail] = useState(user?.email ?? profile?.email ?? "");
   const [pwd, setPwd] = useState("");
   const [pwd2, setPwd2] = useState("");
   const [busyName, setBusyName] = useState(false);
-  const [busyCircuit, setBusyCircuit] = useState(false);
   const [busyEmail, setBusyEmail] = useState(false);
   const [busyPwd, setBusyPwd] = useState(false);
   const [bibleOpen, setBibleOpen] = useState(false);
@@ -298,17 +299,6 @@ function Page() {
     refresh();
   };
 
-  const saveCircuit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-    setBusyCircuit(true);
-    const { error } = await supabase.from("profiles").update({ circuit: circuit.trim() || null }).eq("id", user.id);
-    setBusyCircuit(false);
-    if (error) { toast.error(t("profile.saveError"), { description: error.message }); return; }
-    toast.success(t("profile.circuitUpdated"));
-    refresh();
-  };
-
   const saveEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusyEmail(true);
@@ -345,21 +335,7 @@ function Page() {
           <TabsTrigger value="settings" className="rounded-full text-xs sm:text-sm py-1.5">{t("profile.tabSettings")}</TabsTrigger>
         </TabsList>
         <TabsContent value="personal" forceMount className="space-y-4 mt-0 data-[state=inactive]:hidden">
-      {role === "superintendent" && (
-        <Card className="shadow-card">
-          <CardHeader><CardTitle className="text-base flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" /> {t("profile.circuit")}</CardTitle></CardHeader>
-          <CardContent>
-            <form onSubmit={saveCircuit} className="space-y-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="circuit">{t("profile.circuitId")}</Label>
-                <Input id="circuit" value={circuit} onChange={(e) => setCircuit(e.target.value)} placeholder={t("profile.circuitPlaceholder")} maxLength={60} />
-                <p className="text-xs text-muted-foreground">{t("profile.circuitHelp")}</p>
-              </div>
-              <Button type="submit" disabled={busyCircuit}>{t("profile.saveCircuit")}</Button>
-            </form>
-          </CardContent>
-        </Card>
-      )}
+      {role === "superintendent" && <CircuitsCard />}
       {role === "superintendent" && (
         <Card className="shadow-card">
           <CardHeader>
@@ -525,6 +501,7 @@ function Page() {
         </CardContent>
       </Card>
       <ImmersiveSettingsCard />
+      <ConnectedDevicesCard />
       {role === "superintendent" && (
         <Card className="shadow-card border-primary/30">
           <CardHeader>
@@ -562,6 +539,7 @@ function Page() {
           </CardContent>
         </Card>
       )}
+      {role === "superintendent" && <DangerZoneCard onBackup={doExportBackup} backupBusy={busyBackup !== null} />}
         </TabsContent>
       </Tabs>
 

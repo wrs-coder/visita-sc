@@ -14,6 +14,46 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_devices: {
+        Row: {
+          created_at: string
+          device_key: string
+          id: string
+          label: string
+          last_seen_at: string
+          platform: string
+          revoked_at: string | null
+          session_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_key: string
+          id?: string
+          label?: string
+          last_seen_at?: string
+          platform?: string
+          revoked_at?: string | null
+          session_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_key?: string
+          id?: string
+          label?: string
+          last_seen_at?: string
+          platform?: string
+          revoked_at?: string | null
+          session_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       checklist_items: {
         Row: {
           created_at: string
@@ -236,6 +276,7 @@ export type Database = {
       }
       circuit_big_events: {
         Row: {
+          circuit_id: string | null
           created_at: string
           event_date: string | null
           event_type: string
@@ -255,6 +296,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          circuit_id?: string | null
           created_at?: string
           event_date?: string | null
           event_type?: string
@@ -273,6 +315,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          circuit_id?: string | null
           created_at?: string
           event_date?: string | null
           event_type?: string
@@ -290,10 +333,19 @@ export type Database = {
           superintendent_id?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "circuit_big_events_circuit_id_fkey"
+            columns: ["circuit_id"]
+            isOneToOne: false
+            referencedRelation: "circuits"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       circuit_schedule_events: {
         Row: {
+          circuit_id: string | null
           companion: string | null
           congregation_ids: string[]
           created_at: string
@@ -314,6 +366,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          circuit_id?: string | null
           companion?: string | null
           congregation_ids?: string[]
           created_at?: string
@@ -333,6 +386,7 @@ export type Database = {
           visible_to_spouse?: boolean
         }
         Update: {
+          circuit_id?: string | null
           companion?: string | null
           congregation_ids?: string[]
           created_at?: string
@@ -351,10 +405,47 @@ export type Database = {
           updated_at?: string
           visible_to_spouse?: boolean
         }
+        Relationships: [
+          {
+            foreignKeyName: "circuit_schedule_events_circuit_id_fkey"
+            columns: ["circuit_id"]
+            isOneToOne: false
+            referencedRelation: "circuits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      circuits: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          sort_order: number
+          superintendent_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          superintendent_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          superintendent_id?: string
+          updated_at?: string
+        }
         Relationships: []
       }
       congregations: {
         Row: {
+          circuit_id: string | null
           created_at: string
           elder_tab_password_created_by: string | null
           elder_tab_password_hash: string | null
@@ -369,6 +460,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          circuit_id?: string | null
           created_at?: string
           elder_tab_password_created_by?: string | null
           elder_tab_password_hash?: string | null
@@ -382,6 +474,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          circuit_id?: string | null
           created_at?: string
           elder_tab_password_created_by?: string | null
           elder_tab_password_hash?: string | null
@@ -394,7 +487,15 @@ export type Database = {
           superintendent_id?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "congregations_circuit_id_fkey"
+            columns: ["circuit_id"]
+            isOneToOne: false
+            referencedRelation: "circuits"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       couple_messages: {
         Row: {
@@ -1295,6 +1396,7 @@ export type Database = {
       }
       itinerary_weeks: {
         Row: {
+          circuit_id: string | null
           created_at: string
           end_date: string
           id: string
@@ -1306,6 +1408,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          circuit_id?: string | null
           created_at?: string
           end_date: string
           id?: string
@@ -1316,6 +1419,7 @@ export type Database = {
           week_type: string
         }
         Update: {
+          circuit_id?: string | null
           created_at?: string
           end_date?: string
           id?: string
@@ -1325,7 +1429,15 @@ export type Database = {
           updated_at?: string
           week_type?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "itinerary_weeks_circuit_id_fkey"
+            columns: ["circuit_id"]
+            isOneToOne: false
+            referencedRelation: "circuits"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       letter_templates: {
         Row: {
@@ -2600,6 +2712,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_sessions: {
+        Args: { _user_id: string }
+        Returns: {
+          created_at: string
+          id: string
+          last_used_at: string
+          user_agent: string
+        }[]
+      }
       cleanup_visit_pending_updates: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -2620,6 +2741,10 @@ export type Database = {
       is_elder_coordinator: {
         Args: { _congregation_id: string }
         Returns: boolean
+      }
+      revoke_account_sessions: {
+        Args: { _session_ids: string[]; _user_id: string }
+        Returns: number
       }
       ring_device_sync_ids: {
         Args: { _rows: Json; _table: string }

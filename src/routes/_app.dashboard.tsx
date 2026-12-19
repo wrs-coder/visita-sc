@@ -8,6 +8,7 @@ import { companionForLabel } from "@/lib/visit-labels";
 import { telHref } from "@/lib/contact-format";
 import { setVisibleInterval } from "@/lib/visible-interval";
 import { readFnWithMirrorSafe, readOneWithMirror, readWithMirror } from "@/lib/local-first";
+import { keepActiveCongs, keepActiveRows, keepActiveVisits } from "@/lib/circuits";
 import { useEffect, useState, useCallback, useMemo, lazy, Suspense } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/hooks/use-auth";
@@ -330,13 +331,13 @@ function Dashboard() {
     (async () => {
       const { data } = await supabase
         .from("circuit_schedule_events")
-        .select("id, title, start_time, location, event_type, event_date")
+        .select("id, title, start_time, location, event_type, event_date, circuit_id")
         .eq("superintendent_id", user.id)
         .gte("event_date", agendaRange.from)
         .lte("event_date", agendaRange.to)
         .neq("status", "completed")
         .order("start_time");
-      if (!cancelled) setCircuitToday(data ?? []);
+      if (!cancelled) setCircuitToday(keepActiveRows(data ?? []));
     })();
     return () => { cancelled = true; };
   }, [role, user, agendaRange.from, agendaRange.to]);
@@ -490,7 +491,7 @@ function Dashboard() {
         .lt("end_date", today)
         .order("end_date", { ascending: false });
       if (cancelled) return;
-      setOverdueVisits(withinFinishWindow(withoutFinished(data ?? []), today));
+      setOverdueVisits(withinFinishWindow(withoutFinished(keepActiveVisits(data ?? [])), today));
     })();
     return () => { cancelled = true; };
   }, [role, user, today, selected, liveTick]);
@@ -508,7 +509,7 @@ function Dashboard() {
           .order("name"),
       filter: (r) => r.superintendent_id === user.id,
       sort: (a, b) => a.name.localeCompare(b.name),
-    }).then(({ rows }) => setCongs(rows.map((r) => ({ id: r.id, name: r.name }))));
+    }).then(({ rows }) => setCongs(keepActiveCongs(rows).map((r) => ({ id: r.id, name: r.name }))));
   }, [role, user]);
 
   // Auto-seleção pela SEMANA VIGENTE (segunda a domingo). Roda ao montar o
@@ -525,7 +526,7 @@ function Dashboard() {
       // Visitas que se sobrepõem à semana vigente. Garante que já na
       // segunda-feira o seletor mostre a congregação cuja visita só começa
       // mais tarde na semana (ex.: terça).
-      const { rows: list } = await readWithMirror<{ congregation_id: string; start_date: string; end_date: string; is_active?: boolean }>({
+      const { rows: allWeek } = await readWithMirror<{ congregation_id: string; start_date: string; end_date: string; is_active?: boolean }>({
         table: "visits",
         remote: async () =>
           await supabase
@@ -539,6 +540,8 @@ function Dashboard() {
         sort: (a, b) => a.start_date.localeCompare(b.start_date),
       });
       if (cancelled) return;
+      // Com mais de um circuito, vale só a visita do circuito ativo neste aparelho.
+      const list = keepActiveVisits(allWeek);
       // 1º) visita que cobre HOJE; 2º) próxima a começar na semana.
       const covering = list.find((v) => v.start_date <= refIso && v.end_date >= refIso);
       const upcoming = list.find((v) => v.start_date >= refIso) ?? list[0];
@@ -549,16 +552,15 @@ function Dashboard() {
       } else {
         // Sem visita na semana: antecipa a PRÓXIMA visita agendada (evita
         // cair na 1ª congregação alfabética e criar "Programação geral").
-        const { data: next } = await supabase
+        const { data: nextRows } = await supabase
           .from("visits")
           .select("congregation_id")
           .gt("start_date", weekEnd)
           .eq("is_active", true)
           .order("start_date", { ascending: true })
-          .limit(1)
-          .maybeSingle();
+          .limit(20);
         if (cancelled) return;
-        const nextCong = (next as { congregation_id?: string } | null)?.congregation_id ?? null;
+        const nextCong = keepActiveVisits((nextRows ?? []) as Array<{ congregation_id: string }>)[0]?.congregation_id ?? null;
         if (nextCong) {
           setSelected(nextCong);
           if (isToday) setActiveCongregationOverride(nextCong);

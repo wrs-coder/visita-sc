@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth, type Congregation } from "./use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { readOneWithMirror } from "@/lib/local-first";
+import { activeCircuitId, congCircuitId, getCircuitState, isMultiCircuit } from "@/lib/circuits";
 
 const KEY = "active_congregation_id";
 const EVT = "active-congregation-changed";
@@ -18,6 +19,14 @@ export function setActiveCongregationOverride(id: string | null) {
   if (id) localStorage.setItem(KEY, id);
   else localStorage.removeItem(KEY);
   window.dispatchEvent(new CustomEvent(EVT));
+}
+
+/** Com mais de um circuito, só vale a congregação do circuito ativo neste aparelho. */
+function inActive(row: Record<string, unknown>): boolean {
+  const st = getCircuitState();
+  const active = activeCircuitId();
+  if (!isMultiCircuit(st.circuits) || !active) return true;
+  return congCircuitId({ id: String(row["id"]), circuit_id: (row["circuit_id"] as string | null | undefined) ?? null }, st) === active;
 }
 
 /**
@@ -66,22 +75,24 @@ export function useActiveCongregation(): Congregation | null {
   });
 
   const { data: firstSuperCongregation } = useQuery({
-    queryKey: ["congregations", "firstSuperintendentFallback", user?.id],
+    queryKey: ["congregations", "firstSuperintendentFallback", user?.id, activeCircuitId()],
     enabled: role === "superintendent" && !!user?.id && !overrideId,
     queryFn: async () => {
       const { row: data } = await readOneWithMirror<Record<string, unknown>>({
         table: "congregations",
-        remote: async () =>
-          await supabase
+        remote: async () => {
+          let q = supabase
             .from("congregations")
             .select("id,name,superintendent_id,is_active")
-            .eq("superintendent_id", user!.id)
-            .order("name")
-            .limit(1)
-            .maybeSingle(),
-        filter: (r) => r.superintendent_id === user!.id,
+            .eq("superintendent_id", user!.id);
+          const active = activeCircuitId();
+          if (isMultiCircuit(getCircuitState().circuits) && active) q = q.eq("circuit_id", active);
+          return await q.order("name").limit(1).maybeSingle();
+        },
+        filter: (r) => r.superintendent_id === user!.id && inActive(r),
         sort: (a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")),
       });
+      if (data && !inActive(data)) return null;
       return data
         ? ({ ...(data as unknown as Omit<Congregation, "invite_code">), invite_code: "" } as Congregation)
         : null;

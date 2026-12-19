@@ -92,8 +92,8 @@ locais do aplicativo.
 
 ## 5. Gerar o APK ou o AAB assinado
 
-Versão preparada neste repositório: **6.1.6** (`versionCode 58`), com "O que há de novo"
-da 6.1.6 (e o histórico desde a 6.1.1) mostrando somente as novidades do perfil atual.
+Versão preparada neste repositório: **6.2.0** (`versionCode 59`), com "O que há de novo"
+da 6.2.0 (e o histórico desde a 6.1.1) mostrando somente as novidades do perfil atual.
 O empacotamento remove as ferramentas do site e bloqueia APK/AAB se encontrar
 resíduos delas nos arquivos finais. A versão está preparada no código; gerar,
 assinar e enviar o AAB à Play Console continuam sendo etapas separadas.

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { readWithMirror } from "@/lib/local-first";
+import { keepActiveRows, keepActiveVisits } from "@/lib/circuits";
 import { offWeekTitle } from "@/lib/itinerary-export";
 
 type VisitRow = { id: string; title: string; congregation_id: string; start_date: string; end_date: string; is_active?: boolean; off?: boolean };
@@ -43,14 +44,14 @@ export function UpcomingVisitsButton({ congregations }: Props) {
         const weeks = await readWithMirror<WeekRow>({
           table: "itinerary_weeks",
           remote: async () =>
-            await supabase.from("itinerary_weeks").select("id,week_type,start_date,end_date,notes").gte("end_date", today) as never,
+            await supabase.from("itinerary_weeks").select("id,week_type,start_date,end_date,notes,circuit_id").gte("end_date", today) as never,
           filter: (w) => w.end_date >= today,
         }).then((r) => r.rows).catch(() => [] as WeekRow[]);
-        const offRows: VisitRow[] = weeks.map((w) => ({
+        const offRows: VisitRow[] = keepActiveRows(weeks as Array<WeekRow & { circuit_id?: string | null }>).map((w) => ({
           id: "w:" + w.id, off: true, congregation_id: "", start_date: w.start_date, end_date: w.end_date,
           title: offWeekTitle(w),
         }));
-        const merged = [...list, ...offRows].sort((a, b) => a.start_date.localeCompare(b.start_date));
+        const merged = [...keepActiveVisits(list), ...offRows].sort((a, b) => a.start_date.localeCompare(b.start_date));
         if (!cancelled) setRows(merged);
       } catch {
         if (!cancelled) setRows([]);

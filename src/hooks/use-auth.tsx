@@ -308,7 +308,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try { (await import("@/lib/action-queue")).clearActionQueue(); } catch { /* noop */ }
     clearOfflineSession();
     clearSessionBackup();
-    try { await supabase.auth.signOut(); } catch { /* sessão local já limpa abaixo */ }
+    // Sair encerra a conta só neste aparelho; os outros continuam conectados.
+    try { await supabase.auth.signOut({ scope: "local" }); } catch { /* sessão local já limpa abaixo */ }
     // Entrada via PIN não tem sessão do servidor: limpa o estado manualmente.
     setSession(null); setUser(null);
     setProfile(null); setRole(null); setElderPosition(null); setCongregation(null);

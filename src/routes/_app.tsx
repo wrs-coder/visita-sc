@@ -59,6 +59,9 @@ import { RouteAnnouncer } from "@/components/RouteAnnouncer";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { OfflineStatusTile, useOfflineAttention } from "@/components/OfflineStatusBar";
 import { VisitTemplateReminder } from "@/components/VisitTemplateReminder";
+import { CircuitSwitcher } from "@/components/account/CircuitSwitcher";
+import { DeviceHeartbeat } from "@/components/account/DeviceHeartbeat";
+import { useCircuits } from "@/hooks/use-circuits";
 import { useFocusChrome } from "@/lib/focus-chrome";
 import { pageTitleKey } from "@/lib/page-titles";
 
@@ -90,7 +93,9 @@ function AppLayout() {
   const { t } = useTranslation();
   const titleKey = pageTitleKey(location.pathname);
   // Cronograma mostra o nome do circuito cadastrado no perfil, quando existir.
-  const circuitName = profile?.circuit?.trim();
+  // Circuitos do superintendente; com mais de um, vale o ativo neste aparelho.
+  const circuits = useCircuits({ load: true });
+  const circuitName = circuits.name ?? undefined;
   const pageTitle = location.pathname.startsWith("/cronograma") && circuitName
     ? circuitName
     : titleKey ? (t(titleKey) as string) : null;
@@ -198,7 +203,7 @@ function AppLayout() {
         { to: "/dashboard", label: t("sidebar.home"), icon: LayoutDashboard },
         ...(role === "superintendent"
           ? [
-              { to: "/configuracoes", label: profile?.circuit?.trim() || t("circuit.fallbackTitle"), icon: CalendarDays },
+              { to: "/configuracoes", label: circuitName || t("circuit.fallbackTitle"), icon: CalendarDays },
             ]
           : []),
         ...(role === "superintendent"
@@ -362,7 +367,7 @@ function AppLayout() {
                     congregationName={displayedCongregationName}
                     userName={profile?.full_name ?? null}
                     role={role}
-                    circuit={profile?.circuit ?? null}
+                    circuit={circuitName ?? null}
                   />
                 </div>
                 <div className="p-3 pb-0 grid grid-cols-4 gap-2">
@@ -381,12 +386,13 @@ function AppLayout() {
               <div className="flex items-center gap-2">
                 <Logo className="h-6 w-6" />
                 <span className="font-semibold text-sm truncate">
-                  {displayedCongregationName ?? profile?.circuit ?? t("login.appTitle")}
+                  {displayedCongregationName ?? circuitName ?? t("login.appTitle")}
                 </span>
               </div>
             )}
           </div>
           <div className="flex items-center gap-1">
+            <CircuitSwitcher />
             <OfflineReadyBadge />
             <SyncButton onSync={syncOutlines} />
             <Link to="/ajuda" className="p-2 rounded-md hover:bg-white/10" aria-label="Ajuda" title="Ajuda">
@@ -423,8 +429,9 @@ function AppLayout() {
               congregationName={displayedCongregationName}
               userName={profile?.full_name ?? null}
               role={role}
-              circuit={profile?.circuit ?? null}
+              circuit={circuitName ?? null}
             />
+            <CircuitSwitcher className="mx-5 my-3" />
           </div>
           <div className="p-3 pb-0 grid grid-cols-4 gap-2">
             <ThemeToggle variant="sidebar" />
@@ -492,7 +499,8 @@ function AppLayout() {
             ) : (
               <ChunkErrorBoundary>
                 <RouteTransition pathname={location.pathname}>
-                  <Outlet />
+                  {/* Trocar de circuito recarrega a tela aberta com os dados do circuito escolhido. */}
+                  <Outlet key={circuits.multi ? circuits.activeId ?? "one" : "one"} />
                 </RouteTransition>
               </ChunkErrorBoundary>
             )}
@@ -503,6 +511,7 @@ function AppLayout() {
       <CommandPalette />
       {role === "superintendent" && user && <Suspense fallback={null}><MeetingFloatHost userId={user.id} /></Suspense>}
       <VisitTemplateReminder userId={user?.id ?? null} enabled={role === "superintendent"} />
+      <DeviceHeartbeat />
     </div>
   );
 }

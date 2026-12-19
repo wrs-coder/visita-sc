@@ -1,3 +1,4 @@
+import { keepActiveRows } from "@/lib/circuits";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -48,9 +49,10 @@ export function ItineraryExportSheet({ open, onOpenChange, visits, congs, circui
   const run = async () => {
     setBusy(true);
     try {
-      const { data } = await supabase.from("itinerary_weeks").select("start_date,end_date,week_type,notes").order("start_date");
+      const { data: allWeeks } = await supabase.from("itinerary_weeks").select("start_date,end_date,week_type,notes,circuit_id").order("start_date");
+      const data = keepActiveRows(allWeeks ?? []);
       const now = new Date();
-      const rows = buildExportRows(visits, congs, (data ?? []) as ExportWeek[], { range, includeOff });
+      const rows = buildExportRows(visits, congs, data as ExportWeek[], { range, includeOff });
       if (!rows.length) { toast.error("Nenhuma semana no período escolhido."); return; }
       const meta = { circuit, superintendent, generatedAt: now };
       const base = docFileName([i18n.t("files.itinerary"), fileDay(now)], "x").slice(0, -2);

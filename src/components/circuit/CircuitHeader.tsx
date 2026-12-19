@@ -5,6 +5,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { CalendarDays } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
+import { useCircuits } from "@/hooks/use-circuits";
 import { cn } from "@/lib/utils";
 
 export const CIRCUIT_PATHS = ["/configuracoes", "/congregacoes", "/cronograma"] as const;
@@ -15,7 +16,8 @@ export function circuitTitle(circuit: string | null | undefined, fallback: strin
 
 export function CircuitHeader() {
   const { t } = useTranslation();
-  const { profile, role } = useAuth();
+  const { role } = useAuth();
+  const { name } = useCircuits();
   const { pathname } = useLocation();
   if (role !== "superintendent") return null;
   const pills = [
@@ -26,7 +28,7 @@ export function CircuitHeader() {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl md:text-3xl font-bold truncate">{circuitTitle(profile?.circuit, t("circuit.fallbackTitle"))}</h1>
+        <h1 className="text-2xl md:text-3xl font-bold truncate">{circuitTitle(name, t("circuit.fallbackTitle"))}</h1>
         <Link
           to="/cronograma"
           search={{ view: "month" } as never}

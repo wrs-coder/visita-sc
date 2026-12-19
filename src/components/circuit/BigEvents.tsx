@@ -1,3 +1,4 @@
+import { circuitForInsert, keepActiveRows } from "@/lib/circuits";
 import { appConfirm } from "@/components/ui/app-dialogs";
 // Pílula "Grandes Eventos" (Circuito): assembleias e reuniões especiais, oradores,
 // convites com PIN (link único por evento) e status ao vivo.
@@ -121,7 +122,7 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
       supabase.from("circuit_big_event_parts").select("*").order("sort_order"),
     ]);
     const today = new Date().toISOString().slice(0, 10);
-    setEvents((ev ?? []).filter((e) => !isExpiredBigEvent(e.event_date, today))); setParts(pt ?? []); setLoading(false);
+    setEvents(keepActiveRows(ev ?? []).filter((e) => !isExpiredBigEvent(e.event_date, today))); setParts(pt ?? []); setLoading(false);
     // Com internet: confere as respostas dos oradores direto no servidor
     // (as respostas chegam pelo link, fora deste aparelho) e corrige a cópia local.
     if (typeof navigator !== "undefined" && navigator.onLine) void refreshStatuses();
@@ -142,7 +143,7 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
     // Nunca troca uma lista com eventos por uma vazia sem confirmar na nuvem.
     if (!freshEv.length && eventsRef.current.length > 0) { toast.warning("Não consegui confirmar com a nuvem. Use ☁ Baixar da nuvem."); return; }
     // Lista inteira da conta: eventos criados/alterados/excluídos em outro aparelho.
-    setEvents([...freshEv].sort((a, b) => (a.event_date ?? "9999").localeCompare(b.event_date ?? "9999")));
+    setEvents(keepActiveRows([...freshEv]).sort((a, b) => (a.event_date ?? "9999").localeCompare(b.event_date ?? "9999")));
     setParts([...freshPt].sort((a, b) => a.sort_order - b.sort_order));
   };
 
@@ -215,7 +216,7 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
     if (!user || !form.name.trim()) { toast.error("Informe o nome do evento."); return; }
     const { data: ev, error } = await supabase.from("circuit_big_events").insert({
       superintendent_id: user.id, name: form.name.trim().slice(0, 200), event_type: form.event_type,
-      event_date: form.event_date || null, location: form.location.trim() || null, link_mode: form.link_mode,
+      event_date: form.event_date || null, location: form.location.trim() || null, link_mode: form.link_mode, ...circuitForInsert(),
       start_time: dialog?.parts?.find((p) => toMin(p.part_time) != null && !isFloatingType(p.part_type_label))?.part_time ?? null,
     }).select("*").single();
     if (error || !ev) { toast.error("Não foi possível criar o evento."); return; }
@@ -272,7 +273,7 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
     setDownloading(true);
     try {
       const r = await downloadAllEvents();
-      setEvents([...r.events].sort((a, b) => (a.event_date ?? "9999").localeCompare(b.event_date ?? "9999")));
+      setEvents(keepActiveRows([...r.events]).sort((a, b) => (a.event_date ?? "9999").localeCompare(b.event_date ?? "9999")));
       setParts([...r.parts].sort((a, b) => a.sort_order - b.sort_order));
       setLocalOnly(new Set(r.localOnly)); setCloudCount(r.cloudCount);
       toast.success(`Nuvem: ${r.cloudCount} ${r.cloudCount === 1 ? "evento" : "eventos"}${r.localOnly.length ? ` · ${r.localOnly.length} só neste aparelho` : ""}`);
@@ -291,7 +292,7 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
       if (!missing.length) { toast.success("Todos os eventos deste aparelho já estão na nuvem."); setLocalOnly(new Set()); setCloudCount(r.cloudCount); return; }
       const n = await pushAllLocal(missing, r.parts);
       const after = await downloadAllEvents();
-      setEvents([...after.events].sort((a, b) => (a.event_date ?? "9999").localeCompare(b.event_date ?? "9999")));
+      setEvents(keepActiveRows([...after.events]).sort((a, b) => (a.event_date ?? "9999").localeCompare(b.event_date ?? "9999")));
       setParts([...after.parts].sort((a, b) => a.sort_order - b.sort_order));
       setLocalOnly(new Set(after.localOnly)); setCloudCount(after.cloudCount);
       toast.success(n === 1 ? "1 evento enviado para a nuvem" : `${n} eventos enviados para a nuvem`);
@@ -299,7 +300,7 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
   };
   const applyPulled = (id: string, r: { event: EventRow | null; parts: PartRow[] }) => {
     const m = mergeEvent(events, parts, id, r.event, r.parts);
-    setEvents([...m.events].sort((a, b) => (a.event_date ?? "9999").localeCompare(b.event_date ?? "9999")));
+    setEvents(keepActiveRows([...m.events]).sort((a, b) => (a.event_date ?? "9999").localeCompare(b.event_date ?? "9999")));
     setParts([...m.parts].sort((a, b) => a.sort_order - b.sort_order));
   };
   const receiveEvent = async (ev: EventRow) => {
@@ -403,7 +404,7 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
     if (!user) return;
     const { data: nev, error } = await supabase.from("circuit_big_events").insert({
       superintendent_id: user.id, name: `${ev.name} (cópia)`.slice(0, 200), event_type: ev.event_type,
-      location: ev.location, extra_info: ev.extra_info, start_time: ev.start_time, link_mode: ev.link_mode,
+      location: ev.location, extra_info: ev.extra_info, start_time: ev.start_time, link_mode: ev.link_mode, ...circuitForInsert(),
     }).select("*").single();
     if (error || !nev) { toast.error("Não foi possível duplicar."); return; }
     const src = evPartsOf(ev.id);
