@@ -56,7 +56,7 @@ import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { saveBlob } from "@/lib/share";
 import { docFileName } from "@/lib/file-names";
-import { companionForLabel } from "@/lib/visit-labels";
+import { fieldMeetingDetailRows, mealDetailRows, studyDetailRows, toDetails } from "@/lib/visit-details";
 import { cn } from "@/lib/utils";
 import { DayDetailsDialog } from "@/components/dashboard/DayDetailsDialog";
 import { MeetingsTalksPanel } from "@/components/visit-summary/MeetingsTalksPanel";
@@ -69,8 +69,8 @@ export interface VisitSnapshot {
   schedule: Array<{ id: string; event_date: string; start_time: string | null; end_time: string | null; title: string; location: string | null; type: string; notes: string | null }>;
   meals: Array<{ id: string; meal_date: string; type: string; host_name: string | null; location: string | null; meal_time: string | null; contact_phone: string | null; notes: string | null }>;
   mealDayNotes: Array<{ meal_date: string; notes: string }>;
-  field: Array<{ id: string; event_date: string; period: string; meeting_point: string | null; meeting_time: string | null; acompanhante: string | null; acompanhante_for: string | null; contact_phone: string | null; ministry_modality?: string | null }>;
-  fieldMeetings: Array<{ id: string; event_date: string; period: string; modality: string; meeting_time: string | null; territory_number: string | null; territory_location: string | null; auxiliary_leaders: string | null; closing_prayer: string | null }>;
+  field: Array<{ id: string; event_date: string; period: string; meeting_point: string | null; meeting_time: string | null; acompanhante: string | null; acompanhante_for: string | null; contact_phone: string | null; notes?: string | null; ministry_modality?: string | null }>;
+  fieldMeetings: Array<{ id: string; event_date: string; period: string; modality: string; meeting_time: string | null; meeting_location?: string | null; territory_number: string | null; territory_location: string | null; auxiliary_leaders: string | null; closing_prayer: string | null }>;
   transport: Array<{ id: string; event_date: string | null; driver_name: string; contact_phone: string | null; description: string | null; notes: string | null; weekday?: number | null; event_type?: string | null; direction?: string | null; all_day?: boolean | null; departure_time?: string | null; return_time?: string | null }>;
   checklist: Array<{ id: string; title: string; description: string | null; status: string; link_or_notes: string | null; info_text: string | null }>;
   midweek: Array<{ id: string; meeting_at?: string | null; chairman: string | null; service_talk_theme: string | null; closing_prayer: string | null }>;
@@ -118,6 +118,7 @@ export function VisitSummaryView({
   onEditEvent?: (eventId: string) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const L = (k: string, d: string) => t(k, { defaultValue: d });
   // Recursos desligados pelo superintendente somem das abas (nada é apagado).
   const access = useVisitAccess(snap.visit?.id);
   // Só o superintendente tem a aba Pauta aqui (prévia do que os anciãos recebem).
@@ -513,13 +514,7 @@ export function VisitSummaryView({
                           </span>
                         )}
                       </div>
-                      <InfoList rows={[
-                        ["Modalidade", ministryModalityLabel(f.ministry_modality)],
-                        [t("guest.labels.meetingPoint"), f.meeting_point],
-                        [t("guest.labels.companion"), f.acompanhante],
-                        [t("guest.labels.companionFor"), companionForLabel(t, f.acompanhante_for)],
-                        [t("guest.labels.phone"), f.contact_phone],
-                      ]} />
+                      <InfoList rows={[["Modalidade", ministryModalityLabel(f.ministry_modality)], ...studyDetailRows(L, f)]} />
                     </CardContent>
                   </Card>
                 ))
@@ -543,13 +538,7 @@ export function VisitSummaryView({
                           </span>
                         )}
                       </div>
-                      <InfoList rows={[
-                        [t("guest.labels.modality"), f.modality],
-                        [t("guest.labels.territoryS13"), f.territory_number],
-                        [t("guest.labels.territoryLocation"), f.territory_location],
-                        [t("guest.labels.auxLeaders"), f.auxiliary_leaders],
-                        [t("guest.labels.closingPrayer"), f.closing_prayer],
-                      ]} />
+                      <InfoList rows={[[t("guest.labels.modality"), f.modality], ...fieldMeetingDetailRows(L, f)]} />
                     </CardContent>
                   </Card>
                 ))
@@ -591,12 +580,7 @@ export function VisitSummaryView({
                                   </span>
                                 )}
                               </div>
-                              <InfoList rows={[
-                                [t("guest.labels.host"), m.host_name],
-                                [t("guest.labels.location"), m.location],
-                                [t("guest.labels.phone"), m.contact_phone],
-                                [t("guest.labels.notes"), m.notes],
-                              ]} />
+                              <InfoList rows={mealDetailRows(L, m)} />
                             </CardContent>
                           </Card>
                         ))}
@@ -1293,6 +1277,7 @@ function SharePreview({
   mealLabel: (t: string) => string;
 }) {
   const { t } = useTranslation();
+  const L = (k: string, d: string) => t(k, { defaultValue: d });
   if (!snap.visit) return <div className="text-sm text-gray-500">{t("guest.noActiveVisitShort")}</div>;
   const noteMap = new Map(snap.mealDayNotes.map((n) => [n.meal_date, n.notes]));
   const mealDates = Array.from(
@@ -1338,14 +1323,9 @@ function SharePreview({
               <div className="font-medium">
                 {fmtDate(f.event_date)} • {f.period} • {fmtTime(f.meeting_time)} • {ministryModalityLabel(f.ministry_modality)}
               </div>
-              {f.meeting_point && <div className="text-xs text-gray-600">📍 {f.meeting_point}</div>}
-              {f.acompanhante && (
-                <div className="text-xs">
-                  {t("guest.labels.companionShort")}: {f.acompanhante}
-                  {f.acompanhante_for ? ` (${t("guest.labels.withCompanion")} ${companionForLabel(t, f.acompanhante_for)})` : ""}
-                </div>
-              )}
-              {f.contact_phone && <div className="text-xs">📞 {f.contact_phone}</div>}
+              {toDetails(studyDetailRows(L, f)).map((d) => (
+                <div key={d.label} className="text-xs"><span className="text-gray-600">{d.label}: </span>{d.value}</div>
+              ))}
             </div>
           ))}
         </Section>
@@ -1361,24 +1341,9 @@ function SharePreview({
               <div className="text-xs">
                 {t("guest.labels.modality")}: {f.modality}
               </div>
-              {f.territory_number && (
-                <div className="text-xs">
-                  {t("guest.labels.territoryS13")}: {f.territory_number}
-                </div>
-              )}
-              {f.territory_location && (
-                <div className="text-xs text-gray-600">📍 {f.territory_location}</div>
-              )}
-              {f.auxiliary_leaders && (
-                <div className="text-xs">
-                  {t("guest.labels.auxLeaders")}: {f.auxiliary_leaders}
-                </div>
-              )}
-              {f.closing_prayer && (
-                <div className="text-xs">
-                  {t("guest.labels.closingPrayer")}: {f.closing_prayer}
-                </div>
-              )}
+              {toDetails(fieldMeetingDetailRows(L, f)).map((d) => (
+                <div key={d.label} className="text-xs"><span className="text-gray-600">{d.label}: </span>{d.value}</div>
+              ))}
             </div>
           ))}
         </Section>
@@ -1403,6 +1368,9 @@ function SharePreview({
                     </span>
                     {m.host_name && <> — {m.host_name}</>}
                     {m.location && <> ({m.location})</>}
+                    {toDetails(mealDetailRows(L, m)).filter((d) => d.value !== m.host_name && d.value !== m.location).map((d) => (
+                      <div key={d.label}><span className="text-gray-600">{d.label}: </span>{d.value}</div>
+                    ))}
                   </div>
                 ))}
               </div>

@@ -8,9 +8,9 @@
  *   IndexedDB no navegador); quando o arquivo não existe mais, mostramos um
  *   aviso claro em vez do ícone de imagem quebrada.
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image as ImageIcon, X, PlayCircle, FileText, ExternalLink, HardDrive, ImageOff, Loader2 } from "lucide-react";
+import { ChevronDown, Image as ImageIcon, X, PlayCircle, FileText, ExternalLink, HardDrive, ImageOff, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AttachmentLightbox } from "./AttachmentLightbox";
@@ -39,6 +39,8 @@ interface Props {
 }
 
 const BAR_HEIGHT = "h-10"; // 2.5rem — bate com o desconto do editor.
+/** Faixa da Tela cheia aberta ou recolhida: escolha guardada só neste aparelho. */
+export const STRIP_OPEN_KEY = "outlineAttachments.stripOpen";
 
 function isLocalVideo(a: NoteAttachment): boolean {
   return a.kind === "video" && isLocalFileAttachment(a);
@@ -123,6 +125,16 @@ export function OutlineAttachmentsBar({ attachments, readOnly = false, onRemove,
   const [videoLightbox, setVideoLightbox] = useState<NoteAttachment | null>(null);
   const [missingNotice, setMissingNotice] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Começa aberta (igual ao servidor) e só depois lê a escolha do aparelho.
+  const [stripOpen, setStripOpen] = useState(true);
+  useEffect(() => {
+    if (!strip) return;
+    try { if (localStorage.getItem(STRIP_OPEN_KEY) === "0") setStripOpen(false); } catch (err) { console.error("[Anexos] Preferência da faixa:", err); }
+  }, [strip]);
+  const toggleStrip = () => setStripOpen((o) => {
+    try { localStorage.setItem(STRIP_OPEN_KEY, o ? "0" : "1"); } catch (err) { console.error("[Anexos] Preferência da faixa:", err); }
+    return !o;
+  });
 
   if (!attachments || attachments.length === 0) return null;
 
@@ -161,7 +173,15 @@ export function OutlineAttachmentsBar({ attachments, readOnly = false, onRemove,
   if (strip) {
     return (
       <>
-        <div ref={stripRef} className={cn("flex items-start gap-3 overflow-x-auto border-b px-4 py-2 [scrollbar-width:none]", className)} role="list" aria-label={`${label} (${attachments.length})`}>
+        <div className={cn("border-b", className)}>
+        <button type="button" onClick={toggleStrip} aria-expanded={stripOpen} aria-controls="outline-media-strip"
+          className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm font-medium text-foreground/80 active:bg-muted/60">
+          <span className="min-w-0 flex-1 truncate">{t("personalOutlines.attachments.stripTitle", { count: attachments.length })}</span>
+          <span className="sr-only">{stripOpen ? t("personalOutlines.attachments.stripCollapse") : t("personalOutlines.attachments.stripExpand")}</span>
+          <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", stripOpen && "rotate-180")} aria-hidden />
+        </button>
+        {/* Recolhida fica só escondida: as miniaturas já carregadas não são descartadas. */}
+        <div id="outline-media-strip" ref={stripRef} className={cn("flex items-start gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]", !stripOpen && "hidden")} role="list" aria-label={`${label} (${attachments.length})`}>
           {attachments.map((a) => (
             <div key={a.id} role="listitem" className="flex w-16 shrink-0 flex-col items-center">
               <AttachmentThumb attachment={a} onOpen={(missing) => void handleClick(a, missing)} />
@@ -172,6 +192,7 @@ export function OutlineAttachmentsBar({ attachments, readOnly = false, onRemove,
               </span>
             </div>
           ))}
+        </div>
         </div>
         {lightbox && <AttachmentLightbox portalContainer={stripRef.current} open attachment={lightbox} onClose={() => setLightbox(null)} />}
         {videoLightbox && <AttachmentVideoLightbox portalContainer={stripRef.current} open attachment={videoLightbox} onClose={() => setVideoLightbox(null)} />}

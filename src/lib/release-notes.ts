@@ -145,6 +145,22 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         items: [
           "O balão de fotos e vídeos some ao sair do esboço e volta quando você abre o esboço de novo.",
           "A faixa “Consultas recentes” saiu dos Esboços e da tela cheia do Início.",
+          "Na Tela cheia, toque em “Mídias” para recolher as miniaturas e deixar o texto ocupar a tela toda; o aparelho lembra a escolha.",
+        ],
+      },
+      {
+        title: "Mesmos detalhes em todos os lugares", audience: ["super", "elder"],
+        items: [
+          "O Resumo da semana e os PDFs mostram os mesmos detalhes da Agenda do Início: local, acompanhante, quem ele acompanha, telefone e observações.",
+          "Reuniões de campo mostram também o local da reunião, e as refeições trazem telefone e observações no PDF.",
+        ],
+      },
+      {
+        title: "Anotações com a tela mais limpa", audience: ["super", "wife"],
+        items: [
+          "Ao abrir uma anotação, o topo tem só ícones: voltar, ler ou escrever, tela cheia, salvar e mais opções.",
+          "A pasta da anotação fica logo abaixo do título, e a Tela cheia tem A− e A+ para o tamanho da letra.",
+          "Suas anotações continuam só neste aparelho e abrem como antes.",
         ],
       },
     ],

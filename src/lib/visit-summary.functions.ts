@@ -129,13 +129,13 @@ export const getSuperVisitSummary = createServerFn({ method: "POST" })
       supabase.from("meal_day_notes").select("meal_date,notes").eq("visit_id", visit.id),
       supabase
         .from("field_assignments")
-        .select("id,event_date,period,meeting_point,meeting_time,acompanhante,acompanhante_for,contact_phone,ministry_modality")
+        .select("id,event_date,period,meeting_point,meeting_time,acompanhante,acompanhante_for,contact_phone,notes,ministry_modality")
         .eq("visit_id", visit.id)
         .eq("is_active", true)
         .order("event_date"),
       supabase
         .from("field_meetings")
-        .select("id,event_date,period,modality,modality_other,meeting_time,territory_number,territory_location,auxiliary_leaders,closing_prayer")
+        .select("id,event_date,period,modality,modality_other,meeting_time,meeting_location,territory_number,territory_location,auxiliary_leaders,closing_prayer")
         .eq("visit_id", visit.id)
         .eq("is_active", true)
         .order("event_date")

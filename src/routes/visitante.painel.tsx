@@ -32,7 +32,7 @@ import { getDateLocale } from "@/lib/date-locale";
 import { toast } from "sonner";
 import { saveBlob } from "@/lib/share";
 import { docFileName } from "@/lib/file-names";
-import { companionForLabel } from "@/lib/visit-labels";
+import { fieldMeetingDetailRows, studyDetailRows, toDetails } from "@/lib/visit-details";
 import { saveSnapshot, loadSnapshot, snapshotSavedAt } from "@/lib/snapshot-cache";
 import { GuestOfflineDialog } from "@/components/GuestOfflineDialog";
 import { TemplateExtraBlock } from "@/components/meetings/TemplateExtraBlock";
@@ -154,6 +154,7 @@ function Page() {
   useActionQueueFlush();
   const [guestSection, setGuestSection] = useGuestSection();
   const { t, i18n } = useTranslation();
+  const DL = (k: string, d: string) => t(k, { defaultValue: d });
   const dateLocale = getDateLocale(i18n.language);
   const nav = useNavigate();
   const fn = useServerFn(getGuestSnapshot);
@@ -543,14 +544,7 @@ function Page() {
                     <FoldAllRow ids={snap.field.map((f) => `${tabFold}:st:${f.id}`)} />
                     {snap.field.map((f) => (
                       <FoldCard key={f.id} id={`${tabFold}:st:${f.id}`} title={<span className="font-medium">{fmtDate(f.event_date)} • {f.period}{f.meeting_time ? ` • ${fmtTime(f.meeting_time)}` : ""}</span>}>
-                        <InfoList rows={[
-                          ["Modalidade", ministryModalityLabel(f.ministry_modality)],
-                          [t("guest.labels.meetingPoint"), f.meeting_point],
-                          [t("guest.labels.companion"), f.acompanhante],
-                          [t("guest.labels.companionFor"), companionForLabel(t, f.acompanhante_for)],
-                          [t("guest.labels.phone"), f.contact_phone],
-                          [t("guest.labels.notes"), f.notes],
-                        ]} />
+                        <InfoList rows={[["Modalidade", ministryModalityLabel(f.ministry_modality)], ...studyDetailRows(DL, f)]} />
                       </FoldCard>
                     ))}
                   </>
@@ -568,14 +562,7 @@ function Page() {
                     <FoldAllRow ids={snap.fieldMeetings.map((f) => `${tabFold}:fm:${f.id}`)} />
                     {snap.fieldMeetings.map((f) => (
                       <FoldCard key={f.id} id={`${tabFold}:fm:${f.id}`} title={<span className="font-medium">{fmtDate(f.event_date)} • {f.period}{f.meeting_time ? ` • ${fmtTime(f.meeting_time)}` : ""}</span>}>
-                        <InfoList rows={[
-                          [t("guest.labels.meetingPoint"), f.meeting_location],
-                          [t("guest.labels.modality"), f.modality],
-                          [t("guest.labels.territoryS13"), f.territory_number],
-                          [t("guest.labels.territoryLocation"), f.territory_location],
-                          [t("guest.labels.auxLeaders"), f.auxiliary_leaders],
-                          [t("guest.labels.closingPrayer"), f.closing_prayer],
-                        ]} />
+                        <InfoList rows={[[t("guest.labels.modality"), f.modality], ...fieldMeetingDetailRows(DL, f)]} />
                         {f.observations && f.observations.trim() && (
                           <div className="rounded-md border border-blue-500/30 bg-blue-500/5 px-2 py-1.5 mt-1">
                             <div className="text-[10px] uppercase tracking-wide font-medium text-blue-600 dark:text-blue-400 opacity-80">{t("meetingsTalks.fromTemplate.fieldObservations")}</div>
@@ -1126,6 +1113,7 @@ function Empty({ text }: { text: string }) {
 
 function SharePreview({ snap, selected, fmtDate, mealLabel }: { snap: Snapshot; selected: Record<SectionKey, boolean>; fmtDate: (d: string) => string; mealLabel: (t: string) => string }) {
   const { t } = useTranslation();
+  const DL = (k: string, d: string) => t(k, { defaultValue: d });
   if (!snap.visit) return <div className="text-sm text-gray-500">{t("guest.noActiveVisitShort")}</div>;
   const noteMap = new Map(snap.mealDayNotes.map((n) => [n.meal_date, n.notes]));
   const mealDates = Array.from(new Set([...snap.meals.map((m) => m.meal_date), ...snap.mealDayNotes.map((n) => n.meal_date)])).sort();
@@ -1158,9 +1146,9 @@ function SharePreview({ snap, selected, fmtDate, mealLabel }: { snap: Snapshot; 
           {snap.field.map((f) => (
             <div key={f.id} className="py-1 border-b border-gray-100 last:border-0">
               <div className="font-medium">{fmtDate(f.event_date)} • {f.period} • {fmtTime(f.meeting_time)} • {ministryModalityLabel(f.ministry_modality)}</div>
-              {f.meeting_point && <div className="text-xs text-gray-600">📍 {f.meeting_point}</div>}
-              {f.acompanhante && <div className="text-xs">{t("guest.labels.companionShort")}: {f.acompanhante}{f.acompanhante_for ? ` (${t("guest.labels.withCompanion")} ${companionForLabel(t, f.acompanhante_for)})` : ""}</div>}
-              {f.contact_phone && <div className="text-xs">📞 {f.contact_phone}</div>}
+              {toDetails(studyDetailRows(DL, f)).map((d) => (
+                <div key={d.label} className="text-xs"><span className="text-gray-600">{d.label}: </span>{d.value}</div>
+              ))}
             </div>
           ))}
         </Section>
@@ -1172,10 +1160,9 @@ function SharePreview({ snap, selected, fmtDate, mealLabel }: { snap: Snapshot; 
             <div key={f.id} className="py-1 border-b border-gray-100 last:border-0">
               <div className="font-medium">{fmtDate(f.event_date)} • {f.period} • {fmtTime(f.meeting_time)}</div>
               <div className="text-xs">{t("guest.labels.modality")}: {f.modality}</div>
-              {f.territory_number && <div className="text-xs">{t("guest.labels.territoryS13")}: {f.territory_number}</div>}
-              {f.territory_location && <div className="text-xs text-gray-600">📍 {f.territory_location}</div>}
-              {f.auxiliary_leaders && <div className="text-xs">{t("guest.labels.auxLeaders")}: {f.auxiliary_leaders}</div>}
-              {f.closing_prayer && <div className="text-xs">{t("guest.labels.closingPrayer")}: {f.closing_prayer}</div>}
+              {toDetails(fieldMeetingDetailRows(DL, f)).map((d) => (
+                <div key={d.label} className="text-xs"><span className="text-gray-600">{d.label}: </span>{d.value}</div>
+              ))}
             </div>
           ))}
         </Section>

@@ -183,6 +183,8 @@ const RAW_TOPICS: HelpTopic[] = [
     steps: [
       { before: "No menu lateral, na seção ", labelKey: "sidebar.sectionVisita", after: ", abra o programa da visita." },
       { before: "No topo ficam as pílulas “Anciãos”, “Companhia (Ministério)”, “Reuniões”, “Refeições” e “Transporte”. Toque em uma para trocar de parte." },
+      { before: "O que você vê na Agenda do Início é o mesmo que aparece em ", labelKey: "sidebar.weekSummary", after: " e nos PDFs: local, acompanhante e quem ele acompanha, telefone e observações." },
+      { before: "Em “Estudo e Anotações”, ao abrir uma anotação o topo tem só ícones: ← volta, 📖/✏️ troca entre ler e escrever, ⤢ abre a ", labelKey: "guestWs.fullscreen", after: " com A− e A+, 💾 salva e ⋯ traz exportar e apagar. A pasta fica logo abaixo do título." },
       { before: "O app volta sempre para a última pílula que você abriu." },
       { before: "Não usa algum recurso, como o Transporte? Em Meu Perfil, na aba ", labelKey: "profile.tabFeatures", after: ", abra “Recursos da semana da visita” e desligue o recurso inteiro ou só uma parte dele. Ele some para você e para os anciãos, e nada é apagado." },
       { before: "Para uma exceção em uma só visita, toque em ", labelKey: "visitFeatures.thisVisit", after: " acima das pílulas e ligue ou desligue o recurso só naquela visita." },
@@ -219,6 +221,7 @@ const RAW_TOPICS: HelpTopic[] = [
       { before: "Para destacar, selecione uma palavra ou trecho: aparecem bolinhas coloridas logo abaixo. Toque num trecho já destacado para trocar a cor ou apagar. Ao rolar o texto, as bolinhas somem." },
       { before: "Em “Anexos do esboço”, junte fotos e vídeos. Eles ficam só neste aparelho. Ao escolher um arquivo, o campo Tema/Título vem preenchido com seu nome, sem extensão; você pode mudar antes de adicionar. Um título já digitado é preservado. O pequeno × no canto da miniatura remove o anexo." },
       { before: "Na Tela cheia do esboço, inclusive pelo Início, os anexos aparecem em miniaturas abaixo do título: toque uma vez para abrir. Ao fechar a foto ou vídeo, você volta ao mesmo ponto do esboço. Os balões ficam apenas nos modos edição e esboço." },
+      { before: "Na Tela cheia, toque em “Mídias” para recolher ou mostrar as miniaturas e deixar o texto ocupar a tela toda. O aparelho lembra a sua escolha." },
       { before: "A barra do editor fica embaixo, como no Samsung Notes: com o teclado aberto, ela sobe colada nele. Cada botão abre a sua faixa baixa: “Aa” (", labelKey: "personalOutlines.editor.toolbar.styleTray", after: "), “12▾” (tamanho), “T” com cor embaixo (cor da fonte), “T” no quadrado (cor do fundo), alinhamento, listas e fonte. Tocar de novo no botão, ou no ✕, fecha a faixa." },
       { before: "“⋯” abre ", labelKey: "personalOutlines.editor.toolbar.more", after: " em páginas de duas linhas: arraste para o lado para ver Texto, Estilo e cor, Parágrafo, Inserir e Ferramentas. Em Ferramentas, “Personalizar barra” escolhe quais botões ficam na barra fixa." },
       { before: "Para esconder a barra, toque em “⋯” e depois em ", labelKey: "personalOutlines.editor.toolbar.hideBar", after: ". Para trazê-la de volta, toque em “Aa Ferramentas” no rodapé." },
@@ -413,6 +416,7 @@ export const ELDER_HELP_TOPICS: HelpTopic[] = [
     steps: [
       { before: "No menu lateral, ", labelKey: "sidebar.weekSummary", after: " mostra a semana inteira em uma tela." },
       { before: "Gere o PDF para imprimir ou enviar aos irmãos." },
+      { before: "Estudos, reuniões de campo e refeições mostram os mesmos detalhes do Início, inclusive quem o acompanhante acompanha, o local e as observações, também no PDF." },
       { before: "A aba Pauta mostra a pauta exatamente como os anciãos recebem, só para conferir. O ícone de calendário, ao lado dos três pontinhos, abre ", labelKey: "guest.scheduleSheetTitle", after: "." },
     ],
   },

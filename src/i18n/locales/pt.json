@@ -1878,7 +1878,10 @@
       "saving": "Gravando… {{pct}}%",
       "zoomIn": "Aproximar",
       "zoomOut": "Afastar",
-      "zoomReset": "Tamanho normal"
+      "zoomReset": "Tamanho normal",
+      "stripTitle": "Mídias ({{count}})",
+      "stripCollapse": "Recolher as mídias",
+      "stripExpand": "Mostrar as mídias"
     },
     "topics": {
       "create": "Criar tópico",
@@ -2145,7 +2148,14 @@
     "noBackupYet": "Nenhum backup feito neste aparelho ainda.",
     "bibleGroup": "Bíblia",
     "startReading": "Começar a ler",
-    "toCommentEmpty": "Notas marcadas com ⭐ aparecem aqui."
+    "toCommentEmpty": "Notas marcadas com ⭐ aparecem aqui.",
+    "fullscreen": "Tela cheia",
+    "fullscreenExit": "Sair da tela cheia",
+    "fontDown": "Diminuir a letra",
+    "fontUp": "Aumentar a letra",
+    "readMode": "Ler",
+    "editMode": "Editar",
+    "moveFolder": "Pasta"
   },
   "studyPersonal": {
     "bible": "Bíblia",

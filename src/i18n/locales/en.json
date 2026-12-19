@@ -1897,7 +1897,10 @@
       "saving": "Saving… {{pct}}%",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "zoomReset": "Actual size"
+      "zoomReset": "Actual size",
+      "stripTitle": "Media ({{count}})",
+      "stripCollapse": "Collapse media",
+      "stripExpand": "Show media"
     },
     "topics": {
       "create": "Create topic",
@@ -2178,7 +2181,14 @@
     "noBackupYet": "No backup made on this device yet.",
     "bibleGroup": "Bible",
     "startReading": "Start reading",
-    "toCommentEmpty": "Notes marked with ⭐ appear here."
+    "toCommentEmpty": "Notes marked with ⭐ appear here.",
+    "fullscreen": "Full screen",
+    "fullscreenExit": "Exit full screen",
+    "fontDown": "Smaller text",
+    "fontUp": "Larger text",
+    "readMode": "Read",
+    "editMode": "Edit",
+    "moveFolder": "Folder"
   },
   "studyPersonal": {
     "bible": "Bible",

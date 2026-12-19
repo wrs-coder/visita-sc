@@ -3,6 +3,8 @@ import { listActions, subscribeActions } from "@/lib/action-queue";
 import { coupleScope, overlayProgram, overlayThreads, programScope } from "@/lib/visit-week-pending";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ministryModalityLabel } from "@/lib/ministry-modality";
+import { fieldMeetingDetailRows, mealDetailRows, meetingDetailRows, studyDetailRows, toDetails, transportDetailRows } from "@/lib/visit-details";
+import { companionForLabel } from "@/lib/visit-labels";
 import { telHref } from "@/lib/contact-format";
 import { setVisibleInterval } from "@/lib/visible-interval";
 import { readFnWithMirrorSafe, readOneWithMirror, readWithMirror } from "@/lib/local-first";
@@ -213,14 +215,6 @@ interface MeetingTodayItem {
 }
 
 
-const ACOMPANHANTE_FOR_LABEL: Record<string, string> = {
-  superintendente: "Superintendente",
-  esposa: "Esposa do superintendente",
-  sc_substituto: "S.C Substituto",
-  esposa_sc_substituto: "Esposa do S.C Substituto",
-  sc_pastor: "S.C Pastor",
-  esposa_sc_pastor: "Esposa do S.C Pastor",
-};
 
 const NO_CURRENT_VISIT_VALUE = "__sem-visita__";
 
@@ -1073,10 +1067,6 @@ function Dashboard() {
         const mealLabel = (type: string) =>
           type === "lunch" ? t("dashboard.meals.lunch") : type === "dinner" ? t("dashboard.meals.dinner") : t("dashboard.meals.breakfast");
         const L = (k: string, d: string) => t(k, { defaultValue: d });
-        const toDetails = (rows: Array<[string, string | null | undefined]>) =>
-          rows
-            .filter(([, v]) => v != null && String(v).trim())
-            .map(([label, value]) => ({ label: label.replace(/:$/, ""), value: String(value) }));
         const brief = (...parts: Array<[string, string | null | undefined] | string | null | undefined>) => {
           const out: string[] = [];
           for (const p of parts) {
@@ -1095,25 +1085,6 @@ function Dashboard() {
             ["Presidente", mt.chairman], ["Cântico inicial", mt.opening_song], ["Cântico final", mt.closing_song])
           : mt.kind === "midweek" ? brief(["Tema", mt.theme], ["Presidente", mt.chairman], ["Cântico final", mt.final_song], ["Oração final", mt.closing_prayer])
           : brief(["Tema", mt.theme], ["Oração inicial", mt.opening_prayer], ["Oração final", mt.closing_prayer]);
-        const meetingDetailRows = (mt: MeetingTodayItem): Array<[string, string | null | undefined]> =>
-          mt.kind === "midweek" ? [
-            [L("meetingsTalks.midweek.chairman", "Presidente da Reunião"), mt.chairman],
-            [L("meetingsTalks.midweek.serviceTalk", "Tema: Discurso de serviço"), mt.theme],
-            [L("meetingsTalks.fromTemplate.finalSong", "Cântico final"), mt.final_song],
-            [L("meetingsTalks.midweek.closingPrayer", "Oração Final"), mt.closing_prayer],
-            [L("meetingsTalks.fromTemplate.location", "Local"), mt.location],
-          ] : mt.kind === "weekend" ? [
-            [L("meetingsTalks.fromTemplate.openingSong", "Cântico inicial"), mt.opening_song],
-            [L("meetingsTalks.weekend.publicTalk", "Discurso Público"), mt.public_talk_theme],
-            [L("meetingsTalks.weekend.finalTalk", "Discurso Final"), mt.final_talk],
-            [L("meetingsTalks.fromTemplate.closingSong", "Cântico final"), mt.closing_song],
-            [L("meetingsTalks.fromTemplate.location", "Local"), mt.location],
-          ] : [
-            [L(`meetingsTalks.${mt.kind}.theme`, "Tema:"), mt.theme],
-            [L(`meetingsTalks.${mt.kind}.openingPrayer`, "Oração Inicial"), mt.opening_prayer],
-            [L(`meetingsTalks.${mt.kind}.closingPrayer`, "Oração Final"), mt.closing_prayer],
-            [L("meetingsTalks.fromTemplate.location", "Local"), mt.location],
-          ];
         const sources: TimelineSource[] = [
           ...(role === "superintendent"
             ? circuitToday.map((e) => ({
@@ -1131,58 +1102,34 @@ function Dashboard() {
             title: `${t("dashboard.fieldMeeting")} · ${fieldModalityText(f.modality, f.modality_other)}`,
             subtitle: f.meeting_location,
             lines: brief(join(f.territory_number ? `Território ${f.territory_number}` : null, f.territory_location), join(f.auxiliary_leaders ? `Dirige: ${f.auxiliary_leaders}` : null, f.closing_prayer ? `Oração: ${f.closing_prayer}` : null)),
-            details: toDetails([
-              [L("meetingsTalks.field.location", "Local da Reunião de Campo"), f.meeting_location],
-              [`${L("dashboard.territory", "Território")} S-13`, f.territory_number],
-              [L("meetingsTalks.field.territoryLocation", "Localização do território"), f.territory_location],
-              [L("meetingsTalks.field.auxiliaryLeaders", "Dirigentes auxiliares"), f.auxiliary_leaders],
-              [L("meetingsTalks.field.closingPrayer", "Oração final"), f.closing_prayer],
-            ]),
+            details: toDetails(fieldMeetingDetailRows(L, f)),
           })),
           ...assignmentsWeek.map((a) => ({
             id: `a-${a.id}`, kind: "study" as const, date: a.event_date, time: a.meeting_time,
             title: `${ministryModalityLabel(a.ministry_modality)}${a.acompanhante ? ` · ${a.acompanhante}` : ""}`,
             subtitle: a.meeting_point,
-            details: toDetails([
-              [L("fieldStudies.meetingPoint", "Local de encontro"), a.meeting_point],
-              [L("fieldStudies.companion", "Acompanhante para estudos"), a.acompanhante],
-              [L("fieldStudies.companionFor", "Acompanhante para"), a.acompanhante_for ? (ACOMPANHANTE_FOR_LABEL[a.acompanhante_for] ?? a.acompanhante_for) : null],
-              [L("fieldStudies.contactPhone", "Telefone de contato"), a.contact_phone],
-              [L("schedule.notes", "Observações"), a.notes],
-            ]),
+            details: toDetails(studyDetailRows(L, a)),
           })),
           ...mealsWeek.map((m) => ({
             id: `m-${m.id}`, kind: "meal" as const, date: m.meal_date, time: m.meal_time,
             title: `${mealLabel(m.type)}${m.host_name ? ` · ${m.host_name}` : ""}`,
             subtitle: m.location,
             lines: brief(["Telefone", m.contact_phone]),
-            details: toDetails([
-              [L("meals.host", "Anfitrião"), m.host_name],
-              [L("schedule.location", "Local"), m.location],
-              [L("fieldStudies.contactPhone", "Telefone de contato"), m.contact_phone],
-              [L("schedule.notes", "Observações"), m.notes],
-            ]),
+            details: toDetails(mealDetailRows(L, m)),
           })),
           ...meetingsWeek.map((mt) => ({
             id: `r-${mt.kind}`, kind: "meeting" as const, date: mt.date, time: meetingTime(mt.meeting_at),
             title: meetingLabels[mt.kind],
             subtitle: mt.location,
             lines: meetingLines(mt),
-            details: toDetails(meetingDetailRows(mt)),
+            details: toDetails(meetingDetailRows(L, mt)),
           })),
           ...transportsWeek.map((tr) => ({
             id: `t-${tr.id}`, kind: "transport" as const, date: tr.event_date, time: tr.departure_time,
             title: `${t("sidebar.transport")} · ${tr.driver_name}`,
             subtitle: tr.description,
             lines: brief(join(tr.departure_time ? `Saída ${tr.departure_time.slice(0, 5)}` : null, tr.return_time ? `Retorno ${tr.return_time.slice(0, 5)}` : null), ["Telefone", tr.contact_phone]),
-            details: toDetails([
-              [L("transport.driver", "Motorista"), tr.driver_name],
-              [L("transport.departure", "Saída"), tr.departure_time?.slice(0, 5)],
-              [L("transport.return", "Retorno"), tr.return_time?.slice(0, 5)],
-              [L("fieldStudies.contactPhone", "Telefone de contato"), tr.contact_phone],
-              [L("transport.description", "Descrição"), tr.description],
-              [L("schedule.notes", "Observações"), tr.notes],
-            ]),
+            details: toDetails(transportDetailRows(L, tr)),
           })),
         ];
         const KIND_META: Record<TimelineKind, { icon: React.ComponentType<{ className?: string }>; to: string }> = {
@@ -1395,7 +1342,7 @@ function Dashboard() {
                     ["Modalidade", ministryModalityLabel(a.ministry_modality)],
                     [L("fieldStudies.meetingPoint", "Local de encontro"), a.meeting_point],
                     [L("fieldStudies.companion", "Acompanhante para estudos"), a.acompanhante],
-                    [L("fieldStudies.companionFor", "Acompanhante para"), a.acompanhante_for ? (ACOMPANHANTE_FOR_LABEL[a.acompanhante_for] ?? a.acompanhante_for) : null],
+                    [L("fieldStudies.companionFor", "Acompanhante para"), companionForLabel(t, a.acompanhante_for)],
                     [L("fieldStudies.contactPhone", "Telefone de contato"), a.contact_phone],
                     [L("schedule.notes", "Observações"), a.notes],
                   ];
@@ -1937,7 +1884,7 @@ function Dashboard() {
                         <div>
                           {a.acompanhante}
                           {a.acompanhante_for
-                            ? ` → ${ACOMPANHANTE_FOR_LABEL[a.acompanhante_for] ?? a.acompanhante_for}`
+                            ? ` → ${companionForLabel(t, a.acompanhante_for)}`
                             : ""}
                         </div>
                       )}

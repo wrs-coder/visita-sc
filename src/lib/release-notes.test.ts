@@ -47,17 +47,17 @@ describe("release notes por versão", () => {
   it("6.1.5 não abre as novidades da 6.1.6 antes de atualizar", () => {
     expect(shouldAutoOpenWhatsNew({ installed: "6.1.5", notesVersion: RELEASE_NOTES_VERSION, seen: null, hadPreviousUse: true }, true)).toBe(false);
   });
-  it("a 6.1.6 tem novidades para SC e anciãos; nada para a esposa nem para desconhecido", () => {
-    for (const viewer of ["super", "elder"] as const) expect(hasReleaseForAudience(RELEASE_NOTES, viewer)).toBe(true);
-    expect(hasReleaseForAudience(RELEASE_NOTES, "wife")).toBe(false);
+  it("a 6.1.6 tem novidades para SC, anciãos e esposa; nada para desconhecido", () => {
+    for (const viewer of ["super", "elder", "wife"] as const) expect(hasReleaseForAudience(RELEASE_NOTES, viewer)).toBe(true);
+    expect(releaseSectionsFor(RELEASE_NOTES, "wife").map((s) => s.title)).toEqual(["Anotações com a tela mais limpa"]);
     expect(hasReleaseForAudience(RELEASE_NOTES, null)).toBe(false);
     expect(hasReleaseForAudience(NOTES_615, "wife")).toBe(true);
   });
   it("6.1.6: o ancião vê a pauta e os arquivos, não o controle de tempo nem os esboços", () => {
     expect(releaseSectionsFor(RELEASE_NOTES, "elder").map((s) => s.title)).toEqual([
-      "Pauta: cada assunto local com as suas anotações", "Arquivos e relatórios mais fáceis de ler",
+      "Pauta: cada assunto local com as suas anotações", "Arquivos e relatórios mais fáceis de ler", "Mesmos detalhes em todos os lugares",
     ]);
-    expect(releaseSectionsFor(RELEASE_NOTES, "super")).toHaveLength(4);
+    expect(releaseSectionsFor(RELEASE_NOTES, "super")).toHaveLength(6);
   });
   it("não repete novidades já vistas", () => {
     expect(shouldAutoOpenWhatsNew({ installed: "6.1.0", notesVersion: "6.1.0", seen: "6.1.0", hadPreviousUse: true }, true)).toBe(false);
