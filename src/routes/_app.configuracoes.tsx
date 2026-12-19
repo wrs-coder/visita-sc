@@ -40,9 +40,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ImportItineraryDialog } from "@/components/itinerary/ImportItineraryDialog";
 import { parseItineraryFile, type ImportRow } from "@/lib/itinerary-import";
-import { Plus, Upload, Share2, Trash2, KeyRound, Calendar, Building2, Pencil, UserCheck, Phone, AlertTriangle, ChevronDown } from "lucide-react";
+import { Plus, Upload, Share2, Trash2, KeyRound, Calendar, Building2, Pencil, UserCheck, Phone, AlertTriangle, ChevronDown, Flag } from "lucide-react";
 import { currentMonthKey, isMonthOpen, useOpenMap } from "@/lib/open-months";
-import { hasAnyTemplate } from "@/lib/visit-template-reminder";
+import { hasAnyTemplate, isSubstituteVisit } from "@/lib/visit-template-reminder";
+import { useCircuits } from "@/hooks/use-circuits";
+import { activeCircuitId, getCircuitState, keepActiveCongs, keepActiveVisits, otherCircuitMarks, type OtherCircuitMark } from "@/lib/circuits";
+import { offWeekTitle } from "@/lib/itinerary-export";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -143,6 +146,28 @@ function Page() {
   const tplSectionOpen = tplOpen || tplMissing;
   const [importing, setImporting] = useState<{ name: string; rows: ImportRow[]; packages: VisitPackage[] } | null>(null);
   const [weeksKey, setWeeksKey] = useState(0);
+  // Circuitos: nome do ativo, lista completa das congregações e avisos dos outros circuitos.
+  const { name: circuitName, multi: multiCircuit, activeId: activeCircuit, choose: chooseCircuit } = useCircuits();
+  const [allCongs, setAllCongs] = useState<Cong[]>([]);
+  const [otherMarks, setOtherMarks] = useState<OtherCircuitMark[]>([]);
+  useEffect(() => {
+    if (!isSuper || !multiCircuit || !allCongs.length) { setOtherMarks([]); return; }
+    let cancelled = false;
+    (async () => {
+      const today = format(new Date(), "yyyy-MM-dd");
+      const [{ data: vs }, { data: ws }] = await Promise.all([
+        supabase.from("visits").select("congregation_id,start_date,end_date,title").gte("end_date", today),
+        supabase.from("itinerary_weeks").select("start_date,end_date,week_type,notes,circuit_id").gte("end_date", today),
+      ]);
+      if (cancelled) return;
+      setOtherMarks(otherCircuitMarks({
+        visits: vs ?? [],
+        weeks: (ws ?? []).map((w) => ({ circuit_id: w.circuit_id, start_date: w.start_date, end_date: w.end_date, label: offWeekTitle({ week_type: w.week_type as "pioneer" | "free", notes: w.notes }) })),
+        congNames: Object.fromEntries(allCongs.map((c) => [c.id, c.name])),
+      }, getCircuitState(), activeCircuitId(), today));
+    })().catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [isSuper, multiCircuit, activeCircuit, allCongs, weeksKey]);
   const [exportOpen, setExportOpen] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
   const [packages, setPackages] = useState<VisitPackage[]>([]);
@@ -151,7 +176,8 @@ function Page() {
   const loadCongs = useCallback(async () => {
     if (!isSuper) return;
     const res = await fnList();
-    if (res.ok) setCongs(res.data as Cong[]);
+    // Com mais de um circuito: só as congregações do circuito ativo neste aparelho.
+    if (res.ok) { setCongs(keepActiveCongs(res.data as Cong[])); setAllCongs(res.data as Cong[]); }
     const tr = await fnTpls();
     if (tr.ok) setTpls(tr.templates);
     const cr = await fnListChecklist();
@@ -203,7 +229,7 @@ function Page() {
         );
       else if (congregation) q = q.eq("congregation_id", congregation.id);
       const { data } = await q;
-      setVisits((data ?? []) as Visit[]);
+      setVisits(isSuper ? keepActiveVisits((data ?? []) as Visit[]) : ((data ?? []) as Visit[]));
     };
     load();
     const ch = supabase
@@ -496,7 +522,7 @@ function Page() {
                 {t("itinerary.circuit")}
               </div>
               <div className="text-lg font-semibold mt-1">
-                {profile?.circuit?.trim() ? profile.circuit : t("itinerary.notSet")}
+                {circuitName ?? t("itinerary.notSet")}
               </div>
               <div className="text-xs text-muted-foreground mt-1">
                 {t("itinerary.circuitHint")}
@@ -560,7 +586,7 @@ function Page() {
             <Share2 className="h-4 w-4 mr-1" />Exportar
           </Button>
           <ItineraryExportSheet open={exportOpen} onOpenChange={setExportOpen} visits={visits} congs={congs}
-            circuit={profile?.circuit} superintendent={(profile as { full_name?: string | null } | null)?.full_name} />
+            circuit={circuitName} superintendent={(profile as { full_name?: string | null } | null)?.full_name} />
           <Dialog open={open} onOpenChange={setOpen}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -900,7 +926,7 @@ function Page() {
       </div>
 
       <div className="space-y-4">
-        {visits.length === 0 && (
+        {visits.length === 0 && otherMarks.length === 0 && (
           <Card>
             <CardContent className="p-4 text-sm text-muted-foreground">
               Nenhuma visita cadastrada.
@@ -909,20 +935,25 @@ function Page() {
         )}
         {(() => {
           // Group visits by month (start_date), preserving the already-ASC order
-          const groups: { key: string; label: string; items: Visit[] }[] = [];
-          const byKey = new Map<string, { key: string; label: string; items: Visit[] }>();
-          for (const v of visits) {
-            const d = parseISO(v.start_date);
+          type Group = { key: string; label: string; items: Visit[]; marks: OtherCircuitMark[] };
+          const groups: Group[] = [];
+          const byKey = new Map<string, Group>();
+          const groupOf = (iso: string) => {
+            const d = parseISO(iso);
             const key = format(d, "yyyy-MM");
             let g = byKey.get(key);
             if (!g) {
               const label = format(d, "MMMM 'de' yyyy", { locale: ptBR });
-              g = { key, label: label.charAt(0).toUpperCase() + label.slice(1), items: [] };
+              g = { key, label: label.charAt(0).toUpperCase() + label.slice(1), items: [], marks: [] };
               byKey.set(key, g);
               groups.push(g);
             }
-            g.items.push(v);
-          }
+            return g;
+          };
+          for (const v of visits) groupOf(v.start_date).items.push(v);
+          // Semanas ocupadas nos outros circuitos entram só como aviso.
+          for (const m of otherMarks) groupOf(m.start).marks.push(m);
+          groups.sort((a, b) => a.key.localeCompare(b.key));
           return groups.map((g) => { const gOpen = isMonthOpen(visitMonthsOpen, g.key, currentMonthKey()); return (
             <section key={g.key} className="space-y-2">
               <button type="button" aria-expanded={gOpen} onClick={() => setVisitMonthOpen(g.key, !gOpen)} className="flex w-full items-center gap-3 px-1 text-left">
@@ -936,6 +967,19 @@ function Page() {
                 </span>
               </button>
               <div className="space-y-2" hidden={!gOpen}>
+                {g.marks.map((m, i) => (
+                  <button key={`${m.circuitId}-${m.start}-${i}`} type="button"
+                    onClick={() => { chooseCircuit(m.circuitId); toast.success(t("account.circuits.switched", { name: m.circuitName || t("account.circuits.unnamed") })); }}
+                    title={t("account.circuits.switchTo", { name: m.circuitName || t("account.circuits.unnamed") })}
+                    className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-left text-xs text-muted-foreground">
+                    <Flag className="h-3.5 w-3.5 shrink-0 text-primary" />
+                    <span className="min-w-0 truncate">
+                      <span className="font-semibold text-foreground">{m.circuitName || t("account.circuits.otherCircuit")}</span>
+                      {" · "}{format(parseISO(m.start), "d MMM", { locale: ptBR })} – {format(parseISO(m.end), "d MMM", { locale: ptBR })}
+                      {m.label ? ` · ${m.label}` : ""}
+                    </span>
+                  </button>
+                ))}
                 {g.items.map((v) => {
                   const cong = congs.find((c) => c.id === v.congregation_id);
                   return (
@@ -955,7 +999,7 @@ function Page() {
                           <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium mt-1 truncate">
                             {v.title}
                           </div>
-                          {isSuper && !hasAnyTemplate(v) && (
+                          {isSuper && !hasAnyTemplate(v) && !isSubstituteVisit(v) && (
                             <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
                               <AlertTriangle className="h-3 w-3" /> {t("visitReminder.badge")}
                             </div>

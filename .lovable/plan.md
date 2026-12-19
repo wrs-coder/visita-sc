@@ -1,87 +1,118 @@
-# "O que os anciãos preenchem" dentro de cada parte do modelo, igual ao Campo
+# Visita SC — conta, aparelhos e circuitos
 
-## O que aconteceu
+## O que eu conferi
 
-Abri os quatro modelos com a sua conta. A escolha foi aplicada, mas **não do jeito combinado**: ela ficou numa única barra recolhida no alto da tela ("O que os anciãos preenchem 18/18"), acima do "Recolher tudo", e só aparece depois de escolher um modelo. Dentro das partes (Refeições, Pastoreio, Meio de semana…), onde você procura, tudo continua como antes. No Campo as caixinhas ficam ao lado de cada campo, dentro de "A ser preenchido pelos anciãos" — e era isso que o plano mostrava. Foi falha minha na forma de entregar.
+- Hoje o servidor recusou a renovação da sua conta e você entrou de novo com a senha. A sua conta tem só uma entrada guardada no servidor; as anteriores foram apagadas. Outros usuários mantêm a mesma entrada há meses.
+- O botão **Sair** encerra hoje a conta em todos os aparelhos e navegadores. É a causa mais provável do login diário (não consegui confirmar no registro, que só guarda as últimas horas).
+- O circuito hoje é apenas um texto no seu perfil. As congregações pertencem direto à sua conta, com limite de 9 ativas.
+- Não existe hoje lista de aparelhos, nem exclusão de conta ou de circuito para o superintendente.
+- A visita do substituto é a "Visita SCS". O lembrete diário de modelos não a diferencia das outras.
 
-A regra por trás já funciona e foi conferida (campo não pedido some para os anciãos, nada é apagado). Falta corrigir **onde e como** a escolha aparece.
+## Pacote 1 — conta e aparelhos
 
-## Como vai ficar
+### 1.1 "Sair" encerra só este aparelho
+Sair passa a desconectar apenas o aparelho onde foi tocado. Os outros continuam conectados. O aviso extra de "conta recusada" que eu tinha proposto fica fora, como você pediu.
 
-A barra do alto sai. As caixinhas passam para dentro de cada bloco "A ser preenchido pelos anciãos", no mesmo desenho do Campo.
+### 1.2 Aparelhos conectados (Configurações → Meu Perfil)
 
 ```text
-┌───────────────────────────────────┐
-│ ‹ Modelos · Programação           │
-│ Refeições · Qua                   │
-│ ┌───────────────────────────────┐ │
-│ │ Almoço · 12:00              ⌃ │ │
-│ │ Tipo [Almoço ▾]  Hora [12:00] │ │
-│ │                               │ │
-│ │ A ser preenchido pelos        │ │
-│ │ anciãos                 2/3 ⌃ │ │
-│ │ Marque o que os anciãos devem │ │
-│ │ preencher. Vale para todas as │ │
-│ │ refeições deste modelo.       │ │
-│ │ 🔒 Anfitrião · sempre pedido  │ │
-│ │    [                        ] │ │
-│ │ ☑ Local                       │ │
-│ │    [                        ] │ │
-│ │ ☐ Telefone de contato         │ │
-│ └───────────────────────────────┘ │
-└───────────────────────────────────┘
-
-┌───────────────────────────────────┐
-│ ‹ Modelos · Anciãos               │
-│ VISITAS DE PASTOREIO            ⌃ │
-│ ┌───────────────────────────────┐ │
-│ │ A ser preenchido pelos        │ │
-│ │ anciãos                 4/5 ⌃ │ │
-│ │ ☑ Ancião/S.M acompanhante     │ │
-│ │ 🔒 Família/Irmão(ã)           │ │
-│ │ ☑ Endereço                    │ │
-│ │ ☐ Membros da Família          │ │
-│ │ ☑ Informações Espirituais e   │ │
-│ │   Pessoais das ovelhas        │ │
-│ └───────────────────────────────┘ │
-│ ENCORAJAMENTO              5/5  ⌄ │
-└───────────────────────────────────┘
+┌──────────────────────────────┐
+│ ←  Meu Perfil                │
+├──────────────────────────────┤
+│ APARELHOS CONECTADOS         │
+│ ┌──────────────────────────┐ │
+│ │ 📱 Galaxy A54 · Android  │ │
+│ │ Este aparelho            │ │
+│ ├──────────────────────────┤ │
+│ │ 💻 Chrome · Windows      │ │
+│ │ Usado ontem, 21:40       │ │
+│ │              [Desconectar]│ │
+│ ├──────────────────────────┤ │
+│ │ 📱 Moto G35 · Android    │ │
+│ │ Usado há 12 dias         │ │
+│ │              [Desconectar]│ │
+│ └──────────────────────────┘ │
+│ [ Desconectar todos os outros ]│
+└──────────────────────────────┘
 ```
 
-Onde as caixinhas aparecem:
+- Cada aparelho se identifica ao entrar (modelo ou navegador) e mostra a última vez em que foi usado.
+- Desconectar encerra a conta só naquele aparelho; os dados já baixados nele ficam protegidos pelo PIN, como hoje.
+- A lista precisa de internet; sem sinal mostra a última lista vista.
+- Aparelhos que entraram antes desta versão aparecem como "Aparelho sem nome" até abrirem o app atualizado.
 
-| Modelo | Parte | Campos |
-|---|---|---|
-| Programação | Refeições | Anfitrião 🔒, Local, Telefone de contato |
-| Programação | Transporte | Motorista 🔒, Telefone de contato, Observações |
-| Programação | Estudos e revisitas | Acompanhante 🔒, Ponto de encontro, Telefone de contato |
-| Reuniões | Meio de semana | Presidente, Oração final |
-| Reuniões | Fim de semana | Presidente |
-| Reuniões | Pioneiros | Oração inicial, Oração final, Local |
-| Reuniões | Anciãos e servos | Oração inicial, Oração final, Local |
-| Anciãos | Pastoreio | Acompanhante, Família/Irmão(ã) 🔒, Endereço, Membros da Família, Informações espirituais |
-| Anciãos | Encorajamento | Nome 🔒, Endereço, Contato, Problemas de saúde, Informações espirituais |
-| Anciãos | Recomendações | Nome completo 🔒, Membros da família, Grupo de campo, Informações |
-| Anciãos | Assuntos locais | Quem indicou, Tema 🔒, Fontes, Informações |
-| Perguntas | — | uma chave "Pedir resposta/observação dos anciãos" no cartão do modelo |
-| Campo | — | fica como está |
+### 1.3 Sem lembrete de modelos na Visita SCS
+Visitas marcadas como do Substituto do Superintendente deixam de entrar no lembrete diário de "visita sem modelos". As demais continuam iguais.
 
-Regras (as mesmas já aprovadas):
-- Desmarcar esconde o campo dos anciãos; o texto já escrito fica guardado e o superintendente continua vendo, com o selo "Oculto para os anciãos".
-- Campo com 🔒 identifica o registro e fica sempre pedido.
-- A escolha vale para a parte inteira do modelo (todas as refeições, todos os pastoreios), não item por item; marcar num item reflete na hora nos outros. O Campo continua item por item, como já era.
-- O contador "2/3" passa a contar só os campos marcados.
-- Modelos e visitas sem escolha continuam mostrando tudo.
-- O bloco abre sozinho na primeira vez, para a opção não ficar escondida.
-- Funciona sem internet (guarda no aparelho e sobe depois), como hoje.
+## Pacote 2 — circuitos e exclusões
+
+### 2.1 Mais de um circuito
+- Em Meu Perfil, a parte "Circuito" vira uma lista: adicionar, renomear e escolher o circuito ativo.
+- O seu circuito atual vira o primeiro da lista e todas as congregações e visitas de hoje ficam nele, sem você fazer nada.
+- Com dois ou mais circuitos, aparece um seletor no topo do app:
+
+```text
+┌──────────────────────────────┐
+│ ☰  Visita SC   [ BA-12 ▾ ] 🔔│
+├──────────────────────────────┤
+│  ┌────────────────────────┐  │
+│  │ ● BA-12  (ativo)       │  │
+│  │ ○ BA-07                │  │
+│  │ ＋ Novo circuito        │  │
+│  └────────────────────────┘  │
+└──────────────────────────────┘
+```
+
+- Congregações, itinerário, visitas, cronograma e Grandes Eventos mostram só o circuito ativo.
+- Modelos, pacotes de visita, esboços, anotações e preferências continuam os mesmos para todos os circuitos.
+- O limite de 9 congregações ativas passa a valer por circuito.
+- Com um circuito só, o seletor não aparece e o app fica como hoje.
+- O circuito ativo é lembrado em cada aparelho; anciãos e esposa não percebem mudança.
+
+### 2.2 Itinerário avisa semanas ocupadas em outro circuito
+
+```text
+│ 14–20 dez  Central           │
+│ 21–27 dez  — livre —         │
+│            ⚑ BA-07: Visita   │
+│              Jardim América  │
+│ 28 dez–3 jan  Pioneiros      │
+```
+
+A marca aparece na lista e no calendário do mês, só para consulta; tocar nela oferece trocar para aquele circuito.
+
+### 2.3 Excluir circuito e excluir conta (Meu Perfil, no fim da tela)
+
+```text
+│ ZONA DE EXCLUSÃO             │
+│ ┌──────────────────────────┐ │
+│ │ Excluir circuito BA-07   │ │
+│ │ Apaga as congregações e  │ │
+│ │ os anciãos deste circuito│ │
+│ ├──────────────────────────┤ │
+│ │ Excluir minha conta      │ │
+│ │ Apaga tudo, de todos os  │ │
+│ │ circuitos                │ │
+│ └──────────────────────────┘ │
+```
+
+- **Excluir circuito:** apaga as congregações daquele circuito, suas visitas e tudo o que pertence a elas, e as contas dos anciãos dessas congregações. Modelos, esboços, anotações pessoais e os outros circuitos ficam. Se for o único circuito, a conta continua, vazia de congregações.
+- **Excluir minha conta:** apaga todos os circuitos, congregações, anciãos, visitas, modelos, esboços, anotações, recados, o acesso da esposa e a própria conta, e limpa este aparelho.
+- Nos dois casos: a tela mostra quantas congregações e anciãos serão apagados, oferece fazer o Back-up antes, pede a senha e que você digite o nome do circuito (ou EXCLUIR). Não tem como desfazer.
+- Só funciona com internet, porque precisa ser confirmado no servidor.
+
+## Fechamento de cada pacote
+Testes das regras novas (sair só deste aparelho, lembrete sem Visita SCS, filtro por circuito ativo, limite por circuito, o que cada exclusão apaga e o que preserva), todos os testes do projeto, Ajuda e "O que há de novo". Versão: se a 6.1.6 (58) ainda não foi enviada à Play Store, o Pacote 1 entra nela; o Pacote 2 sai como 6.2.0.
+
+## O que não muda
+Analisador e Conversor S-21; leitura sem internet; PIN; modelos e dados já lançados.
 
 ## Detalhes técnicos
+- `use-auth.tsx`: `signOut({ scope: "local" })`.
+- Aparelhos: tabela `account_devices` (user_id, session_id do token, rótulo, plataforma, last_seen_at), só o dono lê e grava; funções de servidor autenticadas para listar e revogar (apagam a sessão no serviço de login pelo session_id e a linha). Rótulo via Capacitor Device no Android e navegador/sistema na web.
+- `visit-template-reminder.ts`: `pickVisitsNeedingTemplates` ignora `title === "Visita SCS"`.
+- Circuitos: tabela `circuits` (superintendent_id, name, sort_order) só do dono; coluna `circuit_id` anulável em `congregations`, `itinerary_weeks`, `circuit_schedule_events` e `circuit_big_events`, preenchida com o circuito criado a partir de `profiles.circuit` (que continua existindo como nome do circuito ativo, para telas e PDFs atuais). Trigger do limite de 9 passa a contar por `circuit_id`. Circuito ativo em localStorage por usuário; filtros aplicados nas leituras locais e no espelho.
+- Exclusões: funções de servidor autenticadas que revalidam a senha, conferem o dono e apagam em ordem (visitas e filhos, papéis e contas dos anciãos, congregações, depois o resto na exclusão de conta), registrando as remoções para a sincronização dos aparelhos.
 
-- Novo `RequestedFieldsContext` (provider por modelo aberto): lê/grava `requested_fields` pelo mesmo caminho do `RequestedFieldsPicker` (`getTemplateRequestedFields`, ação `features.requested` na fila, coalesce por modelo); expõe `picked(part, field)`, `toggle(part, field)` e `locked(part, field)`.
-- Novo `AskCheckField` (checkbox ou cadeado + rótulo + filho só quando marcado), usado dentro dos `EldersFillSection` existentes de `_app.modelos.tsx` (estudo, refeição, transporte), `_app.modelo-reunioes-discursos.tsx` (meio, fim, pioneiros, anciãos) e nos eventos por seção de `_app.modelo-programacao-ancioes.tsx`; chave única em `_app.checklist-modelos.tsx`.
-- Onde hoje não há bloco "A ser preenchido pelos anciãos" (seções do modelo dos anciãos, presidente do fim de semana), criar o bloco com `EldersFillSection defaultOpen`.
-- Remover as quatro chamadas `<RequestedFieldsPicker>` do alto das telas; o componente passa a ser só o provider (sem tabela nova, sem migração; `visit-features.ts` não muda).
-- Contadores `filled/total` dos blocos calculados com `countAsked`.
-- Ajuda e textos pt/en/es ajustados ("Vale para todas as … deste modelo").
-- Conferência no navegador (393×687) nos quatro modelos: caixinhas visíveis dentro da parte, desmarcar/recarregar mantém, e o acesso dos anciãos pelo código esconde o campo; depois devolver tudo ao padrão. Testes existentes de `visit-features` continuam valendo.
-- Entra na 6.1.5 (57), ainda não publicada.
+## Ideia opcional
+Mover uma congregação de um circuito para outro, para ajustes de território.

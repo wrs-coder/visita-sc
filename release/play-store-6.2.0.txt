@@ -1,0 +1,7 @@
+Novidades da versão 6.2.0:
+• Sair encerra a conta só neste aparelho; os outros continuam conectados.
+• Aparelhos conectados: veja onde a conta está aberta e desconecte à distância.
+• Mais de um circuito, com seletor do circuito ativo e aviso das semanas ocupadas no outro.
+• Sem limite de congregações ativas.
+• Visita SCS sem lembrete de modelos.
+• Excluir circuito ou conta, com Back-up e confirmação.

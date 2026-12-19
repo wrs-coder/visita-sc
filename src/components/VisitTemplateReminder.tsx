@@ -30,7 +30,7 @@ export function VisitTemplateReminder({ userId, enabled }: { userId: string | nu
         if (!ids.length) return;
         const { data } = await supabase
           .from("visits")
-          .select("id,start_date,congregation_id,template_id,checklist_template_id,field_meeting_template_id,meeting_talk_template_id,elder_program_template_id")
+          .select("id,title,start_date,congregation_id,template_id,checklist_template_id,field_meeting_template_id,meeting_talk_template_id,elder_program_template_id")
           .in("congregation_id", ids);
         const list = pickVisitsNeedingTemplates((data ?? []) as VisitTemplateFields[], now);
         if (cancelled || !list.length) return;

@@ -6,21 +6,22 @@
   function uid(prefix) { seq++; return prefix + Date.now().toString(36) + seq; }
 
   var state = blank(), dirty = false, addTo = null, replaceId = null, openAreas = {}, openYear = {}, openPeople = {};
-  function blank() { return { congregation: "", period: { from: "", to: "" }, studyRule: "last", year: null, preset: "6m", active: "all", groups: [{ id: "g1", name: "Grupo 1", overseer: "", note: "" }], pioneersNote: "", notes: "", done: {}, prDecisions: {}, notInactive: {}, confirm: {}, desigFilters: A.desigDefaults(), desigDecisions: { ms: {}, el: {} }, totals: { pub: {}, aux: {}, rp: {} }, s88: {}, recs: {}, progress: [], progressAuto: { periods: null }, cards: [] }; }
-  var INFO = {}, view = [], pend = {};
-  function touch() { dirty = true; scheduleSave(); }
+  function blank() { return { congregation: "", period: { from: "", to: "" }, studyRule: "last", year: null, preset: "6m", active: "all", groups: [], pioneersNote: "", notes: "", done: {}, prDecisions: {}, notInactive: {}, confirm: {}, desigFilters: A.desigDefaults(), desigDecisions: { ms: {}, el: {} }, totals: { pub: {}, aux: {}, rp: {} }, s88: {}, s1: {}, obsChoice: {}, a2: { list: [], links: {}, date: "" }, recs: {}, reviewed: {}, route: [], importIssues: null, progress: [], progressAuto: { periods: null }, cards: [] }; }
+  var INFO = {}, view = [], pend = {}, DOCS_NAME = "S-21 Totais, S-1 e S-88";
+  function touch() { dirty = true; noteChange(); scheduleSave(); }
   function effArea(p) { var i = INFO[p.id]; return i && i.inactive ? "in" : p.area; }
   /** Recalcula: situação (inativos) e cópia usada nos resumos, totais e meta. Só aqui os números mudam. */
   function recalc() {
     A.setConfirm(state.confirm || {});
     INFO = A.inactiveMap(state.cards, state.period && state.period.to, state.notInactive || {});
     view = JSON.parse(JSON.stringify(state.cards)).map(function (p) { p.area = effArea(p); return p; });
-    pend = {};
+    pend = {}; a2Cache = null;
   }
 
   function areaName(id) {
     if (id === "rp") return "Pioneiros regulares";
     if (id === "in") return "Inativos";
+    if (id === "docs") return DOCS_NAME;
     var g = state.groups.filter(function (x) { return x.id === id; })[0];
     return g ? (g.name || "Grupo sem nome") : "";
   }
@@ -31,20 +32,17 @@
 
   // ---------- leitura dos PDFs (mesma do Conversor S-21) ----------
   async function readPdf(file) {
-    var doc = await PDFLib.PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
-    var fields = {};
-    doc.getForm().getFields().forEach(function (f) {
-      var n = f.getName();
-      try {
-        if (f instanceof PDFLib.PDFCheckBox) fields[n] = f.isChecked();
-        else if (f instanceof PDFLib.PDFTextField) fields[n] = f.getText() || "";
-      } catch (e) {}
+    var rows = await window.S21Review.read(file, {
+      specialPdf: async function (fields, ctx) {
+        if (!A.isS88(fields)) return null;
+        // A ordem das reuniões muda conforme o modelo do S-88: vale o título impresso acima de cada quadro.
+        var sides = null; try { sides = ctx && ctx.layout ? A.s88Sides(await ctx.layout()) : null; } catch (e) { sides = null; }
+        return { special: "s88", data: A.parseS88(fields, sides) };
+      },
+      excelSpecial: window.AnalisadorExcel.read,
+      specialText: function (lines) { return window.AnalisadorA2.fromLines(lines) || window.AnalisadorS1.fromLines(lines); }
     });
-    if (A.isS88(fields)) return { special: "s88", data: A.parseS88(fields) };
-    if (!("900_1_Text_SanSerif" in fields)) throw new Error("sem campos");
-    var card = S.fromFields(fields, file.name), tot = A.totalsFromCard(card);
-    if (tot) return { special: "totals", data: tot };
-    return fixDates(card, fields);
+    return rows.map(function (card) { if (card.special) return card; var total = A.totalsFromCard(card); return total ? { special: "totals", data: total } : card; });
   }
   /** Datas em qualquer formato (inclusive por extenso) → aaaa-mm-dd; o que não for entendido vira aviso. */
   function fixDates(p, fields) {
@@ -70,33 +68,148 @@
   /** S-88 e S-21 de totais não viram pessoas: ficam guardados à parte, mês a mês (reimportar atualiza). */
   function placeSpecial(rd) {
     if (rd.special === "s88") { state.s88 = state.s88 || {}; Object.keys(rd.data).forEach(function (k) { state.s88[k] = Object.assign({}, state.s88[k] || {}, rd.data[k]); }); importInfo.push("S-88 (assistência)"); return; }
+    if (rd.special === "a2") {
+      // Lista nova substitui a anterior; os vínculos feitos à mão continuam valendo para os mesmos nomes.
+      state.a2 = A.a2Clean({ list: rd.data.list, links: A.a2Clean(state.a2).links, date: rd.data.date }); a2Cache = null;
+      importInfo.push("Petição A-2: " + state.a2.list.length + (state.a2.list.length === 1 ? " nome" : " nomes") + (rd.data.expected != null && rd.data.expected !== state.a2.list.length ? " (o arquivo informa " + rd.data.expected + "; confira)" : "")); return;
+    }
+    if (rd.special === "s1") { state.s1 = state.s1 || {}; Object.keys(rd.data).forEach(function (k) { state.s1[k] = rd.data[k]; }); importInfo.push("S-1 (totais enviados à filial)"); return; }
     state.totals = state.totals || { pub: {}, aux: {}, rp: {} };
     var t = state.totals[rd.data.kind] = state.totals[rd.data.kind] || {};
-    Object.keys(rd.data.months).forEach(function (k) { t[k] = rd.data.months[k]; });
+    applyChoices(rd);
+    Object.keys(rd.data.months).forEach(function (k) { var m = rd.data.months[k]; t[k] = m; if (m.options && m.pick !== undefined) rememberChoice(rd.data.kind, k, m); });
     importInfo.push("S-21 de totais: " + { pub: "Publicadores", aux: "Pioneiros auxiliares", rp: "Pioneiros regulares" }[rd.data.kind]);
   }
+  /** Escolha já feita para a mesma observação (mesmo tipo, mês e texto) vale de novo: reimportar não pergunta outra vez. */
+  function applyChoices(rd) {
+    if (!rd || rd.special !== "totals") return rd;
+    Object.keys(rd.data.months).forEach(function (k) {
+      var m = rd.data.months[k]; if (!A.obsPending(m)) return;
+      var c = (state.obsChoice || {})[A.obsKey(rd.data.kind, k, m.note)];
+      if (c !== undefined) { m.pick = c; m.count = c === "none" ? null : c; }
+    });
+    return rd;
+  }
+  function rememberChoice(kind, k, m) { state.obsChoice = state.obsChoice || {}; state.obsChoice[A.obsKey(kind, k, m.note)] = m.pick; }
+  function pendingObs(totals) { var n = 0; ["pub", "aux", "rp"].forEach(function (kd) { Object.keys((totals && totals[kd]) || {}).forEach(function (k) { if (A.obsPending(totals[kd][k])) n++; }); }); return n; }
   var forceYear = null;
   /** Ano escolhido na conferência vale para S-21, S-21 de totais e S-88; sem escolha, fica o ano lido do arquivo. */
   function forceYearOn(rd) {
     if (!forceYear) return rd;
     if (rd.special === "s88") rd.data = A.shiftYearKeys(rd.data, forceYear);
+    else if (rd.special === "a2") return rd;
+    else if (rd.special === "s1") return rd; // o S-1 traz mês e ano por extenso: nunca é deslocado
     else if (rd.special === "totals") rd.data.months = A.shiftYearKeys(rd.data.months, forceYear);
     else S.setServiceYear(rd, (forceYear - 1) + "/" + forceYear);
     return rd;
   }
-  async function readInto(files, area, inactive) {
-    var bad = [], upd = 0, ok = 0, ids = [];
+  // ---------- importação com conferência: tudo é lido para uma área temporária; a análise só muda ao confirmar ----------
+  function badWhy(e) { return e && e.message ? String(e.message) : "Arquivo não reconhecido"; }
+  var BAD_DATA = "não é .json do Circuit Manager/Hourglass nem .xml do TSWin";
+  function newStage() { return { cards: [], specials: [], bad: [] }; }
+  async function stageFiles(files, area, inactive, st) {
     for (var i = 0; i < files.length; i++) {
       try {
-        var rd = forceYearOn(await readPdf(files[i]));
-        if (rd.special) { placeSpecial(rd); continue; }
-        if (inactive) rd.inactiveFlag = true;
-        if (placeCard(rd, area) === "upd") upd++; else ok++;
-        ids.push(rd.id);
-      } catch (e) { bad.push(files[i].name); }
+        var rows = await readPdf(files[i]);
+        rows.forEach(function (item) { var rd = forceYearOn(item); if (rd.special) { st.specials.push(rd); return; } if (inactive) rd.inactiveFlag = true; st.cards.push({ p: rd, area: area }); });
+      } catch (e) { if (e.name === "AbortError") throw e; console.warn("[Analisador] Arquivo não lido:", e); st.bad.push({ name: files[i].name, why: badWhy(e) }); }
     }
-    return { bad: bad, upd: upd, ok: ok, ids: ids };
   }
+  function cleanIssues(x) {
+    if (!x || typeof x !== "object" || !Array.isArray(x.items) || !x.items.length) return null;
+    return { at: String(x.at || "").slice(0, 30), items: x.items.filter(Boolean).slice(0, 60).map(function (i) { return { name: String(i.name || "").slice(0, 200), why: String(i.why || "").slice(0, 200) }; }) };
+  }
+  function specialLabel(rd) { return rd.special === "a2" ? "Petição A-2 (lista do JW Hub)" : rd.special === "s88" ? "S-88 (assistência)" : rd.special === "s1" ? "S-1 (totais enviados à filial)" : "S-21 de totais: " + { pub: "Publicadores", aux: "Pioneiros auxiliares", rp: "Pioneiros regulares" }[rd.data.kind]; }
+  var KIND_NAMES = { pub: "Publicadores", aux: "Pioneiros auxiliares", rp: "Pioneiros regulares" };
+  /** Pergunta "Qual número conta?" para uma observação com vários números. attr identifica onde gravar a escolha. */
+  function obsAsk(m, attr) {
+    if (!m || !Array.isArray(m.options) || m.options.length < 2) return "";
+    var chip = function (v, txt) { return '<button class="pill" type="button" ' + attr + '="' + v + '" aria-pressed="' + (m.pick === v || (v !== "none" && m.pick === undefined && m.count === v)) + '">' + txt + "</button>"; };
+    return '<div class="obsask' + (A.obsPending(m) ? " todo" : "") + '"><b>⚠ Qual número conta?</b><div class="pillrow">' + m.options.map(function (v) { return chip(v, String(v)); }).join("") + chip("none", "Nenhum — deixar em branco") + "</div></div>";
+  }
+  function specialPreview(rd, idx) {
+    if (rd.special === "a2") return '<details class="impcard" open><summary>' + esc(specialLabel(rd)) + " · " + rd.data.list.length + (rd.data.list.length === 1 ? " nome" : " nomes") + (rd.data.date ? " · " + esc(rd.data.date) : "") + '</summary><p class="muted small">Os nomes serão ligados aos cartões S-21. Nenhum relatório ou número muda.</p>' + rd.data.list.map(function (e) { return '<div class="item"><strong>' + esc(e.name) + "</strong>" + (e.role ? "<small>" + esc(e.role) + "</small>" : "") + "</div>"; }).join("") + "</details>";
+    var rows = [], data = rd.special === "totals" ? rd.data.months : rd.data;
+    Object.keys(data).sort().forEach(function (k) {
+      if (rd.special === "s88") ["we", "mw"].forEach(function (side) { var v = data[k][side]; if (v) rows.push("<tr><th>" + esc(A.label(k)) + " · " + (side === "we" ? "Fim de semana" : "Meio de semana") + "</th><td>" + dash(v.meetings) + " reuniões</td><td>" + dash(v.total) + " assistência</td><td>" + dash(v.average) + " média</td></tr>"); });
+      else if (rd.special === "s1") { var m = data[k], part = function (o, lbl) { return o ? lbl + " " + dash(o.count) + " rel. · " + dash(o.studies) + " est." + (o.hours != null ? " · " + dash(o.hours) + " h" : "") : lbl + " —"; };
+        rows.push("<tr><th>" + esc(A.label(k)) + "</th><td>" + dash(m.active) + " ativos · assist. " + dash(m.weekend) + "</td><td>" + part(m.pub, "Publ.") + "</td><td>" + part(m.aux, "Aux.") + "</td><td>" + part(m.rp, "Reg.") + "</td></tr>"); }
+      else { var v = data[k]; rows.push("<tr><th>" + esc(A.label(k)) + "</th><td>" + dash(v.count) + " relataram</td><td>" + dash(v.studies) + " estudos</td><td>" + dash(v.hours) + " horas</td></tr>");
+        if (v.options && v.options.length > 1) rows.push('<tr class="obsline"><td colspan="4"><small>Obs.: “' + esc(v.note || "") + "”</small>" + obsAsk(v, 'data-stpick="' + idx + "|" + k + '" data-v') + "</td></tr>"); }
+    });
+    return '<details class="impcard" open><summary>' + esc(specialLabel(rd)) + '</summary><div class="tscroll"><table class="ttable"><tbody>' + rows.join("") + '</tbody></table></div></details>';
+  }
+  var staged = null, impTab = "new";
+  var IMP_TABS = [["new", "Novos"], ["upd", "Atualizados"], ["same", "Iguais"], ["bad", "Não lidos"]];
+  function stagedCount(k) { return k === "bad" ? staged.st.bad.length : staged.items.filter(function (it) { return it.kind === k; }).length; }
+  /** Monta o plano (novos, atualizados, iguais, não lidos). Só abre a conferência quando há algo a decidir ou a avisar. */
+  function reviewImport(st, always) {
+    st.specials.forEach(applyChoices);
+    var items = A.importPlan(state.cards, st.cards.map(function (x) { return x.p; }), cardKey);
+    items.forEach(function (it) { it.area = st.cards[it.index].area; it.use = true; it.warn = it.old ? A.replaceWarning(it.old, it.card) : ""; });
+    staged = { st: st, items: items };
+    if (!items.length && !st.specials.length) { var bad = st.bad; staged = null; noteIssues(bad); say(bad.length ? "Nenhum arquivo foi lido. Veja o motivo de cada um em “Pendências › Arquivos não lidos”." : "Nenhum PDF, .json ou .xml encontrado."); render(); return; }
+    if (!always && !st.bad.length && !items.some(function (it) { return it.kind === "upd"; })) { applyImport(); return; }
+    impTab = IMP_TABS.filter(function (t) { return stagedCount(t[0]); }).map(function (t) { return t[0]; })[0] || "new";
+    renderStaged(); showSheet();
+  }
+  function stagedPend() { return staged ? staged.st.specials.reduce(function (n, rd) { return n + (rd.special === "totals" ? pendingObs((function () { var o = {}; o[rd.data.kind] = rd.data.months; return o; })()) : 0); }, 0) : 0; }
+  function looseName() { var g = A.sortGroups(state.groups)[0]; return g ? (g.name || "Grupo sem nome") : A.nextGroupName(state.groups) + " (nova pasta, cartões sem grupo)"; }
+  function destName(a) { return String(a || "").indexOf("new:") === 0 ? a.slice(4) + " (novo grupo)" : areaName(a) || looseName(); }
+  function renderStaged() {
+    if (!staged) return;
+    lastList = null; $("sheetTitle").textContent = "Conferir importação";
+    var who = function (it) { return "<strong>" + esc(A.fullName(it.card)) + "</strong><small>Cartão " + esc(A.cardYear(it.card) || "?") + " · " + esc(it.kind === "new" ? "→ " + destName(it.area) : areaName(it.old.area) || "Sem grupo") + "</small>"; };
+    var list = staged.items.filter(function (it) { return it.kind === impTab; }), body = "";
+    if (impTab === "bad") body = staged.st.bad.map(function (b) { return '<div class="item"><strong>' + esc(b.name) + "</strong><small>Não lido: " + esc(b.why) + "</small></div>"; }).join("") + '<p class="muted small">Estes arquivos ficam de fora. Os demais podem ser importados normalmente.</p>';
+    else if (impTab === "upd") body = '<p class="muted small">O grupo, as anotações e as decisões da pessoa são preservados nas duas opções.</p>' + list.map(function (it) {
+      var n = staged.items.indexOf(it), rows = it.diff.slice(0, 12).map(function (d) { return '<li><span>' + esc(d.label) + "</span><b>" + esc(d.from) + " → " + esc(d.to) + "</b></li>"; }).join("");
+      return '<section class="impcard">' + who(it) + (it.warn ? '<p class="pwarn">⚠ ' + esc(it.warn) + "</p>" : "") + '<ul class="impdiff">' + (rows || "<li><span>Outros detalhes do cartão mudaram (marcações internas)</span></li>") + (it.diff.length > 12 ? "<li><span>… e mais " + (it.diff.length - 12) + " diferenças</span></li>" : "") + "</ul>" +
+        '<div class="impchoice" role="radiogroup" aria-label="' + esc("O que fazer com o cartão de " + A.fullName(it.card)) + '"><label><input type="radio" name="impuse' + n + '" data-impuse="' + n + '" value="1"' + (it.use ? " checked" : "") + '> Usar importado</label><label><input type="radio" name="impuse' + n + '" data-impuse="' + n + '" value="0"' + (it.use ? "" : " checked") + "> Manter atual</label></div></section>";
+    }).join("");
+    else body = list.map(function (it) { return '<div class="item">' + who(it) + "</div>"; }).join("") + (impTab === "same" && list.length ? '<p class="muted small">Já estão na análise exatamente assim: nada será duplicado nem alterado.</p>' : "");
+    var sp = staged.st.specials.map(specialLabel).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    $("sheetBody").innerHTML = '<div class="pillrow imptabs" role="group" aria-label="O que foi lido">' + IMP_TABS.map(function (t) { var c = stagedCount(t[0]); return '<button class="pill" type="button" data-imptab="' + t[0] + '" aria-pressed="' + (impTab === t[0]) + '"' + (c ? "" : " disabled") + ">" + t[1] + "<small>" + c + "</small></button>"; }).join("") + "</div>" +
+      '<div class="implist">' + (body || '<p class="muted small">Nada nesta lista.</p>') + "</div>" +
+      (sp.length ? '<p class="sectlabel">ASSISTÊNCIA E TOTAIS (À PARTE)</p>' + (stagedPend() ? '<p class="pwarn">⚠ ' + stagedPend() + (stagedPend() === 1 ? " observação tem" : " observações têm") + " mais de um número. Escolha qual conta; sem escolha, o mês fica em branco.</p>" : "") + staged.st.specials.map(specialPreview).join("") : "") +
+      '<div class="sheetbtns impfoot"><button class="ghost" type="button" data-stcancel>Cancelar</button><button class="primary" type="button" data-stgo>Confirmar</button></div>';
+  }
+  function noteIssues(bad) { var had = !!state.importIssues; state.importIssues = bad && bad.length ? cleanIssues({ at: today(), items: bad }) : null; if (had || state.importIssues) touch(); }
+  /** Confirma a importação: só aqui a análise muda, depois da cópia de recuperação. */
+  function applyImport() {
+    var job = staged; if (!job) return; staged = null;
+    if ($("sheet").open) $("sheet").close();
+    protect("importação"); importWarns = []; importInfo = [];
+    job.st.specials.forEach(placeSpecial);
+    var made = 0, ok = 0, upd = 0, kept = 0, same = 0, ids = [];
+    job.items.forEach(function (it) {
+      if (it.kind === "same") { same++; return; }
+      if (it.kind === "upd" && !it.use) { kept++; return; }
+      var area = it.area;
+      if (it.kind === "new" && String(area).indexOf("new:") === 0) { var nm = area.slice(4), ex = groupByName(nm); if (!ex) { ex = { id: uid("g"), name: nm, overseer: "", note: "" }; state.groups.push(ex); made++; } area = ex.id; }
+      // cartão sem grupo: usa a primeira pasta existente; só cria "Grupo N" quando não há nenhuma
+      else if (it.kind === "new" && area !== "rp" && !state.groups.some(function (g) { return g.id === area; })) { var first = A.sortGroups(state.groups)[0]; if (!first) { first = { id: uid("g"), name: A.nextGroupName(state.groups), overseer: "", note: "" }; state.groups.push(first); made++; } area = first.id; }
+      if (placeCard(it.card, area) === "upd") upd++; else ok++;
+      ids.push(it.card.id);
+    });
+    dropAutoEmpty();
+    noteIssues(job.st.bad);
+    offerLinks(ids, function (merged) {
+      fixPeriod(); recalc(); touch();
+      var parts = [];
+      if (made) parts.push(made + (made === 1 ? " grupo criado" : " grupos criados"));
+      parts.push(ok + (ok === 1 ? " cartão novo" : " cartões novos"));
+      if (upd) parts.push(upd + (upd === 1 ? " atualizado" : " atualizados"));
+      if (kept) parts.push(kept + (kept === 1 ? " mantido como estava" : " mantidos como estavam"));
+      if (same) parts.push(same + " sem mudanças");
+      if (merged) parts.push(merged + (merged === 1 ? " par vinculado" : " pares vinculados"));
+      if (job.st.bad.length) parts.push(job.st.bad.length + (job.st.bad.length === 1 ? " não lido" : " não lidos") + " (veja em Pendências)");
+      if (importInfo.length) parts.push("lidos à parte: " + importInfo.filter(function (x, i) { return importInfo.indexOf(x) === i; }).join(", "));
+      if (importWarns.length) parts.push("⚠ " + importWarns.join(" · "));
+      say(parts.join(", ")); render();
+    });
+  }
+  function cancelStaged() { if (!staged) return; staged = null; say("Importação cancelada. Nada foi alterado."); }
   function isData(name) { return /\.(json|xml)$/i.test(name || ""); }
   /** Lê .json (Circuit Manager) ou .xml (TSWin) → grupos com cartões prontos. */
   async function readData(file) {
@@ -107,44 +220,46 @@
   async function addFiles(files, area) {
     var data = files.filter(function (f) { return isData(f.name); });
     if (data.length) { previewImport(files.map(function (f) { return { path: f.name, file: f }; }), area); return; }
-    importWarns = []; importInfo = [];
-    var r = await readInto(files, area), bad = r.bad, upd = r.upd, ok = r.ok;
-    offerLinks(r.ids, function (merged) {
-      if (ok || upd || importInfo.length || merged) touch();
-      var parts = [];
-      if (bad.length) parts.push("Não lidos (sem campos preenchíveis): " + bad.join(", "));
-      if (upd || ok) parts.unshift((ok ? ok + (ok === 1 ? " novo" : " novos") : "") + (ok && upd ? ", " : "") + (upd ? upd + (upd === 1 ? " atualizado" : " atualizados") : ""));
-      if (importInfo.length) { var uniq = importInfo.filter(function (x, i) { return importInfo.indexOf(x) === i; }); parts.push("Lidos à parte: " + uniq.join(", ")); }
-      if (merged) parts.push(merged + (merged === 1 ? " par vinculado" : " pares vinculados"));
-      if (importWarns.length) parts.push("⚠ " + importWarns.join(" · "));
-      say(parts.join(" · "));
-      fixPeriod(); recalc(); render();
-    });
+    say("Lendo os arquivos…");
+    var st = newStage(); try { await stageFiles(files, area, false, st); } catch (e) { say(e.message); return; } say("");
+    reviewImport(st, true);
   }
   async function replaceCard(id, file) {
     var old = state.cards.filter(function (q) { return q.id === id; })[0]; if (!old) return;
+    protect("troca de cartão");
     try {
-      var p = await readPdf(file);
-      if (p.special) { say("Esse arquivo não é o S-21 de uma pessoa. Use “Importar S-21” para S-88 ou cartões de totais."); return; }
+      var candidates = (await readPdf(file)).filter(function (p) { return !p.special; });
+      var matching = candidates.filter(function (p) { return S.serviceYearEnd(p.serviceYear) === S.serviceYearEnd(old.serviceYear); });
+      if (candidates.length > 1 && matching.length !== 1) { say("O arquivo contém vários cartões. Importe com conferência e escolha qual atualizar."); return; }
+      var p = matching.length === 1 ? matching[0] : candidates[0];
+      if (!p || p.special) { say("Esse arquivo não é o S-21 de uma pessoa. Use “Importar S-21” para S-88 ou cartões de totais."); return; }
       p.id = old.id; p.area = old.area;
       state.cards[state.cards.indexOf(old)] = p; touch(); say("Cartão atualizado: " + A.fullName(p));
-    } catch (e) { say("Não lido (sem campos preenchíveis): " + file.name); }
+    } catch (e) { console.warn("[Analisador] Troca de cartão:", e); say(e.name === "AbortError" ? e.message : "Não lido: " + file.name + ": " + e.message); }
     fixPeriod(); recalc(); render();
   }
 
   // ---------- período ----------
+  function extraMonths() { var keys = Object.keys(state.s88 || {}).concat(Object.keys(state.s1 || {})); ["pub", "aux", "rp"].forEach(function (k) { keys = keys.concat(Object.keys((state.totals || {})[k] || {})); }); return keys.filter(function (k, i, a) { return a.indexOf(k) === i; }).sort(); }
+  function dataYears() { var ys = A.serviceYears(state.cards); extraMonths().forEach(function (k) { var y = A.yearOfMonth(k); if (ys.indexOf(y) < 0) ys.push(y); }); return ys.sort(); }
   function fixPeriod() {
-    var ys = A.serviceYears(state.cards);
+    var ys = dataYears();
     if (!ys.length) { state.year = null; state.period = { from: "", to: "" }; return; }
     if (!state.preset) state.preset = "6m";
     if (state.preset === "custom" && state.period.from && state.period.to) return;
-    if (state.preset === "6m") { state.period = A.lastMonths(state.cards, 6); if (state.period.from) return; state.preset = "year"; }
+    if (state.preset === "6m") {
+      state.period = A.lastMonths(state.cards, 6); if (state.period.from) return;
+      // só há documentos da pasta base (sem cartões): os mesmos 6 meses fechados, sem trocar a escolha do usuário
+      var cm = A.closedMonth(), six = { from: A.addMonths(cm, -5), to: cm };
+      if (!state.cards.length && extraMonths().some(function (k) { return k >= six.from && k <= six.to; })) { state.period = six; return; }
+      state.preset = "year";
+    }
     if (ys.indexOf(state.year) < 0) state.year = ys[ys.length - 1];
     state.preset = "year";
     state.period = A.periodOf(state.year);
   }
   function renderPeriod() {
-    var ys = A.serviceYears(state.cards);
+    var ys = dataYears();
     var pill = function (attr, on, txt) { return '<button class="pill" ' + attr + ' aria-pressed="' + on + '">' + txt + "</button>"; };
     $("years").innerHTML = pill('data-preset="6m"', state.preset === "6m", "6 meses") +
       ys.map(function (y) { return pill('data-year="' + y + '"', state.preset === "year" && y === state.year, "Ano " + y + "<small>" + (y - 1) + "/" + y + "</small>"); }).join("") +
@@ -152,7 +267,7 @@
     $("years").hidden = !ys.length; $("range").hidden = !ys.length || state.preset !== "custom";
     $("topMini").textContent = ys.length ? (state.congregation || "Analisador") + " · " + periodLabel() : "Analisador de congregações";
     if (!ys.length) { $("periodInfo").textContent = "Adicione os cartões. O ano de serviço vem do cartão: “2026/2027” = ano 2027."; return; }
-    var all = A.coveredMonths(state.cards);
+    var all = A.coveredMonths(state.cards).concat(extraMonths()).filter(function (k, i, a) { return a.indexOf(k) === i; });
     [state.period.from, state.period.to].forEach(function (k) { if (k && all.indexOf(k) < 0) all.push(k); });
     all.sort();
     var opts = function (sel) { return all.map(function (k) { return '<option value="' + k + '"' + (k === sel ? " selected" : "") + ">" + A.label(k) + "</option>"; }).join(""); };
@@ -176,11 +291,16 @@
     return w;
   }
   var ST = { "Regular Pioneer": "Pioneiro regular", "Baptized Publisher": "Publicador batizado", "Unbaptized Publisher": "Publicador não batizado", "Continuous Auxiliary Pioneer": "Pioneiro auxiliar contínuo", "Special Pioneer": "Pioneiro especial", "FieldMissionary": "Missionário em campo" };
+  function periodClass(month) { return A.inPeriod(month, state.period) ? "inp" : "out"; }
+  function periodMark(note) {
+    if (!state.period.from || !state.period.to) return "";
+    return '<p class="periodmark"><span>Período avaliado</span><b>' + esc(periodLabel()) + '</b>' + (note ? '<small>Meses fora dele continuam visíveis, só ficam mais suaves.</small>' : "") + "</p>";
+  }
   function cardHtml(p) {
     var w = cardWarnings(p);
     var role = p.appt === "Elder" ? "Ancião" : p.appt === "MS" ? "Servo ministerial" : "";
     var rows = p.months.map(function (m, j) {
-      return '<tr data-m="' + j + '"><td>' + (m.month ? A.label(m.month).replace(/ \d\d(\d\d)$/, " $1") : S.MONTHS[j].slice(0, 3)) + "</td>" +
+      return '<tr class="' + periodClass(m.month) + '" data-m="' + j + '"><td>' + (m.month ? A.label(m.month).replace(/ \d\d(\d\d)$/, " $1") : S.MONTHS[j].slice(0, 3)) + "</td>" +
         '<td><input type="checkbox" data-mk="participated"' + (m.participated ? " checked" : "") + ' aria-label="Participou"></td>' +
         '<td><input inputmode="numeric" data-mk="studies" value="' + esc(m.studies) + '" aria-label="Estudos"></td>' +
         '<td><input type="checkbox" data-mk="auxiliary"' + (m.auxiliary ? " checked" : "") + ' aria-label="Pioneiro auxiliar"></td>' +
@@ -203,7 +323,7 @@
       '<label>Batismo<input data-date="baptism" inputmode="numeric" placeholder="dd/mm/aaaa" value="' + esc(A.dateBr(p.baptism)) + '"></label>' +
       '<label class="full">Ano de serviço<input data-k="serviceYear" value="' + esc(p.serviceYear) + '" placeholder="Ex.: 2026/2027"></label>' +
       '<label class="full">Situação' + sel("status", A.statusOf(p), Object.keys(ST).map(function (k) { return [k, ST[k]]; })) + "</label>" +
-      '</div><table class="months"><thead><tr><th>Mês</th><th>Part.</th><th>Est.</th><th>P.A.</th><th>Horas</th><th>Obs.</th></tr></thead><tbody>' + rows + "</tbody></table>" +
+      '</div>' + periodMark(true) + '<table class="months"><thead><tr><th>Mês</th><th>Part.</th><th>Est.</th><th>P.A.</th><th>Horas</th><th>Obs.</th></tr></thead><tbody>' + rows + "</tbody></table>" +
       '<div class="pendbar"' + (pend[p.id] ? "" : " hidden") + '><span>● Há mudanças não aplicadas</span><button class="primary" data-apply>✓ Aplicar mudanças</button></div>' +
       '<div class="cardtools"><button class="soft" data-replace>⟳ Trocar por PDF novo</button><button class="rm" data-rm>Remover este cartão</button></div></div></details>';
   }
@@ -212,7 +332,7 @@
     var list = cardsOf(id).slice().sort(function (a, b) { return A.fullName(a).localeCompare(A.fullName(b), "pt") || String(a.serviceYear).localeCompare(String(b.serviceYear)); });
     var people = A.people(list).length, open = !!openAreas[id];
     var count = people + (people === 1 ? " pessoa" : " pessoas");
-    return '<div class="area" data-a="' + id + '"><div class="areahead">' +
+    return '<div class="area" data-a="' + id + '">' + periodMark(false) + '<div class="areahead">' +
       (g ? '<input data-g="name" value="' + esc(g.name) + '" aria-label="Nome do grupo" placeholder="Nome do grupo">' +
         '<input data-g="overseer" value="' + esc(g.overseer) + '" aria-label="Superintendente do grupo" placeholder="Superintendente do grupo">' : "") +
       '<span class="count">' + count + "</span></div>" +
@@ -232,12 +352,17 @@
   // Listas de alerta recolhíveis; aberto/fechado fica salvo neste aparelho.
   var FOLD_KEY = "analisador.fold";
   function foldState() { try { return JSON.parse(localStorage.getItem(FOLD_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  // O toggle é assíncrono: ao redesenhar, vale a seção atual, não o evento ainda pendente.
+  function foldOpen(box, key) {
+    var d = box.querySelector("details[data-fold]");
+    return d ? d.open : foldState()[key] === 1;
+  }
   function foldBox(key, cls, title, body) {
     var closed = foldState()[key] === 0;
     return '<details class="' + cls + ' fold" data-fold="' + esc(key) + '"' + (closed ? "" : " open") + '><summary><strong>' + esc(title) + "</strong></summary>" + body + "</details>";
   }
   document.addEventListener("toggle", function (e) {
-    var d = e.target; if (!d || !d.getAttribute || !d.getAttribute("data-fold")) return;
+    var d = e.target; if (!d || !d.isConnected || !d.getAttribute || !d.getAttribute("data-fold")) return;
     var s = foldState(); s[d.getAttribute("data-fold")] = d.open ? 1 : 0; try { localStorage.setItem(FOLD_KEY, JSON.stringify(s)); } catch (x) { /* sem espaço */ }
   }, true);
   function riskHtml(id) {
@@ -400,7 +525,7 @@
       var ppl = A.people(list).sort(function (x, y) { return x.name.localeCompare(y.name, "pt"); });
       return '<p class="divider">' + esc(a.name) + " (" + ppl.length + ")</p>" + ppl.map(personHtml).join("");
     }).join("") : "";
-    return '<div class="area" data-a="all">' + desigHtml("all") + riskHtml("all") + '<div class="arow"><button class="soft" data-view aria-expanded="' + open + '">' + (open ? "Ocultar cartões" : "Ver cartões") + "</button></div>" +
+    return '<div class="area" data-a="all">' + periodMark(false) + desigHtml("all") + riskHtml("all") + '<div class="arow"><button class="soft" data-view aria-expanded="' + open + '">' + (open ? "Ocultar cartões" : "Ver cartões") + "</button></div>" +
       '<div class="cards"' + (open ? "" : " hidden") + ">" + body + "</div></div>";
   }
 
@@ -416,7 +541,7 @@
     var warn = cards.reduce(function (n, q) { return n + cardWarnings(q).length; }, 0);
     var editing = cards.some(function (q) { return editCards[q.id]; });
     return '<div class="prow' + (picked[key] ? " on" : "") + '"><label class="pick"><input type="checkbox" data-pick="' + esc(key) + '"' + (picked[key] ? " checked" : "") + ' aria-label="Selecionar ' + esc(h.name) + '"></label>' +
-      '<button class="item tap" data-person="' + esc(key) + '"><strong>' + esc(h.name) + "</strong><small>" + esc(["Ano " + cards.map(function (q) { return A.cardYear(q) || "?"; }).join(" · "), role, ST[A.statusOf(cards[cards.length - 1] || p)]].filter(Boolean).join(" · ")) + "</small></button>" +
+      '<button class="item tap" data-person="' + esc(key) + '"><strong>' + esc(h.name) + (a2Ids()[key] ? ' <span class="a2tag">Petição A-2</span>' : "") + "</strong><small>" + esc(["Ano " + cards.map(function (q) { return A.cardYear(q) || "?"; }).join(" · "), role, ST[A.statusOf(cards[cards.length - 1] || p)]].filter(Boolean).join(" · ")) + "</small></button>" +
       '<span class="badge ' + (warn ? "warn" : "ok") + '">' + (warn ? "⚠ " + warn : "✓") + "</span></div>" +
       (editing ? '<div class="pedit">' + personHtml(h) + '<button class="soft" data-endedit="' + esc(key) + '">✓ Fechar edição</button></div>' : "");
   }
@@ -454,53 +579,64 @@
   // ---------- totais mensais ----------
   function renderTotals() {
     var box = $("totalsBox");
-    if (!state.cards.length || state.active === "in") { box.hidden = true; return; }
+    if (!state.cards.length || state.active === "in" || state.active === "docs") { box.hidden = true; return; }
     var t = A.monthlyTotals(view, { from: state.period.from, to: state.period.to, area: state.active });
     box.hidden = !t.months.length; if (!t.months.length) return;
     var secs = A.TOTAL_SECTIONS.filter(function (s) { return state.active === "in" ? s.key !== "rp" : state.active === "rp" ? s.key === "rp" : state.active === "all" ? true : s.key !== "rp"; });
-    var head = "<tr><th></th>" + t.months.map(function (k) { return "<th>" + A.label(k).replace(/ \d\d(\d\d)$/, " $1") + "</th>"; }).join("") + "<th>Total</th></tr>";
+    var head = '<tr class="inp"><th></th>' + t.months.map(function (k) { return "<th>" + A.label(k).replace(/ \d\d(\d\d)$/, " $1") + "</th>"; }).join("") + "<th>Total</th></tr>";
     var body = secs.map(function (s) {
-      return '<tr class="sec"><th colspan="' + (t.months.length + 2) + '">' + esc(s.label) + "</th></tr>" + s.rows.map(function (r) {
+      return '<tr class="sec inp"><th colspan="' + (t.months.length + 2) + '">' + esc(s.label) + "</th></tr>" + s.rows.map(function (r) {
         var vals = t.months.map(function (k) { return t.rows[k][r[0]]; });
-        var sum = vals.reduce(function (a, b) { return a + b; }, 0);
-        var tot = /Reported$/.test(r[0]) ? "" : String(Math.round(sum * 10) / 10);
-        return "<tr><th>" + esc(r[1]) + "</th>" + vals.map(function (v) { return "<td>" + (Math.round(v * 10) / 10) + "</td>"; }).join("") + "<td><b>" + tot + "</b></td></tr>";
+        var tot = String(A.totalOf(t, r[0]));
+        return '<tr class="inp"><th>' + esc(r[1]) + "</th>" + vals.map(function (v) { return "<td>" + (Math.round(v * 10) / 10) + "</td>"; }).join("") + "<td><b>" + tot + "</b></td></tr>";
       }).join("");
     }).join("");
     $("totalsTable").innerHTML = "<thead>" + head + "</thead><tbody>" + body + "</tbody>";
+    $("totalsNote").textContent = "Período avaliado: " + periodLabel() + ". " + A.TOTAL_NOTE;
     $("totalsTitle").textContent = "Totais mensais — " + (state.active === "all" ? "Geral" : areaName(state.active));
   }
 
   // ---------- S-88 e conferência dos S-21 de totais (só no Geral) ----------
   function shortM(k) { return A.label(k).split(" ")[0].toLowerCase() + " " + k.slice(2, 4); }
   function dash(v) { return v == null ? "—" : String(v).replace(".", ","); }
+  function hasS1() { return Object.keys(state.s1 || {}).length > 0; }
+  function noData() { return !state.cards.length && !hasTotals() && !hasS1() && !a2Has() && !Object.keys(state.s88 || {}).length; }
   function hasTotals() { var t = state.totals || {}; return ["pub", "aux", "rp"].some(function (k) { return t[k] && Object.keys(t[k]).length; }); }
   function renderExtras() {
-    var geral = state.active === "all" && state.cards.length, per = { from: state.period.from, to: state.period.to };
+    var geral = state.active === "all", per = { from: state.period.from, to: state.period.to };
     var att = geral && state.s88 && Object.keys(state.s88).length ? A.attendance(state.s88, view, per) : null;
     var hasS88 = !!(state.s88 && Object.keys(state.s88).length);
     $("attBox").hidden = state.active !== "all";
     if (!(att && att.has)) $("attTable").innerHTML = '<tbody><tr><td class="muted">' + (hasS88 ? "Sem dados neste período." : "Nenhum S-88 importado. Importe em 📁 Nova análise.") + "</td></tr></tbody>";
     if (att && att.has) {
       $("attTable").innerHTML = '<thead><tr><th></th><th>Fim sem.</th><th>Meio sem.</th><th>Publ.</th><th>Estudos</th></tr></thead><tbody>' +
-        '<tr class="avg"><th>Média</th><td><b>' + dash(att.avg.we) + "</b></td><td><b>" + dash(att.avg.mw) + "</b></td><td><b>" + dash(att.avg.pubs) + "</b></td><td><b>" + dash(att.avg.studies) + "</b></td></tr>" +
-        att.rows.map(function (r) { return "<tr><th>" + shortM(r.month) + "</th><td>" + dash(r.we) + "</td><td>" + dash(r.mw) + "</td><td>" + dash(r.pubs) + "</td><td>" + dash(r.studies) + "</td></tr>"; }).join("") + "</tbody>";      var pt = function (lbl, v, p) { return '<div class="atile ' + A.attendanceTone(p) + '"><small>' + lbl + "</small><b>" + dash(v) + " de " + dash(att.avg.potential) + "</b><span>" + (p == null ? "—" : p + "%") + "</span></div>"; };
+        '<tr class="avg inp"><th>Média</th><td><b>' + dash(att.avg.we) + "</b></td><td><b>" + dash(att.avg.mw) + "</b></td><td><b>" + dash(att.avg.pubs) + "</b></td><td><b>" + dash(att.avg.studies) + "</b></td></tr>" +
+        att.rows.map(function (r) { return '<tr class="inp"><th>' + shortM(r.month) + "</th><td>" + dash(r.we == null ? null : Math.round(r.we * 10) / 10) + "</td><td>" + dash(r.mw == null ? null : Math.round(r.mw * 10) / 10) + "</td><td>" + dash(r.pubs) + "</td><td>" + dash(r.studies) + "</td></tr>"; }).join("") + "</tbody>";      var pt = function (lbl, v, p) { return '<div class="atile ' + A.attendanceTone(p) + '"><small>' + lbl + "</small><b>" + dash(v) + " de " + dash(att.avg.potential) + "</b><span>" + (p == null ? "—" : p + "%") + "</span></div>"; };
             var box = $("attPot"); if (!box) { box = document.createElement("div"); box.id = "attPot"; $("attTable").parentNode.insertBefore(box, $("attTable")); }
       box.innerHTML = '<div class="apot">' + pt("Fim de semana", att.avg.we, att.avg.pctWe) + pt("Meio de semana", att.avg.mw, att.avg.pctMw) + '</div><p class="muted small">Potencial = publicadores (inclui pioneiros, anciãos e servos) + estudos bíblicos. 🟢 80% ou mais · 🟠 60–79% · 🔴 abaixo de 60%.</p>';
     } else if ($("attPot")) $("attPot").innerHTML = "";
-    var chk = geral && hasTotals() ? A.totalsCheck(view, state.totals, per) : null;
+    var chk = geral && (hasTotals() || hasS1()) ? checkNow() : null;
     $("checkBox").hidden = state.active !== "all";
-    if (!(chk && chk.rows.length)) { $("checkSum").textContent = ""; $("checkTable").innerHTML = '<tbody><tr><td class="muted">' + (hasTotals() ? (state.cards.length ? "Sem dados neste período." : "Importe também os cartões das pessoas para comparar.") : "Nenhum cartão S-21 de totais importado. Importe em 📁 Nova análise.") + "</td></tr></tbody>"; }
+    var any = hasTotals() || hasS1();
+    if (!(chk && chk.rows.length)) { $("checkSum").textContent = pendingObs(state.totals) ? "⚠ " + pendingObs(state.totals) + " obs. para decidir" : ""; $("checkTable").innerHTML = '<tbody><tr><td class="muted">' + (any ? "Sem dados neste período." : "Nenhum S-21 de totais nem S-1 importado. Importe ou digite na pasta “" + DOCS_NAME + "”.") + "</td></tr></tbody>"; }
     if (chk && chk.rows.length) {
-      var diffs = chk.rows.filter(function (r) { return r.diff; }).length;
-      $("checkSum").textContent = diffs ? "⚠ " + diffs + (diffs === 1 ? " diferença" : " diferenças") : "✓ tudo confere";
-      $("checkTable").innerHTML = '<thead><tr><th></th><th>Cartão</th><th>Soma</th><th>Dif.</th></tr></thead><tbody>' + chk.months.map(function (k) {
-        return '<tr class="sec"><th colspan="4">' + esc(A.label(k)) + "</th></tr>" + chk.rows.filter(function (r) { return r.month === k; }).map(function (r) {
-          var d = r.diff == null ? "—" : r.diff === 0 ? '<span class="okc">✓</span>' : '<span class="warnc">⚠ ' + (r.diff > 0 ? "+" : "") + dash(r.diff) + "</span>";
-          return "<tr><th>" + esc(r.label) + "</th><td>" + dash(r.card) + "</td><td>" + dash(r.sum) + "</td><td>" + d + "</td></tr>";
+      var diffs = chk.rows.filter(function (r) { return r.bad; }).length, cmp = chk.rows.some(function (r) { return checkSources(r) > 1; }), po = pendingObs(state.totals);
+      $("checkSum").textContent = (!cmp ? "Importe também os cartões das pessoas para comparar." : diffs ? "⚠ " + diffs + (diffs === 1 ? " diferença" : " diferenças") : "✓ tudo confere") + (po ? " · ⚠ " + po + " obs. para decidir" : "");
+      var cols = chk.hasS1 ? 5 : 4;
+      $("checkTable").innerHTML = "<thead><tr><th></th><th>S-21</th>" + (chk.hasS1 ? "<th>S-1</th>" : "") + "<th>Soma</th><th>Dif.</th></tr></thead><tbody>" + chk.months.map(function (k) {
+        return '<tr class="sec inp"><th colspan="' + cols + '">' + esc(A.label(k)) + "</th></tr>" + chk.rows.filter(function (r) { return r.month === k; }).map(function (r) {
+          return '<tr class="inp"><th>' + esc(r.label) + "</th><td>" + dash(r.card) + "</td>" + (chk.hasS1 ? "<td>" + dash(r.s1) + "</td>" : "") + "<td>" + dash(r.sum) + "</td><td>" + checkMark(r, true) + "</td></tr>";
         }).join("");
       }).join("") + "</tbody>";
     }
+  }
+  function checkNow() { return A.totalsCheck(view, state.totals, { from: state.period.from, to: state.period.to, s88: state.s88 }, state.s1); }
+  function checkSources(r) { return [r.card, r.s1, r.sum].filter(function (x) { return x != null; }).length; }
+  /** ✓ quando as fontes presentes conferem; ⚠ (com a diferença para a soma, se houver) quando não; — com uma só fonte. */
+  function checkMark(r, html) {
+    if (checkSources(r) < 2) return "—";
+    var txt = r.bad ? "⚠" + (r.diff ? " " + (r.diff > 0 ? "+" : "") + dash(r.diff) : "") : "✓";
+    return html ? '<span class="' + (r.bad ? "warnc" : "okc") + '">' + txt + "</span>" : txt;
   }
 
   // ---------- pioneiros regulares: meta anual ----------
@@ -550,29 +686,111 @@
     return A.analyze(view, { from: state.period.from, to: state.period.to, studyRule: state.studyRule, area: scope || "all" });
   }
   function renderSummary() {
-    $("summaryBox").hidden = !state.cards.length;
+    $("summaryBox").hidden = (!state.cards.length && !a2Has()) || state.active === "docs";
     $("sumTitle").textContent = "Resumo — " + (state.active === "all" ? "Geral (toda a congregação)" : areaName(state.active));
     $("rule").innerHTML = A.STUDY_RULES.map(function (r) { return '<option value="' + r.key + '"' + (r.key === state.studyRule ? " selected" : "") + ">" + esc(r.label) + "</option>"; }).join("");
     $("rule").closest("label").hidden = state.active === "in";
     var ab = $("areaPdf"); ab.hidden = state.active === "in";
     ab.textContent = state.active === "all" ? "📄 PDF dos grupos" : state.active === "rp" ? "📄 PDF dos pioneiros" : "📄 PDF deste grupo";
-    if (!state.cards.length) return;
+    if (!state.cards.length && !a2Has()) return;
     var r = analysis(state.active);
-    $("tiles").innerHTML = tilesFor().map(function (t) {
-      var inner = "<b>" + r.counts[t.key] + "</b><span>" + esc(t.label) + "</span>" + (t.hint ? "<small>" + esc(t.hint) + "</small>" : "");
-      return t.list ? '<button class="tile" data-tile="' + t.key + '" aria-label="' + esc(t.label + ": " + r.counts[t.key] + ". Ver lista") + '">' + inner + "</button>" : '<div class="tile">' + inner + "</div>";
-    }).join("");
+    var tiles = tilesFor(), byKey = {}; tiles.forEach(function (t) { byKey[t.key] = t; });
+    var cnt = {}, hints = {}; tiles.forEach(function (t) { cnt[t.key] = r.counts[t.key]; hints[t.key] = t.hint; });
+    // Cards inteligentes: o subtítulo resume listas que já existem (nenhum cálculo novo).
+    if (byKey.aux) hints.aux = A.apptSub(r.lists.apptAux || []);
+    if (byKey.studies) { var ns = A.apptSub(r.lists.apptNoStudies || []); hints.studies = ns ? "Sem estudos: " + ns : ""; }
+    if (state.active !== "in") {
+      if (state.active === "all") { var rs = rpSum(); byKey.rpAll = { key: "rpAll", label: "Pioneiros regulares", list: true }; cnt.rpAll = rs.count; hints.rpAll = rs.sub; }
+      byKey.inactive = { key: "inactive", label: "Inativos", list: true }; cnt.inactive = inactiveList(state.active).length;
+    }
+    var inner = function (n, label, hint) { return "<b>" + n + "</b><span>" + esc(label) + "</span>" + (hint ? "<small>" + esc(hint) + "</small>" : ""); };
+    var aria = function (t) { return ' data-tile="' + t.key + '" aria-label="' + esc(t.label + ": " + cnt[t.key] + ". Ver lista") + '">' + inner(cnt[t.key], t.label, hints[t.key]); };
+    var one = function (t) { return t.list ? '<button class="tile"' + aria(t) + "</button>" : '<div class="tile">' + inner(cnt[t.key], t.label, hints[t.key]) + "</div>"; };
+    var half = function (t) { return '<button class="half" type="button"' + aria(t) + "</button>"; };
+    // "Anciãos e servos como P.A." e "sem estudos" vivem dentro dos cards inteligentes (continuam no PDF e na Pauta).
+    var used = { apptAux: 1, apptNoStudies: 1, rpAll: 1, inactive: 1 }, out = [];
+    // Cards duplos: duas informações irmãs no mesmo card, cada metade com o seu próprio toque.
+    DUO.forEach(function (d) { if (!byKey[d[0]] || !byKey[d[1]]) return; used[d[0]] = used[d[1]] = 1; out.push('<div class="tile duo">' + half(byKey[d[0]]) + half(byKey[d[1]]) + "</div>"); });
+    tiles.forEach(function (t) { if (!used[t.key]) out.push(one(t)); });
+    if (state.active !== "in") {
+      var a = a2Has() ? a2Sum(state.active) : null, miss = a ? a.unmatched.length : 0;
+      out.push('<button class="tile" data-tile="a2" aria-label="' + esc("Petição A-2: " + (a ? a.count : "lista não importada") + ". Ver lista") + '">' + inner(a ? a.count : "—", "Petição A-2", a ? [a.sub, miss ? miss + " sem cartão" : ""].filter(Boolean).join(" · ") : "Importe a lista do JW Hub") + "</button>");
+    }
+    $("tiles").innerHTML = out.join("");
   }
+  // ---------- Petição A-2 e pioneiros regulares no resumo (só leitura: nenhum cálculo muda) ----------
+  var DUO = [["elder", "ms"], ["bap", "unbap"], ["newBap", "newUnbap"], ["aux", "rpAll"], ["irregular", "inactive"], ["elderRp", "msRp"]], a2Cache = null;
+  /** Inativos de uma área (no Geral, todos; num grupo, os que pertenciam a ele). Lê a regra de inativos que já existe. */
+  function inactiveList(scope) {
+    var l = inactiveAnalysis().lists, all = l.inBap.concat(l.inUnbap).sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); });
+    return scope === "all" ? all : all.filter(function (i) { return i.area === scope; });
+  }
+  // Filtros das listas inteligentes (só o que se vê; valem enquanto a lista está aberta).
+  var listFilter = { elder: false, ms: false, noStudies: false };
+  function lfPill(k, label, on) { return '<button class="pill" type="button" data-lf="' + k + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + "</button>"; }
+  function a2Has() { return !!(state.a2 && Array.isArray(state.a2.list) && state.a2.list.length); }
+  function a2Sum(scope) { return A.a2Summary(view, state.a2, scope || "all"); }
+  function a2Ids() { if (!a2Cache) a2Cache = a2Has() ? a2Sum("all").ids : {}; return a2Cache; }
+  function rpSum() { return A.rpSummary(view, { from: state.period.from, to: state.period.to, studyRule: state.studyRule }); }
+  function scopeName() { return state.active === "all" ? "Geral" : areaName(state.active); }
+  function listRow(i) { return '<button class="item tap" data-person="' + esc(i.id) + '"><strong>' + esc(i.name) + "</strong><small>" + esc(areaName(i.area)) + "</small><p>" + esc(i.detail) + "</p></button>"; }
+  function openA2() {
+    $("sheetTitle").textContent = "Petição A-2 · " + scopeName() + (state.a2 && state.a2.date ? " · lista de " + state.a2.date : "");
+    if (!a2Has()) { $("sheetBody").innerHTML = '<p class="muted">Nenhuma lista importada ainda.</p><p class="muted small">No JW Hub, abra “Registros de pessoa”, filtre por “Petição para Fazer Mais no Serviço” e guarde em PDF. Depois traga esse PDF por “Importar S-21”: o Analisador liga cada nome ao cartão S-21 da pessoa, sem mudar relatórios nem números.</p>'; return; }
+    var a = a2Sum(state.active), geral = state.active === "all";
+    var free = geral && a.unmatched.length ? A.people(view).filter(function (h) { return !a.ids[h.main.id]; }).map(function (h) { return { k: A.reviewKey(h), name: h.name, area: areaName(h.area) }; }).sort(function (x, y) { return x.name.localeCompare(y.name, "pt"); }) : [];
+    var opts = free.map(function (f) { return '<option value="' + esc(f.k) + '">' + esc(f.name + (f.area ? " · " + f.area : "")) + "</option>"; }).join("");
+    $("sheetBody").innerHTML = '<p class="muted small">' + esc(a.count + (geral ? " de " + a.total + " nomes da lista ligados a cartões" : a.count === 1 ? " pessoa deste grupo na lista" : " pessoas deste grupo na lista") + (a.sub ? " · " + a.sub : "")) + "</p>" +
+      (a.list.length ? a.list.map(function (i) { return i.how === "exact" ? listRow(i) : '<div class="a2row">' + listRow(i) + '<button class="back" type="button" data-a2un="' + esc(A.a2Key(i.entry)) + '">Desvincular</button></div>'; }).join("") : '<p class="muted">Ninguém ' + (geral ? "vinculado ainda." : "deste grupo na lista.") + "</p>") +
+      (a.unmatched.length ? '<p class="sectlabel">SEM CARTÃO VINCULADO (' + a.unmatched.length + ")</p>" + a.unmatched.map(function (u) {
+        return '<div class="item"><strong>' + esc(u.entry.name) + "</strong><small>" + esc([u.why, u.entry.role].filter(Boolean).join(" · ")) + '</small><label class="a2link">Vincular a<select data-a2link="' + esc(A.a2Key(u.entry.name)) + '"><option value="">Escolher pessoa…</option>' + opts + "</select></label></div>";
+      }).join("") : "") +
+      (geral ? '<div class="sheetbtns"><button class="ghost" type="button" data-a2clear>Remover lista da Petição A-2</button></div>' : "");
+  }
+  function a2Changed() { a2Cache = null; touch(); render(); openA2(); }
+  $("sheetBody").addEventListener("change", function (e) {
+    var sel = e.target.closest && e.target.closest("[data-a2link]"); if (!sel || !sel.value) return;
+    state.a2 = A.a2Clean(state.a2); state.a2.links[sel.dataset.a2link] = sel.value; a2Changed();
+  });
+  $("sheetBody").addEventListener("click", function (e) {
+    var un = e.target.closest("[data-a2un]");
+    if (un) { state.a2 = A.a2Clean(state.a2); state.a2.links[un.dataset.a2un] = ""; a2Changed(); return; }
+    var lf = e.target.closest("[data-lf]");
+    if (lf && lastList) { var k = lf.dataset.lf; if (k === "all") listFilter.elder = listFilter.ms = false; else listFilter[k] = !listFilter[k]; openList(lastList); var again = $("sheetBody").querySelector('[data-lf="' + k + '"]'); if (again) again.focus(); return; }
+    if (e.target.closest("[data-a2clear]")) askConfirm("Remover a lista da Petição A-2 desta análise? Os cartões e os números não mudam.", function () { protect("remoção da lista A-2"); state.a2 = { list: [], links: {}, date: "" }; a2Cache = null; touch(); render(); if ($("sheet").open) $("sheet").close(); say("Lista da Petição A-2 removida."); }, "Remover");
+  });
   function periodLabel() { return state.period.from ? A.label(state.period.from) + " a " + A.label(state.period.to) : ""; }
   function openList(key) {
-    var t = tilesFor().filter(function (x) { return x.key === key; })[0], r = analysis(state.active), items = r.lists[key] || [];
-    $("sheetTitle").textContent = t.label + " · " + (state.active === "all" ? "Geral" : areaName(state.active)) + " · " + periodLabel();
-    $("sheetBody").innerHTML = items.length ? items.map(function (i) {
-      return '<button class="item tap" data-person="' + esc(i.id) + '"><strong>' + esc(i.name) + "</strong><small>" + esc(areaName(i.area)) + "</small><p>" + esc(i.detail) + "</p></button>";
-    }).join("") : '<p class="muted">Ninguém neste período.</p>';
+    if (key === "a2") { openA2(); lastList = key; showSheet(); return; }
+    if (key === "rpAll") {
+      var rs = rpSum(); $("sheetTitle").textContent = "Pioneiros regulares · Geral" + (rs.sub ? " · " + rs.sub : "");
+      $("sheetBody").innerHTML = rs.list.length ? rs.list.map(listRow).join("") : '<p class="muted">Nenhum cartão na pasta Pioneiros regulares.</p>';
+      lastList = key; showSheet(); return;
+    }
+    if (key === "inactive") {
+      var ina = inactiveList(state.active); $("sheetTitle").textContent = "Inativos · " + scopeName();
+      $("sheetBody").innerHTML = ina.length ? ina.map(listRow).join("") : '<p class="muted">Nenhum inativo ' + (state.active === "all" ? "na congregação." : "que pertencia a este grupo.") + "</p>";
+      lastList = key; showSheet(); return;
+    }
+    var t = tilesFor().filter(function (x) { return x.key === key; })[0], r = analysis(state.active), items = r.lists[key] || [], head = "", label = t.label;
+    if (key === "aux" && state.active !== "rp") {
+      // Função de cada pioneiro auxiliar, lida da lista "Anciãos e servos como P.A." que já existe.
+      var role = {}; (r.lists.apptAux || []).forEach(function (i) { role[i.id] = A.apptRole(i); });
+      var any = listFilter.elder || listFilter.ms;
+      head = '<div class="pillrow lfrow" role="group" aria-label="Filtrar a lista">' + lfPill("all", "Todos", !any) + lfPill("elder", "Ancião", listFilter.elder) + lfPill("ms", "S. Ministerial", listFilter.ms) + "</div>";
+      if (any) items = items.filter(function (i) { return (listFilter.elder && role[i.id] === "elder") || (listFilter.ms && role[i.id] === "ms"); });
+      items = items.map(function (i) { return role[i.id] ? Object.assign({}, i, { detail: (role[i.id] === "elder" ? "Ancião" : "Servo ministerial") + " · " + i.detail }) : i; });
+    }
+    if (key === "studies") {
+      var no = r.lists.apptNoStudies || [];
+      head = '<div class="pillrow lfrow" role="group" aria-label="Filtrar a lista">' + lfPill("noStudies", "Anciãos e servos sem estudos (" + no.length + ")", listFilter.noStudies) + "</div>";
+      if (listFilter.noStudies) { items = no; label = "Anciãos e servos sem estudos"; }
+    }
+    $("sheetTitle").textContent = label + " · " + (state.active === "all" ? "Geral" : areaName(state.active)) + " · " + periodLabel();
+    $("sheetBody").innerHTML = head + (items.length ? items.map(listRow).join("") : '<p class="muted">Ninguém neste período.</p>');
     lastList = key; showSheet();
   }
-  var lastList = null, pending = null, pendingLink = null, pendingExtras = [];
+  var lastList = null, pending = null, pendingLink = null, pendingExtras = [], pendingBad = [];
   function showSheet() { if ($("sheet").open) return; if ($("sheet").showModal) $("sheet").showModal(); else $("sheet").setAttribute("open", ""); }
 
   // ---------- cartão da pessoa (só leitura) ----------
@@ -629,7 +847,7 @@
     var mpages = ids.filter(function (a) { return a.id !== "in"; }).map(function (a) {
       var tt = A.monthlyTotals(view, { from: per.from, to: per.to, area: a.id }); if (!tt.months.length) return null;
       var rows = [];
-      totalsSecs(a.id).forEach(function (sx) { rows.push([sx.label]); sx.rows.forEach(function (rw) { var sum = tt.months.reduce(function (q, k) { return q + tt.rows[k][rw[0]]; }, 0); rows.push([rw[1]].concat(tt.months.map(function (k) { return num1(tt.rows[k][rw[0]]); })).concat([/Reported$/.test(rw[0]) ? "" : num1(sum)])); }); });
+      totalsSecs(a.id).forEach(function (sx) { rows.push([sx.label]); sx.rows.forEach(function (rw) { var tv = A.totalOf(tt, rw[0]); rows.push([rw[1]].concat(tt.months.map(function (k) { return num1(tt.rows[k][rw[0]]); })).concat([tv === "" ? "" : num1(tv)])); }); });
       return { label: a.id === "rp" ? "Pioneiros" : a.name, blocks: [{ t: "table", head: [""].concat(tt.months.map(function (k) { return A.label(k); })).concat(["Total"]), rows: rows }] };
     }).filter(Boolean);
     // Totais mensais de cada grupo também dentro do "Resumo do grupo" (o SC escolhe os subcards no Visita SC).
@@ -642,9 +860,9 @@
     }
     var d = desigData(), dp = A.DESIG_TYPES.map(function (t) { return { label: t.label, blocks: d[t.key].length ? [{ t: "list", title: DESIG_NAMES[t.key], items: d[t.key].map(function (x) { return { name: x.name, detail: areaName(x.area) + " · " + x.why + (x.flags.length ? " · " + x.flags.join(", ") : "") }; }) }] : [{ t: "text", text: "Ninguém encontrado com essas regras." }] }; });
     secs.push({ key: "desig", title: "Potenciais designações", pages: dp });
-    if (hasTotals()) {
-      var chk = A.totalsCheck(view, state.totals, per);
-      if (chk.rows.length) secs.push({ key: "totalsCheck", title: "Conferência dos totais", pages: [{ label: "Geral", blocks: [{ t: "table", head: ["", "Cartão", "Soma", "Dif."], rows: chk.months.reduce(function (acc, k) { acc.push([A.label(k)]); chk.rows.filter(function (r) { return r.month === k; }).forEach(function (r) { acc.push([r.label, dash(r.card), dash(r.sum), r.diff == null ? "—" : r.diff === 0 ? "✓" : "⚠ " + (r.diff > 0 ? "+" : "") + dash(r.diff)]); }); return acc; }, []) }] }] });
+    if (hasTotals() || hasS1()) {
+      var chk = checkNow();
+      if (chk.rows.length) secs.push({ key: "totalsCheck", title: "Conferência dos totais", pages: [{ label: "Geral", blocks: [{ t: "table", head: chk.hasS1 ? ["", "S-21", "S-1", "Soma", "Dif."] : ["", "Cartão", "Soma", "Dif."], rows: chk.months.reduce(function (acc, k) { acc.push([A.label(k)]); chk.rows.filter(function (r) { return r.month === k; }).forEach(function (r) { acc.push([r.label, dash(r.card)].concat(chk.hasS1 ? [dash(r.s1)] : []).concat([dash(r.sum), checkMark(r, false)])); }); return acc; }, []) }] }] });
     }
     var att = state.s88 && Object.keys(state.s88).length ? A.attendance(state.s88, view, per) : null;
     if (att && att.has) secs.push({ key: "s88", title: "Assistência às reuniões (S-88)", pages: [{ label: "Geral", blocks: [{ t: "table", head: ["", "Fim sem.", "Meio sem.", "Publ.", "Estudos"], rows: [["Média", dash(att.avg.we), dash(att.avg.mw), dash(att.avg.pubs), dash(att.avg.studies)]].concat(att.rows.map(function (r) { return [A.label(r.month), dash(r.we), dash(r.mw), dash(r.pubs), dash(r.studies)]; })) }] }] });
@@ -672,12 +890,15 @@
   var P_ICON = { good: "🟢", bad: "🔴", same: "⚪" };
   var P_LEGEND = "🟢 melhorou · 🔴 piorou · ⚪ igual. Em Irregulares e Inativos, diminuir é bom (verde). A porcentagem compara a primeira com a última visita.";
   function pFmt(y, dec) { return y == null ? "—" : dec ? num1(y) : String(y); }
+  function pDiff(d) { return (d > 0 ? "+" : d < 0 ? "−" : "") + num1(Math.abs(d)); }
   function pPct(p) { return p == null ? "—" : (p > 0 ? "+" : "") + num1(p) + "%"; }
   function stepTrend(r, st) { return st == null ? "" : st === 0 ? "same" : (st > 0) === r.up ? "good" : "bad"; }
   function cleanProgress(list) {
     return (Array.isArray(list) ? list : []).filter(function (v) { return v && typeof v === "object" && /^\d{4}-\d{2}$/.test(v.from) && /^\d{4}-\d{2}$/.test(v.to) && v.values && typeof v.values === "object"; }).slice(0, A.MAX_VISITS - 1).map(function (v) {
       var vals = {}; A.PROGRESS_METRICS.forEach(function (m) { var y = v.values[m.key]; vals[m.key] = typeof y === "number" && isFinite(y) ? y : null; });
-      return { congregation: String(v.congregation || "").slice(0, 120), from: v.from, to: v.to, months: Number(v.months) || 0, values: vals };
+      var o = { congregation: String(v.congregation || "").slice(0, 120), from: v.from, to: v.to, months: Number(v.months) || 0, values: vals };
+      if (Number(v.span) > 0) o.span = Number(v.span); if (typeof v.people === "number" && isFinite(v.people)) o.people = v.people; // cobertura: só nos Back-ups novos
+      return o;
     });
   }
   // Períodos sugeridos pelos próprios cartões. periods === null: sugestão automática; lista: ajustada pelo usuário.
@@ -734,8 +955,16 @@
     h += '<p class="muted small">Você também pode usar o arquivo de “Back-up › Salvar análise (.json)” de cada visita anterior. A comparação vai junto no arquivo “Enviar para a Pauta”.</p></section>';
     if (V.length < 2) return h + '<p class="muted pempty">Adicione pelo menos uma visita anterior para ver a comparação.</p>';
     h += '<section class="pcard"><h4>Indicadores principais</h4><div class="ptiles">' + c.rows.map(function (r) {
-      return '<div class="ptile"><span>' + esc(r.label) + "</span><b>" + pFmt(r.first, r.dec) + " → " + pFmt(r.last, r.dec) + '</b><em class="ptrend ' + r.trend + '">' + (P_ICON[r.trend] || "") + " " + pPct(r.pct) + "</em></div>";
+      return '<div class="ptile"><span>' + esc(r.label) + "</span><b>" + pFmt(r.first, r.dec) + " → " + pFmt(r.last, r.dec) + '</b><em class="ptrend ' + r.trend + '">' + (P_ICON[r.trend] || "") + " " + (r.diff == null ? "" : pDiff(r.diff) + " · ") + pPct(r.pct) + "</em></div>";
     }).join("") + "</div></section>";
+    var pc = A.progressCoverage(V), warn = [];
+    if (pc.differentSpan) warn.push("os períodos têm durações diferentes");
+    if (pc.partial) warn.push("há período com meses sem relatório");
+    h += '<section class="pcard"><h4>Cobertura de cada visita</h4>' + V.map(function (v, i) {
+      var c = pc.rows[i], kind = v.current ? "Atual" : v.suggested ? "Sugerida" : "Back-up";
+      return '<div class="pcov"><b>' + esc(A.visitShort(v)) + " · " + kind + "</b><span>" + (c.span ? c.months + " de " + c.span + (c.span === 1 ? " mês" : " meses") + " com relatório" : "Cobertura não disponível (Back-up antigo)") + " · " + (c.people == null ? "pessoas: não disponível" : c.people + (c.people === 1 ? " pessoa" : " pessoas") + " nos cartões") + (c.partial ? ' <em class="pwarn">⚠</em>' : "") + "</span></div>";
+    }).join("") + (warn.length ? '<p class="pwarn small">⚠ Atenção: ' + warn.join(" e ") + ". A comparação continua, mas leia os números com esse cuidado.</p>" : "") +
+      '<p class="muted small">Os números são totais: não mostram quem entrou ou saiu da congregação entre as visitas.</p></section>';
     h += '<section class="pcard"><h4>Gráficos de evolução</h4>' + c.rows.map(function (r) {
       return '<div class="pchart"><div class="pchead">' + esc(r.label) + "</div>" + V.map(function (v, i) {
         var y = r.values[i], w = y == null || !r.max ? 0 : Math.max(3, Math.round(y / r.max * 100)), st = r.steps[i], tr = stepTrend(r, st);
@@ -801,7 +1030,7 @@
     var c = cards.filter(function (p) { return A.cardYear(p) === year; })[0] || cards[0];
     var p = h.main, role = p.appt === "Elder" ? "Ancião" : p.appt === "MS" ? "Servo ministerial" : "";
     var dbr = function (iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return m ? m[3] + "/" + m[2] + "/" + m[1] : ""; };
-    var inP = function (k) { return k && k >= state.period.from && k <= state.period.to; };
+    var inP = function (k) { return A.inPeriod(k, state.period); };
     var rep = A.reportedMonths(state.cards);
     var bx = function (on) { return '<span class="s21b">' + (on ? "☑" : "☐") + "</span>"; };
     var st = A.statusOf(c);
@@ -809,7 +1038,7 @@
       "<p><b>Data de nascimento:</b> " + esc(dbr(p.birth) || p.birth || "") + " &nbsp; " + bx(p.sex === "Male") + " Masc. " + bx(p.sex === "Female") + " Fem.</p>" +
       "<p><b>Data de batismo:</b> " + esc(dbr(h.baptism)) + "</p>" +
       "<p>" + bx(p.appt === "Elder") + " Ancião " + bx(p.appt === "MS") + " Servo " + bx(st === "Regular Pioneer") + " P. regular " + bx(st === "Special Pioneer") + " P. especial " + bx(st === "FieldMissionary") + " Missionário</p>" +
-      '<p class="pmeta">' + esc([areaName(c.area), role, ST_PT[st]].filter(Boolean).join(" · ")) + "</p></div>";
+      '<p class="pmeta">' + esc([areaName(c.area), role, ST_PT[st], a2Ids()[p.id] ? "Petição A-2 ativa" : ""].filter(Boolean).join(" · ")) + "</p></div>";
     var years = cards.map(function (q) { return A.cardYear(q); });
     var blocks = [];
     cards.forEach(function (q, idx) {
@@ -837,7 +1066,7 @@
     $("navPrev").hidden = $("navNext").hidden = $("navPos").hidden = !curPerson.nav;
     $("navPrev").disabled = !curPerson.nav || !curPerson.nav.prev; $("navNext").disabled = !curPerson.nav || !curPerson.nav.next;
     var nav = (lastList ? '<button class="back" data-back>‹ Voltar</button>' : "") + (cards.length > 1 ? '<span class="sp"></span><button class="back" data-yall="1">Expandir todos</button><button class="back" data-yall="0">Recolher todos</button>' : "");
-    $("sheetBody").innerHTML = (nav ? '<div class="sheetnav">' + nav + "</div>" : "") + head + recBox(h) + inactBox(id) + blocks.join("");
+    $("sheetBody").innerHTML = (nav ? '<div class="sheetnav">' + nav + "</div>" : "") + head + periodMark(true) + reviewBar(h) + recBox(h) + inactBox(id) + blocks.join("");
     showSheet();
   }
   var curPerson = null, navIds = [];
@@ -928,7 +1157,7 @@
         [["", "Auto"], ["1", "Sim"], ["0", "Não"]].map(function (o) { return '<button type="button" data-cf="' + k + '" data-v="' + o[0] + '"' + (v === o[0] ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</div></div>";
     }).join("");
     var obs = c.months.map(function (m, j) {
-      return '<label class="obsrow" data-cid="' + esc(c.id) + '" data-m="' + j + '"><span>' + S.MONTHS[j].slice(0, 3) + '</span><input data-sk="comments" value="' + esc(m.comments || "") + '" aria-label="Observações — ' + S.MONTHS[j] + '"></label>';
+      return '<label class="obsline" data-cid="' + esc(c.id) + '" data-m="' + j + '"><span>' + S.MONTHS[j].slice(0, 3) + '</span><input data-sk="comments" value="' + esc(m.comments || "") + '" aria-label="Observações — ' + S.MONTHS[j] + '"></label>';
     }).join("");
     return sec("👤 Dados", '<div class="edgegrid">' + [["firstname", "Primeiro nome"], ["lastname", "Sobrenome"], ["middlename", "Nome do meio"]].map(function (f) { return '<label>' + f[1] + '<input data-ename="' + f[0] + '" value="' + esc(p[f[0]] || "") + '"></label>'; }).join("") + '</div><label class="edgefull">Grupo<select data-earea>' + homeAreas().map(function (a) { return '<option value="' + a.id + '"' + (a.id === c.area ? " selected" : "") + ">" + esc(a.name) + "</option>"; }).join("") + '</select></label><div class="chips edgechips">' + chip("data-esex", "Male", p.sex === "Male", "Masculino") + chip("data-esex", "Female", p.sex === "Female", "Feminino") + "</div>" +
         '<div class="edgegrid"><label>Nascimento<input data-edate="birth" inputmode="numeric" placeholder="dd/mm/aaaa" value="' + esc(A.dateBr(p.birth)) + '"></label>' +
@@ -979,6 +1208,8 @@
     if (e.target.dataset && e.target.dataset.sk) { editMonth(e.target); return; }
     var fa = e.target.closest && e.target.closest("[data-recfamadd]");
     if (fa) { var rr = (state.recs || {})[fa.dataset.recfamadd]; if (rr && fa.value && rr.family.indexOf(fa.value) < 0) rr.family.push(fa.value); touch(); refreshPerson(); return; }
+    var iu = e.target.closest && e.target.closest("[data-impuse]");
+    if (iu && staged) { var si = staged.items[+iu.dataset.impuse]; if (si) si.use = iu.value === "1"; return; }
     var iy = e.target.closest && e.target.closest("[data-impyear]");
     if (iy) { forceYear = Number(iy.value) || null; return; }
     var inm = e.target.closest && e.target.closest("[data-impname]");
@@ -1014,13 +1245,20 @@
     if (el.closest("[data-linkkeep]")) { concludeLink(false); return; }
     if (el.closest("[data-linkgo]")) { concludeLink(true); return; }
     var irm = el.closest("[data-imprm]"); if (irm && pending) { pending.splice(+irm.dataset.imprm, 1); renderImport(); return; }
-    if (el.closest("[data-impcancel]")) { pending = null; pendingExtras = []; $("sheet").close(); return; }
-    if (el.closest("[data-impgo]")) { var g = pending; pending = null; $("sheet").close(); if (g) runImport(g, pendingExtras); pendingExtras = []; }
+    if (el.closest("[data-impcancel]")) { pending = null; pendingExtras = []; pendingBad = []; $("sheet").close(); return; }
+    if (el.closest("[data-impgo]")) { var g = pending; pending = null; $("sheet").close(); if (g) runImport(g, pendingExtras, pendingBad); pendingExtras = []; pendingBad = []; return; }
+    var it = el.closest("[data-imptab]"); if (it && staged) { impTab = it.dataset.imptab; renderStaged(); return; }
+    var sp = el.closest("[data-stpick]");
+    if (sp && staged) { var q = sp.dataset.stpick.split("|"), srd = staged.st.specials[+q[0]], sm = srd && srd.data.months[q[1]]; if (sm) { sm.pick = sp.dataset.v === "none" ? "none" : +sp.dataset.v; sm.count = sm.pick === "none" ? null : sm.pick; renderStaged(); } return; }
+    if (el.closest("[data-stcancel]")) { $("sheet").close(); return; }
+    if (el.closest("[data-stgo]")) { applyImport(); return; }
   });
 
   // ---------- importar pastas ----------
-  function groupByName(name) { var k = A.normName(name); return state.groups.filter(function (g) { return A.normName(g.name) === k; })[0]; }
-  function defaultArea() { return state.active === "all" || state.active === "rp" ? (A.sortGroups(state.groups)[0] && A.sortGroups(state.groups)[0].id) : state.active; }
+  function groupByName(name) { var k = A.groupKey(name); return state.groups.filter(function (g) { return A.groupKey(g.name) === k; })[0]; }
+  /** A pasta automática antiga ("Grupo 1" criada sozinha) some quando está vazia; com qualquer conteúdo, fica. */
+  function dropAutoEmpty() { state.groups = state.groups.filter(function (g) { return !A.autoEmptyGroup(g, state.cards, state.done); }); }
+  function defaultArea() { return state.active === "all" || state.active === "rp" || state.active === "docs" ? (A.sortGroups(state.groups)[0] && A.sortGroups(state.groups)[0].id) : state.active; }
   var importArea = null;
   async function previewImport(items, area) {
     var groups = A.folderGroups(items), bad = [], extras = [];
@@ -1033,8 +1271,9 @@
         ["pub", "aux", "rp"].forEach(function (k) { if (r.totals && r.totals[k] && Object.keys(r.totals[k]).length) extras.push({ special: "totals", data: { kind: k, months: r.totals[k] } }); });
       } catch (e) { bad.push(data[d].file.name); }
     }
+    pendingBad = bad.map(function (n) { return { name: n, why: BAD_DATA }; });
     if (bad.length) say("Arquivo não reconhecido (use .json do Circuit Manager ou .xml do TSWin): " + bad.join(", "));
-    if (!groups.length) { if (!bad.length) say("Nenhum PDF, .json ou .xml encontrado."); return; }
+    if (!groups.length) { if (!bad.length) say("Nenhum PDF, .json ou .xml encontrado."); else if (state.cards.length) { noteIssues(pendingBad); render(); } pendingBad = []; return; }
     importArea = area || null;
     var fallback = importArea || defaultArea();
     pending = groups; pendingExtras = extras; forceYear = null;
@@ -1057,40 +1296,26 @@
     $("sheetTitle").textContent = "Conferir antes de importar";
     lastList = null;
     $("sheetBody").innerHTML = '<p class="sectlabel">ANO DE SERVIÇO DOS ARQUIVOS</p><select data-impyear aria-label="Ano de serviço dos arquivos">' + opts + '</select><p class="muted small">Escolha um ano se os anciãos esqueceram de atualizar o ano nos cartões S-21, no S-21 de totais ou no S-88.</p>' + recognized(groups) + '<p class="sectlabel">PASTAS IDENTIFICADAS (' + groups.length + ")</p>" + groups.map(function (g, i) {
-      var dest = g.rp ? "Pioneiros reg." : g.inactive ? "Inativos" : g.name === null ? areaName(fallback) + " (grupo aberto)" : groupByName(g.name) ? g.name + " (já existe)" : g.name + " (novo grupo)";
+      var dest = g.rp ? "Pioneiros reg." : g.inactive ? "Inativos" : g.name === null ? (areaName(fallback) ? areaName(fallback) + " (grupo aberto)" : looseName()) : groupByName(g.name) ? g.name + " (já existe)" : g.name + " (novo grupo)";
       var n = g.cards ? g.cards.length : g.items.length, unit = g.cards ? (n === 1 ? " cartão" : " cartões") : (n === 1 ? " PDF" : " PDFs");
       var title = g.name === null || g.rp || g.inactive ? "<strong>" + esc(g.name === null ? (g.cards ? "Sem grupo no arquivo" : "PDFs soltos") : g.name) + "</strong>" : '<input data-impname="' + i + '" value="' + esc(g.name) + '" aria-label="Nome do grupo da pasta">';
       return '<div class="imp"><div>' + title + "<br><small>→ " + esc(dest) + '</small></div><span>' + n + unit + ' <button class="ghost" data-imprm="' + i + '" aria-label="Não importar esta pasta">🗑️</button></span></div>';
     }).join("") + '<div class="sheetbtns"><button class="ghost" data-impcancel>Cancelar</button><button class="primary" data-impgo' + (groups.length ? "" : " disabled") + ">Importar</button></div>";
   }
-  async function runImport(groups, extras) {
-    var fallback = importArea || defaultArea();
-    importInfo = [];
-    (extras || []).forEach(function (x) { placeSpecial(x); });
-    var made = 0, tot = { ok: 0, upd: 0, bad: [] }, ids = [];
+  async function runImport(groups, extras, bad) {
+    var fallback = importArea || defaultArea(), st = newStage();
+    st.specials = (extras || []).slice(); st.bad = (bad || []).slice();
+    say("Lendo os arquivos…");
     for (var i = 0; i < groups.length; i++) {
       var g = groups[i], area;
       if (g.rp) area = "rp";
       else if (g.name === null || g.inactive) area = fallback;
-      else { var ex = groupByName(g.name); if (!ex) { ex = { id: uid("g"), name: g.name, overseer: "", note: "" }; state.groups.push(ex); made++; } area = ex.id; }
-      var r = g.cards ? { ok: 0, upd: 0, bad: [], ids: [] } : await readInto(g.items.map(function (x) { return x.file; }), area, g.inactive);
-      if (g.cards) g.cards.forEach(function (c) { forceYearOn(c); if (placeCard(c, area) === "upd") r.upd++; else r.ok++; r.ids.push(c.id); });
-      ids = ids.concat(r.ids);
-      tot.ok += r.ok; tot.upd += r.upd; tot.bad = tot.bad.concat(r.bad);
+      else { var ex = groupByName(g.name); area = ex ? ex.id : "new:" + g.name; }
+      if (g.cards) g.cards.forEach(function (c) { forceYearOn(c); st.cards.push({ p: c, area: area }); });
+      else try { await stageFiles(g.items.map(function (x) { return x.file; }), area, g.inactive, st); } catch (e) { say(e.message); return; }
     }
-    // grupo inicial vazio e sem nome editado some quando vieram grupos das pastas
-    if (made && state.groups.length > made) state.groups = state.groups.filter(function (g) { return !(g.id === "g1" && g.name === "Grupo 1" && !cardsOf("g1").length && !g.note); });
-    offerLinks(ids, function (merged) {
-      fixPeriod(); recalc(); touch();
-      var parts = [];
-      if (made) parts.push(made + (made === 1 ? " grupo criado" : " grupos criados"));
-      parts.push(tot.ok + (tot.ok === 1 ? " cartão novo" : " cartões novos"));
-      if (tot.upd) parts.push(tot.upd + (tot.upd === 1 ? " atualizado" : " atualizados"));
-      if (merged) parts.push(merged + (merged === 1 ? " par vinculado" : " pares vinculados"));
-      if (tot.bad.length) parts.push(tot.bad.length + " não lido" + (tot.bad.length === 1 ? "" : "s") + ": " + tot.bad.join(", "));
-      if (importInfo.length) parts.push("lidos à parte: " + importInfo.filter(function (x, i) { return importInfo.indexOf(x) === i; }).join(", "));
-      say(parts.join(", ")); render();
-    });
+    say("");
+    reviewImport(st, st.specials.length > 0);
   }
   function linkMeta(p) { return "Cartão " + (A.cardYear(p) || "?") + " · " + (areaName(p.area) || "Sem grupo"); }
   function offerLinks(ids, done, onEmpty) {
@@ -1154,21 +1379,298 @@
     previewImport(out);
   });
 
+  // ---------- busca geral e conferência por pessoa ----------
+  var findFilter = "all", FIND_MAX = 60;
+  function personWarnCount(h) { return (h.cards || [h.main]).reduce(function (n, q) { return n + cardWarnings(q).length; }, 0); }
+  function personById(id) { return A.people(state.cards).filter(function (x) { return x.main.id === id || (x.cards || []).some(function (q) { return q.id === id; }); })[0]; }
+  function reviewBar(h) {
+    var r = (state.reviewed || {})[A.reviewKey(h)], ok = A.isReviewed(state.reviewed, h);
+    return '<div class="revbar' + (ok ? " on" : "") + '">' + (ok
+      ? "<span>✓ Conferido em " + esc(String(r.at || "").slice(8, 10) + "/" + String(r.at || "").slice(5, 7)) + '</span><button class="link" type="button" data-review="0">Desfazer</button>'
+      : "<span>" + (r ? "Os dados mudaram depois da conferência" : "Ainda não conferido") + '</span><button class="soft" type="button" data-review="1">✓ Marcar como conferido</button>') + "</div>" + routeBar(h);
+  }
+  function routeBar(h) {
+    var on = A.routeClean(state.route).some(function (x) { return x.key === A.reviewKey(h); });
+    return '<div class="revbar routebar' + (on ? " on" : "") + '">' + (on ? '<span>📋 No roteiro da visita</span><button class="link" type="button" data-route="0">Remover</button>' : '<span>Roteiro da visita</span><button class="soft" type="button" data-route="1">＋ Adicionar ao roteiro</button>') + "</div>";
+  }
+  $("sheetBody").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-route]"); if (!b || !curPerson) return;
+    var h = personById(curPerson.mainId || curPerson.id); if (!h) return;
+    state.route = b.dataset.route === "1" ? A.routeAdd(state.route, h) : A.routeRemove(state.route, A.reviewKey(h));
+    touch(); b.closest(".routebar").outerHTML = routeBar(h); renderRoute();
+  });
+  $("sheetBody").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-review]"); if (!b || !curPerson) return;
+    var h = personById(curPerson.mainId || curPerson.id); if (!h) return;
+    state.reviewed = state.reviewed || {};
+    if (b.dataset.review === "1") state.reviewed[A.reviewKey(h)] = { sig: A.reviewSig(h), at: today() }; else delete state.reviewed[A.reviewKey(h)];
+    touch(); var rb = b.closest(".revbar"), nx = rb.nextElementSibling; if (nx && nx.classList.contains("routebar")) nx.remove(); rb.outerHTML = reviewBar(h); renderFind();
+  });
+  function renderFind() {
+    var box = $("findBox"); box.hidden = !state.cards.length; if (box.hidden) return;
+    var ppl = A.people(state.cards), q = $("search").value;
+    var warn = ppl.filter(personWarnCount), todo = ppl.filter(function (h) { return !A.isReviewed(state.reviewed, h); });
+    $("findPills").innerHTML = [["all", "Todos", ppl.length], ["warn", "Com alertas", warn.length], ["todo", "Não conferidos", todo.length]].map(function (f) {
+      return '<button class="pill" type="button" data-find="' + f[0] + '" aria-pressed="' + (findFilter === f[0]) + '">' + f[1] + "<small>" + f[2] + "</small></button>";
+    }).join("");
+    $("searchClear").hidden = !q;
+    var out = $("searchOut");
+    if (!A.normName(q) && findFilter === "all") { out.innerHTML = ""; return; }
+    var list = A.searchPeople(findFilter === "warn" ? warn : findFilter === "todo" ? todo : ppl, q).sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); });
+    if (!list.length) { out.innerHTML = '<p class="muted small">Ninguém encontrado' + (A.normName(q) ? " com esse nome" : "") + ".</p>"; return; }
+    out.innerHTML = '<p class="muted small">' + list.length + (list.length === 1 ? " pessoa" : " pessoas") + '</p><div class="findlist">' + list.slice(0, FIND_MAX).map(function (h) {
+      var n = personWarnCount(h), ys = (h.cards || [h.main]).map(function (c) { return A.cardYear(c) || "?"; }).sort().join(" · ");
+      return '<button class="item tap" type="button" data-person="' + esc(h.main.id) + '"><strong>' + esc(h.name) + "</strong><small>" + esc([areaName(effArea(h.main)) || "Sem grupo", "Ano " + ys].join(" · ")) +
+        (n ? ' · <span class="warnc">⚠ ' + n + "</span>" : "") + (A.isReviewed(state.reviewed, h) ? ' · <span class="okc">✓ Conferido</span>' : "") + "</small></button>";
+    }).join("") + "</div>" + (list.length > FIND_MAX ? '<p class="muted small">Mostrando ' + FIND_MAX + " de " + list.length + ". Digite mais letras do nome.</p>" : "");
+  }
+  $("search").addEventListener("input", renderFind);
+  $("searchClear").addEventListener("click", function () { $("search").value = ""; renderFind(); $("search").focus(); });
+  $("findPills").addEventListener("click", function (e) { var b = e.target.closest("[data-find]"); if (!b) return; findFilter = b.dataset.find; renderFind(); });
+  $("searchOut").addEventListener("click", function (e) { var b = e.target.closest("[data-person]"); if (b) { lastList = null; navFrom(b, $("searchOut")); openPerson(b.dataset.person); } });
+
+  // ---------- central de pendências: reúne os avisos que já existem, sem mudar nenhuma regra ----------
+  function followWarnings(p) {
+    var w = [], inf = INFO[p.id]; if (inf && inf.inactive) w.push("Inativo — motivo: " + inf.reason); if (inf && inf.flagNote) w.push(inf.flagNote);
+    else if (inf && inf.risk) w.push("Perigo de ficar inativo: " + inf.streak + " meses seguidos sem pregar");
+    return w;
+  }
+  function pendItems() {
+    var data = [], follow = [], totals = [];
+    A.people(state.cards).forEach(function (h) {
+      var d = [], f = [];
+      (h.cards || [h.main]).forEach(function (q) {
+        var fw = followWarnings(q);
+        fw.forEach(function (x) { if (f.indexOf(x) < 0) f.push(x); });
+        cardWarnings(q).forEach(function (x) { if (fw.indexOf(x) < 0 && d.indexOf(x) < 0) d.push(x); });
+      });
+      if (d.length) data.push({ id: h.main.id, name: h.name, text: d.join(" · ") });
+      if (f.length) follow.push({ id: h.main.id, name: h.name, text: f.join(" · ") });
+    });
+    if ((hasTotals() || hasS1()) && state.period.from) {
+      var chk = checkNow();
+      chk.months.forEach(function (k) { var n = chk.rows.filter(function (r) { return r.month === k && r.bad; }).length; if (n) totals.push({ month: k, n: n }); });
+    }
+    var byName = function (a, b) { return a.name.localeCompare(b.name, "pt"); };
+    return { data: data.sort(byName), follow: follow.sort(byName), totals: totals };
+  }
+  function renderPend() {
+    var box = $("pendBox"); if (!state.cards.length) { box.innerHTML = ""; return; }
+    var opened = foldOpen(box, "pend");
+    var p = pendItems(), iss = cleanIssues(state.importIssues), cov = state.period.from ? A.coverage(state.cards, state.totals, state.s88, state.period.from, state.period.to).filter(function (c) { return !c.ok; }) : [];
+    var n = p.data.length + p.totals.length + p.follow.length + (iss ? iss.items.length : 0) + cov.length;
+    if (!n) { box.innerHTML = '<p class="pendok">✓ Nenhuma pendência encontrada nos dados</p>'; return; }
+    var person = function (x) { return '<button class="item tap" type="button" data-person="' + esc(x.id) + '"><strong>' + esc(x.name) + "</strong><small>" + esc(x.text) + "</small></button>"; };
+    var sec = function (title, hint, html) { return html ? '<div class="pendsec"><p class="divider">' + title + "</p>" + (hint ? '<p class="muted small pendhint">' + hint + "</p>" : "") + '<div class="findlist">' + html + "</div></div>" : ""; };
+    box.innerHTML = '<details class="box fold pendbox" data-fold="pend"' + (opened ? " open" : "") + "><summary><strong>Pendências · " + n + "</strong></summary>" +
+      (iss ? sec("Arquivos não lidos (" + iss.items.length + ")", "Última importação" + (iss.at ? " em " + iss.at.slice(8, 10) + "/" + iss.at.slice(5, 7) : "") + '. Ficaram de fora da análise. <button class="link" type="button" data-issclear>Dispensar aviso</button>', iss.items.map(function (i) { return '<div class="item"><strong>' + esc(i.name) + "</strong><small>" + esc(i.why) + "</small></div>"; }).join("")) : "") +
+      sec("Cobertura (" + cov.length + ")", "Meses do período sem nenhum relatório nos cartões. Pelo arquivo não é possível confirmar se ninguém relatou ou se faltou lançar.", cov.map(function (c) { return '<button class="item tap" type="button" data-gocov="' + c.month + '"><strong>' + esc(A.label(c.month)) + "</strong><small>Nenhum cartão com relatório neste mês</small></button>"; }).join("")) +
+      sec("Dados dos cartões (" + p.data.length + ")", "Datas, nomes ou marcações que merecem conferência.", p.data.map(person).join("")) +
+      sec("Totais (" + p.totals.length + ")", "Meses em que o cartão de totais difere da soma dos cartões.", p.totals.map(function (t) { return '<button class="item tap" type="button" data-gocheck="1"><strong>' + esc(A.label(t.month)) + "</strong><small>" + t.n + (t.n === 1 ? " diferença" : " diferenças") + " na conferência dos totais</small></button>"; }).join("")) +
+      sec("Acompanhamento (" + p.follow.length + ")", "Não é erro de arquivo: pessoas inativas ou em perigo de ficar inativas.", p.follow.map(person).join("")) + "</details>";
+  }
+  $("pendBox").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-person]"); if (b) { lastList = null; navFrom(b, b.closest(".pendsec") || $("pendBox")); openPerson(b.dataset.person); return; }
+    if (e.target.closest("[data-issclear]")) { state.importIssues = null; touch(); renderPend(); return; }
+    var gc = e.target.closest("[data-gocov]"); if (gc) { if (state.active !== "all") { state.active = "all"; render(); } covMonth = gc.dataset.gocov; renderCoverage(); var cb = $("covBox").querySelector("details"); if (cb) { cb.open = true; cb.scrollIntoView({ block: "center" }); } return; }
+    if (e.target.closest("[data-gocheck]")) { if (state.active !== "all") { state.active = "all"; render(); } $("checkBox").open = true; $("checkBox").scrollIntoView({ block: "center" }); }
+  });
+
+  // ---------- cobertura do período: o que os arquivos permitem afirmar (não muda nenhum número) ----------
+  var covMonth = "";
+  function renderCoverage() {
+    var box = $("covBox");
+    if (!state.cards.length || !state.period.from || state.active !== "all") { box.innerHTML = ""; return; }
+    var opened = foldOpen(box, "cov");
+    var list = A.coverage(state.cards, state.totals, state.s88, state.period.from, state.period.to), ok = list.filter(function (c) { return c.ok; }).length;
+    if (!list.some(function (c) { return c.month === covMonth; })) covMonth = (list.filter(function (c) { return !c.ok; })[0] || list[list.length - 1] || {}).month || "";
+    var c = list.filter(function (x) { return x.month === covMonth; })[0], yn = function (v) { return v ? "✓ recebido" : "— não recebido"; };
+    var det = !c ? "" : '<div class="covdet"><strong>' + esc(A.label(c.month)) + "</strong><ul>" +
+      "<li><b>" + c.reported + "</b> com relatório de participação</li>" +
+      (c.zero ? "<li><b>" + c.zero + "</b> com o mês preenchido sem participação (zero escrito no cartão)</li>" : "") +
+      (c.blank ? "<li><b>" + c.blank + "</b> com o mês em branco — não é possível confirmar pelo arquivo se não participou ou se faltou lançar</li>" : "") +
+      (c.noCard ? "<li><b>" + c.noCard + "</b> sem cartão do ano de serviço deste mês</li>" : "") +
+      "<li>S-21 de totais: " + yn(c.totals) + "</li><li>Assistência (S-88): " + yn(c.s88) + "</li></ul></div>";
+    box.innerHTML = '<details class="box fold covbox" data-fold="cov"' + (opened ? " open" : "") + "><summary><strong>Cobertura do período · " + ok + " de " + list.length + (list.length === 1 ? " mês" : " meses") + (ok < list.length ? " ⚠" : "") + "</strong></summary>" +
+      '<p class="muted small">Mostra o que os arquivos trazem em cada mês. Ter dados no mês não prova que todos relataram.</p>' +
+      '<div class="pillrow covpills" role="group" aria-label="Meses do período">' + list.map(function (x) { return '<button class="pill' + (x.ok ? "" : " covmiss") + '" type="button" data-cov="' + x.month + '" aria-pressed="' + (x.month === covMonth) + '">' + esc(shortM(x.month)) + " " + (x.ok ? "✓" : "?") + "</button>"; }).join("") + "</div>" + det + "</details>";
+  }
+  $("covBox").addEventListener("click", function (e) { var b = e.target.closest("[data-cov]"); if (!b) return; covMonth = b.dataset.cov; renderCoverage(); });
+
+  // ---------- roteiro da visita: escolhido pelo superintendente; não muda relatórios, alertas nem anotações ----------
+  var routeFilter = "all";
+  function renderRoute() {
+    var box = $("routeBox"); if (!state.cards.length) { box.innerHTML = ""; return; }
+    var opened = foldOpen(box, "route");
+    var list = A.routeClean(state.route), by = {}; A.people(state.cards).forEach(function (h) { by[A.reviewKey(h)] = h; });
+    var cnt = function (k) { return list.filter(function (x) { return x.status === k; }).length; };
+    if (routeFilter !== "all" && !cnt(routeFilter)) routeFilter = "all";
+    var pills = [["all", "Todos", list.length]].concat(A.ROUTE_STATES.map(function (s) { return [s.key, s.label, cnt(s.key)]; }));
+    var rows = list.filter(function (x) { return routeFilter === "all" || x.status === routeFilter; }).map(function (x) {
+      var h = by[x.key];
+      return '<div class="routeitem" data-rkey="' + esc(x.key) + '">' + (h ? '<button class="item tap" type="button" data-person="' + esc(h.main.id) + '"><strong>' + esc(h.name) + "</strong><small>" + esc(areaName(effArea(h.main)) || "Sem grupo") + "</small></button>" : '<div class="item"><strong>' + esc(x.name) + "</strong><small>Cartão não encontrado (nome ou nascimento mudou)</small></div>") +
+        '<div class="routerow"><select data-rstatus aria-label="' + esc("Situação de " + x.name) + '">' + A.ROUTE_STATES.map(function (s) { return '<option value="' + s.key + '"' + (s.key === x.status ? " selected" : "") + ">" + s.label + "</option>"; }).join("") + '</select><button class="x" type="button" data-rdel aria-label="' + esc("Tirar " + x.name + " do roteiro") + '">✕</button></div>' +
+        '<input data-rnote type="text" autocomplete="off" maxlength="500" placeholder="Observação (opcional)" aria-label="' + esc("Observação sobre " + x.name) + '" value="' + esc(x.note) + '"></div>';
+    }).join("");
+    box.innerHTML = '<details class="box fold routebox" data-fold="route"' + (opened ? " open" : "") + "><summary><strong>📋 Roteiro da visita · " + list.length + "</strong></summary>" +
+      (list.length ? '<div class="pillrow" role="group" aria-label="Filtro do roteiro">' + pills.map(function (f) { return '<button class="pill" type="button" data-rfilter="' + f[0] + '" aria-pressed="' + (routeFilter === f[0]) + '">' + f[1] + "<small>" + f[2] + "</small></button>"; }).join("") + '</div><div class="routelist">' + rows + "</div>"
+        : '<p class="muted small">Ainda vazio. Abra o cartão de uma pessoa e toque em “＋ Adicionar ao roteiro”.</p>') +
+      '<p class="muted small">O roteiro é só seu: não muda relatórios nem alertas e vai junto no Back-up.</p></details>';
+  }
+  function routeItem(el) { var r = el.closest("[data-rkey]"), k = r && r.dataset.rkey; return (state.route || []).filter(function (x) { return x.key === k; })[0]; }
+  $("routeBox").addEventListener("click", function (e) {
+    var f = e.target.closest("[data-rfilter]"); if (f) { routeFilter = f.dataset.rfilter; renderRoute(); return; }
+    var d = e.target.closest("[data-rdel]"); if (d) { var it = routeItem(d); if (it) { state.route = A.routeRemove(state.route, it.key); touch(); renderRoute(); } return; }
+    var b = e.target.closest("[data-person]"); if (b) { lastList = null; navFrom(b, $("routeBox")); openPerson(b.dataset.person); }
+  });
+  $("routeBox").addEventListener("change", function (e) { if (!e.target.matches("[data-rstatus]")) return; state.route = A.routeClean(state.route); var it = routeItem(e.target); if (it) { it.status = e.target.value; touch(); renderRoute(); } });
+  $("routeBox").addEventListener("input", function (e) { if (!e.target.matches("[data-rnote]")) return; state.route = A.routeClean(state.route); var it = routeItem(e.target); if (it) { it.note = e.target.value; touch(); } });
+
+  // ---------- pasta base "S-21 Totais, S-1 e S-88": ver, digitar e corrigir; nunca vira grupo nem pessoa ----------
+  var CSH = [["count", "Relataram"], ["studies", "Estudos"], ["hours", "Horas"]], CS = CSH.slice(0, 2), ATT = [["meetings", "Reuniões"], ["total", "Total"], ["average", "Média"]];
+  var DOCS = {
+    totals: { icon: "📊", title: "S-21 de totais", tabs: [["pub", "Publicadores", CS], ["aux", "Auxiliares", CSH], ["rp", "Regulares", CSH]] },
+    s1: { icon: "🌐", title: "S-1 (jwhub)", tabs: [["gen", "Geral", [["active", "Publ. ativos"], ["weekend", "Assist. fim sem."]]], ["pub", "Publicadores", CS], ["aux", "Auxiliares", CSH], ["rp", "Regulares", CSH]] },
+    s88: { icon: "🏛️", title: "S-88 (assistência)", tabs: [["we", "Fim de semana", ATT], ["mw", "Meio de semana", ATT]] }
+  };
+  function docData(doc) { return doc === "totals" ? (state.totals || {}) : doc === "s1" ? (state.s1 || {}) : (state.s88 || {}); }
+  function docMonths(doc, data) {
+    data = data || docData(doc);
+    var keys = doc === "totals" ? ["pub", "aux", "rp"].reduce(function (a, k) { return a.concat(Object.keys(data[k] || {})); }, []) : Object.keys(data);
+    return keys.filter(function (k, i, a) { return a.indexOf(k) === i; }).sort();
+  }
+  /** Onde ficam os campos de um mês em cada documento; create = abrir espaço para digitar. */
+  function docCell(doc, data, tab, k, create) {
+    var blankM = function () { return { count: null, studies: null, hours: null }; };
+    if (doc === "totals") { if (!data[tab]) data[tab] = {}; if (!data[tab][k] && create) data[tab][k] = blankM(); return data[tab][k] || null; }
+    if (!data[k] && create) data[k] = {};
+    var m = data[k]; if (!m) return null;
+    if (doc === "s1") { if (tab === "gen") return m; if (!m[tab] && create) m[tab] = blankM(); return m[tab] || null; }
+    if (!m[tab] && create) m[tab] = { meetings: null, total: null, average: null };
+    return m[tab] || null;
+  }
+  function docInfo(doc) {
+    var ms = docMonths(doc); if (!ms.length) return "Vazio — toque para digitar";
+    var extra = doc === "totals" ? ["pub", "aux", "rp"].filter(function (k) { return Object.keys(state.totals[k] || {}).length; }).map(function (k) { return { pub: "Publicadores", aux: "Auxiliares", rp: "Regulares" }[k]; }).join(" · ") + " — " : "";
+    var selected = ms.filter(function (k) { return A.inPeriod(k, state.period); }).length;
+    return extra + ms.length + (ms.length === 1 ? " mês" : " meses") + " · " + shortM(ms[0]) + (ms.length > 1 ? " a " + shortM(ms[ms.length - 1]) : "") + (state.period.from ? " · " + selected + " no período" : "");
+  }
+  function docsHtml() {
+    var po = pendingObs(state.totals);
+    return '<section class="box docsbox"><h2 class="boxh">' + esc(DOCS_NAME) + '</h2><p class="muted small">Documentos da congregação inteira. Ficam à parte: não viram pessoas nem grupos. Toque para ver, digitar ou corrigir.</p>' + periodMark(true) +
+      ["totals", "s1", "s88"].map(function (d) { return '<button class="item tap docrow" type="button" data-doc="' + d + '"><strong>' + DOCS[d].icon + " " + DOCS[d].title + "</strong><small>" + esc(docInfo(d)) + "</small></button>"; }).join("") +
+      (po ? '<button class="pwarn docpend" type="button" data-doc="totals" data-pend="1">⚠ ' + po + (po === 1 ? " observação para decidir" : " observações para decidir") + " ›</button>" : "") +
+      '<div class="sheetbtns"><button class="soft" type="button" data-docimport>＋ Importar arquivos</button></div>' +
+      '<p class="muted small">Aceita o S-21 de totais e o S-88 em PDF ou Excel e o S-1 em PDF salvo do jwhub. A comparação aparece em Geral › Conferência dos totais.</p></section>';
+  }
+  var docEd = null;
+  function curYear() { return A.yearOfMonth(A.closedMonth()); }
+  function docYears(doc, data) {
+    var ys = docMonths(doc, data).map(A.yearOfMonth); [curYear(), curYear() - 1].forEach(function (y) { ys.push(y); });
+    return ys.filter(function (y, i, a) { return y && a.indexOf(y) === i; }).sort();
+  }
+  function openDoc(doc, pend) {
+    var data = JSON.parse(JSON.stringify(docData(doc))), ys = docYears(doc, data), ms = docMonths(doc, data);
+    var year = ms.length ? A.yearOfMonth(ms[ms.length - 1]) : curYear(), tab = DOCS[doc].tabs[0][0];
+    if (state.period.to && ms.some(function (k) { return A.yearOfMonth(k) === A.yearOfMonth(state.period.to); })) year = A.yearOfMonth(state.period.to);
+    if (pend) ["rp", "aux", "pub"].forEach(function (kd) { Object.keys(data[kd] || {}).sort().reverse().forEach(function (k) { if (A.obsPending(data[kd][k])) { tab = kd; year = A.yearOfMonth(k); } }); });
+    if (ys.indexOf(year) < 0) year = ys[ys.length - 1];
+    docEd = { doc: doc, data: data, tab: tab, year: year, dirty: false };
+    lastList = null; renderDoc(); showSheet();
+  }
+  function renderDoc() {
+    var e = docEd; if (!e) return;
+    var D = DOCS[e.doc], tab = D.tabs.filter(function (t) { return t[0] === e.tab; })[0], cols = tab[2];
+    $("sheetTitle").textContent = D.title + " · " + (e.year - 1) + "/" + e.year;
+    var pills = function (attr, list, cur, lbl) { return '<div class="pillrow" role="group" aria-label="' + lbl + '">' + list.map(function (x) { return '<button class="pill" type="button" ' + attr + '="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '">' + esc(x[1]) + "</button>"; }).join("") + "</div>"; };
+    var rows = A.serviceMonths(e.year).map(function (k) {
+      var c = docCell(e.doc, e.data, e.tab, k, false) || {};
+      var tr = '<tr class="' + periodClass(k) + '"><th>' + esc(shortM(k)) + "</th>" + cols.map(function (col) { return '<td><input type="text" inputmode="decimal" autocomplete="off" data-dk="' + col[0] + '" data-dm="' + k + '" value="' + esc(c[col[0]] == null ? "" : String(c[col[0]]).replace(".", ",")) + '" aria-label="' + esc(col[1] + " · " + A.label(k)) + '"></td>'; }).join("") + "</tr>";
+      if (e.doc === "totals" && c.note && (e.obs || (c.options && c.options.length > 1))) tr += '<tr class="obsline ' + periodClass(k) + '"><td colspan="' + (cols.length + 1) + '"><small>Obs.: “' + esc(c.note) + "”</small>" + obsAsk(c, 'data-dpick="' + k + '" data-v') + "</td></tr>";
+      return tr;
+    }).join("");
+    $("sheetBody").innerHTML = '<div class="doced">' + pills("data-dyear", docYears(e.doc, e.data).map(function (y) { return [y, (y - 1) + "/" + y]; }), e.year, "Ano de serviço") + pills("data-dtab", D.tabs, e.tab, "Parte do documento") + periodMark(true) +
+      '<div class="tscroll"><table class="ttable dtable"><thead><tr><th>Mês</th>' + cols.map(function (c) { return "<th>" + esc(c[1]) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table></div>" +
+      '<p class="muted small">Campo vazio continua vazio; o zero só vale quando digitado.' + (e.doc === "s88" ? " A média é calculada quando Reuniões e Total estão preenchidos." : e.doc === "s1" ? " “Assist. fim sem.” é comparada com o S-88." : "") + '</p>' +
+      (e.doc === "totals" ? '<label class="obstoggle"><input type="checkbox" data-dobs' + (e.obs ? " checked" : "") + '> Mostrar as observações originais do arquivo</label>' : "") +
+      '<button class="link" type="button" data-dclear>Limpar este ano</button>' +
+      '<div class="sheetbtns impfoot"><button class="ghost" type="button" data-dcancel>Cancelar</button><button class="primary" type="button" data-dsave>Salvar</button></div></div>';
+  }
+  function saveDoc() {
+    var e = docEd; if (!e) return; docEd = null;
+    if (e.doc === "totals") { state.totals = A.pruneTotals(e.data); ["pub", "aux", "rp"].forEach(function (kd) { Object.keys(state.totals[kd]).forEach(function (k) { var m = state.totals[kd][k]; if (m.options && m.pick !== undefined) rememberChoice(kd, k, m); }); }); }
+    else if (e.doc === "s1") state.s1 = A.pruneS1(e.data);
+    else state.s88 = A.pruneS88(e.data);
+    $("sheet").close(); fixPeriod(); recalc(); touch(); render(); say(DOCS[e.doc].title + " salvo. A conferência foi recalculada.");
+  }
+  $("sheetBody").addEventListener("input", function (ev) {
+    var el = ev.target; if (!docEd || !el.dataset || !el.dataset.dk) return;
+    var c = docCell(docEd.doc, docEd.data, docEd.tab, el.dataset.dm, true); c[el.dataset.dk] = A.numIn(el.value); docEd.dirty = true;
+    if (docEd.doc === "totals" && el.dataset.dk === "count" && c.options) { if (c.count == null) delete c.pick; else c.pick = c.count; }
+    if (docEd.doc === "s88" && el.dataset.dk !== "average" && c.meetings && c.total != null) { c.average = Math.round(c.total / c.meetings); var av = $("sheetBody").querySelector('[data-dk="average"][data-dm="' + el.dataset.dm + '"]'); if (av) av.value = String(c.average); }
+  });
+  $("sheetBody").addEventListener("click", function (ev) {
+    if (!docEd) return; var el = ev.target, b;
+    if ((b = el.closest("[data-dyear]"))) { docEd.year = +b.dataset.dyear; renderDoc(); return; }
+    if ((b = el.closest("[data-dtab]"))) { docEd.tab = b.dataset.dtab; renderDoc(); return; }
+    if ((b = el.closest("[data-dpick]"))) { var c = docCell("totals", docEd.data, docEd.tab, b.dataset.dpick, false); if (c) { c.pick = b.dataset.v === "none" ? "none" : +b.dataset.v; c.count = c.pick === "none" ? null : c.pick; docEd.dirty = true; renderDoc(); } return; }
+    if (el.closest("[data-dclear]")) { A.serviceMonths(docEd.year).forEach(function (k) { if (docEd.doc === "totals") ["pub", "aux", "rp"].forEach(function (kd) { if (docEd.data[kd]) delete docEd.data[kd][k]; }); else delete docEd.data[k]; }); docEd.dirty = true; renderDoc(); return; }
+    if (el.closest("[data-dcancel]")) { docEd = null; $("sheet").close(); return; }
+    if (el.closest("[data-dsave]")) saveDoc();
+  });
+  $("sheetBody").addEventListener("change", function (ev) { if (docEd && ev.target.matches && ev.target.matches("[data-dobs]")) { docEd.obs = ev.target.checked; renderDoc(); } });
+  $("sheet").addEventListener("close", function () { docEd = null; });
+  $("area").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-doc]"); if (b) { openDoc(b.dataset.doc, !!b.dataset.pend); return; }
+    if (ev.target.closest("[data-docimport]")) { $("docsIn").click(); }
+  });
+  $("docsIn").addEventListener("change", function (ev) { var files = Array.from(ev.target.files); ev.target.value = ""; if (files.length) addFiles(files, null); });
+  document.addEventListener("click", function (ev) { if (!ev.target.closest("[data-opendocs]")) return; state.active = "docs"; render(); window.scrollTo({ top: 0 }); });
+
   // ---------- anotações (da pílula ativa) ----------
   function noteOf(id) { if (id === "all") return state.notes; if (id === "rp") return state.pioneersNote; var g = state.groups.filter(function (x) { return x.id === id; })[0]; return g ? g.note : ""; }
   function renderNotes() {
+    if (state.active === "docs") return;
     $("noteTitle").textContent = state.active === "all" ? "Anotações gerais" : "Anotações — " + areaName(state.active);
     $("note").value = noteOf(state.active) || "";
   }
   function renderTabs() {
-    var tabs = [{ id: "all", name: "Geral" }].concat(areas());
+    var left = $("tabs").scrollLeft;
+    var tabs = [{ id: "all", name: "Geral" }].concat(areas()).concat([{ id: "docs", name: DOCS_NAME }]);
     if (!tabs.some(function (t) { return t.id === state.active; })) state.active = "all";
     $("tabs").innerHTML = tabs.map(function (t) {
       var n = A.people(t.id === "all" ? state.cards : cardsOf(t.id)).length;
+      if (t.id === "docs") return '<button class="pill docpill" role="tab" data-tab="docs" aria-selected="' + (state.active === "docs") + '">' + esc(DOCS_NAME) + "<small>" + ["totals", "s1", "s88"].filter(function (d) { return docMonths(d).length; }).length + "</small></button>";
       if (t.id === "in") return '<button class="pill inpill" role="tab" data-tab="in" aria-selected="' + (state.active === "in") + '">Inativos<small>' + n + "</small></button>";
       return '<button class="pill" role="tab" data-tab="' + t.id + '" aria-selected="' + (t.id === state.active) + '">' + (state.done[t.id] ? '<i class="done" aria-label="analisado">✓</i>' : "") + esc(t.id === "rp" ? "Pioneiros reg." : t.name) + "<small>" + n + "</small></button>";
     }).join("") + '<button class="pill add" data-addgroup>+ Grupo</button>';
+    $("tabs").scrollLeft = left;
   }
+
+  function centerGroup() {
+    var row = $("tabs"), active = row.querySelector('[aria-selected="true"]');
+    if (!active) return;
+    var r = row.getBoundingClientRect(), b = active.getBoundingClientRect();
+    row.scrollTo({ left: row.scrollLeft + b.left - r.left - (r.width - b.width) / 2, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+  function selectGroup(id) { state.active = id; render(); centerGroup(); }
+  $("groupJump").addEventListener("click", function () {
+    $("groupChoices").replaceChildren();
+    $("tabs").querySelectorAll("[data-tab]").forEach(function (tab) {
+      var b = tab.cloneNode(true);
+      b.removeAttribute("role"); b.removeAttribute("aria-selected");
+      b.setAttribute("aria-pressed", String(tab.dataset.tab === state.active));
+      $("groupChoices").appendChild(b);
+    });
+    $("groupDlg").showModal();
+  });
+  $("groupClose").addEventListener("click", function () { $("groupDlg").close(); });
+  $("groupDlg").addEventListener("click", function (e) { if (e.target === $("groupDlg")) $("groupDlg").close(); });
+  $("groupChoices").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-tab]"); if (!b) return;
+    $("groupDlg").close(); selectGroup(b.dataset.tab);
+    var active = $("tabs").querySelector('[aria-selected="true"]'); if (active) active.focus({ preventScroll: true });
+  });
 
   function render() {
     var ps = $("pautaSub"); if (ps) ps.textContent = "Arquivo .visitasc" + (recsCount() ? " · " + recsCount() + (recsCount() === 1 ? " recomendado incluído" : " recomendados incluídos") : "") + (((state.progress || []).length || autoPeriods().length) && state.cards.length ? " · com Progresso" : "");
@@ -1177,14 +1679,17 @@
     renderPeriod();
     renderTabs();
     var g = state.groups.filter(function (x) { return x.id === state.active; })[0];
-    $("area").innerHTML = state.active === "all" ? allHtml() : areaHtml(state.active, g || null);
+    var docs = state.active === "docs";
+    $("area").innerHTML = docs ? docsHtml() : state.active === "all" ? allHtml() : areaHtml(state.active, g || null);
+    $("noteBox").hidden = docs;
     openCards.forEach(function (id) { var d = document.querySelector('.card[data-id="' + id + '"]'); if (d) d.open = true; });
     renderSummary();
     renderTotals();
     renderExtras();
     renderGoals();
     renderNotes();
-    var w = $("welcome"), empty = !state.cards.length && !hasTotals(); if (w) w.hidden = !empty; document.body.classList.toggle("anz-empty", empty);
+    renderFind(); renderPend(); renderCoverage(); renderRoute(); renderRemind();
+    var w = $("welcome"), empty = noData() && state.active !== "docs"; if (w) w.hidden = !empty; document.body.classList.toggle("anz-empty", empty);
   }
 
   // ---------- eventos ----------
@@ -1200,18 +1705,18 @@
   });
   $("tabs").addEventListener("click", function (e) {
     if (e.target.closest("[data-addgroup]")) {
-      var g = { id: uid("g"), name: "Grupo " + (state.groups.length + 1), overseer: "", note: "" };
-      state.groups.push(g); state.active = g.id; touch(); render();
+      var g = { id: uid("g"), name: A.nextGroupName(state.groups), overseer: "", note: "" };
+      state.groups.push(g); state.active = g.id; touch(); render(); centerGroup();
       var inp = document.querySelector('#area [data-g="name"]'); if (inp) inp.select();
       return;
     }
-    var b = e.target.closest("[data-tab]"); if (b) { state.active = b.dataset.tab; render(); }
+    var b = e.target.closest("[data-tab]"); if (b) selectGroup(b.dataset.tab);
   });
   $("rule").addEventListener("change", function (e) { state.studyRule = e.target.value; touch(); renderSummary(); });
   $("rpList").addEventListener("click", function (e) { var b = e.target.closest("[data-person]"); if (b) { lastList = null; navFrom(b, $("rpList")); openPerson(b.dataset.person); } });
   $("importData").addEventListener("click", function () { $("dataIn").click(); });
   $("dataIn").addEventListener("change", function (e) { var items = Array.from(e.target.files).map(function (f) { return { path: f.name, file: f }; }); e.target.value = ""; if (items.length) previewImport(items); });
-  $("tiles").addEventListener("click", function (e) { var b = e.target.closest("[data-tile]"); if (b) openList(b.dataset.tile); });
+  $("tiles").addEventListener("click", function (e) { var b = e.target.closest("[data-tile]"); if (b) { listFilter.elder = listFilter.ms = listFilter.noStudies = false; openList(b.dataset.tile); } });
   $("sheetClose").addEventListener("click", function () { $("sheet").close(); });
   $("sheet").addEventListener("click", function (e) { if (e.target === $("sheet")) $("sheet").close(); });
   $("note").addEventListener("input", function (e) {
@@ -1323,43 +1828,53 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
   $("save").addEventListener("click", function () {
-    if (!state.cards.length) { say("Adicione cartões antes de salvar."); return; }
+    if (noData()) { say("Adicione cartões, assistência, totais ou a lista A-2 antes de salvar."); return; }
     var data = Object.assign(snapshot(), { savedAt: new Date().toISOString() });
     download(JSON.stringify(data), "analise-" + slug(state.congregation) + "-" + today() + ".json", "application/json;charset=utf-8");
     dirty = false; say("");
+    try { localStorage.removeItem(CHG_KEY); localStorage.removeItem(SNOOZE_KEY); } catch (e) {}
+    renderRemind();
   });
   $("open").addEventListener("click", function () {
-    if (dirty && state.cards.length) { askConfirm("Abrir outra análise? O que não foi salvo nesta será perdido.", function () { $("openFile").click(); }, "Abrir outra"); return; }
+    if (dirty && !noData()) { askConfirm("Abrir outra análise? O que não foi salvo nesta será perdido.", function () { $("openFile").click(); }, "Abrir outra"); return; }
     $("openFile").click();
   });
   $("openFile").addEventListener("change", async function (e) {
     var f = e.target.files[0]; e.target.value = ""; if (!f) return;
     try {
       var d = JSON.parse(await f.text());
+      if (!d || d.app !== "visitasc-analisador" || !Array.isArray(d.cards)) throw new Error("formato");
+      protect("abrir outra análise");
       loadData(d); dirty = false; say(""); render();
     } catch (err) { say("Este arquivo não é uma análise salva pelo Analisador de congregações."); }
   });
   function loadData(d) {
       if (!d || d.app !== "visitasc-analisador" || !Array.isArray(d.cards) || !Array.isArray(d.groups)) throw new Error("formato");
       var groups = d.groups.filter(function (g) { return g && g.id; }).map(function (g) { return { id: String(g.id), name: String(g.name || ""), overseer: String(g.overseer || ""), note: String(g.note || "") }; });
-      if (!groups.length) groups = blank().groups;
       var ids = groups.map(function (g) { return g.id; }).concat(["rp"]);
       var cards = d.cards.filter(function (p) { return p && Array.isArray(p.months) && p.months.length === 12; }).map(function (p) {
         if (!p.id) p.id = uid("c");
-        if (ids.indexOf(p.area) < 0) p.area = groups[0].id;
+        if (ids.indexOf(p.area) < 0) { if (!groups.length) { groups.push({ id: "g" + Date.now().toString(36), name: "Grupo 1", overseer: "", note: "" }); ids.push(groups[0].id); } p.area = groups[0].id; }
         return p;
       });
       var yr = d.year ? Number(d.year) : A.yearOfMonth(d.period && d.period.to);
       state = { congregation: String(d.congregation || ""), period: d.period || { from: "", to: "" }, studyRule: d.studyRule || "last", year: yr, preset: d.preset || (d.period && d.period.from ? "custom" : "6m"), active: "all", groups: groups, pioneersNote: String(d.pioneersNote || ""), notes: String(d.notes || ""), done: d.done && typeof d.done === "object" ? d.done : {}, prDecisions: d.prDecisions && typeof d.prDecisions === "object" ? d.prDecisions : {}, notInactive: d.notInactive && typeof d.notInactive === "object" ? d.notInactive : {}, confirm: d.confirm && typeof d.confirm === "object" ? d.confirm : {}, desigFilters: Object.assign(A.desigDefaults(), d.desigFilters && typeof d.desigFilters === "object" ? d.desigFilters : {}), desigDecisions: Object.assign({ ms: {}, el: {} }, d.desigDecisions && typeof d.desigDecisions === "object" ? d.desigDecisions : {}), totals: Object.assign({ pub: {}, aux: {}, rp: {} }, d.totals && typeof d.totals === "object" ? d.totals : {}), s88: d.s88 && typeof d.s88 === "object" ? d.s88 : {}, decMeta: d.decMeta && typeof d.decMeta === "object" ? d.decMeta : {}, recs: d.recs && typeof d.recs === "object" ? d.recs : {}, progress: cleanProgress(d.progress), progressAuto: cleanAuto(d.progressAuto), cards: cards };
+      state.reviewed = d.reviewed && typeof d.reviewed === "object" ? d.reviewed : {};
+      state.s1 = A.pruneS1(d.s1 && typeof d.s1 === "object" ? d.s1 : {}); state.obsChoice = d.obsChoice && typeof d.obsChoice === "object" ? d.obsChoice : {};
+      state.a2 = A.a2Clean(d.a2);
+      dropAutoEmpty();
+      state.route = A.routeClean(d.route); state.importIssues = cleanIssues(d.importIssues);
       if (d.active) state.active = String(d.active);
       openAreas = {}, openYear = {}, openPeople = {}; fixPeriod(); recalc(); scheduleSave();
   }
   $("clear").addEventListener("click", function () {
-    askConfirm("Limpar grupos, cartões e anotações deste aparelho?", doClear, "Limpar tudo");
+    askConfirm("Limpar grupos, cartões e anotações deste aparelho? A cópia de recuperação também será apagada.", doClear, "Limpar tudo");
   });
   function doClear() {
     state = blank(); openAreas = {}, openYear = {}, openPeople = {}; dirty = false; recalc(); say(""); render();
     store.del().catch(function () {}); try { localStorage.removeItem(LS_KEY); } catch (e) {}
+    dropRecovery(); try { localStorage.removeItem(CHG_KEY); localStorage.removeItem(SNOOZE_KEY); } catch (e) {}
+    clearTimeout(saveT); setSave("idle"); renderRemind();
   }
 
   // ---------- guardar no aparelho (atualizar a página não apaga; só "Limpar tudo") ----------
@@ -1367,16 +1882,67 @@
   var store = (function () {
     function db() { return new Promise(function (res, rej) { if (!window.indexedDB) return rej(new Error("sem idb")); var r = indexedDB.open("analisador", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); }
     function tx(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction("kv", mode), st = t.objectStore("kv"), q = fn(st); t.oncomplete = function () { res(q && q.result); }; t.onerror = function () { rej(t.error); }; }); }); }
-    return { get: function () { return tx("readonly", function (s) { return s.get("state"); }); }, put: function (v) { return tx("readwrite", function (s) { s.put(v, "state"); }); }, del: function () { return tx("readwrite", function (s) { s.delete("state"); }); } };
+    return { get: function (k) { return tx("readonly", function (s) { return s.get(k || "state"); }); }, put: function (v, k) { return tx("readwrite", function (s) { s.put(v, k || "state"); }); }, del: function (k) { return tx("readwrite", function (s) { s.delete(k || "state"); }); } };
   })();
-  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, confirm: state.confirm || {}, desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, recs: state.recs, progress: state.progress || [], progressAuto: cleanAuto(state.progressAuto), cards: state.cards }; }
+  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, confirm: state.confirm || {}, reviewed: state.reviewed || {}, route: A.routeClean(state.route), importIssues: cleanIssues(state.importIssues), desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, s1: state.s1 || {}, obsChoice: state.obsChoice || {}, a2: A.a2Clean(state.a2), recs: state.recs, progress: state.progress || [], progressAuto: cleanAuto(state.progressAuto), cards: state.cards }; }
+  // Só mostra "Guardado" depois que a gravação terminou; se os dois meios falharem, avisa e oferece o Back-up.
+  var saveSeq = 0, saveSt = "idle";
+  function setSave(st) {
+    saveSt = st;
+    var chip = $("saveChip"), txt = st === "saving" ? "Guardando…" : st === "saved" ? "✓ Guardado" : st === "failed" ? "⚠ Não guardado" : "";
+    chip.textContent = txt; chip.hidden = !txt; chip.classList.toggle("bad", st === "failed");
+    $("saveState").textContent = st === "saving" ? "Guardando neste aparelho…" : st === "failed" ? "⚠ Não foi possível guardar neste aparelho. Salve a análise em arquivo agora." : st === "saved" ? "✓ Guardado neste aparelho" : "Tudo o que você faz fica guardado neste aparelho.";
+    $("saveState").classList.toggle("bad", st === "failed");
+    $("saveWarn").hidden = st !== "failed";
+  }
   function scheduleSave() {
-    clearTimeout(saveT);
+    clearTimeout(saveT); setSave("saving");
     saveT = setTimeout(function () {
-      var d = JSON.parse(JSON.stringify(snapshot()));
-      store.put(d).catch(function () { try { localStorage.setItem(LS_KEY, JSON.stringify(d)); } catch (e) {} });
+      var d = JSON.parse(JSON.stringify(snapshot())), my = ++saveSeq;
+      var end = function (st) { if (my === saveSeq) setSave(st); };
+      store.put(d).then(function () { end("saved"); }, function () { try { localStorage.setItem(LS_KEY, JSON.stringify(d)); end("saved"); } catch (e) { end("failed"); } });
     }, 400);
   }
+
+  // ---------- recuperação local: só a última cópia, feita antes de importar, trocar ou abrir outra análise ----------
+  var REC_KEY = "analisador.recovery", CHG_KEY = "analisador.changedAt", SNOOZE_KEY = "analisador.backupSnooze", recMeta = null;
+  function recInfo(r) { return r && r.data ? { at: r.at, reason: r.reason, congregation: r.data.congregation || "", period: r.data.period || {}, cards: (r.data.cards || []).length } : null; }
+  function protect(reason) {
+    try {
+      if (noData()) return;
+      var r = { at: new Date().toISOString(), reason: reason, data: JSON.parse(JSON.stringify(snapshot())) };
+      recMeta = recInfo(r); renderRecovery();
+      store.put(r, "recovery").catch(function () { try { localStorage.setItem(REC_KEY, JSON.stringify(r)); } catch (e) { recMeta = null; renderRecovery(); } });
+    } catch (e) { console.warn("[Analisador] Cópia de recuperação não feita:", e); }
+  }
+  function readRecovery() { return store.get("recovery").catch(function () { return null; }).then(function (r) { if (r) return r; try { return JSON.parse(localStorage.getItem(REC_KEY) || "null"); } catch (e) { return null; } }); }
+  function dropRecovery() { recMeta = null; store.del("recovery").catch(function () {}); try { localStorage.removeItem(REC_KEY); } catch (e) {} renderRecovery(); }
+  function dayTime(iso) { var d = new Date(iso); return isNaN(d) ? "" : String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + " às " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  function recLabel(m) { return [(m.congregation || "Sem nome"), m.period && m.period.from ? A.label(m.period.from) + " a " + A.label(m.period.to) : "", m.cards + (m.cards === 1 ? " cartão" : " cartões"), dayTime(m.at)].filter(Boolean).join(" · "); }
+  function renderRecovery() {
+    var b = $("recover"); b.hidden = !recMeta;
+    $("recNote").textContent = recMeta ? "Só a última cópia fica guardada. Limpar os dados do navegador também apaga esta cópia; para segurança, use “Salvar análise”." : "Antes de importar, trocar cartão ou abrir outra análise, o Analisador guarda aqui uma cópia de recuperação.";
+    if (recMeta) $("recoverSub").textContent = "Antes de: " + recMeta.reason + " — " + recLabel(recMeta);
+  }
+  $("recover").addEventListener("click", function () {
+    if (!recMeta) return;
+    askConfirm("Restaurar a análise guardada? " + recLabel(recMeta) + ". A análise aberta agora passa a ser a cópia de recuperação.", function () {
+      readRecovery().then(function (r) {
+        if (!r || !r.data) { say("A cópia de recuperação não está mais neste aparelho."); dropRecovery(); return; }
+        var had = state.cards.length;
+        if (had) protect("restauração");
+        try { loadData(r.data); dirty = false; render(); say("Análise restaurada" + (had ? ". A anterior ficou guardada em 📤 Back-up › Recuperação local." : ".")); if (!had) dropRecovery(); }
+        catch (e) { say("Não foi possível restaurar esta cópia."); }
+      });
+    }, "Restaurar");
+  });
+  // Lembrete discreto de Back-up: alterações sem arquivo de Back-up há 3 dias ou mais.
+  function noteChange() { try { if (!localStorage.getItem(CHG_KEY)) localStorage.setItem(CHG_KEY, new Date().toISOString()); } catch (e) {} }
+  function renderRemind() {
+    var n = 0; try { n = state.cards.length ? A.backupDue(Date.now(), localStorage.getItem(CHG_KEY), localStorage.getItem(SNOOZE_KEY)) : 0; } catch (e) {}
+    $("backupRemind").hidden = !n; if (n) $("remindText").textContent = "💾 Há alterações sem Back-up há " + n + " dias.";
+  }
+  $("remindX").addEventListener("click", function () { try { localStorage.setItem(SNOOZE_KEY, new Date().toISOString()); } catch (e) {} renderRemind(); });
   window.addEventListener("pagehide", function () { if (saveT) { clearTimeout(saveT); saveT = null; try { localStorage.setItem(LS_KEY, JSON.stringify(snapshot())); } catch (e) {} } });
   $("recalc").addEventListener("click", function () { fixPeriod(); recalc(); render(); say("Dados recalculados com as mudanças dos cartões."); });
   $("mergePeople").addEventListener("click", function () {
@@ -1632,7 +2198,7 @@
               if (n % 2 === 0) page.drawRectangle({ x: M, y: y - 12, width: W - 2 * M, height: 15, color: soft });
               page.drawText(fit(rw[1], font, 9, lw - 14), { x: M + 12, y: y - 9, size: 9, font: font, color: ink });
               ms.forEach(function (k, j) { page.drawText(String(Math.round(tt.rows[k][rw[0]] * 10) / 10), { x: M + lw + j * cw + 4, y: y - 9, size: 9, font: font, color: ink }); });
-              if (last && !/Reported$/.test(rw[0])) { var sum = tt.months.reduce(function (q, k) { return q + tt.rows[k][rw[0]]; }, 0); page.drawText(String(Math.round(sum * 10) / 10), { x: M + lw + ms.length * cw + 4, y: y - 9, size: 9, font: bold, color: ink }); }
+              var tv = A.totalOf(tt, rw[0]); if (last && tv !== "") { page.drawText(String(tv), { x: M + lw + ms.length * cw + 4, y: y - 9, size: 9, font: bold, color: ink }); }
               y -= 15;
             });
           });
@@ -1752,7 +2318,7 @@
     catch (e) { throw new Error("O pacote recebido está danificado."); }
   }
   function sheetOpen(title, html) { clearInterval(dropTimer); $("sheetTitle").textContent = title; $("sheetBody").innerHTML = html; showSheet(); }
-  $("sheet").addEventListener("close", function () { clearInterval(dropTimer); dropStopCam(); finishClosedLink(); });
+  $("sheet").addEventListener("close", function () { clearInterval(dropTimer); dropStopCam(); finishClosedLink(); cancelStaged(); });
   $("dropOut").addEventListener("click", function () {
     if (!state.cards.length) { say("Adicione cartões antes de enviar."); return; }
     sheetOpen("📡 Enviar sem fio", '<p class="muted small">O pacote é criptografado neste aparelho; o servidor não consegue ler. Vale 10 minutos e uma única leitura.</p>' +
@@ -1801,8 +2367,8 @@
       var r = await receiveDrop(raw);
       if (r.kind !== "analise") throw new Error("Este código é para a Pauta do Visita SC, não para o Analisador.");
       var d = JSON.parse(r.text);
-      var apply = function () { try { loadData(d); dirty = false; render(); $("sheet").close(); say("Análise recebida."); } catch (err) { $("dropErr").textContent = "O conteúdo recebido não é uma análise válida."; } };
-      if (dirty && state.cards.length) { $("sheet").close(); askConfirm("Abrir a análise recebida? O que não foi salvo nesta será perdido.", function () { loadData(d); dirty = false; render(); say("Análise recebida."); }, "Abrir recebida"); }
+      var apply = function () { try { protect("análise recebida"); loadData(d); dirty = false; render(); $("sheet").close(); say("Análise recebida."); } catch (err) { $("dropErr").textContent = "O conteúdo recebido não é uma análise válida."; } };
+      if (dirty && !noData()) { $("sheet").close(); askConfirm("Abrir a análise recebida? O que não foi salvo nesta será perdido.", function () { protect("análise recebida"); loadData(d); dirty = false; render(); say("Análise recebida."); }, "Abrir recebida"); }
       else apply();
     } catch (err) { if ($("dropErr")) $("dropErr").textContent = err.message || "Não foi possível receber."; }
     finally { if (go) go.disabled = false; }
@@ -1863,5 +2429,6 @@
     // Atualizar a página (F5) também recalcula, igual a "⟳ Recalcular dados".
     try { fixPeriod(); recalc(); } catch (e) { console.warn("[Analisador] Recalcular ao abrir falhou:", e); }
     render();
+    readRecovery().then(function (r) { recMeta = recInfo(r); renderRecovery(); });
   })();
 })();

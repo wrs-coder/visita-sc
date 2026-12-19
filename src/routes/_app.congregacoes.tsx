@@ -48,6 +48,8 @@ import { pickFile, saveBlob } from "@/lib/share";
 import { supabase } from "@/integrations/supabase/client";
 import { BigEvents } from "@/components/circuit/BigEvents";
 import { CircuitHeader } from "@/components/circuit/CircuitHeader";
+import { useCircuits } from "@/hooks/use-circuits";
+import { keepActiveCongs } from "@/lib/circuits";
 import { useTranslation } from "react-i18next";
 
 // Pequeno cartão para o superintendente visualizar/copiar a senha que um ancião
@@ -148,11 +150,8 @@ function Page() {
   const [busy, setBusy] = useState(false);
   const [importRows, setImportRows] = useState<ReturnType<typeof buildRows> | null>(null);
   const [importCircuit, setImportCircuit] = useState<string | null>(null);
-  const [profileCircuit, setProfileCircuit] = useState<string | null>(null);
-  useEffect(() => {
-    if (!user) return;
-    void supabase.from("profiles").select("circuit").eq("id", user.id).maybeSingle().then(({ data }) => setProfileCircuit(data?.circuit?.trim() || null));
-  }, [user]);
+  // Com mais de um circuito, a tela mostra e cria congregações no circuito ativo.
+  const { name: profileCircuit, activeId: circuitId, reload: reloadCircuits } = useCircuits();
 
   const isSuper = role === "superintendent";
   const [section, setSection] = useState<"congregations" | "events">("congregations");
@@ -175,7 +174,7 @@ function Page() {
     if (!user) return;
     setLoading(true);
     const { data: res } = await readFnWithMirrorSafe("congregations:list", () => fnList());
-    if (res?.ok) setList(res.data as Congregation[]);
+    if (res?.ok) setList(keepActiveCongs(res.data as Congregation[]));
     else if (res) toast.error(res.error);
     const { data: er } = await readFnWithMirrorSafe("congregations:elders", () => fnElders());
     if (er?.ok) setElders(er.data as Elder[]);
@@ -207,7 +206,7 @@ function Page() {
       return;
     }
     setBusy(true);
-    const res = await fnCreate({ data: { name, inviteCode: code } });
+    const res = await fnCreate({ data: { name, inviteCode: code, ...(circuitId ? { circuitId } : {}) } });
     setBusy(false);
     if (!res.ok) {
       toast.error(res.error);
@@ -216,6 +215,7 @@ function Page() {
     toast.success("Congregação criada");
     setForm({ name: "", invite_code: "" });
     setOpenNew(false);
+    void reloadCircuits(true);
     load();
   };
 
@@ -340,7 +340,7 @@ function Page() {
         </div>
         {importRows && (
           <CongregationImportDialog open onOpenChange={(v) => { if (!v) setImportRows(null); }} initial={importRows} existing={list}
-            onCreate={async (name, code) => { const r = await fnCreate({ data: { name, inviteCode: code } }); return r.ok ? { ok: true } : { ok: false, error: r.error }; }}
+            onCreate={async (name, code) => { const r = await fnCreate({ data: { name, inviteCode: code, ...(circuitId ? { circuitId } : {}) } }); if (r.ok) void reloadCircuits(true); return r.ok ? { ok: true } : { ok: false, error: r.error }; }}
             onRename={async (id, name, code) => { const r = await fnUpdate({ data: { id, name, inviteCode: code } }); return r.ok ? { ok: true } : { ok: false, error: r.error }; }}
             onDone={load} />
         )}

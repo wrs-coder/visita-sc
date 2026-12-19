@@ -1101,7 +1101,6 @@
       "header": "Notas Privadas — Confidencial",
       "footerConfidential": "Confidencial — uso exclusivo del superintendente",
       "page": "Página {{page}} de {{total}}",
-      "fileName": "notas-privadas",
       "categoryFallback": "Nota"
     },
     "whatsapp": {
@@ -1875,7 +1874,10 @@
       "saving": "Guardando… {{pct}}%",
       "zoomIn": "Acercar",
       "zoomOut": "Alejar",
-      "zoomReset": "Tamaño normal"
+      "zoomReset": "Tamaño normal",
+      "stripTitle": "Multimedia ({{count}})",
+      "stripCollapse": "Ocultar multimedia",
+      "stripExpand": "Mostrar multimedia"
     },
     "topics": {
       "create": "Crear tema",
@@ -2070,10 +2072,6 @@
     "notFound": "Referencia no encontrada",
     "didYouMean": "¿Quisiste decir:"
   },
-  "bibleHistory": {
-    "title": "Consultas recientes",
-    "clear": "Limpiar"
-  },
   "appUpdate": {
     "availableTitle": "Nueva versión disponible",
     "availableDesc": "La versión {{latest}} ya está en Play Store.",
@@ -2160,7 +2158,14 @@
     "noBackupYet": "Aún no se ha hecho ninguna copia en este dispositivo.",
     "bibleGroup": "Biblia",
     "startReading": "Empezar a leer",
-    "toCommentEmpty": "Las notas marcadas con ⭐ aparecen aquí."
+    "toCommentEmpty": "Las notas marcadas con ⭐ aparecen aquí.",
+    "fullscreen": "Pantalla completa",
+    "fullscreenExit": "Salir de pantalla completa",
+    "fontDown": "Reducir la letra",
+    "fontUp": "Aumentar la letra",
+    "readMode": "Leer",
+    "editMode": "Editar",
+    "moveFolder": "Carpeta"
   },
   "studyPersonal": {
     "bible": "Biblia",
@@ -2323,7 +2328,8 @@
       "ministry": "Seamos mejores maestros",
       "living": "Nuestra vida cristiana",
       "close": "Conclusión"
-    }
+    },
+    "byParticipants": "Por participantes"
   },
   "syncPaused": {
     "title": "Sincronización detenida",
@@ -2464,6 +2470,91 @@
       "checklist": {
         "link_or_notes": "Respuesta u observación de los ancianos"
       }
+    }
+  },
+  "files": {
+    "program": "Programa de la visita",
+    "board": "Tablero de anuncios",
+    "boardSimple": "Simplificado",
+    "execReport": "Informe ejecutivo",
+    "execElders": "Informe ejecutivo de los ancianos",
+    "agenda": "Agenda de la reunión de ancianos",
+    "privateNotes": "Notas privadas",
+    "checklist": "Lista de verificación",
+    "visitReport": "Informe de la visita",
+    "itinerary": "Itinerario",
+    "calendar": "Calendario",
+    "timerReport": "Informe de Tiempo",
+    "congregation": "Congregación {{name}}"
+  },
+  "agendaLocal": {
+    "general": "Notas generales",
+    "item": "Notas",
+    "itemPh": "Notas de este asunto",
+    "suggestedBy": "Quién lo propuso",
+    "sources": "Fuentes",
+    "untitled": "Asunto"
+  },
+  "account": {
+    "devices": {
+      "title": "Dispositivos conectados",
+      "help": "Dispositivos en los que tu cuenta está abierta. Desconectar cierra la cuenta solo en ese dispositivo.",
+      "thisDevice": "Este dispositivo",
+      "unnamed": "Dispositivo sin nombre",
+      "lastUsed": "Usado {{when}}",
+      "disconnect": "Desconectar",
+      "disconnectAll": "Desconectar todos los demás",
+      "confirmOne": "¿Desconectar este dispositivo?",
+      "confirmOneDesc": "La cuenta se cerrará en “{{name}}”. Para usarlo de nuevo, hará falta la contraseña.",
+      "confirmAll": "¿Desconectar todos los demás dispositivos?",
+      "confirmAllDesc": "La cuenta sigue abierta solo en este dispositivo.",
+      "done": "Dispositivo desconectado",
+      "doneAll": "Otros dispositivos desconectados",
+      "fail": "No se pudo desconectar. Revisa internet.",
+      "offline": "Sin conexión con la nube: se muestra la última lista vista.",
+      "empty": "No se encontraron dispositivos.",
+      "refresh": "Actualizar lista",
+      "revokedHere": "Este dispositivo fue desconectado de la cuenta. Entra de nuevo para continuar."
+    },
+    "circuits": {
+      "title": "Circuitos",
+      "help": "El circuito activo se recuerda en este dispositivo. Congregaciones, itinerario, cronograma y Grandes Eventos muestran solo el circuito activo; los modelos, bosquejos y notas valen para todos.",
+      "active": "Activo en este dispositivo",
+      "makeActive": "Usar este circuito",
+      "add": "Añadir circuito",
+      "addHelp": "Para la transición entre circuitos o cuando sirves en dos a la vez.",
+      "create": "Crear",
+      "rename": "Renombrar",
+      "save": "Guardar",
+      "created": "Circuito creado",
+      "switched": "Circuito activo: {{name}}",
+      "unnamed": "Circuito sin nombre",
+      "switcherLabel": "Cambiar de circuito",
+      "manage": "Gestionar circuitos",
+      "otherCircuit": "En otro circuito",
+      "switchTo": "Cambiar a {{name}}",
+      "needsCloud": "Necesita la nube: revisa internet e inténtalo de nuevo."
+    },
+    "danger": {
+      "title": "Zona de eliminación",
+      "whichCircuit": "Circuito a eliminar",
+      "deleteCircuit": "Eliminar circuito {{name}}",
+      "deleteCircuitHelp": "Borra las congregaciones y los ancianos de este circuito.",
+      "deleteAccount": "Eliminar mi cuenta",
+      "deleteAccountHelp": "Borra todo, de todos los circuitos.",
+      "counting": "Contando lo que se borrará…",
+      "willDelete": "Se borrarán {{congregations}} congregaciones, con sus visitas, y {{elders}} cuentas de ancianos.",
+      "circuitKeeps": "Se conservan: modelos, bosquejos, notas personales y los otros circuitos.",
+      "accountAll": "También se borrarán todos los circuitos, modelos, bosquejos, notas, mensajes, el acceso de la esposa y la propia cuenta. Este dispositivo se limpiará.",
+      "noUndo": "No se puede deshacer.",
+      "backupFirst": "Hacer copia de seguridad antes",
+      "password": "Contraseña de la cuenta",
+      "typeName": "Escribe “{{text}}” para confirmar",
+      "confirmCircuit": "Eliminar circuito",
+      "deleting": "Eliminando…",
+      "circuitDeleted": "Circuito eliminado",
+      "accountDeleted": "Cuenta eliminada",
+      "needsInternet": "Las eliminaciones solo funcionan con internet."
     }
   }
 }

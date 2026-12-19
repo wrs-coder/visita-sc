@@ -14,6 +14,10 @@ describe("pickVisitsNeedingTemplates", () => {
   it("não avisa se já houver algum modelo", () => {
     expect(pickVisitsNeedingTemplates([v("a", "2026-11-10", { checklist_template_id: "x" })], today)).toEqual([]);
   });
+  it("não avisa a Visita SCS: quem envia os modelos é o substituto", () => {
+    const r = pickVisitsNeedingTemplates([v("a", "2026-11-10", { title: "Visita SCS" }), v("b", "2026-11-17", { title: "Visita" })], today);
+    expect(r.map((x) => x.id)).toEqual(["b"]);
+  });
   it("não avisa visita já iniciada ou passada", () => {
     expect(pickVisitsNeedingTemplates([v("a", "2026-10-26"), v("b", "2026-10-01")], today)).toEqual([]);
   });

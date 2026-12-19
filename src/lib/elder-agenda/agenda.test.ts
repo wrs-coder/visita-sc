@@ -359,3 +359,29 @@ describe("enviar pauta para os anciãos", async () => {
     expect(topicAt(list, 960)?.overSec).toBe(60);
   });
 });
+
+describe("pauta: anotações por assunto local", () => {
+  const withLocalNote = (note: string) => {
+    const a = emptyAgenda();
+    return { ...a, blocks: a.blocks.map((b) => ({ ...b, cards: b.cards.map((c) => (c.id === "local" ? { ...c, notes: { "assunto-1": note } } : c)) })) };
+  };
+  it("cada assunto local guarda a própria anotação ao salvar e reabrir", async () => {
+    const { normalizeAgenda } = await import("./agenda");
+    const back = normalizeAgenda(JSON.parse(JSON.stringify(withLocalNote("<p>combinar mutirão</p>"))));
+    expect(card(back, "local").notes).toEqual({ "assunto-1": "<p>combinar mutirão</p>" });
+  });
+  it("a anotação única antiga continua guardada junto", async () => {
+    const { normalizeAgenda } = await import("./agenda");
+    const back = normalizeAgenda(JSON.parse(JSON.stringify(withHtml(withLocalNote("<p>x</p>"), "local", "<p>nota geral</p>"))));
+    expect(card(back, "local").html).toBe("<p>nota geral</p>");
+    expect(card(back, "local").notes["assunto-1"]).toBe("<p>x</p>");
+  });
+  it("o ancião com permissão no cartão grava a anotação do assunto", () => {
+    const out = mergeAgenda(emptyAgenda(), withLocalNote("<p>ok</p>"), "elder");
+    expect(card(out, "local").notes["assunto-1"]).toBe("<p>ok</p>");
+  });
+  it("outros estilos não ganham anotações por item", async () => {
+    const { normalizeCard } = await import("./agenda");
+    expect(normalizeCard({ id: "n1", type: "notes", notes: { a: "x" } }).notes).toEqual({});
+  });
+});

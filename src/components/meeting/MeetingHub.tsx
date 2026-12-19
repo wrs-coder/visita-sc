@@ -30,6 +30,7 @@ import { Switch } from "@/components/ui/switch";
 import { buildMeetingShareFile, MAX_MEETING_SHARE_BYTES, parseMeetingShareFile } from "@/lib/meeting/meeting-share";
 import { useVisitWeekInfo } from "./use-visit-week-info";
 import { cn } from "@/lib/utils";
+import { weekOf, weekRangeLabel } from "@/lib/file-names";
 
 const SECTION_KEYS: Record<MeetingSection, [string, string]> = {
   open: ["meeting.section.open", "Abertura"],
@@ -161,6 +162,14 @@ export default function MeetingHub({ userId, onClose, onMinimize, initialOpenId,
 
   const timerParts = useMemo(() => (view ? toTimerParts(view.program) : []), [view]);
 
+  // "Relatório de Tempo - Semana de 14 a 20 de dezembro - Congregação Central" (a congregação só na semana da visita).
+  const week = prog ? weekOf(prog.date) : null;
+  const timerReportName = [
+    t("files.timerReport"),
+    week ? weekRangeLabel(week.start, week.end, i18n.language) : null,
+    visitInfo?.congregation ? t("files.congregation", { name: visitInfo.congregation }) : null,
+  ].filter(Boolean).join(" - ");
+
   if (timing && prog) {
     return (
       <>
@@ -168,6 +177,8 @@ export default function MeetingHub({ userId, onClose, onMinimize, initialOpenId,
           ev={{ id: timerId(prog), name: prog.title || t("meeting.title", { defaultValue: "Reunião" }), event_date: prog.date, location: null }}
           parts={timerParts}
           onClose={() => setTiming(false)}
+          meetingOverlay
+          reportName={timerReportName}
           onMinimize={onMinimize ? () => onMinimize(prog.id, timerId(prog), timerParts) : undefined}
           onEditPart={(id) => { const part = storedPart(id); if (part) setEditPart({ progId: prog.id, part, isNew: false }); }}
         />

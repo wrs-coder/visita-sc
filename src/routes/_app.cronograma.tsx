@@ -73,6 +73,7 @@ import { dayAccentStyle } from "@/lib/day-accent";
 import { CircuitHeader } from "@/components/circuit/CircuitHeader";
 import { MonthCalendar, type MonthVisit } from "@/components/circuit/MonthCalendar";
 import { offWeekTitle } from "@/lib/itinerary-export";
+import { activeCircuitId, circuitForInsert, getCircuitState, keepActiveCongs, keepActiveRows, keepActiveVisits, otherCircuitMarks } from "@/lib/circuits";
 
 export const Route = createFileRoute("/_app/cronograma")({
   validateSearch: (search: Record<string, unknown>) => {
@@ -184,21 +185,36 @@ function Page() {
       }).then((r) => r.rows).catch(() => [] as Record<string, unknown>[]),
       readWithMirror<Record<string, unknown>>({
         table: "itinerary_weeks",
-        remote: () => supabase.from("itinerary_weeks").select("id,week_type,start_date,end_date,notes") as never,
+        remote: () => supabase.from("itinerary_weeks").select("id,week_type,start_date,end_date,notes,circuit_id") as never,
       }).then((r) => r.rows).catch(() => [] as Record<string, unknown>[]),
     ]).then(([vs, ws]) => {
       if (cancelled) return;
-      setVisitRows(vs.filter((v) => v.is_active !== false));
+      type VisitRow = Record<string, unknown> & { congregation_id?: string | null };
+      type WeekRow = Record<string, unknown> & { circuit_id?: string | null };
+      const liveVisits = (vs as VisitRow[]).filter((v) => v.is_active !== false);
+      const weekTitle = (w: WeekRow) => offWeekTitle({ week_type: w.week_type as "pioneer" | "free", notes: (w.notes as string | null) ?? null });
+      // Com mais de um circuito: só o ativo, e as semanas ocupadas nos outros como aviso.
+      const marks = otherCircuitMarks({
+        visits: liveVisits.map((v) => ({ congregation_id: String(v.congregation_id), start_date: String(v.start_date), end_date: String(v.end_date), title: String(v.title ?? "") })),
+        weeks: (ws as WeekRow[]).map((w) => ({ circuit_id: w.circuit_id ?? null, start_date: String(w.start_date), end_date: String(w.end_date), label: weekTitle(w) })),
+        congNames: {},
+      }, getCircuitState(), activeCircuitId());
+      setVisitRows(keepActiveVisits(liveVisits));
       setVisits([
-        ...ws.map((w) => ({
+        ...keepActiveRows(ws as WeekRow[]).map((w) => ({
           id: "w:" + String(w.id), off: true,
-          title: offWeekTitle({ week_type: w.week_type as "pioneer" | "free", notes: (w.notes as string | null) ?? null }),
+          title: weekTitle(w),
           start_date: String(w.start_date), end_date: String(w.end_date),
+        })),
+        ...marks.map((m, i) => ({
+          id: "x:" + i, off: true,
+          title: `⚑ ${m.circuitName || t("account.circuits.otherCircuit")}${m.label ? ": " + m.label : ""}`,
+          start_date: m.start, end_date: m.end,
         })),
       ]);
     });
     return () => { cancelled = true; };
-  }, [userId, canEdit]);
+  }, [userId, canEdit, t]);
 
   // Load events + congregations
   useEffect(() => {
@@ -232,7 +248,8 @@ function Page() {
       });
       if (!cancelled) {
         const hidden = getHiddenEventIds();
-        setEvents((res.rows as Event[]).filter((e) => !hidden.has(e.id)));
+        const own = canEdit ? keepActiveRows(res.rows as Array<Event & { circuit_id?: string | null }>) : (res.rows as Event[]);
+        setEvents(own.filter((e) => !hidden.has(e.id)));
       }
     };
 
@@ -242,12 +259,12 @@ function Page() {
         table: "congregations",
         remote: () => supabase
           .from("congregations")
-          .select("id,name")
+          .select("id,name,circuit_id")
           .eq("superintendent_id", userId)
           .order("name") as never,
         sort: (a, b) => String(a.name).localeCompare(String(b.name)),
       });
-      if (!cancelled) setCongregations(res.rows as CongregationLite[]);
+      if (!cancelled) setCongregations(keepActiveCongs(res.rows as CongregationLite[]));
     };
 
     load();
@@ -391,7 +408,7 @@ function Page() {
     };
     const res = editing.id
       ? await offlineUpdate("circuit_schedule_events", payload, { id: editing.id })
-      : await offlineInsert("circuit_schedule_events", payload);
+      : await offlineInsert("circuit_schedule_events", { ...payload, ...circuitForInsert() });
     setSaving(false);
     if (res.error) {
       toast.error(res.error.message);

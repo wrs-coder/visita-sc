@@ -15,7 +15,7 @@ export const listMyCongregations = createServerFn({ method: "POST" })
     const { userId } = context;
     const { data, error } = await supabaseAdmin
       .from("congregations")
-      .select("id,name,invite_code,superintendent_id,is_active,created_at")
+      .select("id,name,invite_code,superintendent_id,is_active,created_at,circuit_id")
       .eq("superintendent_id", userId)
       .order("name");
     if (error) return { ok: false as const, error: error.message };
@@ -28,6 +28,8 @@ export const createCongregation = createServerFn({ method: "POST" })
     z.object({
       name: z.string().trim().min(2).max(120),
       inviteCode: codeSchema,
+      // Circuito ativo no aparelho; sem ele (ou se não for do dono), o banco usa o primeiro.
+      circuitId: z.string().uuid().optional(),
     }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -36,8 +38,8 @@ export const createCongregation = createServerFn({ method: "POST" })
       .select("id").eq("invite_code", data.inviteCode).maybeSingle();
     if (dup) return { ok: false as const, error: "Este código já está em uso." };
     const { data: row, error } = await supabaseAdmin.from("congregations")
-      .insert({ name: data.name, invite_code: data.inviteCode, superintendent_id: userId })
-      .select("id,name,invite_code,superintendent_id,created_at").single();
+      .insert({ name: data.name, invite_code: data.inviteCode, superintendent_id: userId, ...(data.circuitId ? { circuit_id: data.circuitId } : {}) })
+      .select("id,name,invite_code,superintendent_id,created_at,circuit_id").single();
     if (error || !row) return { ok: false as const, error: error?.message ?? "Falha ao criar." };
     return { ok: true as const, data: row };
   });

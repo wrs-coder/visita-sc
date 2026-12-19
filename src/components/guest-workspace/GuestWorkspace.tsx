@@ -4,7 +4,7 @@ import { htmlToDocx, folderToDocxZip, safeFileName } from "@/lib/docx-export";
 import { useImmersiveWhile } from "@/lib/immersive";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Download, FileText, FolderOpen, Plus, Settings2, Trash2, Upload, BookOpen, Search, X, Save, Eye, PenLine, StickyNote, Link2, MoreHorizontal, ChevronDown } from "lucide-react";
+import { ArrowLeft, Download, FileText, FolderOpen, Plus, Settings2, Trash2, Upload, BookOpen, Search, X, Save, PenLine, StickyNote, Link2, MoreHorizontal, ChevronDown, Maximize2, Minus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -288,10 +288,11 @@ function FocusEditor({ item, data, onChange, onDelete, onClose, onSave, onOpenIt
   item: WsItem; data: WsData; onChange: (p: Partial<WsItem>) => void; onDelete: () => void; onClose: () => void;
   onSave: () => void; onOpenItem: (id: string) => void; startEdit: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [mode, setMode] = useState<"read" | "edit">(startEdit ? "edit" : "read");
   const [library, setLibrary] = useState<BibleLibrary | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [fs, setFs] = useState(false);
   const vh = useStableViewportHeight();
   useEffect(() => { void getActiveLibrary("outlines").then(setLibrary).catch(() => null); }, []);
   const append = (html: string) => { onChange({ body: toNoteHtml(item.body) + html }); };
@@ -325,25 +326,21 @@ function FocusEditor({ item, data, onChange, onDelete, onClose, onSave, onOpenIt
   useImmersiveWhile(true);
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-background bar-bottom safe-x-landscape">
+      {fs && <FullscreenRead title={item.title} html={toNoteHtml(item.body)} library={library} wide={data.settings.width === "wide"} onOpenItem={(id) => { setFs(false); onOpenItem(id); }} onClose={() => setFs(false)} />}
       <div className="bar-top flex items-center gap-1 px-2 pb-2 pt-2">
         <Button variant="ghost" size="icon" onClick={onClose} className="h-9 w-9 shrink-0 rounded-full text-muted-foreground" aria-label={t("guestWs.back", { defaultValue: "Voltar" })}><ArrowLeft className="h-4 w-4" /></Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button type="button" aria-label={t("guestWs.moveFolder", { defaultValue: "Pasta" })} className="flex min-w-0 max-w-[9rem] items-center gap-1 rounded-full border px-2.5 py-1 text-xs">
-              <FolderOpen className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{folderName}</span><ChevronDown className="h-3 w-3 shrink-0 opacity-60" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
-            <DropdownMenuItem onClick={() => onChange({ folderId: null })}>{t("guestWs.noFolder", { defaultValue: "Sem pasta" })}</DropdownMenuItem>
-            {folders.map((f) => <DropdownMenuItem key={f.id} onClick={() => onChange({ folderId: f.id })}>{f.name}</DropdownMenuItem>)}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {/* Um ícone só troca entre ler e escrever (o nome aparece no toque longo e no leitor de tela). */}
+        {mode === "edit" ? (
+          <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full" onClick={() => setMode("read")}
+            aria-label={t("guestWs.readMode", { defaultValue: "Ler" })} title={t("guestWs.readMode", { defaultValue: "Ler" })}><BookOpen className="h-5 w-5" /></Button>
+        ) : (
+          <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full" onClick={() => setMode("edit")}
+            aria-label={t("guestWs.editMode", { defaultValue: "Editar" })} title={t("guestWs.editMode", { defaultValue: "Editar" })}><PenLine className="h-5 w-5" /></Button>
+        )}
         <div className="flex-1" />
         {item.kind === "bible" && <StarToggle on={!!item.star} onToggle={() => onChange({ star: !item.star })} className="h-9 w-9" />}
-        <div className="flex shrink-0 rounded-full border p-0.5" role="radiogroup">
-          <button type="button" role="radio" aria-checked={mode === "read"} aria-label={t("guestWs.readMode", { defaultValue: "Ler" })} onClick={() => setMode("read")} className={cn("rounded-full px-2 py-1", mode === "read" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}><Eye className="h-3.5 w-3.5" /></button>
-          <button type="button" role="radio" aria-checked={mode === "edit"} aria-label={t("guestWs.editMode", { defaultValue: "Editar" })} onClick={() => setMode("edit")} className={cn("rounded-full px-2 py-1", mode === "edit" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}><PenLine className="h-3.5 w-3.5" /></button>
-        </div>
+        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full" onClick={() => setFs(true)}
+          aria-label={t("guestWs.fullscreen", { defaultValue: "Tela cheia" })} title={t("guestWs.fullscreen", { defaultValue: "Tela cheia" })}><Maximize2 className="h-4 w-4" /></Button>
         <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full" onClick={onSave} aria-label={t("guestWs.save", { defaultValue: "Salvar" })}><Save className="h-4 w-4" /></Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -385,6 +382,20 @@ function FocusEditor({ item, data, onChange, onDelete, onClose, onSave, onOpenIt
         <input value={item.title} onChange={(e) => onChange({ title: e.target.value })} autoFocus={!item.title}
           placeholder={t("guestWs.titlePh", { defaultValue: "Título" })}
           className="w-full bg-transparent py-2 text-2xl font-semibold outline-none placeholder:text-muted-foreground/50" />
+        <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
+          <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" aria-label={t("guestWs.moveFolder", { defaultValue: "Pasta" })} className="flex min-w-0 max-w-[9rem] items-center gap-1 rounded-full border px-2.5 py-1 text-xs">
+              <FolderOpen className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{folderName}</span><ChevronDown className="h-3 w-3 shrink-0 opacity-60" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
+            <DropdownMenuItem onClick={() => onChange({ folderId: null })}>{t("guestWs.noFolder", { defaultValue: "Sem pasta" })}</DropdownMenuItem>
+            {folders.map((f) => <DropdownMenuItem key={f.id} onClick={() => onChange({ folderId: f.id })}>{f.name}</DropdownMenuItem>)}
+          </DropdownMenuContent>
+          </DropdownMenu>
+          <span className="truncate">{relTime(item.updatedAt, i18n.language)}</span>
+        </div>
         {mode === "read" ? (
           <div className={cn("flex-1 py-2", size)} onClickCapture={(e) => {
             const a = (e.target as HTMLElement).closest("a");
@@ -401,6 +412,56 @@ function FocusEditor({ item, data, onChange, onDelete, onClose, onSave, onOpenIt
               collapsibleToolbarKey="guestWs.toolbarOpen" className="border-0" bibleLibrary={library} />
           </Suspense>
         </div>}
+      </div>
+    </div>
+  );
+}
+
+const FS_SCALE_KEY = "guestWs.fsScale";
+const FS_MIN = 0.8, FS_MAX = 2, FS_STEP = 0.1;
+
+/** Leitura em tela cheia (só o texto, com A− / A+). Não muda a anotação; o tamanho fica neste aparelho. */
+function FullscreenRead({ title, html, library, wide, onClose, onOpenItem }: {
+  title: string; html: string; library: BibleLibrary | null; wide: boolean; onClose: () => void; onOpenItem: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    try { const n = Number(localStorage.getItem(FS_SCALE_KEY)); if (Number.isFinite(n) && n >= FS_MIN && n <= FS_MAX) setScale(n); } catch (err) { console.error("[Anotações] Tamanho da letra:", err); }
+  }, []);
+  const step = (dir: 1 | -1) => setScale((cur) => {
+    const n = Math.min(FS_MAX, Math.max(FS_MIN, +(cur + dir * FS_STEP).toFixed(2)));
+    try { localStorage.setItem(FS_SCALE_KEY, String(n)); } catch (err) { console.error("[Anotações] Tamanho da letra:", err); }
+    return n;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+  return (
+    <div data-back-closable role="dialog" aria-label={t("guestWs.fullscreen", { defaultValue: "Tela cheia" })}
+      className="fixed inset-0 z-[100] flex flex-col bg-background bar-top bar-bottom safe-x-landscape">
+      <div className="flex items-center gap-1 border-b px-2 py-1.5">
+        <h2 className="min-w-0 flex-1 truncate px-2 text-sm font-semibold">{title || t("guestWs.untitled", { defaultValue: "Sem título" })}</h2>
+        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full" disabled={scale <= FS_MIN} onClick={() => step(-1)}
+          aria-label={t("guestWs.fontDown", { defaultValue: "Diminuir a letra" })} title={t("guestWs.fontDown", { defaultValue: "Diminuir a letra" })}><Minus className="h-4 w-4" /></Button>
+        <span className="w-10 text-center text-xs tabular-nums text-muted-foreground">{Math.round(scale * 100)}%</span>
+        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full" disabled={scale >= FS_MAX} onClick={() => step(1)}
+          aria-label={t("guestWs.fontUp", { defaultValue: "Aumentar a letra" })} title={t("guestWs.fontUp", { defaultValue: "Aumentar a letra" })}><Plus className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full" onClick={onClose}
+          aria-label={t("guestWs.fullscreenExit", { defaultValue: "Sair da tela cheia" })} title={t("guestWs.fullscreenExit", { defaultValue: "Sair da tela cheia" })}><X className="h-5 w-5" /></Button>
+      </div>
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-5 sm:px-6">
+        <div className={cn("mx-auto min-w-0 break-words leading-relaxed [overflow-wrap:anywhere]", wide ? "max-w-4xl" : "max-w-2xl")} style={{ fontSize: `${scale}rem` }}
+          onClickCapture={(e) => {
+            const a = (e.target as HTMLElement).closest("a");
+            const h = a?.getAttribute("href") ?? "";
+            if (h.startsWith("#ws:")) { e.preventDefault(); e.stopPropagation(); onOpenItem(h.slice(4)); }
+          }}>
+          <RichOutlineContent html={html} library={library} fontScale={scale}
+            emptyFallback={<p className="text-sm text-muted-foreground">{t("guestWs.emptyRead", { defaultValue: "Sem texto ainda. Toque em Editar para escrever." })}</p>} />
+        </div>
       </div>
     </div>
   );

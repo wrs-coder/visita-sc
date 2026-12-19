@@ -6,6 +6,8 @@ import { applyVisitWeek } from "@/lib/meeting/visit-week-meeting";
 import { boardMissing, buildBoardModel, pickVisitProgram, renderBoardPdf, type BoardContentOptions, type BoardRenderOptions } from "@/lib/visit-week/board-program";
 import { withNetworkWindow } from "@/lib/net-policy";
 import { saveBlob } from "@/lib/share";
+import { docFileName, weekRangeLabel } from "@/lib/file-names";
+import i18n from "@/i18n";
 import { resolveWeekdaySlot } from "@/lib/today-timeline";
 
 type R = Record<string, unknown>;
@@ -57,7 +59,7 @@ async function exportBoardProgramNow(visitId: string, userId: string, opts: Boar
     field: ((fm.data ?? []) as R[]).map((f) => ({ date: String(f.event_date ?? ""), period: String(f.period ?? ""), time: str(f.meeting_time), place: str(f.meeting_location), prayer: str(f.closing_prayer), modality: str(f.modality) === "outro" ? (str(f.modality_other) ?? "Outro") : str(f.modality), territory: str(f.territory_number) })),
   }, opts);
   const blob = await renderBoardPdf(model, opts);
-  const kind = opts.template === "simple" ? "simplificado" : "completo";
-  await saveBlob(blob, { filename: `quadro-${kind}-semana-da-visita-${v.start_date}.pdf`, mimeType: "application/pdf" });
+  const filename = docFileName([i18n.t("files.board"), weekRangeLabel(v.start_date, v.end_date, i18n.language), opts.template === "simple" ? i18n.t("files.boardSimple") : null], "pdf");
+  await saveBlob(blob, { filename, mimeType: "application/pdf" });
   return { missing: boardMissing(model, opts.template ?? "full") };
 }

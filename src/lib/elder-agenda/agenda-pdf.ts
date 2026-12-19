@@ -197,10 +197,10 @@ export async function renderAgendaPdf(input: AgendaPdfInput): Promise<Blob> {
             htmlToPlain(ri.info), htmlToPlain(c.notes[r.id] ?? "")].filter(Boolean).join("\n"), ix + 5, iw - 5, 9);
         });
       } else if (c.type === "local") {
-        a.local.forEach((l) => {
+        a.local.forEach((l, i) => {
           ensure(10);
-          pdf.setFont(true); pdf.setFontSize(9.5); color(INK); pdf.text(pdf.splitTextToSize(l.subject || "Assunto", iw)[0] ?? "", ix, y + 4); y += 5;
-          para([l.suggestedBy ? `Quem indicou: ${l.suggestedBy}` : "", l.sources ? `Fontes: ${l.sources}` : "", l.info].filter(Boolean).join("\n"), ix + 5, iw - 5, 9);
+          pdf.setFont(true); pdf.setFontSize(9.5); color(INK); pdf.text(pdf.splitTextToSize(`${n}.${i + 1}  ${l.subject || "Assunto"}`, iw)[0] ?? "", ix, y + 4); y += 5;
+          para([l.suggestedBy ? `Quem indicou: ${l.suggestedBy}` : "", l.sources ? `Fontes: ${l.sources}` : "", l.info, htmlToPlain(c.notes[l.id] ?? "")].filter(Boolean).join("\n"), ix + 5, iw - 5, 9);
         });
       } else if (c.type === "analysis" && c.analysis) {
         para(`${c.analysis.title}: ${c.analysis.pages.map((pg) => pg.label).join(" · ")} (ver no app).`, ix, iw, 9);

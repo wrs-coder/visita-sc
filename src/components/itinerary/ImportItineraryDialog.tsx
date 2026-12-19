@@ -1,5 +1,6 @@
 // Revisão antes de importar o itinerário (.ics / .csv). Visitas à congregação vão para "Visitas";
 // qualquer outro evento vai para "Semanas sem visita". Nada é salvo antes de "Importar".
+import { circuitForInsert, keepActiveRows } from "@/lib/circuits";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle } from "lucide-react";
@@ -36,7 +37,7 @@ export function ImportItineraryDialog({ fileName, rows, congs, visits, packages,
   const congName = (id: string) => congs.find((c) => c.id === id)?.name ?? "—";
 
   useEffect(() => {
-    void supabase.from("itinerary_weeks").select("start_date,end_date").then(({ data }) => setWeeks(data ?? []));
+    void supabase.from("itinerary_weeks").select("start_date,end_date,circuit_id").then(({ data }) => setWeeks(keepActiveRows(data ?? [])));
   }, []);
 
   useEffect(() => {
@@ -82,6 +83,7 @@ export function ImportItineraryDialog({ fileName, rows, congs, visits, packages,
         const { error } = await supabase.from("itinerary_weeks").insert({
           week_type: l.kind === "pioneer" ? "pioneer" : "free", start_date: l.start, end_date: l.end,
           notes: l.kind === "free" ? buildCustomNotes(l.label, l.note ?? "") : l.note?.trim() || null,
+          ...circuitForInsert(),
         });
         if (error) fail++; else ok++;
       }

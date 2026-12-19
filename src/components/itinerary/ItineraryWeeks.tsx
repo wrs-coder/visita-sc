@@ -1,3 +1,4 @@
+import { circuitForInsert, keepActiveRows } from "@/lib/circuits";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -37,8 +38,9 @@ export function ItineraryWeeks({ visits = [] }: { visits?: VisitLike[] }) {
   const [notes, setNotes] = useState("");
 
   const load = useCallback(async () => {
-    const { data } = await supabase.from("itinerary_weeks").select("id,week_type,start_date,end_date,notes").order("start_date");
-    const list = (data ?? []) as Week[];
+    const { data } = await supabase.from("itinerary_weeks").select("id,week_type,start_date,end_date,notes,circuit_id").order("start_date");
+    // Com mais de um circuito, só as semanas do circuito ativo neste aparelho.
+    const list = keepActiveRows(data ?? []) as Week[];
     const expired = list.filter((w) => isExpiredFreeWeek(w, new Date()));
     if (expired.length) {
       await supabase.from("itinerary_weeks").delete().in("id", expired.map((w) => w.id));
@@ -75,7 +77,7 @@ export function ItineraryWeeks({ visits = [] }: { visits?: VisitLike[] }) {
     };
     const { error } = editingId
       ? await supabase.from("itinerary_weeks").update(payload).eq("id", editingId)
-      : await supabase.from("itinerary_weeks").insert(payload);
+      : await supabase.from("itinerary_weeks").insert({ ...payload, ...circuitForInsert() });
     setBusy(false);
     if (error) { toast.error("Não foi possível salvar a semana."); return; }
     toast.success(editingId ? "Semana atualizada." : "Semana adicionada.");

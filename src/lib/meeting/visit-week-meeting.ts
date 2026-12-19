@@ -6,7 +6,7 @@
 // - Comentários vazios recebem o presidente e o cântico final vazio recebe a oração final (Programa da visita).
 import type { MeetingPart, MeetingProgram } from "./meeting-store";
 
-export interface VisitWeekInfo { serviceTalk: string | null; finalSong: string | null; scName: string | null; chairman?: string | null; closingPrayer?: string | null }
+export interface VisitWeekInfo { serviceTalk: string | null; finalSong: string | null; scName: string | null; chairman?: string | null; closingPrayer?: string | null; /** Congregação visitada (só para títulos e nomes de arquivo). */ congregation?: string | null }
 export const VISIT_TALK_MIN = 30;
 const STUDY = /estudo b[ií]blico de congrega|congregation bible study|estudio b[ií]blico de (la )?congregaci/i;
 const PRAYER = /ora[cç][aã]o|prayer|oraci[oó]n/i;

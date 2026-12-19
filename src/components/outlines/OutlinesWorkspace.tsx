@@ -104,7 +104,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { findCitations, stripHtmlForDetection, type CitationMatch } from "@/lib/bible-refs";
 import { shareJsonFile, pickFile } from "@/lib/share";
 import { VerseLink } from "@/components/bible/BibleVersePopover";
-import { BibleHistoryChips } from "@/components/bible/BibleHistoryChips";
 
 // Rodada B: o editor (TipTap) só carrega ao editar um esboço; a lista abre
 // primeiro. Ele é pré-carregado em segundo plano para abrir sem espera.
@@ -2858,6 +2857,7 @@ function NoteEditor({
               outlineId={undefined}
               compact={fullHeight}
               attachments={draft.attachments ?? []}
+              attachmentsVisible={visible}
               onAttachmentsChange={(next) => {
                 const title = titleFromNewAttachment(draft.title, draft.attachments ?? [], next);
                 if (title) onPatch("title", title);
@@ -2868,7 +2868,7 @@ function NoteEditor({
             </React.Suspense>
           ) : (
             <>
-              {hasAttachments && (
+              {hasAttachments && visible && (
                 <OutlineAttachmentsBar
                   attachments={draft.attachments ?? []}
                   readOnly
@@ -3013,12 +3013,7 @@ export function FullscreenOutline({
           style={{ fontSize: `${scale}rem` }}
         >
           {note.content ? (
-            <>
-              <RichOutlineContent html={note.content} outlineId={note.id} library={library} fontScale={scale} onInsertVerse={onInsertBibleText} toolbarSlot={fsSlot} />
-              <div className="mt-5">
-                <BibleHistoryChips library={library} onInsert={onInsertBibleText} />
-              </div>
-            </>
+            <RichOutlineContent html={note.content} outlineId={note.id} library={library} fontScale={scale} onInsertVerse={onInsertBibleText} toolbarSlot={fsSlot} />
           ) : (
             <span className="text-muted-foreground italic">{t("fieldConsiderations.contentEmpty")}</span>
           )}

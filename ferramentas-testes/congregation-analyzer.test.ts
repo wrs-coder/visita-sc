@@ -14,6 +14,8 @@ if (conv && "groupPeople" in conv) g["S21"] = conv;
 const an = req("../public/ferramentas/Analisador/analyzer.js") as Record<string, unknown>;
 const A = (an && "analyze" in an ? an : g["Analisador"]) as {
   analyze: (c: Card[], o: { from: string; to: string; studyRule?: string; area?: string }) => Result;
+  apptSub: (items: Item[]) => string;
+  apptRole: (item: Item) => string;
   defaultPeriod: (c: Card[]) => { from: string; to: string };
   lastMonths: (c: Card[], n: number) => { from: string; to: string };
   periodYears: (f: string, t: string) => number[];
@@ -64,10 +66,16 @@ describe("Analisador de congregações", () => {
     expect(r.lists["aux"]?.[0]?.months).toEqual(["2026-03", "2026-05"]);
   });
 
-  it("anciãos e servos que serviram como P.A.", () => {
-    const r = A.analyze([card("João Dias", { elder: true, months: all({ 7: { auxiliary: true } }) }), card("Ana Lima", { months: all({ 7: { auxiliary: true } }) })], P);
-    expect(r.counts["apptAux"]).toBe(1);
-    expect(r.lists["apptAux"]?.[0]?.name).toBe("João Dias");
+  it("anciãos e servos que serviram como P.A. têm total e subtítulo por designação", () => {
+    const servo = card("Rui Melo", { months: all({ 7: { auxiliary: true } }) }); servo.appt = "MS";
+    const r = A.analyze([card("João Dias", { elder: true, months: all({ 7: { auxiliary: true } }) }), servo, card("Ana Lima", { months: all({ 7: { auxiliary: true } }) })], P);
+    expect(r.counts["apptAux"]).toBe(2);
+    expect(r.lists["apptAux"]?.map(x => x.name)).toEqual(["João Dias", "Rui Melo"]);
+    expect(A.apptSub(r.lists["apptAux"] ?? [])).toBe("1 Ancião; 1 Servo ministerial");
+    // Filtro do card "Pioneiros auxiliares diferentes": a função vem da lista de designados, e quem não é designado fica sem função.
+    const roles = (r.lists["apptAux"] ?? []).map((i) => A.apptRole(i)).sort();
+    expect(roles).toEqual(["elder", "ms"]);
+    expect((r.lists["aux"] ?? []).every((i) => A.apptRole(i) === "")).toBe(true);
   });
 
   it("novos batizados: batismo dentro do período", () => {

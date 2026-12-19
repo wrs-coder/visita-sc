@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { ministryModalityLabel } from "@/lib/ministry-modality";
+import { studyDetailRows } from "@/lib/visit-details";
 import { BookOpen, Compass } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { InfoList } from "./InfoList";
@@ -38,14 +39,7 @@ export function TodayStudyFieldCards({
       items: studies.map((f) => (
         <div key={f.id} className="border-l-2 border-primary/30 pl-3 py-1 space-y-1">
           <div className="text-sm font-medium">{head(f.period, f.meeting_time)}</div>
-          <InfoList rows={[
-            ["Modalidade", ministryModalityLabel(f.ministry_modality)],
-            [t("guest.labels.meetingPoint"), f.meeting_point],
-            [t("guest.labels.companion"), f.acompanhante],
-            [t("guest.labels.companionFor"), f.acompanhante_for],
-            [t("guest.labels.phone"), f.contact_phone],
-            [t("guest.labels.notes"), f.notes],
-          ]} />
+          <InfoList rows={[["Modalidade", ministryModalityLabel(f.ministry_modality)], ...studyDetailRows((k, d) => t(k, { defaultValue: d }), f)]} />
         </div>
       )),
     },

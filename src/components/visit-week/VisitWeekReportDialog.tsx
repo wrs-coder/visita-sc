@@ -15,7 +15,9 @@ import { Label } from "@/components/ui/label";
 import { Loader2, FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { saveBlob } from "@/lib/share";
-import { generateVisitWeekPdf, slugify, type ReportSection } from "./pdf-utils";
+import { docFileName } from "@/lib/file-names";
+import i18n from "@/i18n";
+import { generateVisitWeekPdf, type ReportSection } from "./pdf-utils";
 
 interface Props {
   open: boolean;
@@ -44,7 +46,6 @@ export function VisitWeekReportDialog({
   open,
   onOpenChange,
   tabLabel,
-  tabSlug,
   visitTitle,
   subtitle,
   sections,
@@ -86,9 +87,7 @@ export function VisitWeekReportDialog({
         sections: filtered,
         includeAdditionalInfo: includeInfo,
       });
-      const filename = `relatorio-executivo-${tabSlug}-${slugify(visitTitle)}-${new Date()
-        .toISOString()
-        .slice(0, 10)}.pdf`;
+      const filename = docFileName([i18n.t("files.execReport"), tabLabel, visitTitle], "pdf");
       await saveBlob(blob, {
         filename,
         mimeType: "application/pdf",

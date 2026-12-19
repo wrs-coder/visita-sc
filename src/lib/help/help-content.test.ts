@@ -44,9 +44,16 @@ describe("help content fidelity", () => {
 
   it("profile topic names match the real profile screen", () => {
     const pf = readFileSync("src/routes/_app.perfil.tsx", "utf8");
-    for (const k of ["profile.circuit", "profile.wifeAccess.title", "profile.personalData", "profile.usernameSection.title", "profile.changePassword", "bibleManager.manage", "profile.language", "profile.backupSection", "support.title"])
+    for (const k of ["profile.wifeAccess.title", "profile.personalData", "profile.usernameSection.title", "profile.changePassword", "bibleManager.manage", "profile.language", "profile.backupSection", "support.title"])
       expect(pf).toContain(`t("${k}")`);
-    for (const c of ["<OfflinePinCard", "<SyncStatusCard", "<ReminderSettingsCard", "<ImmersiveSettingsCard"]) expect(pf).toContain(c);
+    for (const c of ["<OfflinePinCard", "<SyncStatusCard", "<ReminderSettingsCard", "<ImmersiveSettingsCard", "<CircuitsCard", "<ConnectedDevicesCard", "<DangerZoneCard"]) expect(pf).toContain(c);
+    // Circuito, aparelhos e exclusões ficam em cartões próprios do Perfil.
+    const cc = readFileSync("src/components/account/CircuitsCard.tsx", "utf8");
+    for (const k of ["profile.circuit", "account.circuits.add"]) expect(cc).toContain(`t("${k}")`);
+    expect(readFileSync("src/components/account/ConnectedDevicesCard.tsx", "utf8")).toContain('t("account.devices.title")');
+    expect(readFileSync("src/components/account/DangerZoneCard.tsx", "utf8")).toContain('t("account.danger.title")');
+    expect(lookup("account.devices.disconnect")).toBe("Desconectar");
+    expect(lookup("account.danger.deleteAccount")).toBe("Excluir minha conta");
     expect(readFileSync("src/components/reminders/EventReminders.tsx", "utf8")).toContain("Lembretes de eventos");
     expect(lookup("profile.immersiveLabel")).toBe("Tela cheia na leitura e no esboço");
     expect(lookup("profile.generateBackup")).toBe("Gerar arquivo de backup");

@@ -66,7 +66,7 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 ### Analisador — regras combinadas (29/11/2026)
 - "Potenciais designações" (em cada grupo e no Geral) tem pílulas Pioneiros / Servos / Anciãos. Regras fixas: PR = as do alerta de possível PR; Servo = batizado, 18+, masculino, sem designação, não inativo; Ancião = servo ministerial, masculino. Filtros adicionais (idade, anos de batismo, P.A., dirige estudos com a regra do Resumo, "Outro" só anotação) valem para todos os grupos e ficam salvos com a análise. Data que falta nunca exclui: aparece "sem data".
 - Antes de concluir a importação, cartões de anos diferentes com a mesma data de nascimento preenchida e nomes parecidos abrem a conferência "Vincular cartões". O usuário escolhe os pares e o nome a manter, ou mantém separados. Unir só padroniza o nome: IDs, anos, meses e grupos não mudam. Ferramentas › Unir publicadores reabre essa conferência para cartões já importados.
-- S-88 e S-21 de totais (nome do cartão "Publicadores", "Pioneiros auxiliares", "Pioneiros regulares") não viram pessoas: ficam guardados à parte. No S-88 os quadros de cima são fim de semana e os de baixo meio de semana. Assistência e Conferência dos totais aparecem só no Geral, no período analisado.
+- S-88 e S-21 de totais (nome do cartão "Publicadores", "Pioneiros auxiliares", "Pioneiros regulares") não viram pessoas: ficam guardados à parte. No S-88 em PDF a reunião de cada quadro vem do título impresso acima dele ("fim de semana" / "meio de semana" ou "Reunião de semana"), porque a ordem muda conforme o modelo; só quando o título não puder ser lido vale o padrão antigo (em cima fim de semana, embaixo meio de semana). Nunca fixar a ordem no código (15/12/2026). Assistência e Conferência dos totais aparecem só no Geral, no período analisado.
 
 ### Exceção aprovada (29/11/2026) — Ponte Rápida
 - Só quando o usuário toca "📡 Enviar sem fio", o Analisador envia um pacote **criptografado no próprio aparelho** para `/api/public/drop` do Visita SC (no máximo 10 min, uma leitura, apagado ao receber). Fora disso nada sai do aparelho. O formato fica igual em `app.js` e `src/lib/transfer-drop.ts`; mudar um exige mudar o outro.
@@ -86,3 +86,38 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 
 ### Analisador — navegação e alerta no cartão S-21 (09/12/2026)
 - No topo fixo do cartão S-21 ficam as setas `‹ N de M ›` (seguem a ordem da lista de onde o cartão foi aberto, sem fechar a janela) e o botão `⚠️` (Alerta), que grava `• Nome: observação` nas anotações do grupo da pessoa (ou Pioneiros/Geral), preservando o que já estava escrito.
+
+- Leitura de PDF (Conversor S-21 e Analisador, 13/12/2026): `S21.readFields` lê primeiro o índice do formulário; se o nome do cartão não vier dali, lê os campos direto nas anotações de cada folha (PDFs regravados por outros programas trazem o índice vazio). O cartão comum continua lido como antes.
+
+### Analisador — Pacote 2 (13/12/2026)
+- Importação mostra novos, atualizados (diferenças), iguais e arquivos não lidos; só a confirmação aplica alterações, após a cópia de recuperação. Cancelar preserva a análise.
+- Cobertura distingue participação, zero escrito, mês em branco e falta do cartão do ano; vazio não vira zero nem muda as classificações.
+- Roteiro escolhido no cartão: A conferir, Conversar na visita ou Conferido, com observação opcional. Vai no Back-up; remover não apaga o cartão nem muda relatórios ou anotações.
+- Progresso mostra diferença absoluta junto ao percentual e cobertura/duração/pessoas quando disponíveis. Dados antigos sem detalhes mostram indisponibilidade; os cálculos e o envio para a Pauta permanecem compatíveis.
+- Alterar situação, filtro ou mês não recolhe a seção que o usuário abriu.
+
+### Novos formatos de documentos (13/12/2026)
+- Cartões individuais: PDF preenchível por página (inclusive campos com sufixos), PDF com texto fixo, Excel (.xlsx) com controles de caixa e imagens PNG/JPG. A leitura atual vem primeiro; os caminhos por posição/imagem/Excel exigem conferência dos dados e marcações antes de aplicar. Cancelar não altera o trabalho.
+- PDFs com várias páginas retornam cartões separados por pessoa/ano. Na troca de um cartão, o ano identifica o candidato; se houver ambiguidade, usar importação com conferência e excluir os candidatos indesejados.
+- Só o Analisador importa S-88 e S-21 de totais em Excel, nas áreas de assistência e conferência já existentes; nunca viram pessoas. Ano e lados do S-88 ficam separados. Média zero por fórmula sem dados de origem não vira mês informado; zero explícito é preservado.
+- Planilhas com cartões vazios não geram pessoas; intervalos de ano incomuns mostram aviso, sem correção por suposição. Não executar macros, fórmulas ou vínculos externos.
+- Imagens usam reconhecimento no aparelho e conferência obrigatória de todos os campos e caixas. “Preparar leitura de imagens sem internet” baixa apenas os recursos do leitor, nunca os documentos. Cada ferramenta tem cópia sem internet com escopo próprio, fora do Visita SC e do Android.
+
+### Analisador — pasta de grupo automática e pasta "S-21 Totais, S-1 e S-88" (14/12/2026)
+- Análise nova começa sem pasta de grupo. "Grupo N" só é criado quando entram cartões sem grupo e não existe nenhuma pasta; a pasta automática antiga (id g1, "Grupo 1") some apenas se estiver totalmente vazia.
+- Nomes de grupo equivalentes são o mesmo grupo: zeros à esquerda e espaços não contam ("Grupo 01" = "Grupo 1"). "+ Grupo" nunca repete um nome.
+- A pasta base "S-21 Totais, S-1 e S-88" aparece sempre, fora dos grupos; nela se vê, digita e corrige o S-21 de totais, o S-1 e o S-88. Campo vazio continua vazio, zero só quando digitado; só recalcula ao Salvar. Os cards do Geral apenas mostram o resultado.
+- Observação do S-21 de totais: aceita "Relatórios: N", "Rel. N", "Relataram N", "Ativos N", "AT N", "N publicadores", "(N)", "[N]" ou só "N"; médias e horas ("Média: 16h39") são ignoradas. Com mais de um número possível o Analisador nunca escolhe: pergunta "Qual número conta?", deixa o mês em branco até a resposta e lembra a escolha para a mesma observação.
+- "Pioneiros regulares e especiais" é cartão de totais de pioneiros regulares (nunca pessoa), também recusado no Conversor.
+- S-1 (PDF de texto do jwhub) é lido só no Analisador, guardado à parte (`s1` no Back-up), nunca substitui o S-21 de totais e nunca tem o ano deslocado. O Conversor recusa o arquivo.
+- "Conferência dos totais" compara S-21 de totais × S-1 × soma dos cartões, e a assistência de fim de semana S-88 × S-1; fonte ausente mostra "—" e não vira diferença.
+- "Totais mensais": Publicadores tem a linha "Relataram"; na coluna Total, Irregulares e Pioneiros auxiliares contam cada pessoa uma vez (os meses não mudam); vale também para PDF e .visitasc.
+- Destaque do período (14/12/2026): os meses do período escolhido têm faixa e fundo discretos; os demais ficam mais suaves, mas continuam visíveis e editáveis. A mesma identificação vale para grupos, cartões, pasta de documentos, totais, assistência e conferência, sem alterar cálculos ou dados.
+- Navegação dos grupos (16/12/2026): pílulas em uma linha horizontal deslizante; selecionar centraliza a pílula sem rolar a página. “Grupos ▾” abre a lista rápida com os mesmos grupos, Geral, Pioneiros e documentos. Fechar não altera a seleção; trocar de grupo não altera cartões, cálculos ou dados guardados.
+
+### Analisador — Petição A-2 e cards compactos (18/12/2026)
+- A lista da Petição A-2 vem do PDF “Registros de pessoa” do JW Hub filtrado por “Petição para Fazer Mais no Serviço”; leitura só no aparelho, só no Analisador. Importar confirma antes de substituir a lista anterior, sem alterar pessoas ou relatórios.
+- Nome igual em ordem diferente e sem acentos liga ao S-21; nomes parecidos só se há uma única correspondência. Ambiguidades e nomes sem cartão aparecem no Geral para escolher a pessoa. A lista e as escolhas vão no Back-up; nova lista substitui a anterior, e remover a lista não apaga cartões.
+- Card Petição A-2 em Geral/grupos/pioneiros: total de pessoas vinculadas nessa área, com subtítulo de Anciãos, Servos ministeriais e Pioneiros regulares (uma pessoa pode ter mais de uma designação; o total não duplica). Designações vêm dos S-21, nunca são reescritas pelo PDF A-2. Selo nos cartões; nomes não vinculados não entram nas contagens.
+- Card Pioneiros regulares no Geral reutiliza a pasta Pioneiros regulares e mostra Anciãos/Servos no subtítulo.
+- Cards duplos Anciãos/Servos, P.A./Sem estudos, Batizados/Não batizados e Novos batizados/Novos publicadores ocupam uma só coluna da grade, com as duas informações empilhadas, separador horizontal e dois toques independentes. As metades de P.A. e Sem estudos mostram o total e o subtítulo com quantos são Anciãos e Servos ministeriais, lido das listas já calculadas. A organização é só visual; os PDFs, a Pauta e os cálculos existentes não mudam (19/12/2026).

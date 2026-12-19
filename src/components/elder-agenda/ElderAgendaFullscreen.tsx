@@ -51,8 +51,13 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose, closed = {
         </div>,
       );
     });
-    if (c.type === "local") data.auto.local.forEach((l) => parts.push(
-      <div key={l.id} className="space-y-0.5 text-sm"><p className="font-semibold break-words">{l.subject || "Assunto"}</p>{l.suggestedBy ? <p className="text-muted-foreground">Quem indicou: {l.suggestedBy}</p> : null}{l.sources ? <p className="whitespace-pre-wrap">{l.sources}</p> : null}</div>,
+    if (c.type === "local") data.auto.local.forEach((l, i) => parts.push(
+      <div key={l.id} className={`space-y-1 text-sm ${i > 0 ? "border-t border-border pt-4 mt-1" : ""}`}>
+        <p className="text-base font-semibold break-words">{n}.{i + 1} — {l.subject || "Assunto"}</p>
+        {l.suggestedBy ? <p className="text-muted-foreground">Quem indicou: {l.suggestedBy}</p> : null}
+        {l.sources ? <p className="whitespace-pre-wrap">{l.sources}</p> : null}
+        {text(c.notes[l.id] ?? "")}
+      </div>,
     ));
     if (c.type === "links") c.items.filter((it) => shownParts(it).length).forEach((it) => parts.push(<AgendaLinkRow key={it.id} item={it} />));
     if (c.type === "analysis" && c.analysis) parts.push(<AnalysisCard key="an" id={c.id} section={c.analysis} />);

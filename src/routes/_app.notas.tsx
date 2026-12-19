@@ -27,6 +27,7 @@ import { getDateLocale } from "@/lib/date-locale";
 import type { JsPdfCompat } from "@/lib/pdf/pdf-engine";
 import { offlineInsert, offlineUpdate, offlineDelete } from "@/lib/local-write";
 import { saveBlob } from "@/lib/share";
+import { docFileName, fileDay } from "@/lib/file-names";
 import { cn } from "@/lib/utils";
 import { readPastoralOutline, pastoralOutlineText } from "@/lib/pastoral-outline";
 const PastoralNoteDetail = lazy(() => import("@/components/notes/PastoralNoteDetail").then((m) => ({ default: m.PastoralNoteDetail })));
@@ -468,7 +469,7 @@ function Page() {
       drawFooter();
     }
 
-    const filename = `${t("notes.pdf.fileName")}-${format(new Date(), "yyyyMMdd-HHmm")}.pdf`.replace(/\s+/g, "_");
+    const filename = docFileName([t("files.privateNotes"), fileDay()], "pdf");
     try {
       const blob = await doc.output("blob");
       await saveBlob(blob, {

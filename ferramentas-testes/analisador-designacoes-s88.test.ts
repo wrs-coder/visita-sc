@@ -27,12 +27,12 @@ describe("S-21 de totais", () => {
   it("P. Auxiliar set/2025: 18 relataram, 423 h, 34 estudos", () => {
     const t = A.totalsFromCard(S.fromFields(F["P.AUXILIAR_2025-2026"], "x.pdf"));
     expect(t.kind).toBe("aux");
-    expect(t.months["2025-09"]).toEqual({ count: 18, studies: 34, hours: 423 });
+    expect(t.months["2025-09"]).toMatchObject({ count: 18, studies: 34, hours: 423 });
   });
   it("Publicadores out/2026: 101 relataram, 73 estudos, sem horas", () => {
     const t = A.totalsFromCard(S.fromFields(F["PUBLICADORES_2026_-2027"], "x.pdf"));
     expect(t.kind).toBe("pub");
-    expect(t.months["2026-10"]).toEqual({ count: 101, studies: 73, hours: null });
+    expect(t.months["2026-10"]).toMatchObject({ count: 101, studies: 73, hours: null });
   });
   it("cartão de pessoa não é cartão de totais", () => { expect(A.totalsFromCard(mk("1", "Ana"))).toBeNull(); });
   it("conferência mostra diferença entre cartão e soma", () => {
@@ -90,5 +90,39 @@ describe("Potenciais servos ministeriais e anciãos", () => {
     const c = mk("1", "Ana", { sex: "Female" }, { hours: 40 });
     expect(A.designations([c], {}, null, {}, opts).pr.length).toBe(1);
     expect(A.designations([c], {}, { pr: { bapMax: "5" } }, {}, opts).pr.length).toBe(0);
+  });
+});
+
+describe("S-88: a reunião de cada quadro vem do título impresso", () => {
+  const fields = [1, 2, 3, 4].map((q) => ({ page: 1, name: "Service Year_" + q, y: q <= 2 ? 737 : 388 }));
+  const layout = (top: string[], bottom: string[]) => ({
+    fields,
+    texts: [
+      ...top.map((str, i) => ({ page: 1, str, x: 21 + i * 40, y: 757 })),
+      ...bottom.map((str, i) => ({ page: 1, str, x: 21 + i * 40, y: 408 })),
+      { page: 1, str: "Ano de serviço Quantidade de reuniões Assistência total Assistência média por semana Ano de serviço", x: 20, y: 724 },
+    ],
+  });
+  const f = { "Service Year_1": "2027", "1-Meeting_1": "4", "1-Attendance_1": "400", "Service Year_3": "2027", "3-Meeting_1": "4", "3-Attendance_1": "800" };
+
+  it("modelo com fim de semana em cima", () => {
+    const sides = A.s88Sides(layout(["Reunião de fim de semana"], ["Reunião de semana"]));
+    expect(sides).toEqual({ 1: "we", 2: "we", 3: "mw", 4: "mw" });
+    const s = A.parseS88(f, sides);
+    expect(s["2026-09"].we.average).toBe(100);
+    expect(s["2026-09"].mw.average).toBe(200);
+  });
+  it("modelo com meio de semana em cima: os dados não se invertem", () => {
+    const sides = A.s88Sides(layout(["Reuni", "˜ao do meio de semana"], ["Reunião do fim de semana"]));
+    expect(sides).toEqual({ 1: "mw", 2: "mw", 3: "we", 4: "we" });
+    const s = A.parseS88(f, sides);
+    expect(s["2026-09"].mw.average).toBe(100);
+    expect(s["2026-09"].we.average).toBe(200);
+  });
+  it("título ilegível ou repetido mantém o padrão anterior", () => {
+    expect(A.s88Sides(null)).toBeNull();
+    expect(A.s88Sides(layout(["Registro"], ["Assistência"]))).toBeNull();
+    expect(A.s88Sides(layout(["Reunião do fim de semana"], ["Reunião do fim de semana"]))).toBeNull();
+    expect(A.parseS88(f, null)["2026-09"].we.average).toBe(100);
   });
 });

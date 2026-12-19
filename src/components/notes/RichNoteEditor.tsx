@@ -62,6 +62,8 @@ interface RichNoteEditorProps {
   attachments?: NoteAttachment[];
   /** Callback para atualizar a lista de anexos (opcional). */
   onAttachmentsChange?: (next: NoteAttachment[]) => void;
+  /** Falso enquanto a tela do esboço está escondida (ex.: voltou para a lista): o balão de mídias some junto. */
+  attachmentsVisible?: boolean;
   /** Quando presente, a barra pode ser recolhida; a escolha fica neste aparelho sob esta chave (inicia aberta). */
   collapsibleToolbarKey?: string;
   /**
@@ -242,6 +244,7 @@ export function RichNoteEditor({
   compact = false,
   attachments,
   onAttachmentsChange,
+  attachmentsVisible = true,
   collapsibleToolbarKey,
   bibleLibrary,
 }: RichNoteEditorProps) {
@@ -470,7 +473,7 @@ export function RichNoteEditor({
         <RichNoteSearchBar editor={editor} onClose={() => { setSearchOpen(false); editor.chain().focus().run(); }} />
       )}
 
-      {onAttachmentsChange && attachments && attachments.length > 0 && (
+      {onAttachmentsChange && attachmentsVisible && attachments && attachments.length > 0 && (
         <OutlineAttachmentsBar
           attachments={attachments}
           floating

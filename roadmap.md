@@ -1,4 +1,43 @@
 # Roadmap
+## Visita SC — conta, aparelhos e circuitos (19/12) — 6.2.0 (59)
+- [x] Sair encerra só este aparelho; Visita SCS fora do lembrete de modelos; fim do limite de congregações ativas.
+- [x] Meu Perfil → Configurações: Aparelhos conectados (listar, desconectar um ou todos os outros).
+- [x] Mais de um circuito: lista no Perfil, seletor no topo, circuito ativo por aparelho, filtros em Congregações, Itinerário, Cronograma, Início e Grandes Eventos, aviso de semanas ocupadas em outro circuito.
+- [x] Zona de exclusão: excluir circuito ou a conta, com contagem, Back-up, senha e confirmação escrita.
+- [x] Conferido com a conta real no navegador (393 px): Perfil, lista de aparelhos, contagem da exclusão (sem excluir), circuito de teste criado, trocado, aviso no itinerário e removido; 1.295 testes.
+- [ ] Não conferido: desconectar um aparelho de verdade, excluir circuito/conta de verdade e a marca "Este aparelho" (a entrada de teste não é uma entrada real da conta).
+- [ ] Publicar o site e gerar o pacote Android 6.2.0 (59) (ações do Wanderson).
+## Visita SC — ajustes de uso, 7 pedidos em 2 pacotes (19/12) — 6.1.6 (58)
+- [x] Pacote 1: uma boia só fora do app e relatório de tempo com a semana; balão de mídia some ao sair do esboço; nomes de arquivos legíveis e códigos traduzidos; faixa "Consultas recentes" retirada; Assuntos locais em subcards numerados com anotações próprias (tela, tela cheia e PDF).
+- [x] Pacote 2: faixa "Mídias" recolhível na tela cheia (escolha lembrada no aparelho); lista única de detalhes (visit-details.ts) na Agenda, no Resumo da semana, no acesso por convite e no PDF da programação; anotações (esposa e "Estudo e Anotações") com topo só de ícones, pasta abaixo do título e Tela cheia com A−/A+.
+- [ ] Conferir as telas do Pacote 2 com a conta real (não foi possível entrar pela conta aqui).
+- [ ] Gerar e enviar o pacote Android 6.1.6 (58) e conferir a boia única em aparelho físico (computador/celular do Wanderson).
+- [ ] Publicar o site (ação do Wanderson).
+## Analisador — Petição A-2 e cards compactos (18/12)
+- [x] Leitor local do PDF A-2, vínculo e conferência dos nomes, selo e subtítulos por grupo.
+- [x] Card Pioneiros regulares no Geral e cards duplos com toques separados.
+- [x] Cards duplos empilhados em uma só coluna; novo par P.A./Sem estudos com total e subtítulo por designação, sem mudar cálculos ou relatórios (19/12).
+- [x] Conferido com o PDF real (32 nomes) em 393×687 e 1280×1800: cancelar, importar, vínculo manual, grupos, selo, Back-up idêntico, recarregar e uso sem rede, sem imagens.
+- [x] Ajuste dos cards conferido em 393×687 e 1280×1800 com dados fictícios, sem capturas: largura de um card, metades empilhadas, listas independentes e nenhum erro.
+- [x] 1.269 testes aprovados, incluindo regras e isolamento; cópia sem internet atualizada (Analisador v38).
+- [ ] Publicar o site (ação do Wanderson).
+## Analisador — navegação compacta dos grupos (16/12)
+- [x] Linha única deslizante e lista rápida “Grupos ▾”, sem alterar cartões ou cálculos.
+- [x] Conferir 12 grupos em 393×687 e 1280×1800: linha única, seleção, fechar/Escape, documentos, Ferramentas e dados preservados; 1.257 testes passaram, sem imagens de teste.
+- [x] Atualizar a versão da cópia sem internet (Analisador v36); navegação também conferida sem rede após abrir.
+- [ ] Publicar o site (ação do Wanderson); atualização do PWA instalado e aparelho físico não conferidos aqui.
+## Analisador — destaque do período avaliado (14/12)
+- [x] Meses dentro do período destacados e demais meses atenuados, sem ocultar nem alterar dados.
+- [x] Mesma identificação nos grupos, cartões, documentos, totais, assistência e conferência.
+- [x] Testes da regra, conferência em celular/computador e cópia sem internet atualizada.
+## Analisador — grupos automáticos e pasta "S-21 Totais, S-1 e S-88" (14/12)
+- [x] Pasta "Grupo 1" só quando há cartões sem grupo; "Grupo 01" = "Grupo 1"; pasta automática antiga vazia some.
+- [x] Pasta base para ver, digitar e corrigir S-21 de totais, S-1 e S-88.
+- [x] Observações dos totais: formatos novos, alerta "Qual número conta?" e escolha lembrada.
+- [x] S-1 do jwhub lido só no Analisador e incluído na Conferência dos totais.
+- [x] Totais mensais: linha Relataram e Total por pessoa em Irregulares e Pioneiros auxiliares.
+- [x] Conferido em 393×687 e 1280×1800 com os anexos; testes das ferramentas aprovados.
+- [ ] Publicar o site (ação do Wanderson).
 ## Entrega Play Store — 6.1.5 (57)
 - [x] Consolidar novidades desde 6.1.1 e filtrar todos os locais de exibição por público.
 - [x] Conferir testes (1.177), tipos, interface/servidor de produção e cópia local Android isolada.
@@ -210,3 +249,17 @@
 ## Resumo da Semana — Pauta como aba e Cronograma no calendário (12/12)
 - [x] Aba "Pauta" (prévia como os anciãos, somente leitura) no lugar do Cronograma.
 - [x] Cronograma aberto pelo ícone de calendário ao lado dos três pontinhos.
+
+## Analisador — evolução em dois pacotes (13/12)
+- [x] Pacote 1: busca geral de publicadores, central de pendências, conferência por pessoa, aviso de gravação, recuperação local, lembrete de Back-up e abertura com sinal fraco
+- [x] Pacote 2: importação com conferência das alterações, cobertura dos meses, roteiro da visita e Progresso mais claro.
+- [x] Revisão final: roteiro e filtros não recolhem ao editar; celular 393×687 e computador 1280×1800; edição sem rede, Back-up exportado/reaberto e 1.203 testes aprovados (182 das ferramentas).
+- [ ] Publicar o site para disponibilizar os dois pacotes em visitasc.com.br (ação do Wanderson).
+
+## Novos formatos das ferramentas — 13/12
+- [x] Leitor compartilhado de cartões: PDF por página/com texto, Excel e imagem com conferência local.
+- [x] Analisador: S-88 e S-21 de totais em Excel, separados de pessoas e preservados no Back-up.
+- [x] Integração dos dois importadores, cancelamento, atualização sem duplicação e recursos sem internet.
+- [x] Testes com anexos e regressões, celular/computador e registro final, sem alterar Visita SC ou Android.
+
+- [ ] Publicar o site para disponibilizar os novos leitores (ação do Wanderson).

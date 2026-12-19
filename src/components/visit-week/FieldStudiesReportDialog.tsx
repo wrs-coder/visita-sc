@@ -1,5 +1,7 @@
 // Diálogo "Relatório executivo" da aba Estudos de Campo (escala).
 import { ministryModalityLabel } from "@/lib/ministry-modality";
+import { companionForLabel } from "@/lib/visit-labels";
+import i18n from "@/i18n";
 // Uma seção por dia, blocos por turno (Manhã / Tarde).
 
 import { useEffect, useState } from "react";
@@ -23,14 +25,6 @@ interface Row {
   is_active: boolean;
 }
 
-const COMPANION_FOR_LABEL: Record<string, string> = {
-  superintendente: "Superintendente",
-  esposa: "Esposa do superintendente",
-  sc_substituto: "SC substituto",
-  esposa_sc_substituto: "Esposa do SC substituto",
-  sc_pastor: "SC pastor",
-  esposa_sc_pastor: "Esposa do SC pastor",
-};
 
 const fmtDay = (d: string) => {
   try {
@@ -83,7 +77,7 @@ export function FieldStudiesReportDialog({ open, onOpenChange, visitId, visitTit
             kv("Modalidade", ministryModalityLabel(r.ministry_modality)),
             kv("Ponto de encontro", r.meeting_point),
             kv("Acompanhante", r.acompanhante),
-            kv("Acompanhante de", r.acompanhante_for ? (COMPANION_FOR_LABEL[r.acompanhante_for] ?? r.acompanhante_for) : null),
+            kv("Acompanhante de", companionForLabel((k) => i18n.t(k), r.acompanhante_for)),
             kv("Telefone de contato", r.contact_phone),
           ].filter((x): x is string => !!x),
         })),

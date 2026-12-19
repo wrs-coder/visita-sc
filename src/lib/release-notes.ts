@@ -104,7 +104,7 @@ const OLD_SECTIONS: ReleaseSection[] = [
   },
 ];
 
-export const RELEASE_NOTES_VERSION = "6.1.5";
+export const RELEASE_NOTES_VERSION = "6.2.0";
 
 /**
  * Aviso automático "O que há de novo", respeitando o público da versão atual.
@@ -114,6 +114,100 @@ export const RELEASE_NOTES_VERSION = "6.1.5";
 export const WHATS_NEW_AUTO_SHOW = true;
 
 export const RELEASE_HISTORY: ReleaseEntry[] = [
+  {
+    version: "6.2.0",
+    subtitle: "Conta, aparelhos conectados e mais de um circuito.",
+    sections: [
+      {
+        title: "Sair só deste aparelho", audience: ["super", "elder"],
+        items: [
+          "O botão Sair encerra a conta apenas no aparelho em que foi tocado. Os outros aparelhos continuam conectados e não pedem a senha de novo.",
+        ],
+      },
+      {
+        title: "Aparelhos conectados", audience: ["super", "elder"],
+        items: [
+          "Em Meu Perfil → Configurações, “Aparelhos conectados” mostra onde a sua conta está aberta e quando cada aparelho foi usado.",
+          "“Desconectar” encerra a conta só naquele aparelho; “Desconectar todos os outros” deixa a conta aberta apenas no aparelho em uso.",
+        ],
+      },
+      {
+        title: "Mais de um circuito", audience: ["super"],
+        items: [
+          "Em Meu Perfil → Dados pessoais, “Adicionar circuito” cria um segundo circuito, para a transição ou quando você serve em dois ao mesmo tempo.",
+          "Com dois ou mais circuitos aparece um seletor no topo. Congregações, itinerário, cronograma e Grandes Eventos mostram só o circuito ativo, lembrado em cada aparelho.",
+          "Modelos, pacotes de visita, esboços e anotações continuam os mesmos para todos os circuitos.",
+          "O Itinerário e o calendário do mês avisam, com uma bandeira, as semanas ocupadas nos outros circuitos; tocar no aviso troca de circuito.",
+          "Com um circuito só, nada muda.",
+        ],
+      },
+      {
+        title: "Itinerário e congregações", audience: ["super"],
+        items: [
+          "Não há mais limite de congregações ativas.",
+          "Visitas marcadas como “Visita SCS” não entram no lembrete de visita sem modelos: quem envia a programação é o substituto.",
+        ],
+      },
+      {
+        title: "Excluir circuito ou conta", audience: ["super"],
+        items: [
+          "Em Meu Perfil → Configurações, a “Zona de exclusão” permite excluir um circuito (suas congregações, visitas e contas de anciãos) ou a conta inteira.",
+          "Antes de apagar, a tela mostra quantas congregações e anciãos saem, oferece o Back-up e pede a senha e a confirmação por escrito. Não tem como desfazer.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "6.1.6",
+    subtitle: "Correções e ajustes pedidos no uso do dia a dia.",
+    sections: [
+      {
+        title: "Controle de tempo: uma boia só", audience: ["super"],
+        items: [
+          "Fora do Visita SC aparece apenas uma boia do tempo, com anterior, iniciar/pausar, próxima, A− e A+, esteja a reunião minimizada ou em tela cheia.",
+          "O relatório de tempo sai com o nome da semana, por exemplo “Relatório de Tempo - Semana de 14 a 20 de dezembro”, e com a congregação na semana da visita.",
+          "No relatório, “Por ancião” passou a “Por participantes”.",
+        ],
+      },
+      {
+        title: "Pauta: cada assunto local com as suas anotações", audience: ["super", "elder"],
+        items: [
+          "Em “Assunto local”, cada assunto tem o próprio cartão numerado (4.1, 4.2…), com quem indicou, fontes e anotações próprias.",
+          "As anotações de cada assunto aparecem também na Tela cheia e no PDF. A anotação que já existia continua acima, em “Anotações gerais”.",
+        ],
+      },
+      {
+        title: "Arquivos e relatórios mais fáceis de ler", audience: ["super", "elder"],
+        items: [
+          "Os arquivos exportados têm nomes claros, como “Programação da visita - Central.pdf” e “Pauta da reunião de anciãos - Central.pdf”.",
+          "Resumos e relatórios mostram o texto da tela no lugar de códigos: “Almoço” e “Esposa do S.C Substituto”, por exemplo.",
+        ],
+      },
+      {
+        title: "Esboços mais limpos", audience: ["super"],
+        items: [
+          "O balão de fotos e vídeos some ao sair do esboço e volta quando você abre o esboço de novo.",
+          "A faixa “Consultas recentes” saiu dos Esboços e da tela cheia do Início.",
+          "Na Tela cheia, toque em “Mídias” para recolher as miniaturas e deixar o texto ocupar a tela toda; o aparelho lembra a escolha.",
+        ],
+      },
+      {
+        title: "Mesmos detalhes em todos os lugares", audience: ["super", "elder"],
+        items: [
+          "O Resumo da semana e os PDFs mostram os mesmos detalhes da Agenda do Início: local, acompanhante, quem ele acompanha, telefone e observações.",
+          "Reuniões de campo mostram também o local da reunião, e as refeições trazem telefone e observações no PDF.",
+        ],
+      },
+      {
+        title: "Anotações com a tela mais limpa", audience: ["super", "wife"],
+        items: [
+          "Ao abrir uma anotação, o topo tem só ícones: voltar, ler ou escrever, tela cheia, salvar e mais opções.",
+          "A pasta da anotação fica logo abaixo do título, e a Tela cheia tem A− e A+ para o tamanho da letra.",
+          "Suas anotações continuam só neste aparelho e abrem como antes.",
+        ],
+      },
+    ],
+  },
   {
     version: "6.1.5",
     subtitle: "Atualizações do Visita SC desde a versão 6.1.1.",

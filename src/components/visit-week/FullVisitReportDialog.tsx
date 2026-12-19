@@ -1,5 +1,7 @@
 // Diálogo "Relatório executivo completo" da visita (usado no Dashboard e na
 import { fieldModalityText } from "@/lib/enum-labels";
+import { companionForLabel, mealTypeLabel } from "@/lib/visit-labels";
+import i18n from "@/i18n";
 // página /relatorio/$visitId). Reutiliza a mesma engine premium em pdf-lib
 // (`generateVisitWeekPdf`) das abas da Semana da Visita, em vez do antigo
 // `window.print()` — que produzia apenas um "print" da tela.
@@ -152,7 +154,7 @@ export function FullVisitReportDialog({
           blocks: rows(me).map((m) => ({
             heading: `${fmtDay(m.meal_date)}${fmtTime(m.meal_time) ? ` · ${fmtTime(m.meal_time)}` : ""}`,
             lines: [
-              kv("Tipo", s(m.type)),
+              kv("Tipo", mealTypeLabel((k) => i18n.t(k), s(m.type))),
               kv("Anfitrião(ã)", s(m.host_name)),
               kv("Endereço", s(m.location)),
               kv("Telefone", s(m.contact_phone)),
@@ -185,6 +187,7 @@ export function FullVisitReportDialog({
             heading: `${fmtDay(a.event_date)}${a.period ? ` · ${s(a.period)}` : ""}`,
             lines: [
               kv("Acompanhante", s(a.acompanhante)),
+              kv("Acompanhante de", companionForLabel((k) => i18n.t(k), s(a.acompanhante_for))),
               kv("Ponto de encontro", s(a.meeting_point)),
               kv("Horário", fmtTime(a.meeting_time)),
               kv("Telefone", s(a.contact_phone)),

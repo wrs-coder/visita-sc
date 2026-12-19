@@ -22,7 +22,7 @@ export interface AgendaAttachment {
 export interface AgendaCard {
   id: string; type: AgendaCardType; perm: AgendaAccess;
   showSubject: boolean; subject: string; html: string; items: AgendaLinkItem[];
-  /** Informação partilhada pelo CA, por recomendação (cartão recs). */ notes: Record<string, string>;
+  /** Por item: informação partilhada pelo CA (cartão recs) ou anotações de cada assunto local (cartão local). */ notes: Record<string, string>;
   /** Membros da família / grupo / informações editados na pauta, por recomendação (cartão recs). */ recInfo: Record<string, AgendaRecInfo>;
   attachments: AgendaAttachment[];
   /** Só no cartão analysis: uma seção do Analisador (pílulas → páginas), só leitura. */ analysis?: AnalysisSection;
@@ -201,7 +201,7 @@ export function normalizeCard(raw: unknown): AgendaCard {
     id: idOk(r.id), type, perm: type === "private" ? "sc" : access(r.perm, DEFAULT_PERM[type]),
     showSubject: r.showSubject === true, subject: str(r.subject, 300), html: str(r.html),
     items: type === "links" ? (Array.isArray(r.items) ? r.items : []).slice(0, 30).map(normItem) : [],
-    notes: type === "recs" ? strMap(r.notes) : {},
+    notes: type === "recs" || type === "local" ? strMap(r.notes) : {},
     recInfo: type === "recs" ? recInfoMap(r.recInfo) : {},
     attachments: ATTACHABLE.includes(type) ? (Array.isArray(r.attachments) ? r.attachments : []).slice(0, 20).map(normAttachment).filter((a): a is AgendaAttachment => !!a) : [],
     hidden: type !== "private" && r.hidden === true,

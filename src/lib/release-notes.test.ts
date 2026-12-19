@@ -11,23 +11,26 @@ import { APP_VERSION_CODE, APP_VERSION } from "./app-update-check";
 import { shouldAutoOpenWhatsNew } from "./whats-new";
 import pkg from "../../package.json";
 
+const NOTES_615 = RELEASE_HISTORY.find((r) => r.version === "6.1.5")!.sections;
+const NOTES_616 = RELEASE_HISTORY.find((r) => r.version === "6.1.6")!.sections;
+
 describe("release notes por versão", () => {
-  it("app, notas, endpoint e Android na 6.1.5, código 57", () => {
-    expect(RELEASE_NOTES_VERSION).toBe("6.1.5");
-    expect(APP_VERSION).toBe("6.1.5");
-    expect(pkg.version).toBe("6.1.5");
+  it("app, notas, endpoint e Android na 6.2.0, código 59", () => {
+    expect(RELEASE_NOTES_VERSION).toBe("6.2.0");
+    expect(APP_VERSION).toBe("6.2.0");
+    expect(pkg.version).toBe("6.2.0");
     const gradle = readFileSync("android/app/build.gradle", "utf8");
-    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("57");
-    expect(APP_VERSION_CODE).toBe("57");
-    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("6.1.5");
+    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("59");
+    expect(APP_VERSION_CODE).toBe("59");
+    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("6.2.0");
     const login = readFileSync("src/components/auth/LoginForm.tsx", "utf8");
-    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("6.1.5");
+    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("6.2.0");
     const endpoint = readFileSync("src/routes/api/public/version.ts", "utf8");
-    expect(endpoint).toContain('LATEST_APP_VERSION = "6.1.5"');
+    expect(endpoint).toContain('LATEST_APP_VERSION = "6.2.0"');
   });
-  it("6.1.5 abre novidades uma vez após atualizar", () => {
+  it("6.2.0 abre novidades uma vez após atualizar", () => {
     expect(shouldAutoOpenWhatsNew(
-      { installed: APP_VERSION, notesVersion: RELEASE_NOTES_VERSION, seen: "6.1.1", hadPreviousUse: true },
+      { installed: APP_VERSION, notesVersion: RELEASE_NOTES_VERSION, seen: "6.1.6", hadPreviousUse: true },
       WHATS_NEW_AUTO_SHOW,
     )).toBe(true);
     expect(shouldAutoOpenWhatsNew(
@@ -42,12 +45,26 @@ describe("release notes por versão", () => {
     const v = RELEASE_HISTORY.map((r) => r.version);
     expect(new Set(v).size).toBe(v.length);
   });
-  it("6.1.1 não abre as novidades da 6.1.5 antes de atualizar", () => {
-    expect(shouldAutoOpenWhatsNew({ installed: "6.1.1", notesVersion: RELEASE_NOTES_VERSION, seen: null, hadPreviousUse: true }, true)).toBe(false);
+  it("6.1.6 não abre as novidades da 6.2.0 antes de atualizar", () => {
+    expect(shouldAutoOpenWhatsNew({ installed: "6.1.6", notesVersion: RELEASE_NOTES_VERSION, seen: null, hadPreviousUse: true }, true)).toBe(false);
   });
-  it("há novidades para SC, anciãos e esposa, mas não para desconhecido", () => {
-    for (const viewer of ["super", "elder", "wife"] as const) expect(hasReleaseForAudience(RELEASE_NOTES, viewer)).toBe(true);
+  it("a 6.2.0 tem novidades para SC e anciãos; nada para a esposa nem para desconhecido", () => {
+    for (const viewer of ["super", "elder"] as const) expect(hasReleaseForAudience(RELEASE_NOTES, viewer)).toBe(true);
+    expect(hasReleaseForAudience(RELEASE_NOTES, "wife")).toBe(false);
     expect(hasReleaseForAudience(RELEASE_NOTES, null)).toBe(false);
+  });
+  it("6.2.0: o ancião vê só a saída e os aparelhos, não os circuitos nem as exclusões", () => {
+    expect(releaseSectionsFor(RELEASE_NOTES, "elder").map((s) => s.title)).toEqual(["Sair só deste aparelho", "Aparelhos conectados"]);
+    expect(releaseSectionsFor(RELEASE_NOTES, "super")).toHaveLength(5);
+  });
+  it("a 6.1.6 continua no histórico com as novidades de cada público", () => {
+    for (const viewer of ["super", "elder", "wife"] as const) expect(hasReleaseForAudience(NOTES_616, viewer)).toBe(true);
+    expect(releaseSectionsFor(NOTES_616, "wife").map((s) => s.title)).toEqual(["Anotações com a tela mais limpa"]);
+    expect(hasReleaseForAudience(NOTES_615, "wife")).toBe(true);
+    expect(releaseSectionsFor(NOTES_616, "elder").map((s) => s.title)).toEqual([
+      "Pauta: cada assunto local com as suas anotações", "Arquivos e relatórios mais fáceis de ler", "Mesmos detalhes em todos os lugares",
+    ]);
+    expect(releaseSectionsFor(NOTES_616, "super")).toHaveLength(6);
   });
   it("não repete novidades já vistas", () => {
     expect(shouldAutoOpenWhatsNew({ installed: "6.1.0", notesVersion: "6.1.0", seen: "6.1.0", hadPreviousUse: true }, true)).toBe(false);
@@ -76,16 +93,16 @@ describe("novidades por perfil", () => {
 
  describe("somente novidades que afetam o usuário", () => {
   it("o ancião não vê opções exclusivas do SC", () => {
-    const titles = releaseSectionsFor(RELEASE_NOTES, "elder").map((s) => s.title);
+    const titles = releaseSectionsFor(NOTES_615, "elder").map((s) => s.title);
     expect(titles).toContain("Acesso dos anciãos mais focado");
     expect(titles).not.toContain("O que os anciãos preenchem");
     expect(titles).not.toContain("Resumo da Semana: Pauta e calendário");
   });
   it("a esposa vê versículos, não modelos e reuniões do SC", () => {
-    expect(releaseSectionsFor(RELEASE_NOTES, "wife").map((s) => s.title)).toEqual(["Versículos nas anotações"]);
+    expect(releaseSectionsFor(NOTES_615, "wife").map((s) => s.title)).toEqual(["Versículos nas anotações"]);
   });
   it("sem perfil não revela novidades específicas", () => {
-    expect(releaseSectionsFor(RELEASE_NOTES, null)).toEqual([]);
+    expect(releaseSectionsFor(NOTES_615, null)).toEqual([]);
   });
   it("convite do corpo de anciãos e da esposa resolve o público", () => {
     expect(releaseViewer(null, "CODIGO")).toBe("elder");

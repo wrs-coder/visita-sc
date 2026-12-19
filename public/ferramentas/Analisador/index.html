@@ -11,13 +11,15 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=27">
-<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=27">
+<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=39">
+<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=39">
+<link rel="stylesheet" href="/ferramentas/S21_Export/document-review.css?v=6">
 </head>
 <body>
 <header class="top topbar" id="topBar">
   <div class="tophead">
     <div class="topmini"><b id="topMini">Analisador de congregações</b></div>
+    <span class="savechip" id="saveChip" role="status" hidden></span>
     <button class="x toptool" id="toolsBtn" type="button" aria-label="Ferramentas" title="Ferramentas">🛠</button>
     <button class="x toptgl" id="topToggle" type="button" aria-expanded="true" aria-label="Recolher topo">⌃</button>
   </div>
@@ -37,7 +39,10 @@
     <div class="range" id="range" hidden><label>De<select id="pFrom"></select></label><label>Até<select id="pTo"></select></label></div>
     <p class="muted small" id="periodInfo"></p>
   </div>
-  <div class="pillrow tabs" id="tabs" role="tablist" aria-label="Grupos"></div>
+  <div class="groupnav">
+    <div class="pillrow tabs" id="tabs" role="tablist" aria-label="Grupos"></div>
+    <button class="pill groupjump" id="groupJump" type="button" aria-haspopup="dialog" aria-controls="groupDlg">Grupos ▾</button>
+  </div>
 </header>
 <button id="installBtn" class="installbtn" type="button" hidden>📲 Instalar Analisador no computador</button>
 <main>
@@ -48,8 +53,21 @@
     <h2>Bem-vindo ao Analisador</h2>
     <p>Importe os cartões S-21 e S-88 da congregação para ver resumos por grupo, alertas e o progresso entre visitas.</p>
     <button class="primary wbtn" type="button" data-go="menuNew">📁 Começar nova análise</button>
+    <button class="soft wbtn" type="button" data-opendocs>📊 Digitar S-21 de totais, S-1 ou S-88</button>
     <ul class="wlist"><li>🔒 Tudo fica só neste aparelho</li><li>✈️ Funciona sem internet</li><li>🔄 Envia o resultado para a Pauta do Visita SC</li></ul>
   </section>
+
+  <p class="msg savewarn" id="saveWarn" role="alert" hidden>⚠ Não foi possível guardar neste aparelho. O trabalho continua aberto: salve um arquivo agora para não perder nada. <button class="link" type="button" data-go="save">💾 Salvar análise</button></p>
+  <p class="msg remind" id="backupRemind" hidden><span id="remindText"></span> <button class="link" type="button" data-go="menuBackup">Fazer Back-up</button><button class="x" id="remindX" type="button" aria-label="Dispensar lembrete">✕</button></p>
+
+  <section class="box findbox" id="findBox" hidden>
+    <div class="findrow"><input id="search" type="text" inputmode="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar publicador…" aria-label="Buscar publicador em toda a congregação"><button class="x" id="searchClear" type="button" aria-label="Limpar busca" hidden>✕</button></div>
+    <div class="pillrow findpills" id="findPills" role="group" aria-label="Filtro da busca"></div>
+    <div id="searchOut"></div>
+  </section>
+  <div id="pendBox"></div>
+  <div id="covBox"></div>
+  <div id="routeBox"></div>
 
   <div id="area"></div>
 
@@ -68,26 +86,31 @@
   <details class="box tbox" id="totalsBox" hidden>
     <summary id="totalsTitle">Totais mensais</summary>
     <div class="tscroll"><table class="ttable" id="totalsTable"></table></div>
+    <p class="muted small" id="totalsNote"></p>
   </details>
   <details class="box tbox" id="attBox" hidden>
     <summary>Assistência às reuniões (S-88)</summary>
     <p class="muted small">Média por semana no período analisado, comparada com quantos relataram e com os estudos bíblicos relatados nos cartões.</p>
     <div class="tscroll"><table class="ttable" id="attTable"></table></div>
+    <button class="link" type="button" data-opendocs>Ver e editar na pasta “S-21 Totais, S-1 e S-88”</button>
   </details>
   <details class="box tbox" id="checkBox" hidden>
     <summary>Conferência dos totais <span class="muted small" id="checkSum"></span></summary>
-    <p class="muted small">Total do S-21 de totais comparado com a soma dos cartões das pessoas importados.</p>
+    <p class="muted small">S-21 de totais e S-1 (enviado à filial) comparados com a soma dos cartões das pessoas importados.</p>
     <div class="tscroll"><table class="ttable" id="checkTable"></table></div>
+    <button class="link" type="button" data-opendocs>Ver e editar na pasta “S-21 Totais, S-1 e S-88”</button>
   </details>
 
-  <section class="box">
+  <section class="box" id="noteBox">
     <label class="notefield"><span id="noteTitle">Anotações</span><textarea id="note" placeholder="Escreva aqui…"></textarea></label>
   </section>
 
-  <input type="file" id="pdfs" accept="application/pdf,.pdf,.json,.xml" multiple hidden>
-  <input type="file" id="dataIn" accept=".json,.xml,application/json,text/xml,application/xml" multiple hidden>
+  <button type="button" class="ghost" data-prepare-ocr>Preparar leitura de imagens sem internet</button>
+  <input type="file" id="pdfs" accept="application/pdf,.pdf,.xlsx,.png,.jpg,.jpeg,.json,.xml" multiple hidden>
+  <input type="file" id="dataIn" accept=".pdf,.xlsx,.png,.jpg,.jpeg,.json,.xml" multiple hidden>
   <input type="file" id="folderIn" webkitdirectory directory multiple hidden>
-  <input type="file" id="pdfOne" accept="application/pdf,.pdf" hidden>
+  <input type="file" id="docsIn" accept="application/pdf,.pdf,.xlsx" multiple hidden>
+  <input type="file" id="pdfOne" accept="application/pdf,.pdf,.xlsx,.png,.jpg,.jpeg" hidden>
   <input type="file" id="openFile" accept="application/json,.json" hidden>
   <input type="file" id="progIn" accept="application/json,.json" multiple hidden>
 </main>
@@ -105,7 +128,7 @@
     <button class="mitem" id="importData" type="button">⬆ Arquivo .json ou .xml<small>TSWin, Hourglass e outros programas</small></button>
     <button class="mitem" id="open" type="button">📂 Abrir análise salva<small>Arquivo .json salvo pelo Back-up</small></button>
     <button class="mitem" id="dropIn" type="button">📡 Receber sem fio<small>Código ou QR Code gerado em outro aparelho (precisa de internet)</small></button>
-    <p class="muted small">ℹ Também aceita cartões S-21, S-21 de totais e S-88 em PDF. No computador, pode arrastar tudo para cá.</p>
+    <p class="muted small">ℹ Também aceita cartões S-21, S-21 de totais, S-1 (jwhub) e S-88 em PDF. No computador, pode arrastar tudo para cá.</p>
   </div>
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
 </dialog>
@@ -118,8 +141,11 @@
 </dialog>
 <dialog class="menu" id="menuBackupDlg" aria-label="Back-up">
   <div class="menuhead">📤 Back-up</div>
+  <p class="savestate" id="saveState" role="status">Tudo o que você faz fica guardado neste aparelho.</p>
   <button class="mitem" id="save" type="button">💾 Salvar análise (.json)<small>Cópia para outro aparelho. Neste aparelho tudo já fica guardado.</small></button>
   <button class="mitem" id="circuitJson" type="button">⬇ Arquivo Circuit Manager<small>.json com publicadores, relatórios e grupos</small></button>
+  <button class="mitem" id="recover" type="button" hidden>↩ Recuperação local<small id="recoverSub"></small></button>
+  <p class="recnote" id="recNote">Antes de importar, trocar cartão ou abrir outra análise, o Analisador guarda aqui uma cópia de recuperação.</p>
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
 </dialog>
 <dialog class="menu" id="menuPdfDlg" aria-label="Exportar PDF">
@@ -139,6 +165,11 @@
   <div class="menuhead" id="confirmText"></div>
   <button class="mitem danger mcenter" id="confirmYes" type="button">Limpar tudo</button>
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
+</dialog>
+
+<dialog id="groupDlg" aria-labelledby="groupTitle">
+  <div class="sheethead"><h3 id="groupTitle">Escolher grupo</h3><button class="x" id="groupClose" type="button" aria-label="Fechar lista de grupos">✕</button></div>
+  <div class="groupchoices" id="groupChoices"></div>
 </dialog>
 
 <dialog id="sheet" aria-labelledby="sheetTitle">
@@ -162,10 +193,15 @@
 </dialog>
 
 <script src="/ferramentas/S21_Export/pdf-lib.min.js"></script>
-<script src="/ferramentas/S21_Export/converter.js?v=27"></script>
-<script src="/ferramentas/Analisador/qrcode.min.js?v=27"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=27"></script>
-<script src="/ferramentas/Analisador/app.js?v=27"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=39"></script>
+<script src="/ferramentas/Analisador/qrcode.min.js?v=39"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=39"></script>
+<script src="/ferramentas/S21_Export/document-reader.js?v=6"></script>
+<script src="/ferramentas/S21_Export/document-review.js?v=6"></script>
+<script src="/ferramentas/Analisador/excel-special-reader.js?v=39"></script>
+<script src="/ferramentas/Analisador/s1-reader.js?v=39"></script>
+<script src="/ferramentas/Analisador/a2-reader.js?v=39"></script>
+<script src="/ferramentas/Analisador/app.js?v=39"></script>
 <script>
 (function(){ // modo sem internet só desta ferramenta; nunca no preview, iframe ou com ?sw=off
   if(!("serviceWorker" in navigator)) return;

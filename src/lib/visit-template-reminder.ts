@@ -10,7 +10,11 @@ export type VisitTemplateFields = {
   field_meeting_template_id?: string | null;
   meeting_talk_template_id?: string | null;
   elder_program_template_id?: string | null;
+  title?: string | null;
 };
+
+/** Visita feita pelo substituto: é ele quem envia a programação e os modelos. */
+export const isSubstituteVisit = (v: { title?: string | null }) => (v.title ?? "").trim() === "Visita SCS";
 
 export function hasAnyTemplate(v: VisitTemplateFields): boolean {
   return !!(
@@ -34,12 +38,12 @@ function daysBetween(fromIso: string, toIso: string): number {
   return Math.round((b - a) / 86400000);
 }
 
-/** Visitas que ainda não começaram, começam em até 60 dias e não têm modelo algum. */
+/** Visitas que ainda não começaram, começam em até 60 dias e não têm modelo algum (fora as do substituto). */
 export function pickVisitsNeedingTemplates<T extends VisitTemplateFields>(visits: T[], today: Date): T[] {
   const todayIso = localIsoDay(today);
   return visits
     .filter((v) => {
-      if (!v.start_date || hasAnyTemplate(v)) return false;
+      if (!v.start_date || hasAnyTemplate(v) || isSubstituteVisit(v)) return false;
       const d = daysBetween(todayIso, v.start_date);
       return d > 0 && d <= REMINDER_WINDOW_DAYS;
     })
