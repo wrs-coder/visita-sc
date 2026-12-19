@@ -1060,6 +1060,12 @@
     return { rows: rows, differentSpan: Object.keys(spans).length > 1, partial: rows.some(function (r) { return r.partial; }), unknown: rows.some(function (r) { return r.span == null; }) };
   }
 
+  /** Pioneiros da pasta já existente, sem inventar nova classificação nem duplicar cartões de anos diferentes. */
+  function rpSummary(cards, opts) {
+    var r = analyze(cards, Object.assign({}, opts, { area: "rp" }));
+    var list = r.lists.bap.concat(r.lists.unbap).sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); });
+    return { count: r.counts.bap + r.counts.unbap, sub: roleSub({ elder: r.counts.elder, ms: r.counts.ms }), list: list.map(function (i) { return Object.assign({}, i, { detail: i.detail || "Pioneiro regular" }); }) };
+  }
   // ---------- Petição A-2 (lista do JW Hub) ----------
   var A2_SKIP = { da: 1, de: 1, do: 1, das: 1, dos: 1, e: 1 };
   function a2Words(s) { return normName(s).replace(/[^a-z ]/g, " ").split(/\s+/).filter(function (w) { return w && !A2_SKIP[w]; }); }
@@ -1127,6 +1133,6 @@
   api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
   api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
   api.countFromObs = countFromObs; api.obsPending = obsPending; api.obsKey = obsKey; api.totalOf = totalOf; api.TOTAL_NOTE = TOTAL_NOTE; api.groupKey = groupKey; api.sameGroupName = sameGroupName; api.nextGroupName = nextGroupName; api.autoEmptyGroup = autoEmptyGroup; api.numIn = numIn; api.serviceMonths = serviceMonths; api.pruneTotals = pruneTotals; api.pruneS88 = pruneS88; api.pruneS1 = pruneS1; api.s88Sides = s88Sides; api.s88TitleSide = s88TitleSide;
-  api.a2Key = a2Key; api.a2Clean = a2Clean; api.a2Link = a2Link; api.a2Summary = a2Summary; api.roleSub = roleSub;
+  api.rpSummary = rpSummary; api.a2Key = a2Key; api.a2Clean = a2Clean; api.a2Link = a2Link; api.a2Summary = a2Summary; api.roleSub = roleSub;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

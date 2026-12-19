@@ -114,3 +114,10 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - "Totais mensais": Publicadores tem a linha "Relataram"; na coluna Total, Irregulares e Pioneiros auxiliares contam cada pessoa uma vez (os meses não mudam); vale também para PDF e .visitasc.
 - Destaque do período (14/12/2026): os meses do período escolhido têm faixa e fundo discretos; os demais ficam mais suaves, mas continuam visíveis e editáveis. A mesma identificação vale para grupos, cartões, pasta de documentos, totais, assistência e conferência, sem alterar cálculos ou dados.
 - Navegação dos grupos (16/12/2026): pílulas em uma linha horizontal deslizante; selecionar centraliza a pílula sem rolar a página. “Grupos ▾” abre a lista rápida com os mesmos grupos, Geral, Pioneiros e documentos. Fechar não altera a seleção; trocar de grupo não altera cartões, cálculos ou dados guardados.
+
+### Analisador — Petição A-2 e cards compactos (18/12/2026)
+- A lista da Petição A-2 vem do PDF “Registros de pessoa” do JW Hub filtrado por “Petição para Fazer Mais no Serviço”; leitura só no aparelho, só no Analisador. Importar confirma antes de substituir a lista anterior, sem alterar pessoas ou relatórios.
+- Nome igual em ordem diferente e sem acentos liga ao S-21; nomes parecidos só se há uma única correspondência. Ambiguidades e nomes sem cartão aparecem no Geral para escolher a pessoa. A lista e as escolhas vão no Back-up; nova lista substitui a anterior, e remover a lista não apaga cartões.
+- Card Petição A-2 em Geral/grupos/pioneiros: total de pessoas vinculadas nessa área, com subtítulo de Anciãos, Servos ministeriais e Pioneiros regulares (uma pessoa pode ter mais de uma designação; o total não duplica). Designações vêm dos S-21, nunca são reescritas pelo PDF A-2. Selo nos cartões; nomes não vinculados não entram nas contagens.
+- Card Pioneiros regulares no Geral reutiliza a pasta Pioneiros regulares e mostra Anciãos/Servos no subtítulo.
+- Cards duplos Anciãos/Servos, Batizados/Não batizados, Novos batizados/Novos publicadores têm separador e dois toques independentes. A organização é só visual; os PDFs, a Pauta e os cálculos existentes não mudam.

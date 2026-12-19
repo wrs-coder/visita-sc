@@ -1,4 +1,10 @@
 # Roadmap
+## Analisador — Petição A-2 e cards compactos (18/12)
+- [x] Leitor local do PDF A-2, vínculo e conferência dos nomes, selo e subtítulos por grupo.
+- [x] Card Pioneiros regulares no Geral e cards duplos com toques separados.
+- [ ] Conferir importação, cancelamento, Back-up, celular/computador e funcionamento sem rede, sem imagens.
+- [ ] Testes das regras e de isolamento aprovados e cópia sem internet atualizada.
+- [ ] Publicar o site (ação do Wanderson).
 ## Analisador — navegação compacta dos grupos (16/12)
 - [x] Linha única deslizante e lista rápida “Grupos ▾”, sem alterar cartões ou cálculos.
 - [x] Conferir 12 grupos em 393×687 e 1280×1800: linha única, seleção, fechar/Escape, documentos, Ferramentas e dados preservados; 1.257 testes passaram, sem imagens de teste.
