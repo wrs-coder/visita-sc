@@ -31,6 +31,8 @@ import { format, parseISO, addDays } from "date-fns";
 import { getDateLocale } from "@/lib/date-locale";
 import { toast } from "sonner";
 import { saveBlob } from "@/lib/share";
+import { docFileName } from "@/lib/file-names";
+import { companionForLabel } from "@/lib/visit-labels";
 import { saveSnapshot, loadSnapshot, snapshotSavedAt } from "@/lib/snapshot-cache";
 import { GuestOfflineDialog } from "@/components/GuestOfflineDialog";
 import { TemplateExtraBlock } from "@/components/meetings/TemplateExtraBlock";
@@ -255,7 +257,7 @@ function Page() {
   });
   const toggle = (k: SectionKey) => setSelected((s) => ({ ...s, [k]: !s[k] }));
 
-  const filenameBase = (snap?.visit?.title || "visita").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+  const filenameBase = docFileName([t("files.program"), snap?.visit?.title], "x").slice(0, -2);
 
   const exportPng = useCallback(async () => {
     if (!previewRef.current) return;
@@ -264,7 +266,7 @@ function Page() {
       const blob = await toBlob(previewRef.current, { cacheBust: true, pixelRatio: 2, backgroundColor: "#ffffff" });
       if (!blob) throw new Error("blob");
       await saveBlob(blob, {
-        filename: `programacao-${filenameBase}.png`,
+        filename: `${filenameBase}.png`,
         mimeType: "image/png",
         pickerTypes: [{ description: "PNG", accept: { "image/png": [".png"] } }],
       });
@@ -295,7 +297,7 @@ function Page() {
       pdf.addImage(dataUrl, "PNG", (pageW - w) / 2, margin, w, h);
       const blob = pdf.output("blob");
       await saveBlob(blob, {
-        filename: `programacao-${filenameBase}.pdf`,
+        filename: `${filenameBase}.pdf`,
         mimeType: "application/pdf",
         pickerTypes: [{ description: "PDF", accept: { "application/pdf": [".pdf"] } }],
       });
@@ -545,7 +547,7 @@ function Page() {
                           ["Modalidade", ministryModalityLabel(f.ministry_modality)],
                           [t("guest.labels.meetingPoint"), f.meeting_point],
                           [t("guest.labels.companion"), f.acompanhante],
-                          [t("guest.labels.companionFor"), f.acompanhante_for],
+                          [t("guest.labels.companionFor"), companionForLabel(t, f.acompanhante_for)],
                           [t("guest.labels.phone"), f.contact_phone],
                           [t("guest.labels.notes"), f.notes],
                         ]} />
@@ -1157,7 +1159,7 @@ function SharePreview({ snap, selected, fmtDate, mealLabel }: { snap: Snapshot; 
             <div key={f.id} className="py-1 border-b border-gray-100 last:border-0">
               <div className="font-medium">{fmtDate(f.event_date)} • {f.period} • {fmtTime(f.meeting_time)} • {ministryModalityLabel(f.ministry_modality)}</div>
               {f.meeting_point && <div className="text-xs text-gray-600">📍 {f.meeting_point}</div>}
-              {f.acompanhante && <div className="text-xs">{t("guest.labels.companionShort")}: {f.acompanhante}{f.acompanhante_for ? ` (${t("guest.labels.withCompanion")} ${f.acompanhante_for})` : ""}</div>}
+              {f.acompanhante && <div className="text-xs">{t("guest.labels.companionShort")}: {f.acompanhante}{f.acompanhante_for ? ` (${t("guest.labels.withCompanion")} ${companionForLabel(t, f.acompanhante_for)})` : ""}</div>}
               {f.contact_phone && <div className="text-xs">📞 {f.contact_phone}</div>}
             </div>
           ))}

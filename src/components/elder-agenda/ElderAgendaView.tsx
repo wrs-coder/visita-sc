@@ -19,6 +19,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { BibleRefText } from "@/components/bible/BibleRefText";
 import { saveBlob } from "@/lib/share";
+import { docFileName } from "@/lib/file-names";
+import i18n from "@/i18n";
 import {
   ACCESS_LABEL, ATTACHABLE, CARD_TYPES, CARD_TYPE_LABEL, MAX_BLOCKS, MAX_CARDS, agendaView, autoHidden, canEditCard, isLocked, itemUrls,
   newBlock, newCard, newId, numberedBlocks, prayerRecShown, recInfoView, safeUrl, withoutPrivate, withParts, newLinkItem, shownParts,
@@ -91,7 +93,7 @@ const toLocalInput = (iso: string | null) => {
 export async function exportAgendaPdf(data: AgendaData, payload: AgendaPayload, style: AgendaPdfStyle) {
   const { renderAgendaPdf } = await import("@/lib/elder-agenda/agenda-pdf");
   const blob = await renderAgendaPdf({ payload: withoutPrivate(payload), auto: data.auto, congregation: data.congregation, range: data.range, style });
-  await saveBlob(blob, { filename: `pauta-reuniao-anciaos-${style}-${data.visitId.slice(0, 8)}.pdf`, mimeType: "application/pdf" });
+  await saveBlob(blob, { filename: docFileName([i18n.t("files.agenda"), data.congregation], "pdf"), mimeType: "application/pdf" });
 }
 
 /** Linha de links só para ler: ícone + texto + "Clique aqui" (abre todos os links da linha). */
@@ -400,6 +402,9 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
       if (isSc && attachments.length < c.attachments.length) void persist(withCard(p, c.id, { attachments }), "Anexo removido.");
       else patchCard(c.id, { attachments });
     };
+    const htmlField = () => (reading && (c.type === "private" || c.type === "notes" || c.type === "scReply" || c.hidden)
+      ? scField(CARD_TYPE_LABEL[c.type], c.html, (html) => withCard(p, c.id, { html }), "Toque no lápis para escrever")
+      : richField(c.html, (html) => patchCard(c.id, { html }), editable, c.type === "private" ? "Só você vê esta nota" : "Escreva aqui", `${c.id}.html`));
     return (
       <>
         {c.showSubject ? (
@@ -453,26 +458,39 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
             })
         ) : null}
         {c.type === "local" ? (
-          data.auto.local.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum assunto local lançado no Programa dos anciãos.</p>
-          : data.auto.local.map((l) => (
-            <div key={l.id} className="rounded-xl border p-3 space-y-1 text-sm">
-              <p className="break-words"><span className="text-muted-foreground">Quem indicou: </span>{l.suggestedBy || "—"}</p>
-              <p className="break-words"><span className="text-muted-foreground">Tema: </span>{l.subject || "—"}</p>
-              {l.sources ? <p className="break-words whitespace-pre-wrap"><span className="text-muted-foreground">Fontes: </span>{l.sources}</p> : null}
-            </div>
-          ))
+          <>
+            {/* A anotação única de sempre continua aqui; cada assunto ganhou a sua, logo abaixo. */}
+            {editable || c.html ? (
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">{i18n.t("agendaLocal.general")}</Label>
+                {htmlField()}
+              </div>
+            ) : null}
+            {data.auto.local.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum assunto local lançado no Programa dos anciãos.</p>
+            : data.auto.local.map((l, i) => (
+              <div key={l.id} className="rounded-xl border p-3 space-y-2 text-sm">
+                <p className="text-sm font-semibold break-words">{n}.{i + 1} — {l.subject || i18n.t("agendaLocal.untitled")}</p>
+                <p className="break-words"><span className="text-muted-foreground">{i18n.t("agendaLocal.suggestedBy")}: </span>{l.suggestedBy || "—"}</p>
+                {l.sources ? <p className="break-words whitespace-pre-wrap"><span className="text-muted-foreground">{i18n.t("agendaLocal.sources")}: </span>{l.sources}</p> : null}
+                {editable || c.notes[l.id] ? (
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">{i18n.t("agendaLocal.item")}</Label>
+                    {richField(c.notes[l.id] ?? "", (html) => patchCard(c.id, { notes: { ...c.notes, [l.id]: html } }), editable, i18n.t("agendaLocal.itemPh"), `${c.id}.${l.id}.note`)}
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </>
         ) : null}
         {c.type === "links" ? linksEditor(c, editable) : null}
         {c.type === "analysis" ? (c.analysis ? <AnalysisCard id={c.id} section={c.analysis} /> : <p className="text-sm text-muted-foreground">Sem dados. Importe de novo do Analisador.</p>) : null}
         {c.type === "eldersInfo" ? (
           <ElderInfoResponses card={c} isSc={isSc} canWrite={editable} myHash={myHash} onCommit={(list) => commitResponses(c.id, list)} />
         ) : null}
-        {c.type === "recs" || c.type === "eldersInfo" || c.type === "analysis" || (c.type === "links" && !editable && !c.html) ? null : (
+        {c.type === "recs" || c.type === "local" || c.type === "eldersInfo" || c.type === "analysis" || (c.type === "links" && !editable && !c.html) ? null : (
           <div className="space-y-1">
-            {c.type === "links" || c.type === "local" ? <Label className="text-xs text-muted-foreground">Anotações</Label> : null}
-            {reading && (c.type === "private" || c.type === "notes" || c.type === "scReply" || c.hidden)
-              ? scField(CARD_TYPE_LABEL[c.type], c.html, (html) => withCard(p, c.id, { html }), "Toque no lápis para escrever")
-              : richField(c.html, (html) => patchCard(c.id, { html }), editable, c.type === "private" ? "Só você vê esta nota" : "Escreva aqui", `${c.id}.html`)}
+            {c.type === "links" ? <Label className="text-xs text-muted-foreground">Anotações</Label> : null}
+            {htmlField()}
           </div>
         )}
         {ATTACHABLE.includes(c.type) ? (

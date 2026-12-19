@@ -55,6 +55,8 @@ import { getDateLocale } from "@/lib/date-locale";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { saveBlob } from "@/lib/share";
+import { docFileName } from "@/lib/file-names";
+import { companionForLabel } from "@/lib/visit-labels";
 import { cn } from "@/lib/utils";
 import { DayDetailsDialog } from "@/components/dashboard/DayDetailsDialog";
 import { MeetingsTalksPanel } from "@/components/visit-summary/MeetingsTalksPanel";
@@ -169,7 +171,7 @@ export function VisitSummaryView({
   });
   const toggle = (k: SectionKey) => setSelected((s) => ({ ...s, [k]: !s[k] }));
 
-  const filenameBase = (snap.visit?.title || "visita").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+  const filenameBase = docFileName([t("files.program"), snap.visit?.title], "x").slice(0, -2);
 
   const exportPng = useCallback(async () => {
     if (!previewRef.current) return;
@@ -182,7 +184,7 @@ export function VisitSummaryView({
       });
       if (!blob) throw new Error("blob");
       await saveBlob(blob, {
-        filename: `programacao-${filenameBase}.png`,
+        filename: `${filenameBase}.png`,
         mimeType: "image/png",
         pickerTypes: [{ description: "PNG", accept: { "image/png": [".png"] } }],
       });
@@ -221,7 +223,7 @@ export function VisitSummaryView({
       pdf.addImage(dataUrl, "PNG", (pageW - w) / 2, margin, w, h);
       const blob = pdf.output("blob");
       await saveBlob(blob, {
-        filename: `programacao-${filenameBase}.pdf`,
+        filename: `${filenameBase}.pdf`,
         mimeType: "application/pdf",
         pickerTypes: [{ description: "PDF", accept: { "application/pdf": [".pdf"] } }],
       });
@@ -515,7 +517,7 @@ export function VisitSummaryView({
                         ["Modalidade", ministryModalityLabel(f.ministry_modality)],
                         [t("guest.labels.meetingPoint"), f.meeting_point],
                         [t("guest.labels.companion"), f.acompanhante],
-                        [t("guest.labels.companionFor"), f.acompanhante_for],
+                        [t("guest.labels.companionFor"), companionForLabel(t, f.acompanhante_for)],
                         [t("guest.labels.phone"), f.contact_phone],
                       ]} />
                     </CardContent>
@@ -1340,7 +1342,7 @@ function SharePreview({
               {f.acompanhante && (
                 <div className="text-xs">
                   {t("guest.labels.companionShort")}: {f.acompanhante}
-                  {f.acompanhante_for ? ` (${t("guest.labels.withCompanion")} ${f.acompanhante_for})` : ""}
+                  {f.acompanhante_for ? ` (${t("guest.labels.withCompanion")} ${companionForLabel(t, f.acompanhante_for)})` : ""}
                 </div>
               )}
               {f.contact_phone && <div className="text-xs">📞 {f.contact_phone}</div>}

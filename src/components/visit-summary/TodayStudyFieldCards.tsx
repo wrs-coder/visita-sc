@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { ministryModalityLabel } from "@/lib/ministry-modality";
+import { companionForLabel } from "@/lib/visit-labels";
 import { BookOpen, Compass } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { InfoList } from "./InfoList";
@@ -42,7 +43,7 @@ export function TodayStudyFieldCards({
             ["Modalidade", ministryModalityLabel(f.ministry_modality)],
             [t("guest.labels.meetingPoint"), f.meeting_point],
             [t("guest.labels.companion"), f.acompanhante],
-            [t("guest.labels.companionFor"), f.acompanhante_for],
+            [t("guest.labels.companionFor"), companionForLabel(t, f.acompanhante_for)],
             [t("guest.labels.phone"), f.contact_phone],
             [t("guest.labels.notes"), f.notes],
           ]} />

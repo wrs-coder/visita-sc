@@ -1,4 +1,9 @@
 # Roadmap
+## Visita SC — ajustes de uso, 7 pedidos em 2 pacotes (19/12) — 6.1.6 (58)
+- [x] Pacote 1: uma boia só fora do app e relatório de tempo com a semana; balão de mídia some ao sair do esboço; nomes de arquivos legíveis e códigos traduzidos; faixa "Consultas recentes" retirada; Assuntos locais em subcards numerados com anotações próprias (tela, tela cheia e PDF).
+- [ ] Pacote 2: faixa de multimídia recolhível na tela cheia; mesma lista de detalhes da Agenda no Resumo da semana e nos PDFs; anotações da esposa no estilo Samsung Notes (aguarda o "pode executar" do Wanderson).
+- [ ] Gerar e enviar o pacote Android 6.1.6 (58) e conferir a boia única em aparelho físico (computador/celular do Wanderson).
+- [ ] Publicar o site (ação do Wanderson).
 ## Analisador — Petição A-2 e cards compactos (18/12)
 - [x] Leitor local do PDF A-2, vínculo e conferência dos nomes, selo e subtítulos por grupo.
 - [x] Card Pioneiros regulares no Geral e cards duplos com toques separados.

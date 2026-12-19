@@ -1,4 +1,4 @@
-// Relatório do Controle de tempo em PDF (A4): previsto × real por parte e desvio por ancião.
+// Relatório do Controle de tempo em PDF (A4): previsto × real por parte e desvio por participante.
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { loadLetterFonts, winAnsi } from "./letter-render";
@@ -8,9 +8,9 @@ import { buildRows, clock, executiveStats, programLabel, signed, type Summary, t
 const INK = rgb(0.12, 0.13, 0.16), MUTED = rgb(0.44, 0.46, 0.5), ACCENT = rgb(0.1, 0.24, 0.42), GOLD = rgb(0.72, 0.6, 0.38),
   OK = rgb(0.1, 0.5, 0.28), RED = rgb(0.75, 0.15, 0.15), LINE = rgb(0.88, 0.89, 0.9), WHITE = rgb(1, 1, 1);
 
-export async function timerReportPdf(ev: { name: string; event_date: string | null; location: string | null }, parts: TimerPart[], sum: Summary): Promise<Uint8Array> {
+export async function timerReportPdf(ev: { name: string; event_date: string | null; location: string | null }, parts: TimerPart[], sum: Summary, opts: { title?: string; byLabel?: string } = {}): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
-  doc.setTitle(`Relatório de tempo — ${ev.name}`);
+  doc.setTitle(opts.title ?? `Relatório de tempo — ${ev.name}`);
   const bytes = await loadLetterFonts();
   let R: PDFFont, B: PDFFont, clean: (s: string) => string;
   if (bytes) {
@@ -25,7 +25,7 @@ export async function timerReportPdf(ev: { name: string; event_date: string | nu
   let page: PDFPage = doc.addPage([W, H]);
   page.drawRectangle({ x: 0, y: H - 64, width: W, height: 64, color: ACCENT });
   page.drawRectangle({ x: 0, y: H - 66.5, width: W, height: 2.5, color: GOLD });
-  const t = clean(`RELATÓRIO DE TEMPO · ${ev.name.toUpperCase()}`);
+  const t = clean((opts.title ?? `Relatório de tempo · ${ev.name}`).toUpperCase());
   let ts = 15; while (ts > 9 && B.widthOfTextAtSize(t, ts) > W - 2 * M) ts -= 0.5;
   page.drawText(t, { x: (W - B.widthOfTextAtSize(t, ts)) / 2, y: H - 30, size: ts, font: B, color: WHITE });
   const sub = clean([ev.event_date ? formatEventDate(ev.event_date) : null, ev.location].filter(Boolean).join("  ·  "));
@@ -78,7 +78,7 @@ export async function timerReportPdf(ev: { name: string; event_date: string | nu
   }
   if (sum.bySpeaker.length) {
     y -= 14; if (y < M + 60) newPage();
-    page.drawText(clean("POR ANCIÃO"), { x: M, y, size: 9, font: B, color: ACCENT }); y -= 18;
+    page.drawText(clean((opts.byLabel ?? "Por participantes").toUpperCase()), { x: M, y, size: 9, font: B, color: ACCENT }); y -= 18;
     for (const s of sum.bySpeaker) {
       const dc = s.diff > 30_000 ? RED : s.diff < -30_000 ? OK : INK;
       row([`${s.name}${s.parts > 1 ? ` (${s.parts} partes)` : ""}`, "", "", signed(s.diff)], R, INK, dc);

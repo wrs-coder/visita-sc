@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { SupervisorEditToggle } from "@/components/SupervisorEditToggle";
 import { offlineUpdate, offlineInsert, offlineDelete } from "@/lib/local-write";
 import { saveBlob } from "@/lib/share";
+import { docFileName } from "@/lib/file-names";
 import { ChecklistReportDialog } from "@/components/visit-week/ChecklistReportDialog";
 import { VisitWeekReportButton } from "@/components/visit-week/VisitWeekReportDialog";
 
@@ -216,7 +217,7 @@ function exportCsv(items: Item[], visitTitle: string, t: (k: string) => string) 
   ]);
   const csv = "\uFEFF" + [header, ...rows].map((r) => r.map((c) => csvEscape(String(c))).join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const filename = `checklist-${visitTitle.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.csv`;
+  const filename = docFileName([t("files.checklist"), visitTitle], "csv");
   void saveBlob(blob, {
     filename,
     mimeType: "text/csv",

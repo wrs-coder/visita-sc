@@ -1101,7 +1101,6 @@
       "header": "Notas Privadas — Confidencial",
       "footerConfidential": "Confidencial — uso exclusivo del superintendente",
       "page": "Página {{page}} de {{total}}",
-      "fileName": "notas-privadas",
       "categoryFallback": "Nota"
     },
     "whatsapp": {
@@ -2070,10 +2069,6 @@
     "notFound": "Referencia no encontrada",
     "didYouMean": "¿Quisiste decir:"
   },
-  "bibleHistory": {
-    "title": "Consultas recientes",
-    "clear": "Limpiar"
-  },
   "appUpdate": {
     "availableTitle": "Nueva versión disponible",
     "availableDesc": "La versión {{latest}} ya está en Play Store.",
@@ -2323,7 +2318,8 @@
       "ministry": "Seamos mejores maestros",
       "living": "Nuestra vida cristiana",
       "close": "Conclusión"
-    }
+    },
+    "byParticipants": "Por participantes"
   },
   "syncPaused": {
     "title": "Sincronización detenida",
@@ -2465,5 +2461,28 @@
         "link_or_notes": "Respuesta u observación de los ancianos"
       }
     }
+  },
+  "files": {
+    "program": "Programa de la visita",
+    "board": "Tablero de anuncios",
+    "boardSimple": "Simplificado",
+    "execReport": "Informe ejecutivo",
+    "execElders": "Informe ejecutivo de los ancianos",
+    "agenda": "Agenda de la reunión de ancianos",
+    "privateNotes": "Notas privadas",
+    "checklist": "Lista de verificación",
+    "visitReport": "Informe de la visita",
+    "itinerary": "Itinerario",
+    "calendar": "Calendario",
+    "timerReport": "Informe de Tiempo",
+    "congregation": "Congregación {{name}}"
+  },
+  "agendaLocal": {
+    "general": "Notas generales",
+    "item": "Notas",
+    "itemPh": "Notas de este asunto",
+    "suggestedBy": "Quién lo propuso",
+    "sources": "Fuentes",
+    "untitled": "Asunto"
   }
 }

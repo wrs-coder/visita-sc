@@ -13,7 +13,9 @@ import { useFocusChromeWhile } from "@/lib/focus-chrome";
 import { useImmersiveWhile } from "@/lib/immersive";
 import { acquireScreenWakeLock, releaseScreenWakeLock } from "@/lib/wake-lock";
 import { saveBlob } from "@/lib/share";
-import { safeFileName } from "@/lib/docx-export";
+import { docFileName } from "@/lib/file-names";
+import { overlayPayload, replayActions, showMeetingOverlay, takeMeetingOverlay } from "@/lib/big-events/meeting-overlay";
+import { loadDockSize, saveDockSize } from "@/lib/meeting/meeting-float";
 import {
   buildRows, clearTimer, clock, isFloating, loadTimer, plannedMs, programLabel, resetPart, saveTimer, setPartMinutes,
   signed, spentMs, stopAll, summarize, tapPart, toneFor, type TimerPart, type TimerState, type Tone,
@@ -34,9 +36,13 @@ const TONE_BOX: Record<Tone, string> = {
 const diffTone = (ms: number | null) => (ms == null || Math.abs(ms) < 30_000 ? "text-muted-foreground" : ms > 0 ? "text-destructive" : "text-success");
 const OVERLAY_ASKED = "bigEventTimer.overlayAsked";
 
-interface Props { ev: { id: string; name: string; event_date: string | null; location: string | null }; parts: TimerPart[]; onClose: () => void; speakerCong?: (p: TimerPart) => string | null; onEditPart?: (id: string) => void; onMinimize?: () => void }
+interface Props { ev: { id: string; name: string; event_date: string | null; location: string | null }; parts: TimerPart[]; onClose: () => void; speakerCong?: (p: TimerPart) => string | null; onEditPart?: (id: string) => void; onMinimize?: () => void;
+  /** Reuniões: fora do app usa a mesma boia com controles da reunião minimizada (uma boia só). */
+  meetingOverlay?: boolean;
+  /** Título do relatório e nome do arquivo (ex.: "Relatório de Tempo - Semana de 14 a 20 de dezembro"). */
+  reportName?: string }
 
-export function EventTimerFocus({ ev, parts, onClose, speakerCong, onEditPart, onMinimize }: Props) {
+export function EventTimerFocus({ ev, parts, onClose, speakerCong, onEditPart, onMinimize, meetingOverlay = false, reportName }: Props) {
   const [s, setS] = useState<TimerState>(() => loadTimer(ev.id));
   const [now, setNow] = useState(() => Date.now());
   const [report, setReport] = useState(false);
@@ -95,10 +101,10 @@ export function EventTimerFocus({ ev, parts, onClose, speakerCong, onEditPart, o
   // Fora do app: bolinha flutuante (ou notificação fixa) com a parte atual.
   const sRef = useRef(s); sRef.current = s;
   useEffect(() => {
-    let off: (() => void) | undefined;
-    const apply = (bg: boolean) => {
-      const cur = sRef.current, p = cur.active ? byId.get(cur.active) : null;
-      if (!bg || !p || cur.startedAt == null) { void hideFloating(); return; }
+    let off: (() => void) | undefined; let alive = true;
+    const readOnly = (cur: TimerState) => {
+      const p = cur.active ? byId.get(cur.active) : null;
+      if (!p || cur.startedAt == null) { void hideFloating(); return; }
       const t = Date.now();
       void showFloating({
         title: [p.outline_number ? `Disc. ${p.outline_number}` : null, p.theme].filter(Boolean).join(" · "),
@@ -107,10 +113,28 @@ export function EventTimerFocus({ ev, parts, onClose, speakerCong, onEditPart, o
         plannedMs: loadMode() === "up" ? null : plannedMs(p), paused: cur.pausedAt != null,
       });
     };
-    void import("@capacitor/app").then(({ App }) => App.addListener("appStateChange", ({ isActive }) => apply(!isActive)))
-      .then((h) => { off = () => void h.remove(); }).catch(() => { /* web */ });
-    return () => { off?.(); void hideFloating(); };
-  }, [byId, parts]);
+    const apply = async (bg: boolean) => {
+      // Tela já fechada: este ouvinte não pode mais ligar nenhum relógio.
+      if (!alive) return;
+      const cur = sRef.current;
+      if (!meetingOverlay) { if (bg) readOnly(cur); else void hideFloating(); return; }
+      if (bg) {
+        // Reuniões: a mesma boia com controles da reunião minimizada. Sem a permissão, cai no aviso fixo.
+        const shown = await showMeetingOverlay(overlayPayload(parts, cur, Date.now(), loadMode() === "up", loadDockSize()));
+        if (!shown && alive) readOnly(cur);
+        return;
+      }
+      void hideFloating();
+      const { actions, size } = await takeMeetingOverlay();
+      if (!alive) return;
+      if (size) saveDockSize(size);
+      if (actions.length) { const n = replayActions(parts, loadTimer(ev.id), actions); saveTimer(ev.id, n); setS(n); }
+      setNow(Date.now());
+    };
+    void import("@capacitor/app").then(({ App }) => App.addListener("appStateChange", ({ isActive }) => { void apply(!isActive); }))
+      .then((h) => { if (alive) off = () => void h.remove(); else void h.remove(); }).catch(() => { /* web */ });
+    return () => { alive = false; off?.(); void hideFloating(); if (meetingOverlay) void takeMeetingOverlay(); };
+  }, [byId, parts, meetingOverlay, ev.id]);
 
   const close = () => { onClose(); };
   const finish = async () => {
@@ -139,8 +163,8 @@ export function EventTimerFocus({ ev, parts, onClose, speakerCong, onEditPart, o
   };
   const exportPdf = async () => {
     try {
-      const bytes = await (await import("@/lib/big-events/timer-report-pdf")).timerReportPdf(ev, parts, summarize(parts, s, Date.now()));
-      await saveBlob(new Blob([bytes as BlobPart], { type: "application/pdf" }), { filename: `${safeFileName(`Relatório de tempo ${ev.name}`, "relatorio")}.pdf`, mimeType: "application/pdf" });
+      const bytes = await (await import("@/lib/big-events/timer-report-pdf")).timerReportPdf(ev, parts, summarize(parts, s, Date.now()), { ...(reportName ? { title: reportName } : {}), byLabel: t("meeting.byParticipants") });
+      await saveBlob(new Blob([bytes as BlobPart], { type: "application/pdf" }), { filename: reportName ? docFileName([reportName], "pdf") : docFileName([t("files.timerReport"), ev.name], "pdf"), mimeType: "application/pdf" });
     } catch (e) { toast.error(String(e instanceof Error ? e.message : e)); }
   };
 
@@ -156,8 +180,8 @@ export function EventTimerFocus({ ev, parts, onClose, speakerCong, onEditPart, o
           : <Button size="icon" variant="ghost" className="h-9 w-9 shrink-0 rounded-full" onClick={close} aria-label="Fechar"><X className="h-5 w-5" /></Button>}
         {!report && onMinimize && <Button size="icon" variant="ghost" className="h-9 w-9 shrink-0 rounded-full" onClick={onMinimize} aria-label={t("meeting.minimize", { defaultValue: "Minimizar" })} title={t("meeting.minimize", { defaultValue: "Minimizar" })}><Minus className="h-5 w-5" /></Button>}
         <div className="min-w-0 flex-1 pt-1">
-          {report && <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Relatório de tempo</p>}
-          <p className="break-words text-[17px] font-semibold leading-snug">{ev.name || "Controle de tempo"}</p>
+          {report && !reportName && <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Relatório de tempo</p>}
+          <p className="break-words text-[17px] font-semibold leading-snug">{(report && reportName) || ev.name || "Controle de tempo"}</p>
           {(ev.event_date || ev.location) && (
             <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
               {ev.event_date && <p className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5 shrink-0" />{formatEventDate(ev.event_date)}</p>}
@@ -231,7 +255,7 @@ export function EventTimerFocus({ ev, parts, onClose, speakerCong, onEditPart, o
           </ul>
           {sum.bySpeaker.length > 0 && (
             <>
-              <p className="mt-6 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Por ancião</p>
+              <p className="mt-6 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t("meeting.byParticipants")}</p>
               <ul className="mt-1 divide-y divide-border/50 rounded-2xl bg-muted/40 px-3">
                 {sum.bySpeaker.map((b) => (
                   <li key={b.name} className="flex items-center justify-between py-2.5 text-sm">

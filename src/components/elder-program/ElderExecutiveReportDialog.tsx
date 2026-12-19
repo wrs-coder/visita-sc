@@ -5,6 +5,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Loader2, FileDown } from "lucide-react";
 import { toast } from "sonner";
+import { docFileName } from "@/lib/file-names";
+import i18n from "@/i18n";
 import { saveBlob } from "@/lib/share";
 import type { ElderVisitEventDTO } from "@/lib/elder-program.functions";
 
@@ -41,10 +43,6 @@ interface Props {
   local: ElderVisitEventDTO[];
 }
 
-function slugify(s: string) {
-  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").toLowerCase().slice(0, 60) || "relatorio";
-}
 
 export function ElderExecutiveReportDialog({
   open, onOpenChange, visitTitle, sections, pastoral, encouragement, recommendations, local,
@@ -185,7 +183,7 @@ export function ElderExecutiveReportDialog({
       }
 
       const blob = await pdf.output("blob");
-      const filename = `relatorio-executivo-ancioes-${slugify(visitTitle)}-${new Date().toISOString().slice(0, 10)}.pdf`;
+      const filename = docFileName([i18n.t("files.execElders"), visitTitle], "pdf");
       await saveBlob(blob, {
         filename,
         mimeType: "application/pdf",

@@ -60,6 +60,8 @@ const RAW_TOPICS: HelpTopic[] = [
       { before: "Cada reunião é apagada sozinha na terça-feira seguinte à semana dela, junto com a visita." },
       { before: "Em “Oradores”, a lista “Partes e oradores” mostra o que já está preenchido (presidente, oração e superintendente vêm do Programa da visita) e os nomes colados entram só nas partes sem orador." },
       { before: "Ao minimizar, fica uma boia com o tempo e os botões iniciar, pausar, anterior e próxima. Ela continua em qualquer tela do app, pode ser arrastada para qualquer lugar, “A−” e “A+” mudam o tamanho e o ✕ esconde." },
+      { before: "Fora do Visita SC aparece uma boia só, com os mesmos botões, esteja a reunião minimizada ou em tela cheia. Para isso, permita “Sobrepor a outros apps”." },
+      { before: "O relatório de tempo sai com o nome da semana (ex.: “Relatório de Tempo - Semana de 14 a 20 de dezembro”) e, na semana da visita, com a congregação. A lista ", labelKey: "meeting.byParticipants", after: " mostra o desvio de cada participante." },
     ],
   },
   {
@@ -87,6 +89,7 @@ const RAW_TOPICS: HelpTopic[] = [
       { before: "Em cada cartão, toque no selo para escolher quem edita (Todos ou C.Serviço) ou deixe oculto, só para você." },
       { before: "Defina o “Prazo para os anciãos preencherem” no cartão das orações." },
       { before: "Em “Fontes de matéria”, cada publicação ou vídeo tem seu nome e seu link." },
+      { before: "Em “Assunto local”, cada assunto lançado pelos anciãos tem o próprio cartão numerado (4.1, 4.2…) com o campo ", labelKey: "agendaLocal.item", after: ". O campo “Anotações gerais” continua acima. Tudo aparece na Tela cheia e no PDF." },
       { before: "Em “Modelos”, salve sua pauta para as próximas visitas; ela sincroniza com seus aparelhos." },
       { before: "Use “Tela cheia” na reunião e exporte o PDF em um dos três estilos." },
       { before: "Na “Tela cheia”, o X de fechar e o cronômetro ficam na mesma linha do topo. Se você aumentar muito a fonte, os botões descem para a linha de baixo. Para ligar o “Tempo por tópico”, toque no ícone de relógio do cronômetro e use a chave no fim do painel." },
@@ -201,6 +204,7 @@ const RAW_TOPICS: HelpTopic[] = [
       { before: "Ao editar, a tela fica limpa, sem distrações: título, explicação e “Esboços recentes” somem. O Tema e os demais campos ficam em “Editar detalhes”, que abre numa janela." },
       { before: "No modo edição, o topo tem só ícones: ← volta para as pastas, 📖 abre o ", labelKey: "fieldConsiderations.outlineMode", after: ", ✏️ abre “Editar detalhes”, ⤢ deixa em tela cheia, ⋯ traz exportar, nuvem e excluir, e 💾 salva. Segure um ícone para ver o nome." },
       { before: "Abaixo do texto há uma alça: arraste para aumentar a área de escrita, sem limite e sem atrapalhar a rolagem. Dois toques voltam ao tamanho normal." },
+      { before: "O balão com as fotos e vídeos do esboço aparece só com o esboço aberto: ao voltar para as pastas ele some e reaparece quando você abre o esboço de novo." },
       { before: "Em “Esboços recentes”, o botão ", labelKey: "personalOutlines.recentClear", after: " apaga o histórico de uma vez (os esboços continuam guardados)." },
       { before: "Organize tudo em pastas com ", labelKey: "personalOutlines.folders.new", after: ". As pastas “Considerações da Semana” e “Esboços da Semana” são fixas e aparecem no Painel." },
       { before: "Para mudar uma nota de lugar, use ", labelKey: "personalOutlines.folders.cut", after: " e depois “Colar aqui” na pasta de destino." },
@@ -300,6 +304,7 @@ const RAW_TOPICS: HelpTopic[] = [
     steps: [
       { before: "No Início, no cartão da visita, abra o menu de ações e toque em ", labelKey: "dashboard.executiveReport", after: "." },
       { before: "No relatório, use ", labelKey: "report.print", after: " para guardar em PDF." },
+      { before: "Os arquivos exportados têm nomes fáceis de achar, como “Programação da visita - Central.pdf”, “Pauta da reunião de anciãos - Central.pdf” e “Quadro de anúncios - Semana de 14 a 20 de dezembro.pdf”." },
       { before: "Para backup, abra ", labelKey: "sidebar.myProfile", after: " e procure " },
       { before: "O cartão ", labelKey: "profile.backupSection", after: "." },
       { before: "Toque em ", labelKey: "profile.generateBackup", after: " para salvar um arquivo .zip com todos os seus dados." },
@@ -420,6 +425,7 @@ export const ELDER_HELP_TOPICS: HelpTopic[] = [
     steps: [
       { before: "No Início, abra a aba “Anciãos” (ou a pílula “Pauta” no Programa da visita)." },
       { before: "Preencha os cartões que o superintendente liberou para você e toque em salvar." },
+      { before: "Em “Assunto local”, cada assunto tem o próprio cartão numerado, com o campo ", labelKey: "agendaLocal.item", after: " só daquele assunto." },
       { before: "No checklist de “Informações adicionais dos anciãos”, escolha Sim, Não ou Em parte em cada item." },
       { before: "Depois do prazo, a pauta fica só para leitura e abre mesmo sem internet." },
       { before: "Toque no botão de PDF para exportar no modelo escolhido pelo superintendente." },

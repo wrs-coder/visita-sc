@@ -104,7 +104,7 @@ const OLD_SECTIONS: ReleaseSection[] = [
   },
 ];
 
-export const RELEASE_NOTES_VERSION = "6.1.5";
+export const RELEASE_NOTES_VERSION = "6.1.6";
 
 /**
  * Aviso automático "O que há de novo", respeitando o público da versão atual.
@@ -114,6 +114,41 @@ export const RELEASE_NOTES_VERSION = "6.1.5";
 export const WHATS_NEW_AUTO_SHOW = true;
 
 export const RELEASE_HISTORY: ReleaseEntry[] = [
+  {
+    version: "6.1.6",
+    subtitle: "Correções e ajustes pedidos no uso do dia a dia.",
+    sections: [
+      {
+        title: "Controle de tempo: uma boia só", audience: ["super"],
+        items: [
+          "Fora do Visita SC aparece apenas uma boia do tempo, com anterior, iniciar/pausar, próxima, A− e A+, esteja a reunião minimizada ou em tela cheia.",
+          "O relatório de tempo sai com o nome da semana, por exemplo “Relatório de Tempo - Semana de 14 a 20 de dezembro”, e com a congregação na semana da visita.",
+          "No relatório, “Por ancião” passou a “Por participantes”.",
+        ],
+      },
+      {
+        title: "Pauta: cada assunto local com as suas anotações", audience: ["super", "elder"],
+        items: [
+          "Em “Assunto local”, cada assunto tem o próprio cartão numerado (4.1, 4.2…), com quem indicou, fontes e anotações próprias.",
+          "As anotações de cada assunto aparecem também na Tela cheia e no PDF. A anotação que já existia continua acima, em “Anotações gerais”.",
+        ],
+      },
+      {
+        title: "Arquivos e relatórios mais fáceis de ler", audience: ["super", "elder"],
+        items: [
+          "Os arquivos exportados têm nomes claros, como “Programação da visita - Central.pdf” e “Pauta da reunião de anciãos - Central.pdf”.",
+          "Resumos e relatórios mostram o texto da tela no lugar de códigos: “Almoço” e “Esposa do S.C Substituto”, por exemplo.",
+        ],
+      },
+      {
+        title: "Esboços mais limpos", audience: ["super"],
+        items: [
+          "O balão de fotos e vídeos some ao sair do esboço e volta quando você abre o esboço de novo.",
+          "A faixa “Consultas recentes” saiu dos Esboços e da tela cheia do Início.",
+        ],
+      },
+    ],
+  },
   {
     version: "6.1.5",
     subtitle: "Atualizações do Visita SC desde a versão 6.1.1.",

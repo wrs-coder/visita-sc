@@ -5,6 +5,8 @@ import { Switch } from "@/components/ui/switch";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { supabase } from "@/integrations/supabase/client";
 import { saveBlob } from "@/lib/share";
+import { docFileName, fileDay } from "@/lib/file-names";
+import i18n from "@/i18n";
 import { DOCX_MIME, htmlToDocx } from "@/lib/docx-export";
 import {
   buildExportRows, itineraryListHtml, itineraryPdfCalendar, itineraryPdfList, itineraryXlsx, monthPages, periodRange, currentSemester, XLSX_MIME,
@@ -51,12 +53,12 @@ export function ItineraryExportSheet({ open, onOpenChange, visits, congs, circui
       const rows = buildExportRows(visits, congs, (data ?? []) as ExportWeek[], { range, includeOff });
       if (!rows.length) { toast.error("Nenhuma semana no período escolhido."); return; }
       const meta = { circuit, superintendent, generatedAt: now };
-      const base = `itinerario-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+      const base = docFileName([i18n.t("files.itinerary"), fileDay(now)], "x").slice(0, -2);
       let blob: Blob, filename: string, mimeType: string;
       if (fmt === "pdf") {
         if (style === "calendar" && monthPages(rows).length > 1) toast.message("Período com mais de 6 meses: o calendário terá mais de 1 folha.");
         blob = style === "calendar" ? await itineraryPdfCalendar(rows, meta) : await itineraryPdfList(rows, meta);
-        filename = `${base}${style === "calendar" ? "-calendario" : ""}.pdf`; mimeType = "application/pdf";
+        filename = `${base}${style === "calendar" ? ` - ${i18n.t("files.calendar")}` : ""}.pdf`; mimeType = "application/pdf";
       } else if (fmt === "docx") {
         blob = await htmlToDocx("Itinerário", itineraryListHtml(rows, meta)); filename = `${base}.docx`; mimeType = DOCX_MIME;
       } else {

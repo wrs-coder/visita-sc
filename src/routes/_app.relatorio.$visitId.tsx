@@ -10,6 +10,7 @@ import { getDateLocale } from "@/lib/date-locale";
 import { toast } from "sonner";
 import { Capacitor } from "@capacitor/core";
 import { saveBlob } from "@/lib/share";
+import { docFileName, weekRangeLabel } from "@/lib/file-names";
 import { FullVisitReportDialog } from "@/components/visit-week/FullVisitReportDialog";
 
 export const Route = createFileRoute("/_app/relatorio/$visitId")({
@@ -110,7 +111,7 @@ function ReportPage() {
 
     const md = lines.join("\n");
     const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
-    const filename = `relatorio-${cong?.name ?? "visita"}-${visit.start_date}.md`.replace(/\s+/g, "_");
+    const filename = docFileName([t("files.visitReport"), cong?.name, weekRangeLabel(visit.start_date, visit.end_date, i18n.language)], "md");
     await saveBlob(blob, {
       filename,
       mimeType: "text/markdown",

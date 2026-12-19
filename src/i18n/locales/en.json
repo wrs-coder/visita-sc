@@ -1124,7 +1124,6 @@
       "header": "Private Notes — Confidential",
       "footerConfidential": "Confidential — for the circuit overseer's exclusive use",
       "page": "Page {{page}} of {{total}}",
-      "fileName": "private-notes",
       "categoryFallback": "Note"
     },
     "whatsapp": {
@@ -2093,10 +2092,6 @@
     "notFound": "Reference not found",
     "didYouMean": "Did you mean:"
   },
-  "bibleHistory": {
-    "title": "Recent lookups",
-    "clear": "Clear"
-  },
   "appUpdate": {
     "availableTitle": "New version available",
     "availableDesc": "Version {{latest}} is already on the Play Store.",
@@ -2323,7 +2318,8 @@
       "ministry": "Apply Yourself to the Field Ministry",
       "living": "Living as Christians",
       "close": "Closing"
-    }
+    },
+    "byParticipants": "By participant"
   },
   "syncPaused": {
     "title": "Sync paused",
@@ -2465,5 +2461,28 @@
         "link_or_notes": "Elders' answer or note"
       }
     }
+  },
+  "files": {
+    "program": "Visit schedule",
+    "board": "Notice board",
+    "boardSimple": "Simplified",
+    "execReport": "Executive report",
+    "execElders": "Elders executive report",
+    "agenda": "Elders meeting agenda",
+    "privateNotes": "Private notes",
+    "checklist": "Checklist",
+    "visitReport": "Visit report",
+    "itinerary": "Itinerary",
+    "calendar": "Calendar",
+    "timerReport": "Time Report",
+    "congregation": "{{name}} Congregation"
+  },
+  "agendaLocal": {
+    "general": "General notes",
+    "item": "Notes",
+    "itemPh": "Notes for this matter",
+    "suggestedBy": "Suggested by",
+    "sources": "Sources",
+    "untitled": "Matter"
   }
 }
