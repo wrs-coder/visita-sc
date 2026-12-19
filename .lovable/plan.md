@@ -4,9 +4,8 @@ Dois pacotes, só no app Visita SC (nada no Analisador nem no Conversor). Sem mu
 
 ## O que encontrei hoje
 
-- No tópico "Assunto local", cada assunto já tem o seu quadro com "Quem indicou", "Fontes" e uma caixa de "Anotações".
-- Os cartões "Informações adicionais dos anciãos" e "Resposta do SC" só podem ser colocados no tópico inteiro. Eles valem para todos os assuntos juntos, não para um assunto específico.
-- No celular a Pauta é uma lista longa de cartões que abrem e fecham. O índice de tópicos só aparece em tablet deitado. A Tela cheia já tem "Anterior / Próximo".
+- Cada assunto local já tem o seu quadro com "Quem indicou", "Fontes" e "Anotações", mas os cartões "Informações adicionais dos anciãos" e "Resposta do SC" só valem para o tópico inteiro.
+- No celular não há índice de tópicos (só em tablet deitado). A Tela cheia já tem "Anterior / Próximo".
 
 ## Pacote 1 — Cartões por assunto local (pedido 01)
 
@@ -107,22 +106,7 @@ Respondendo à sua dúvida: a lista aberta ocuparia espaço demais, sim. Por iss
 - Botões "Abrir tudo / Recolher tudo" ao lado de "Tela cheia".
 
 ### D. Tela cheia como "um tópico por vez"
-Opção na Tela cheia para mostrar um tópico por tela, com barra de progresso, deslizar para os lados e os botões Anterior/Próximo na parte de baixo (zona do polegar). A opção "todos em lista" continua disponível.
-
-```text
-┌──────────────────────────────┐
-│ ✕   ⏱ 12:40      Tópico 4/5  │
-│ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░       │
-│                              │
-│ 4  Assunto local             │
-│ 4.1 — Limpeza do Salão       │
-│ Quem indicou: João           │
-│ Resposta do SC               │
-│ …                            │
-│                              │
-│ [ ‹ Anterior ] [ Próximo › ] │
-└──────────────────────────────┘
-```
+Opção na Tela cheia para mostrar um tópico por tela, com barra de progresso ("Tópico 4/5"), deslizar para os lados e os botões Anterior/Próximo embaixo, na zona do polegar. A opção "todos em lista" continua disponível.
 
 Se preferir, posso executar só parte do Pacote 2.
 
