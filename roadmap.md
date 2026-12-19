@@ -1,4 +1,12 @@
 # Roadmap
+## Visita SC — conta, aparelhos e circuitos (19/12) — 6.2.0 (59)
+- [x] Sair encerra só este aparelho; Visita SCS fora do lembrete de modelos; fim do limite de congregações ativas.
+- [x] Meu Perfil → Configurações: Aparelhos conectados (listar, desconectar um ou todos os outros).
+- [x] Mais de um circuito: lista no Perfil, seletor no topo, circuito ativo por aparelho, filtros em Congregações, Itinerário, Cronograma, Início e Grandes Eventos, aviso de semanas ocupadas em outro circuito.
+- [x] Zona de exclusão: excluir circuito ou a conta, com contagem, Back-up, senha e confirmação escrita.
+- [x] Conferido com a conta real no navegador (393 px): Perfil, lista de aparelhos, contagem da exclusão (sem excluir), circuito de teste criado, trocado, aviso no itinerário e removido; 1.295 testes.
+- [ ] Não conferido: desconectar um aparelho de verdade, excluir circuito/conta de verdade e a marca "Este aparelho" (a entrada de teste não é uma entrada real da conta).
+- [ ] Publicar o site e gerar o pacote Android 6.2.0 (59) (ações do Wanderson).
 ## Visita SC — ajustes de uso, 7 pedidos em 2 pacotes (19/12) — 6.1.6 (58)
 - [x] Pacote 1: uma boia só fora do app e relatório de tempo com a semana; balão de mídia some ao sair do esboço; nomes de arquivos legíveis e códigos traduzidos; faixa "Consultas recentes" retirada; Assuntos locais em subcards numerados com anotações próprias (tela, tela cheia e PDF).
 - [x] Pacote 2: faixa "Mídias" recolhível na tela cheia (escolha lembrada no aparelho); lista única de detalhes (visit-details.ts) na Agenda, no Resumo da semana, no acesso por convite e no PDF da programação; anotações (esposa e "Estudo e Anotações") com topo só de ícones, pasta abaixo do título e Tela cheia com A−/A+.

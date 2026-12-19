@@ -326,7 +326,7 @@ const RAW_TOPICS: HelpTopic[] = [
       { before: "Aba ", labelKey: "profile.tabPersonal", after: ":" },
       { before: "Em ", labelKey: "profile.circuit", after: ", toque no lápis para escrever ou corrigir o nome do circuito que você serve." },
       { before: "Para a transição entre circuitos, ou quando você serve em dois ao mesmo tempo, toque em ", labelKey: "account.circuits.add", after: ". Com dois ou mais circuitos, a bolinha ao lado do nome escolhe o circuito ativo neste aparelho, e um seletor com o nome do circuito aparece no topo do aplicativo." },
-      { before: "Congregações, itinerário, cronograma e Grandes Eventos mostram só o circuito ativo. Modelos, pacotes de visita, esboços e anotações valem para todos. No Itinerário, uma bandeira avisa as semanas ocupadas em outro circuito; toque nela para trocar de circuito." },
+      { before: "Congregações, visitas, cronograma e Grandes Eventos mostram só o circuito ativo. Modelos, pacotes de visita, esboços e anotações valem para todos. Na lista de visitas, uma bandeira avisa as semanas ocupadas em outro circuito; toque nela para trocar de circuito." },
       { before: "Em ", labelKey: "profile.wifeAccess.title", after: ", gere o código de convite e envie para sua esposa. Com ele, ela entra no aplicativo e usa o próprio espaço de estudo e anotações, separado do seu." },
       { before: "Em ", labelKey: "profile.personalData", after: ", confira e atualize seu nome e telefone." },
       { before: "Em ", labelKey: "profile.usernameSection.title", after: ", escolha o nome que você pode usar para entrar." },
