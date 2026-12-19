@@ -4,9 +4,8 @@ Dois pacotes, só no app Visita SC (nada no Analisador nem no Conversor). Sem mu
 
 ## O que encontrei hoje
 
-- No tópico "Assunto local", cada assunto já tem o seu quadro com "Quem indicou", "Fontes" e uma caixa de "Anotações".
-- Os cartões "Informações adicionais dos anciãos" e "Resposta do SC" só podem ser colocados no tópico inteiro. Eles valem para todos os assuntos juntos, não para um assunto específico.
-- No celular a Pauta é uma lista longa de cartões que abrem e fecham. O índice de tópicos só aparece em tablet deitado. A Tela cheia já tem "Anterior / Próximo".
+- Cada assunto local já tem o seu quadro com "Quem indicou", "Fontes" e "Anotações", mas os cartões "Informações adicionais dos anciãos" e "Resposta do SC" só valem para o tópico inteiro.
+- No celular não há índice de tópicos (só em tablet deitado). A Tela cheia já tem "Anterior / Próximo".
 
 ## Pacote 1 — Cartões por assunto local (pedido 01)
 
@@ -55,37 +54,49 @@ Como funciona:
 
 Limite: um tópico aceita até 12 cartões no total (regra atual, mantida para não quebrar versões já instaladas). Isso cobre 5 assuntos com os dois cartões cada. Ao chegar no limite, o botão avisa em vez de falhar.
 
+### Título livre nas "Fontes de matéria" (novo pedido 02)
+No cartão "Fontes de matéria", o rótulo "Anotações" passa a ser editável nos modos Preparar e Montar: toque no nome e escreva outro título ou frase (ex.: "Pontos para comentar"). Em branco, volta a ser "Anotações". O novo nome aparece para os anciãos, na Tela cheia e no PDF.
+
+### "Tema / Assunto" com formatação (novo pedido 03)
+Em "Informações do SC", o campo "Tema / Assunto" ganha a mesma barra de formatação das anotações (negrito, itálico, sublinhado, cores, listas e versículos clicáveis). O texto já escrito continua lá.
+
+```text
+┌──────────────────────────────┐
+│ ℹ INFORMAÇÕES DO SC          │
+│ Tema / Assunto               │
+│ [ **Zelo** pelo ministério ] │
+│ ──────────────────────────── │
+│ 📚 FONTES DE MATÉRIA         │
+│ 📖 A Sentinela 15/2 p.15  ›  │
+│ Pontos para comentar  ✎      │ ← era "Anotações"
+│ [ texto…                   ] │
+│ ──────────────────────────── │
+│  B  I  U  🎨  ≡   (teclado)  │
+└──────────────────────────────┘
+```
+
 ## Pacote 2 — Visualização mais intuitiva (sugestões do pedido 02)
 
 Quatro melhorias, pensadas para uso com uma mão durante a reunião. Todas são só de apresentação; nenhuma muda o conteúdo salvo.
 
-### A. Roteiro no topo ("mapa da reunião")
-Uma lista curta no lugar da rolagem às cegas: número, título, minutos e o que há em cada tópico. Tocar leva direto ao tópico.
+### A + B. Roteiro em uma linha (não ocupa a tela)
+Respondendo à sua dúvida: a lista aberta ocuparia espaço demais, sim. Por isso ela fica fechada. No topo sobra só uma linha fina e fixa com os números dos tópicos, destacando onde você está. Tocar num número leva ao tópico. Tocar em "☰" abre o Roteiro completo como folha que sobe de baixo (padrão iOS/One UI) e fecha sozinha ao escolher.
 
 ```text
-┌──────────────────────────────┐
-│ Pauta – Reunião com Anciãos  │
-│ Central · Qui 19:30 · 50 min │
-│ ──────────────────────────── │
-│ ① Encorajamento     15m  ●   │
-│ ② Cartas da filial   5m      │
-│ ③ Recomendações     20m  2 👤│
-│ ④ Assunto local     10m  3 💬│
-│ ⑤ Leitura do SC          ✓   │
-└──────────────────────────────┘
- ● = em andamento   ✓ = tratado
- 💬 = respostas novas dos anciãos
-```
-
-### B. Faixa de tópicos que acompanha a rolagem
-No celular, uma faixa fina e fixa no topo mostra os números dos tópicos e destaca onde você está. Hoje isso só existe em tablet deitado.
-
-```text
-┌──────────────────────────────┐
-│ ① ② ③ [④ Assunto local] ⑤   │ ← fixa
-│ ──────────────────────────── │
-│ 4.1 — Limpeza do Salão       │
-│ …                            │
+ Fechado (1 linha, fixa)          Aberto (toque em ☰)
+┌──────────────────────────────┐ ┌──────────────────────────────┐
+│ ☰ ① ② ③ [④ Assunto local] ⑤ │ │ (pauta escurecida atrás)     │
+│ ──────────────────────────── │ │ ╭──────────────────────────╮ │
+│ 4.1 — Limpeza do Salão       │ │ │        ▬▬                │ │
+│ Quem indicou: João           │ │ │ Roteiro · 50 min         │ │
+│ …                            │ │ │ ① Encorajamento    15m ✓ │ │
+│                              │ │ │ ② Cartas da filial  5m ✓ │ │
+│                              │ │ │ ③ Recomendações 20m 2 👤 │ │
+│                              │ │ │ ④ Assunto local 10m 3 💬 │ │
+│                              │ │ │ ⑤ Leitura do SC          │ │
+│                              │ │ ╰──────────────────────────╯ │
+└──────────────────────────────┘ └──────────────────────────────┘
+ ✓ = já tratado (marca só no seu aparelho)   💬 = respostas dos anciãos
 ```
 
 ### C. Leitura "limpa", com o essencial primeiro
@@ -95,32 +106,24 @@ No celular, uma faixa fina e fixa no topo mostra os números dos tópicos e dest
 - Botões "Abrir tudo / Recolher tudo" ao lado de "Tela cheia".
 
 ### D. Tela cheia como "um tópico por vez"
-Opção na Tela cheia para mostrar um tópico por tela, com barra de progresso, deslizar para os lados e os botões Anterior/Próximo na parte de baixo (zona do polegar). A opção "todos em lista" continua disponível.
+Opção na Tela cheia para mostrar um tópico por tela, com barra de progresso ("Tópico 4/5"), deslizar para os lados e os botões Anterior/Próximo embaixo, na zona do polegar. A opção "todos em lista" continua disponível.
 
-```text
-┌──────────────────────────────┐
-│ ✕   ⏱ 12:40      Tópico 4/5  │
-│ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░       │
-│                              │
-│ 4  Assunto local             │
-│ 4.1 — Limpeza do Salão       │
-│ Quem indicou: João           │
-│ Resposta do SC               │
-│ …                            │
-│                              │
-│ [ ‹ Anterior ] [ Próximo › ] │
-└──────────────────────────────┘
-```
-
-Se preferir, posso executar só parte do Pacote 2 (por exemplo A + B).
+Se preferir, posso executar só parte do Pacote 2.
 
 ## Como garanto que nada quebra
 
 - Mesmo caminho de salvar, enviar aos anciãos, respostas e trabalho sem internet; nenhum deles é reescrito.
 - Pautas já salvas e modelos de pauta abrem iguais.
 - Testes automáticos novos para a regra "cartão pertence ao assunto" e para o caso do assunto apagado, mais os testes atuais da Pauta.
-- Conferência no navegador em tamanho de celular, sem gerar imagens.
-- Versão do app e "O que há de novo" atualizados ao final (só para superintendente e anciãos, conforme cada um é afetado), mais a Ajuda.
+- A versão continua 6.2.0 (59), como você pediu; só acrescento as novidades na lista "O que há de novo" dessa versão (por público) e na Ajuda.
+
+## Uma conta para cada ancião: é viável? (pergunta 04, sem execução neste plano)
+
+Hoje: 218 contas (47 superintendentes e 146 anciãos), 376 congregações ativas e o banco inteiro ocupa 27 MB. Só coordenador, secretário e superintendente de serviço criam conta; os demais anciãos entram pelo código da congregação.
+
+- Custo: a documentação do Lovable Cloud não cobra por conta criada; o gasto vem do uso (consultas, tráfego, arquivos e tempo do banco). Uma conta parada quase não pesa. Com 20 a 30 anciãos em 376 congregações seriam cerca de 9 mil contas, usadas em poucas semanas a cada seis meses, espalhadas pelo calendário das visitas. Não consigo confirmar daqui o valor exato em créditos; o gasto real aparece em Mais → Uso → "Run credits".
+- O que pesa de verdade não é o custo, é o cuidado: mais e-mails e senhas esquecidas para atender, anciãos que mudam de congregação ou deixam de servir (quem remove a conta?) e mais dados pessoais guardados.
+- Minha recomendação: é viável e saudável desde que a conta seja opcional, criada pelo código da congregação, com o coordenador ou o SC podendo remover, e mantendo o acesso por código como está. O ganho seria respostas da Pauta com nome certo e em qualquer aparelho. Se quiser, monto um plano separado só para isso.
 
 ## Detalhes técnicos
 
@@ -132,3 +135,6 @@ Se preferir, posso executar só parte do Pacote 2 (por exemplo A + B).
 - `applyTemplate`/modelos de pauta: `forItem` aponta para assunto de uma visita, então é removido ao guardar como modelo.
 - Pacote 2: estado só no aparelho (mapa `agenda-open` existente, mais chaves novas para "visto por último" e modo da Tela cheia); faixa fixa com `IntersectionObserver` montado em efeito (sem diferença entre servidor e aparelho); deslizar com CSS scroll-snap, como no painel.
 - Textos novos em `pt.json`, `es.json`, `en.json`; testes em `agenda.test.ts` e `agenda-pdf.test.ts`.
+- Título das anotações em "Fontes de matéria": reutiliza o campo `subject` já existente no cartão `links` (máx. 300; vazio = "Anotações"), porque todas as versões instaladas já o preservam e os merges já o copiam.
+- Tema/Assunto formatado: novo campo opcional `subjectHtml` no cartão `notes`; `subject` continua guardando a versão em texto simples (até 300) para versões antigas e buscas. `mergeAgenda`, `elderView` e `stripForTemplate` passam a copiar `subjectHtml`; Leitura, Tela cheia e PDF mostram o formatado quando existir. Usa o `richField`/`scField` e o sanitizador de notas já existentes.
+- Versão permanece 6.2.0 (59); sem alteração em `package.json`/`build.gradle`.
