@@ -19,3 +19,4 @@
 - The Total column uses totalOf (distinct people for irregular/aux, sum otherwise) in screen, PDF and .visitasc, so the three never disagree.
 - S-88 PDF sides come from the title printed above each table (s88Sides over the shared reader's lazy layout()), with the old top=weekend order only as fallback, because form models differ in meeting order.
 - Group navigation uses a single horizontally scrollable row and a separate quick-picker dialog cloned from its tabs; both call selectGroup without changing snapshots or calculations, so group order and data remain identical.
+- The A-2 petition list is parsed only by Analisador/a2-reader.js (tried before the S-1 hook) and stored as optional state.a2 {list, links, date}; a2Link/a2Summary only read cards (exact name in any order, a similar name only when unique, manual links by reviewKey) and summary tiles pair up in the DUO list as presentation only, so reports, classifications, PDFs and the Pauta never change.
