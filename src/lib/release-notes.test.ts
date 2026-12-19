@@ -53,9 +53,9 @@ describe("release notes por versão", () => {
     expect(hasReleaseForAudience(RELEASE_NOTES, "wife")).toBe(false);
     expect(hasReleaseForAudience(RELEASE_NOTES, null)).toBe(false);
   });
-  it("6.2.0: o ancião vê só a saída e os aparelhos, não os circuitos nem as exclusões", () => {
-    expect(releaseSectionsFor(RELEASE_NOTES, "elder").map((s) => s.title)).toEqual(["Sair só deste aparelho", "Aparelhos conectados"]);
-    expect(releaseSectionsFor(RELEASE_NOTES, "super")).toHaveLength(5);
+  it("6.2.0: o ancião vê a saída, os aparelhos e a Pauta, não os circuitos nem as exclusões", () => {
+    expect(releaseSectionsFor(RELEASE_NOTES, "elder").map((s) => s.title)).toEqual(["Sair só deste aparelho", "Aparelhos conectados", "Pauta: cartões por assunto local", "Pauta mais fácil de acompanhar"]);
+    expect(releaseSectionsFor(RELEASE_NOTES, "super")).toHaveLength(9);
   });
   it("a 6.1.6 continua no histórico com as novidades de cada público", () => {
     for (const viewer of ["super", "elder", "wife"] as const) expect(hasReleaseForAudience(NOTES_616, viewer)).toBe(true);

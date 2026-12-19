@@ -1,4 +1,10 @@
 # Roadmap
+## Visita SC — Pauta dos anciãos em 2 pacotes (19/12) — continua 6.2.0 (59)
+- [x] Pacote 1: cartões "Informações dos anciãos" e "Resposta do SC" por assunto local; título livre nas anotações de "Fontes de matéria"; "Tema / Assunto" com formatação.
+- [x] Pacote 2: linha fixa de tópicos + Roteiro (folha de baixo); Leitura limpa (cartão vazio oculto, cor por origem, respostas novas, Abrir/Recolher tudo); Tela cheia "um tópico por vez".
+- [x] Testes, Ajuda e "O que há de novo" (sem subir versão). Fora do escopo: conta para cada ancião.
+- [x] Conferido em 393 px com a conta real, sem gravar nada: linha de tópicos, Roteiro, cartões ligados a um assunto no Montar e dentro dele no Preparar, Tela cheia um tópico por vez.
+- [ ] Não conferido: PDF com cartões por assunto, visão do ancião respondendo no assunto, deslizar com o dedo e tela de computador.
 ## Visita SC — conta, aparelhos e circuitos (19/12) — 6.2.0 (59)
 - [x] Sair encerra só este aparelho; Visita SCS fora do lembrete de modelos; fim do limite de congregações ativas.
 - [x] Meu Perfil → Configurações: Aparelhos conectados (listar, desconectar um ou todos os outros).

@@ -1,15 +1,15 @@
 // Pauta em tela cheia: leitura limpa (só o que foi preenchido), cronômetro igual ao dos esboços,
 // navegação por tópico e links/anexos acessíveis. Nada é editado aqui.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, GalleryHorizontal, Rows3, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BibleRefText } from "@/components/bible/BibleRefText";
 import { OutlineTimer } from "@/components/notes/OutlineTimer";
 import { AgendaTopicRow, AgendaTopicSetting } from "./AgendaTopicPill";
 import { useFocusChromeWhile } from "@/lib/focus-chrome";
 import {
-  CARD_TYPE_LABEL, agendaView, htmlToPlain, itemUrls, shownParts, numberedBlocks, prayerRecShown, recInfoView,
+  CARD_TYPE_LABEL, agendaView, itemCards, topCards, htmlToPlain, itemUrls, shownParts, numberedBlocks, prayerRecShown, recInfoView,
   type AgendaCard, type AgendaPayload,
 } from "@/lib/elder-agenda/agenda";
 import { AgendaAttachments } from "./AgendaAttachments";
@@ -31,10 +31,33 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose, closed = {
   const [localClosed, setLocalClosed] = useState<Record<string, boolean>>({});
   const isClosed = (id: string) => (onToggle ? !!closed[id] : !!localClosed[id]);
   const flip = (id: string) => (onToggle ? onToggle(id) : setLocalClosed((c) => ({ ...c, [id]: !c[id] })));
-  const go = (i: number) => { const j = Math.max(0, Math.min(list.length - 1, i)); setIdx(j); if (list[j] && isClosed(list[j].block.id)) flip(list[j].block.id); refs.current[j]?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  // "Um tópico por vez": escolha guardada no aparelho; a lista completa continua disponível.
+  const ONE_KEY = "visita-sc:agenda-full-one";
+  const [one, setOne] = useState(false);
+  useEffect(() => { try { setOne(localStorage.getItem(ONE_KEY) === "1"); } catch (e) { console.error("[Pauta] tela cheia: preferência não lida", e); } }, []);
+  const flipOne = () => setOne((v) => { try { localStorage.setItem(ONE_KEY, v ? "0" : "1"); } catch (e) { console.error("[Pauta] tela cheia: preferência não guardada", e); } return !v; });
+  const scroller = useRef<HTMLDivElement>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const go = (i: number) => {
+    const j = Math.max(0, Math.min(list.length - 1, i)); setIdx(j);
+    const target = list[j];
+    if (target && isClosed(target.block.id)) flip(target.block.id);
+    if (one) scroller.current?.scrollTo({ top: 0 });
+    else refs.current[j]?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  /** Deslizar para os lados troca de tópico (só no modo "um por vez"). */
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touch.current; touch.current = null;
+    const end = e.changedTouches[0];
+    if (!one || !start || !end) return;
+    const dx = end.clientX - start.x, dy = end.clientY - start.y;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2) go(idx + (dx < 0 ? 1 : -1));
+  };
   const visibleCard = (c: AgendaCard) => isSc || (c.type !== "private" && !c.hidden);
   const text = (html: string) => { const t = htmlToPlain(html); return t ? <BibleRefText text={t} className="text-base leading-relaxed whitespace-pre-wrap" /> : null; };
 
+  /** Cartões que pertencem a um assunto local (informações dos anciãos / resposta do SC). */
+  const childCards = (c: AgendaCard, itemId: string): AgendaCard[] => { const blk = payload.blocks.find((b) => b.cards.some((x) => x.id === c.id)); return blk ? itemCards(blk, itemId) : []; };
   const cardBody = (c: AgendaCard, n: number) => {
     const parts: React.ReactNode[] = [];
     if (c.showSubject && c.subject) parts.push(<p key="s" className="text-base font-semibold break-words">{c.subject}</p>);
@@ -57,12 +80,25 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose, closed = {
         {l.suggestedBy ? <p className="text-muted-foreground">Quem indicou: {l.suggestedBy}</p> : null}
         {l.sources ? <p className="whitespace-pre-wrap">{l.sources}</p> : null}
         {text(c.notes[l.id] ?? "")}
+        {childCards(c, l.id).filter(visibleCard).map((ch) => {
+          const body = cardBody(ch, n);
+          return body.length ? (
+            <div key={ch.id} className="space-y-2 rounded-xl border-l-2 border-primary/40 bg-background/70 p-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{CARD_TYPE_LABEL[ch.type]}</p>
+              {body}
+            </div>
+          ) : null;
+        })}
       </div>,
     ));
     if (c.type === "links") c.items.filter((it) => shownParts(it).length).forEach((it) => parts.push(<AgendaLinkRow key={it.id} item={it} />));
     if (c.type === "analysis" && c.analysis) parts.push(<AnalysisCard key="an" id={c.id} section={c.analysis} />);
     if (c.type === "eldersInfo" && c.responses.length) parts.push(<ResponsesCarousel key="r" card={c} />);
-    if (c.type !== "recs") { const t = text(c.html); if (t) parts.push(<div key="h">{t}</div>); }
+    if (c.type !== "recs") {
+      const t = text(c.html);
+      if (t && c.type === "links" && c.subject.trim()) parts.push(<p key="hl" className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground break-words">{c.subject}</p>);
+      if (t) parts.push(<div key="h">{t}</div>);
+    }
     if (c.attachments.length) parts.push(<AgendaAttachments key="a" card={c} editable={false} includeLocal={isSc} api={data.attachmentApi} offline={!!data.offline || !!data.fromDevice} onChange={() => undefined} />);
     return parts;
   };
@@ -74,10 +110,24 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose, closed = {
         <div className="flex-1 min-w-0">
           <OutlineTimer outlineId={`agenda-${data.visitId}`} variant="fullscreen" className="border-0 bg-transparent" extraSettings={<AgendaTopicSetting />} />
         </div>
+        <Button variant="ghost" size="icon" className="shrink-0" onClick={flipOne} aria-pressed={one} aria-label={t(one ? "agendaNav.allTopics" : "agendaNav.oneTopic")} title={t(one ? "agendaNav.allTopics" : "agendaNav.oneTopic")}>
+          {one ? <Rows3 className="h-5 w-5" /> : <GalleryHorizontal className="h-5 w-5" />}
+        </Button>
       </header>
+      {one && list.length ? (
+        <div className="px-3 pt-2">
+          <div className="flex items-center gap-2">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={1} aria-valuemax={list.length} aria-valuenow={idx + 1}>
+              <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${((idx + 1) / list.length) * 100}%` }} />
+            </div>
+            <span className="shrink-0 text-[11px] font-medium text-muted-foreground">{t("agendaNav.topicOf", { n: idx + 1, total: list.length })}</span>
+          </div>
+        </div>
+      ) : null}
       <AgendaTopicRow visitId={data.visitId} list={list} className="mx-3 mt-2" />
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
-        <div className="space-y-3">
+      <div ref={scroller} className="flex-1 overflow-y-auto px-4 py-4 space-y-6"
+        onTouchStart={(e) => { const p0 = e.touches[0]; touch.current = p0 ? { x: p0.clientX, y: p0.clientY } : null; }} onTouchEnd={onTouchEnd}>
+        <div className={one && idx > 0 ? "hidden" : "space-y-3"}>
           <div className="text-center space-y-1">
             {payload.headerVerses ? <BibleRefText text={payload.headerVerses} className="text-sm font-medium text-primary" /> : null}
             <p className="text-sm text-muted-foreground">{[data.congregation, formatMeetingWhen(v.meetingAt), data.auto.location].filter(Boolean).join(" · ")}</p>
@@ -97,9 +147,9 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose, closed = {
           </dl>
         </div>
         {list.map(({ block: b, n }, i) => {
-          const cards = b.cards.filter(visibleCard);
+          const cards = topCards(b, data.auto).filter(visibleCard);
           return (
-            <section key={b.id} ref={(el) => { refs.current[i] = el; }} className={`scroll-mt-4 space-y-3 rounded-2xl p-4 ${i === idx ? "bg-primary/5 ring-1 ring-primary/30" : "bg-muted/30"}`} onClick={() => setIdx(i)}>
+            <section key={b.id} ref={(el) => { refs.current[i] = el; }} className={`scroll-mt-4 space-y-3 rounded-2xl p-4 ${one && i !== idx ? "hidden " : ""}${i === idx ? "bg-primary/5 ring-1 ring-primary/30" : "bg-muted/30"}`} onClick={() => setIdx(i)}>
               <button type="button" onClick={(e) => { e.stopPropagation(); setIdx(i); flip(b.id); }} aria-expanded={!isClosed(b.id)} className="flex w-full items-center gap-3 text-left">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base font-bold text-primary">{n}</span>
                 <h3 className="flex-1 min-w-0 text-lg font-semibold break-words">{b.title}</h3>

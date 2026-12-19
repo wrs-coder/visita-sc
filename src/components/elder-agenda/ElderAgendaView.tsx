@@ -23,6 +23,7 @@ import { docFileName } from "@/lib/file-names";
 import i18n from "@/i18n";
 import {
   ACCESS_LABEL, ATTACHABLE, CARD_TYPES, CARD_TYPE_LABEL, MAX_BLOCKS, MAX_CARDS, agendaView, autoHidden, canEditCard, isLocked, itemUrls,
+  ITEM_CARD_TYPES, cardHasContent, isItemCard, itemCards, newResponseCount, subjectPatch, subjectView, topCards,
   newBlock, newCard, newId, numberedBlocks, prayerRecShown, recInfoView, safeUrl, withoutPrivate, withParts, newLinkItem, shownParts,
   type AgendaRecDecision,
   type AgendaAccess, type AgendaAttachment, type AgendaAuto, type AgendaBlock, type AgendaCard, type AgendaCardType, type AgendaLinkItem, type AgendaLinkPart,
@@ -33,6 +34,8 @@ import { readPdfStyle, writePdfStyle } from "@/lib/elder-agenda/agenda-cache";
 import { openAllLinks } from "./open-all-links";
 import { AgendaTemplatesDialog } from "./AgendaTemplatesDialog";
 import { AgendaTopicRow, AgendaTopicToggle } from "./AgendaTopicPill";
+import { AgendaTopicStrip, useAgendaDone, type RoadmapItem } from "./AgendaRoadmap";
+import { Check, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { AttachmentViewerHost } from "./AttachmentViewer";
 import { AgendaAttachments, type AgendaAttachmentApi } from "./AgendaAttachments";
 import { AnalysisCard, S21Thumbs } from "./AnalysisCard";
@@ -126,7 +129,10 @@ export function initialMode(p: AgendaPayload): AgendaMode {
   return filled ? "read" : "prepare";
 }
 
-export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: AgendaData; save: AgendaSaver; onRefresh?: () => Promise<void> | void; onPublish?: AgendaPublisher }) {
+export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }: {
+  data: AgendaData; save: AgendaSaver; onRefresh?: () => Promise<void> | void; onPublish?: AgendaPublisher;
+  /** Tela própria da pauta: a linha de tópicos fica presa abaixo do topo do app. */ stickyNav?: boolean;
+}) {
   const [publishOpen, setPublishOpen] = useState(false);
   // Índice lateral (iPad/tablet deitado) acompanha a rolagem: o main não pode recortar com overflow hidden.
   useEffect(() => {
@@ -176,12 +182,38 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
     void authorHash().then(setMyHash).catch(() => undefined);
   }, []);
   const [myHash, setMyHash] = useState("");
+  // Só apresentação, guardado no aparelho: tópicos tratados, onde a rolagem está e a última vez que a pauta foi aberta.
+  const [done, flipDone] = useAgendaDone(data.visitId);
+  const [activeId, setActiveId] = useState("");
+  const [seenAt, setSeenAt] = useState("");
+  useEffect(() => {
+    const k = `visita-sc:agenda-seen:${data.visitId}`;
+    try { setSeenAt(localStorage.getItem(k) || ""); localStorage.setItem(k, new Date().toISOString()); }
+    catch (e) { console.error("[Pauta] não foi possível guardar a última abertura", e); }
+  }, [data.visitId]);
   const toggle = (id: string) => setClosed((cur) => { const next = { ...cur, [id]: !cur[id] }; try { localStorage.setItem(openKey, JSON.stringify(next)); } catch { /* cheio */ } return next; });
   const locked = isLocked(p);
   const canPerm = (perm: AgendaAccess) => !offline && !reading && (isSc || (!locked && canEditCard(data.role, { type: "notes", perm })));
   const canCard = (c: AgendaCard) => !offline && !reading && (isSc || (!locked && canEditCard(data.role, c)));
   const view = useMemo(() => agendaView(p, data.auto), [p, data.auto]);
   const numbered = useMemo(() => new Map(numberedBlocks(p.blocks, data.auto).map((n) => [n.block.id, n.n])), [p.blocks, data.auto]);
+  const topicIds = p.blocks.map((b) => b.id).join("|");
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((entries) => {
+      const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (hit) setActiveId(hit.target.id.replace("agenda-topic-", ""));
+    }, { rootMargin: "-15% 0px -65% 0px" });
+    for (const id of topicIds.split("|")) { const el = document.getElementById(`agenda-topic-${id}`); if (el) io.observe(el); }
+    return () => io.disconnect();
+  }, [topicIds, mode]);
+  const setAllOpen = (open: boolean) => setClosed((cur) => {
+    const next: Record<string, boolean> = { ...cur, __prayers: !open };
+    for (const b of p.blocks) { next[b.id] = !open; if (open) for (const c of b.cards) next[`card:${c.id}`] = false; }
+    try { localStorage.setItem(openKey, JSON.stringify(next)); } catch (e) { console.error("[Pauta] não foi possível guardar abrir/recolher", e); }
+    return next;
+  });
+  const blockOf = (c: AgendaCard) => p.blocks.find((b) => b.cards.some((x) => x.id === c.id));
   const patch = (next: Partial<AgendaPayload>) => { setP((cur) => ({ ...cur, ...next })); setDirty(true); };
   const patchBlock = (id: string, next: Partial<AgendaBlock>) => {
     setP((cur) => ({ ...cur, blocks: cur.blocks.map((b) => (b.id === id ? { ...b, ...next } : b)) })); setDirty(true);
@@ -206,6 +238,17 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
     if (!b) return;
     if (b.cards.length >= MAX_CARDS) { toast.error(`Limite de ${MAX_CARDS} cartões por tópico.`); return; }
     patchBlock(b.id, { cards: [...b.cards, newCard(type)] });
+  };
+  /** Liga/desliga um cartão (Informações dos anciãos ou Resposta do SC) só de um assunto local. */
+  const toggleItemCard = async (b: AgendaBlock, itemId: string, type: AgendaCardType, subject: string) => {
+    const cur = b.cards.find((c) => c.forItem === itemId && c.type === type);
+    if (cur) {
+      if (cardHasContent(cur) && !await appConfirm(i18n.t("agendaLocal.removeFilled", { card: CARD_TYPE_LABEL[type], subject }))) return;
+      patchBlock(b.id, { cards: b.cards.filter((x) => x.id !== cur.id) });
+      return;
+    }
+    if (b.cards.length >= MAX_CARDS) { toast.error(i18n.t("agendaLocal.limit", { max: MAX_CARDS })); return; }
+    patchBlock(b.id, { cards: [...b.cards, newCard(type, { forItem: itemId })] });
   };
   const removeBlock = async (b: AgendaBlock) => {
     if (!await appConfirm(`Apagar o tópico "${b.title}"? Os cartões dele também saem da pauta.`)) return;
@@ -397,6 +440,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
 
   const cardBody = (c: AgendaCard, n: number) => {
     const editable = canCard(c);
+    const blk = c.type === "local" ? blockOf(c) : undefined;
     const set = (attachments: AgendaAttachment[]) => {
       // Tirar um anexo grava na hora: ele some para todos e o arquivo sai da nuvem.
       if (isSc && attachments.length < c.attachments.length) void persist(withCard(p, c.id, { attachments }), "Anexo removido.");
@@ -410,8 +454,9 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
         {c.showSubject ? (
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Tema / Assunto</Label>
-            {editable ? <Input value={c.subject} placeholder="Assunto escolhido pelo SC" onChange={(e) => patchCard(c.id, { subject: e.target.value })} maxLength={300} />
-              : <p className="text-sm break-words">{c.subject || "—"}</p>}
+            {reading && c.type === "notes"
+              ? scField("Tema / Assunto", subjectView(c), (html) => withCard(p, c.id, subjectPatch(html)), "Toque no lápis para escrever")
+              : richField(subjectView(c), (html) => patchCard(c.id, subjectPatch(html)), editable, "Assunto escolhido pelo SC", `${c.id}.subject`)}
           </div>
         ) : null}
         {c.type === "recs" ? (
@@ -478,6 +523,8 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
                     {richField(c.notes[l.id] ?? "", (html) => patchCard(c.id, { notes: { ...c.notes, [l.id]: html } }), editable, i18n.t("agendaLocal.itemPh"), `${c.id}.${l.id}.note`)}
                   </div>
                 ) : null}
+                {/* Cartões só deste assunto: informações dos anciãos e resposta do SC. */}
+                {(blk ? itemCards(blk, l.id) : []).map((ch) => cardView(ch, n))}
               </div>
             ))}
           </>
@@ -489,7 +536,10 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
         ) : null}
         {c.type === "recs" || c.type === "local" || c.type === "eldersInfo" || c.type === "analysis" || (c.type === "links" && !editable && !c.html) ? null : (
           <div className="space-y-1">
-            {c.type === "links" ? <Label className="text-xs text-muted-foreground">Anotações</Label> : null}
+            {c.type !== "links" ? null : editable
+              ? <Input value={c.subject} onChange={(e) => patchCard(c.id, { subject: e.target.value })} maxLength={300} placeholder={i18n.t("agendaLocal.notesTitlePh")} aria-label={i18n.t("agendaLocal.notesTitle")}
+                  className="h-8 border-dashed text-xs font-medium text-muted-foreground" />
+              : <Label className="text-xs text-muted-foreground break-words">{c.subject.trim() || i18n.t("agendaLocal.notesTitlePh")}</Label>}
             {htmlField()}
           </div>
         )}
@@ -506,6 +556,8 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
     if (links) bits.push(`${links} ${links === 1 ? "link" : "links"}`);
     if (c.attachments.length) bits.push(`${c.attachments.length} ${c.attachments.length === 1 ? "anexo" : "anexos"}`);
     if (c.responses.length) bits.push(`${c.responses.length} ${c.responses.length === 1 ? "resposta" : "respostas"}`);
+    const fresh = isSc ? newResponseCount(c, seenAt) : 0;
+    if (fresh) bits.push(i18n.t("agendaNav.fresh", { count: fresh }));
     if (c.type === "recs" && data.auto.recommendations.length) bits.push(`${data.auto.recommendations.length} recomendados`);
     return bits.join(" · ");
   };
@@ -537,8 +589,27 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
     const cid = `card:${c.id}`;
     const open = !closed[cid];
     const summary = open ? "" : cardSummary(c);
+    const fresh = isSc ? newResponseCount(c, seenAt) : 0;
+    // Leitura limpa: cartão de texto sem nada escrito não ocupa a tela; os campos só do SC viram uma linha com lápis.
+    if (!editable && !cardHasContent(c) && (c.type === "notes" || c.type === "links" || c.type === "scReply" || c.type === "private")) {
+      const pencil = reading && !offline && (c.type !== "links" || c.hidden);
+      if (!pencil) return null;
+      return (
+        <section key={c.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-dashed px-3 py-1.5">
+          <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
+          <span className="min-w-0 truncate text-xs text-muted-foreground">{CARD_TYPE_LABEL[c.type]} · {i18n.t("agendaNav.empty")}</span>
+          <button type="button" aria-label={`${i18n.t("agendaNav.write")}: ${CARD_TYPE_LABEL[c.type]}`}
+            onClick={() => setFieldEdit({ title: CARD_TYPE_LABEL[c.type], value: "", apply: (html) => void persist(withCard(p, c.id, { html }), "Salvo.") })}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-primary active:bg-primary/10 shrink-0"><Pencil className="h-4 w-4" /></button>
+        </section>
+      );
+    }
+    // Cor suave por origem: do SC, dos anciãos ou só do SC (tracejado).
+    const tone = c.type === "private" || c.hidden ? "border border-dashed border-primary/40 bg-primary/5"
+      : c.type === "eldersInfo" || c.type === "recs" || c.type === "local" ? "border-l-2 border-foreground/25 bg-muted/30"
+      : c.type === "analysis" ? "bg-muted/30" : "border-l-2 border-primary/50 bg-muted/30";
     return (
-      <section key={c.id} className={`${reading ? "space-y-3 p-4" : "space-y-2 p-3"} rounded-2xl ${c.type === "private" || c.hidden ? "border border-dashed border-primary/40 bg-primary/5" : "bg-muted/30"}`}>
+      <section key={c.id} className={`${reading ? "space-y-3 p-4" : "space-y-2 p-3"} rounded-2xl ${c.forItem ? "bg-background " : ""}${tone}`}>
         <div className="flex items-center gap-2 min-w-0">
           <button type="button" onClick={() => toggle(cid)} aria-expanded={open} aria-label={`${open ? "Recolher" : "Expandir"} ${CARD_TYPE_LABEL[c.type]}`} className="flex flex-1 min-w-0 items-center gap-2 text-left">
             <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} />
@@ -554,6 +625,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
               {syncing === c.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             </button>
           ) : null}
+          {fresh ? <span className="status-badge shrink-0" data-tone="attention">{i18n.t("agendaNav.fresh", { count: fresh })}</span> : null}
           {c.type === "private" ? <span className="text-[11px] text-muted-foreground shrink-0">Só você vê · fora do PDF</span>
             : c.hidden ? <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground shrink-0"><EyeOff className="h-3 w-3" />Oculto</span>
             : isSc ? <span className="text-[11px] text-muted-foreground shrink-0">{ACCESS_LABEL[c.perm]}</span>
@@ -570,7 +642,13 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
       <div key={c.id} className="flex flex-wrap items-center gap-1.5 rounded-xl border bg-background px-2.5 py-2">
         <div className="flex w-full items-center gap-2 min-w-0">
           <Icon className="h-4 w-4 text-primary shrink-0" />
-          <span className="flex-1 min-w-0 text-sm font-medium break-words">{CARD_TYPE_LABEL[c.type]}</span>
+          <span className="flex-1 min-w-0 text-sm font-medium break-words">
+            {CARD_TYPE_LABEL[c.type]}
+            {isItemCard(b, c, data.auto) ? (() => {
+              const k = data.auto.local.findIndex((l) => l.id === c.forItem);
+              return <span className="block text-[11px] font-normal text-primary break-words">↳ {numbered.get(b.id) ?? ""}.{k + 1} — {data.auto.local[k]?.subject || i18n.t("agendaLocal.untitled")}</span>;
+            })() : null}
+          </span>
         </div>
         {c.type === "private" ? <span className="text-[11px] text-muted-foreground">Só você</span>
           : accessBadge(c.perm, (perm) => patchCard(c.id, { perm }), CARD_TYPE_LABEL[c.type], true)}
@@ -615,6 +693,30 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
         <button type="button" onClick={() => setAddTo(b.id)} className="w-full rounded-xl border border-dashed py-2 text-sm font-medium text-primary inline-flex items-center justify-center gap-1">
           <Plus className="h-4 w-4" />Adicionar cartão
         </button>
+        {b.cards.some((c) => c.type === "local") && data.auto.local.length ? (
+          <div className="space-y-2 rounded-xl border bg-background p-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{i18n.t("agendaLocal.perItem")}</p>
+            {data.auto.local.map((l, k) => {
+              const subject = l.subject || i18n.t("agendaLocal.untitled");
+              return (
+                <div key={l.id} className="space-y-1">
+                  <p className="text-sm font-medium break-words">{numbered.get(b.id) ?? ""}.{k + 1} — {subject}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ITEM_CARD_TYPES.map((type) => {
+                      const on = b.cards.some((c) => c.forItem === l.id && c.type === type);
+                      return (
+                        <button key={type} type="button" aria-pressed={on} onClick={() => void toggleItemCard(b, l.id, type, subject)}
+                          className={`inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium ${on ? "border-primary bg-primary/10 text-primary" : "border-dashed border-border text-muted-foreground"}`}>
+                          {on ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}{i18n.t(type === "eldersInfo" ? "agendaLocal.addElders" : "agendaLocal.addReply")}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -624,6 +726,12 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
     if (closed[id]) toggle(id);
     requestAnimationFrame(() => document.getElementById(`agenda-topic-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
+  const roadmap: RoadmapItem[] = numberedBlocks(p.blocks, data.auto).map(({ block: b, n }) => ({
+    id: b.id, n, title: b.title, minutes: b.minutes,
+    responses: b.cards.reduce((m, c) => m + c.responses.length, 0),
+    fresh: isSc ? b.cards.reduce((m, c) => m + newResponseCount(c, seenAt), 0) : 0,
+    extra: b.cards.some((c) => c.type === "recs") ? data.auto.recommendations.length : b.cards.some((c) => c.type === "local") ? data.auto.local.length : 0,
+  }));
   const responseTotal = p.blocks.reduce((n, b) => n + b.cards.reduce((m, c) => m + (c.type === "eldersInfo" ? c.responses.length : 0), 0), 0);
   const meetingMs = view.meetingAt ? Date.parse(view.meetingAt) : NaN;
   const deadlineMs = p.deadlineAt ? Date.parse(p.deadlineAt) : NaN;
@@ -737,6 +845,15 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
 
           <div className="flex items-center gap-2">
             <Button type="button" variant="outline" className="flex-1" onClick={() => setFull(true)}><Maximize2 className="h-4 w-4" />Tela cheia</Button>
+            {!building ? (() => {
+              const anyOpen = p.blocks.some((b) => !closed[b.id]);
+              const lbl = i18n.t(anyOpen ? "agendaNav.collapseAll" : "agendaNav.expandAll");
+              return (
+                <Button type="button" variant="outline" size="icon" className="shrink-0" onClick={() => setAllOpen(!anyOpen)} aria-label={lbl} title={lbl}>
+                  {anyOpen ? <ChevronsDownUp className="h-4 w-4" /> : <ChevronsUpDown className="h-4 w-4" />}
+                </Button>
+              );
+            })() : null}
             {!preparing && !building ? <AgendaTopicToggle /> : null}
           </div>
           {!full && !preparing && !building ? <AgendaTopicRow visitId={data.visitId} list={numberedBlocks(p.blocks, data.auto)} onGoTopic={goTopic} /> : null}
@@ -785,6 +902,9 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
       ) : null}
 
 
+      {!preparing && !building ? (
+        <AgendaTopicStrip items={roadmap} activeId={activeId} done={done} onFlipDone={flipDone} onGo={goTopic} totalMinutes={view.totalMinutes} sticky={!!stickyNav} />
+      ) : null}
       <Card id="agenda-topic-__prayers" className="overflow-hidden scroll-mt-20">
         <button type="button" onClick={() => toggle("__prayers")} aria-expanded={!closed.__prayers} className="flex w-full items-center gap-2 px-4 py-3 text-left min-w-0">
           <span className="flex-1 min-w-0 font-semibold">Orações e tempo</span>
@@ -871,7 +991,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish }: { data: Ag
               <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
             </button>
             <CardContent className={open ? "space-y-3 pt-0" : "hidden"}>
-              {isSc && building ? structureControls(b, i) : cardsView(b.cards, n ?? 0)}
+              {isSc && building ? structureControls(b, i) : cardsView(topCards(b, data.auto), n ?? 0)}
             </CardContent>
           </Card>
         );

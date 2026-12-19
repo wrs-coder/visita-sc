@@ -31,6 +31,8 @@ export interface AgendaCard {
   checklist: AgendaQuestion[]; questions: AgendaQuestion[];
   /** Só no cartão eldersInfo: uma resposta por ancião (cada aparelho só altera a sua). */
   responses: AgendaElderResponse[];
+  /** Só em eldersInfo/scReply: id do assunto local a que o cartão pertence ("" = cartão do tópico). */ forItem: string;
+  /** Só no cartão notes: Tema/Assunto formatado; `subject` guarda o mesmo texto sem formatação. */ subjectHtml: string;
 }
 export interface AgendaQuestion { id: string; text: string }
 /** Resposta de um item do checklist; item sem resposta fica fora do mapa. */
@@ -74,6 +76,8 @@ export const CARD_TYPE_LABEL: Record<AgendaCardType, string> = {
   recs: "Recomendações de irmãos", local: "Assunto local", private: "Nota privada do SC", analysis: "Análise da congregação",
 };
 export const CARD_TYPES: AgendaCardType[] = ["notes", "links", "eldersInfo", "scReply", "recs", "local", "private"];
+/** Estilos de cartão que podem ficar dentro de um assunto local. */
+export const ITEM_CARD_TYPES: AgendaCardType[] = ["eldersInfo", "scReply"];
 export const ATTACHABLE: AgendaCardType[] = ["notes", "eldersInfo", "scReply", "private"];
 export const ACCESS_LABEL: Record<AgendaAccess, string> = { sc: "Só SC", coordinator: "C.Serviço", all: "Todos" };
 export const MAX_BLOCKS = 30;
@@ -91,7 +95,7 @@ const DEFAULT_PERM: Record<AgendaCardType, AgendaAccess> = {
 };
 export function newCard(type: AgendaCardType, extra: Partial<AgendaCard> = {}): AgendaCard {
   return { id: newId(), type, perm: DEFAULT_PERM[type], showSubject: false, subject: "", html: "",
-    items: type === "links" ? [newLinkItem("book")] : [], notes: {}, recInfo: {}, attachments: [], hidden: false, checklist: [], questions: [], responses: [], ...extra };
+    items: type === "links" ? [newLinkItem("book")] : [], notes: {}, recInfo: {}, attachments: [], hidden: false, checklist: [], questions: [], responses: [], forItem: "", subjectHtml: "", ...extra };
 }
 export function newBlock(title = "Novo tópico", cards: AgendaCard[] = [newCard("notes")]): AgendaBlock {
   return { id: newId(), title, minutes: 5, hidden: false, cards };
@@ -207,8 +211,31 @@ export function normalizeCard(raw: unknown): AgendaCard {
     hidden: type !== "private" && r.hidden === true,
     ...(type === "analysis" ? (() => { const a = normalizeSection(r.analysis); return a ? { analysis: a } : {}; })() : {}),
     ...eldersInfoParts(type, r),
+    forItem: ITEM_CARD_TYPES.includes(type) && typeof r.forItem === "string" && ID_RE.test(r.forItem) ? r.forItem : "",
+    subjectHtml: type === "notes" ? str(r.subjectHtml, 5000) : "",
   };
 }
+
+/** Ids dos assuntos locais que o tópico mostra (só quando ele tem o cartão "Assunto local"). */
+const localIds = (b: AgendaBlock, a: AgendaAuto) => new Set(b.cards.some((c) => c.type === "local") ? a.local.map((l) => l.id) : []);
+/** Cartões que pertencem a um assunto local do tópico. */
+export const itemCards = (b: AgendaBlock, itemId: string): AgendaCard[] => b.cards.filter((c) => c.forItem === itemId);
+/** Cartões do tópico em si; cartão de um assunto que já não existe volta para cá, para nunca se perder. */
+export const topCards = (b: AgendaBlock, a: AgendaAuto): AgendaCard[] => { const ids = localIds(b, a); return b.cards.filter((c) => !c.forItem || !ids.has(c.forItem)); };
+/** O cartão está, de fato, dentro de um assunto local visível? */
+export const isItemCard = (b: AgendaBlock, c: AgendaCard, a: AgendaAuto) => !!c.forItem && localIds(b, a).has(c.forItem);
+/** Tema/Assunto para exibir: o formatado quando tem texto; senão o simples. */
+export const subjectView = (c: Pick<AgendaCard, "subject" | "subjectHtml">) =>
+  (htmlToPlain(c.subjectHtml) ? c.subjectHtml : c.subject.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"));
+/** Grava o Tema/Assunto formatado mantendo a cópia em texto simples (versões antigas leem só ela). */
+export const subjectPatch = (html: string): Pick<AgendaCard, "subject" | "subjectHtml"> => { const plain = htmlToPlain(html).replace(/\s+/g, " ").slice(0, 300); return { subject: plain, subjectHtml: plain ? html : "" }; };
+/** Cartão com algo para ler (texto, tema, links, anexos, respostas ou perguntas). */
+export function cardHasContent(c: AgendaCard): boolean {
+  return !!htmlToPlain(c.html) || !!c.subject.trim() || c.items.some((it) => shownParts(it).length > 0) || c.attachments.length > 0
+    || c.responses.length > 0 || c.checklist.length > 0 || c.questions.length > 0 || c.type === "recs" || c.type === "local" || c.type === "analysis";
+}
+/** Respostas dos anciãos que chegaram depois de `sinceIso` (vazio = nenhuma é nova). */
+export const newResponseCount = (c: AgendaCard, sinceIso: string) => (sinceIso ? c.responses.filter((r) => !r.bySc && r.updatedAt > sinceIso).length : 0);
 
 function questionList(raw: unknown): AgendaQuestion[] {
   return (Array.isArray(raw) ? raw : []).slice(0, MAX_QUESTIONS).map((q) => { const o = obj(q); return { id: idOk(o.id), text: str(o.text, 300) }; });
@@ -452,7 +479,9 @@ export function mergeAgenda(current: AgendaPayload, incoming: AgendaPayload, rol
     const n = inc.get(c.id);
     if (!n || n.type !== c.type || !canEditCard(role, c)) return c;
     if (c.type === "eldersInfo") return { ...c, responses: mergeResponses(c.responses, n.responses, authorHash) };
-    return { ...c, subject: n.subject, html: n.html, notes: n.notes, recInfo: n.recInfo, items: c.type === "links" ? n.items : c.items };
+    // Aparelho com versão antiga manda só o tema simples: se ele mudou, o formatado antigo deixa de valer.
+    const subjectHtml = n.subjectHtml || (n.subject === c.subject ? c.subjectHtml : "");
+    return { ...c, subject: n.subject, subjectHtml, html: n.html, notes: n.notes, recInfo: n.recInfo, items: c.type === "links" ? n.items : c.items };
   }) })) };
   if (canEdit(role, current.prayersPerm)) {
     out.prayerOpen = incoming.prayerOpen; out.prayerRec = incoming.prayerRec; out.prayerClose = incoming.prayerClose; out.minutesTaker = incoming.minutesTaker;
@@ -529,7 +558,7 @@ export function htmlToPlain(html: string): string {
 // ---- Modelos de pauta (exportar/importar) ----
 /** Modelo leva só a estrutura e textos-base: nada de dados de visita (por irmão), nem anexos. */
 export const stripForTemplate = (blocks: AgendaBlock[]): AgendaBlock[] =>
-  blocks.map((b) => ({ ...b, cards: b.cards.map((c) => ({ ...c, notes: {}, recInfo: {}, attachments: [] })) }));
+  blocks.map((b) => ({ ...b, cards: b.cards.map((c) => ({ ...c, notes: {}, recInfo: {}, attachments: [], forItem: "" })) }));
 
 export interface AgendaHeader { title: string; verses: string }
 export interface AgendaTemplateFile { kind: "visita-sc/agenda-template"; version: 2; name: string; blocks: AgendaBlock[]; header?: AgendaHeader }
@@ -557,9 +586,9 @@ export function applyTemplate(current: AgendaBlock[], tpl: AgendaBlock[]): Agend
   const cur = new Map(current.flatMap((b) => b.cards).map((c) => [c.id, c]));
   return tpl.map((t) => ({ ...t, cards: t.cards.map((tc) => {
     const c = cur.get(tc.id);
-    if (!c || c.type !== tc.type) return { ...tc, notes: {}, recInfo: {}, attachments: [] };
+    if (!c || c.type !== tc.type) return { ...tc, notes: {}, recInfo: {}, attachments: [], forItem: "" };
     const hasLinks = c.items.some((it) => it.text || itemUrls(it).length);
-    return { ...tc, html: c.html || tc.html, subject: c.subject || tc.subject, notes: c.notes, recInfo: c.recInfo, attachments: c.attachments, items: hasLinks ? c.items : tc.items };
+    return { ...tc, forItem: c.forItem, html: c.html || tc.html, subject: c.subject || tc.subject, subjectHtml: c.subject ? c.subjectHtml : tc.subjectHtml, notes: c.notes, recInfo: c.recInfo, attachments: c.attachments, items: hasLinks ? c.items : tc.items };
   }) }));
 }
 
@@ -575,7 +604,7 @@ export function elderView(published: AgendaPayload, live: AgendaPayload, role: A
     if (!l || l.type !== c.type) return c;
     if (c.type === "eldersInfo") return { ...c, responses: l.responses };
     if (!canEditCard(role, c)) return c;
-    return { ...c, subject: l.subject, html: l.html, notes: l.notes, recInfo: l.recInfo, items: c.type === "links" ? l.items : c.items };
+    return { ...c, subject: l.subject, subjectHtml: l.subjectHtml, html: l.html, notes: l.notes, recInfo: l.recInfo, items: c.type === "links" ? l.items : c.items };
   }) })) };
   if (canEdit(role, published.prayersPerm)) {
     out.prayerOpen = live.prayerOpen; out.prayerRec = live.prayerRec; out.prayerClose = live.prayerClose; out.minutesTaker = live.minutesTaker;
