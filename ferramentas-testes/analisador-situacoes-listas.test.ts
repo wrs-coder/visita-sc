@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 type Month = { month: string; participated: boolean; studies: number | null; auxiliary: boolean; hours: number | null; comments: string };
 type Card = { id: string; area: string; status: string; special: string; appt: string; months: Month[]; notes: string[] };
-type Item = { id: string; name: string };
+type Item = { id: string; name: string; detail: string };
 type Result = { counts: Record<string, number>; lists: Record<string, Item[]> };
 const req = createRequire(import.meta.url);
 const g = globalThis as Record<string, unknown>;
@@ -18,6 +18,7 @@ const A = ("analyze" in an ? an : g["Analisador"]) as {
   TILES: { key: string }[]; RP_TILES: { key: string }[];
   statusOf: (p: Card) => string; setStatus: (p: Card, s: string) => Card;
   analyze: (c: Card[], o: { from: string; to: string; studyRule?: string; area?: string }) => Result;
+  apptSub: (items: Item[]) => string;
   analyzeRp: (c: Card[], o: { from: string; to: string }, y: number) => Result;
   pioneerYear: (c: Card[], y: number) => { list: Item[] };
   exportTiles: (t: { key: string }[], o: { apptNoStudies: boolean }) => { key: string }[];
@@ -67,7 +68,9 @@ describe("Analisador — pessoas de cada indicador", () => {
     const a = card("Antonio", "Elder"), b = card("Bruno", "MS"), c = card("Carla");
     const m = b.months[1]; if (m) m.studies = 1;
     expect(A.analyze([a, b, c], { ...period, studyRule: "last" }).lists["apptNoStudies"]?.map(x => x.id)).toEqual(["Antonio"]);
-    expect(A.analyze([a, b, c], { ...period, studyRule: "last3" }).lists["apptNoStudies"]?.map(x => x.id)).toEqual(["Antonio", "Bruno"]);
+    const last3 = A.analyze([a, b, c], { ...period, studyRule: "last3" });
+    expect(last3.lists["apptNoStudies"]?.map(x => x.id)).toEqual(["Antonio", "Bruno"]);
+    expect(A.apptSub(last3.lists["apptNoStudies"] ?? [])).toBe("1 Ancião; 1 Servo ministerial");
     expect(A.analyze([a, b, c], { ...period, studyRule: "any3" }).counts["apptNoStudies"]).toBe(2);
     a.area = "g2";
     expect(A.analyze([a, b], { ...period, area: "g1" }).counts["apptNoStudies"]).toBe(0);

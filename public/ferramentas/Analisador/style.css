@@ -21,9 +21,9 @@ button.link{background:none;color:var(--accent);font-weight:600;padding:8px 4px;
 .tile{background:var(--card);border-radius:14px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:2px;color:var(--text);min-height:76px;font:inherit;border:0}
 .tile b{font-size:24px;line-height:1.1}.tile small{font-size:11px;color:var(--muted);opacity:.8}.tile span{font-size:12px;color:var(--muted);line-height:1.25}
 .tile{min-width:0;overflow-wrap:anywhere}
-.tile.duo{padding:0;display:grid;grid-template-columns:1fr 1fr;grid-column:span 2;gap:0;overflow:hidden}
-.half{display:flex;flex-direction:column;gap:3px;text-align:left;min-width:0;min-height:76px;padding:12px;background:none;color:var(--text);font:inherit;cursor:pointer;border:0;border-radius:0;overflow-wrap:anywhere}
-.half+.half{border-left:1px solid var(--line)}
+.tile.duo{padding:0;display:flex;flex-direction:column;gap:0;overflow:hidden}
+.half{display:flex;flex:1;flex-direction:column;gap:3px;text-align:left;min-width:0;min-height:76px;padding:10px;background:none;color:var(--text);font:inherit;cursor:pointer;border:0;border-radius:0;overflow-wrap:anywhere}
+.half+.half{border-top:1px solid var(--line)}
 .half b::after{content:" ›";color:var(--accent);font-weight:600}
 .half:active{background:var(--bg)}
 .half:focus-visible,.tile:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}

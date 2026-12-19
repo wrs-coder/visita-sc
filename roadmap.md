@@ -2,8 +2,10 @@
 ## Analisador — Petição A-2 e cards compactos (18/12)
 - [x] Leitor local do PDF A-2, vínculo e conferência dos nomes, selo e subtítulos por grupo.
 - [x] Card Pioneiros regulares no Geral e cards duplos com toques separados.
+- [x] Cards duplos empilhados em uma só coluna; novo par P.A./Sem estudos com total e subtítulo por designação, sem mudar cálculos ou relatórios (19/12).
 - [x] Conferido com o PDF real (32 nomes) em 393×687 e 1280×1800: cancelar, importar, vínculo manual, grupos, selo, Back-up idêntico, recarregar e uso sem rede, sem imagens.
-- [x] Testes das regras e de isolamento aprovados; cópia sem internet atualizada (Analisador v37).
+- [x] Ajuste dos cards conferido em 393×687 e 1280×1800 com dados fictícios, sem capturas: largura de um card, metades empilhadas, listas independentes e nenhum erro.
+- [x] 1.269 testes aprovados, incluindo regras e isolamento; cópia sem internet atualizada (Analisador v38).
 - [ ] Publicar o site (ação do Wanderson).
 ## Analisador — navegação compacta dos grupos (16/12)
 - [x] Linha única deslizante e lista rápida “Grupos ▾”, sem alterar cartões ou cálculos.

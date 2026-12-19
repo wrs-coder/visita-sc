@@ -697,7 +697,10 @@
     var tiles = tilesFor(), byKey = {}; tiles.forEach(function (t) { byKey[t.key] = t; });
     var inner = function (n, label, hint) { return "<b>" + n + "</b><span>" + esc(label) + "</span>" + (hint ? "<small>" + esc(hint) + "</small>" : ""); };
     var one = function (t) { return t.list ? '<button class="tile" data-tile="' + t.key + '" aria-label="' + esc(t.label + ": " + r.counts[t.key] + ". Ver lista") + '">' + inner(r.counts[t.key], t.label, t.hint) + "</button>" : '<div class="tile">' + inner(r.counts[t.key], t.label, t.hint) + "</div>"; };
-    var half = function (t) { return '<button class="half" type="button" data-tile="' + t.key + '" aria-label="' + esc(t.label + ": " + r.counts[t.key] + ". Ver lista") + '">' + inner(r.counts[t.key], t.label, t.hint) + "</button>"; };
+    var half = function (t) {
+      var hint = t.key === "apptAux" || t.key === "apptNoStudies" ? A.apptSub(r.lists[t.key] || []) : t.hint;
+      return '<button class="half" type="button" data-tile="' + t.key + '" aria-label="' + esc(t.label + ": " + r.counts[t.key] + ". Ver lista") + '">' + inner(r.counts[t.key], t.label, hint) + "</button>";
+    };
     var used = {}, out = [];
     // Cards duplos: duas informações irmãs no mesmo card, cada metade com o seu próprio toque.
     DUO.forEach(function (d) { if (!byKey[d[0]] || !byKey[d[1]]) return; used[d[0]] = used[d[1]] = 1; out.push('<div class="tile duo">' + half(byKey[d[0]]) + half(byKey[d[1]]) + "</div>"); });
@@ -710,7 +713,7 @@
     $("tiles").innerHTML = out.join("");
   }
   // ---------- Petição A-2 e pioneiros regulares no resumo (só leitura: nenhum cálculo muda) ----------
-  var DUO = [["elder", "ms"], ["bap", "unbap"], ["newBap", "newUnbap"], ["elderRp", "msRp"]], a2Cache = null;
+  var DUO = [["elder", "ms"], ["apptAux", "apptNoStudies"], ["bap", "unbap"], ["newBap", "newUnbap"], ["elderRp", "msRp"]], a2Cache = null;
   function a2Has() { return !!(state.a2 && Array.isArray(state.a2.list) && state.a2.list.length); }
   function a2Sum(scope) { return A.a2Summary(view, state.a2, scope || "all"); }
   function a2Ids() { if (!a2Cache) a2Cache = a2Has() ? a2Sum("all").ids : {}; return a2Cache; }

@@ -1116,6 +1116,16 @@
     if (withRp && c.rp) parts.push(a2Plural(c.rp, "Pioneiro regular", "Pioneiros regulares"));
     return parts.join("; ");
   }
+  /** Subtítulo dos indicadores de designados, lendo a função que já está em cada item da lista. */
+  function apptSub(items) {
+    var c = { elder: 0, ms: 0 };
+    (items || []).forEach(function (i) {
+      var detail = String(i && i.detail || "");
+      if (/^Ancião(?:\s·|$)/.test(detail)) c.elder++;
+      else if (/^Servo ministerial(?:\s·|$)/.test(detail)) c.ms++;
+    });
+    return roleSub(c);
+  }
   /** Card "Petição A-2" de uma área ("all" ou id). As designações vêm do cartão S-21 da pessoa. Não altera nenhum cálculo. */
   function a2Summary(cards, a2, area) {
     var lk = a2Link(cards, a2), c = { elder: 0, ms: 0, rp: 0 }, items = [], ids = {};
@@ -1133,6 +1143,6 @@
   api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
   api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
   api.countFromObs = countFromObs; api.obsPending = obsPending; api.obsKey = obsKey; api.totalOf = totalOf; api.TOTAL_NOTE = TOTAL_NOTE; api.groupKey = groupKey; api.sameGroupName = sameGroupName; api.nextGroupName = nextGroupName; api.autoEmptyGroup = autoEmptyGroup; api.numIn = numIn; api.serviceMonths = serviceMonths; api.pruneTotals = pruneTotals; api.pruneS88 = pruneS88; api.pruneS1 = pruneS1; api.s88Sides = s88Sides; api.s88TitleSide = s88TitleSide;
-  api.rpSummary = rpSummary; api.a2Key = a2Key; api.a2Clean = a2Clean; api.a2Link = a2Link; api.a2Summary = a2Summary; api.roleSub = roleSub;
+  api.rpSummary = rpSummary; api.a2Key = a2Key; api.a2Clean = a2Clean; api.a2Link = a2Link; api.a2Summary = a2Summary; api.roleSub = roleSub; api.apptSub = apptSub;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
