@@ -115,7 +115,6 @@ Se preferir, posso executar só parte do Pacote 2.
 - Mesmo caminho de salvar, enviar aos anciãos, respostas e trabalho sem internet; nenhum deles é reescrito.
 - Pautas já salvas e modelos de pauta abrem iguais.
 - Testes automáticos novos para a regra "cartão pertence ao assunto" e para o caso do assunto apagado, mais os testes atuais da Pauta.
-- Conferência no navegador em tamanho de celular, sem gerar imagens.
 - A versão continua 6.2.0 (59), como você pediu; só acrescento as novidades na lista "O que há de novo" dessa versão (por público) e na Ajuda.
 
 ## Uma conta para cada ancião: é viável? (pergunta 04, sem execução neste plano)
