@@ -2560,5 +2560,19 @@
       "accountDeleted": "Conta excluída",
       "needsInternet": "As exclusões só funcionam com internet."
     }
+  },
+  "elderOutlines": {
+    "onDevice": "No aparelho",
+    "onDeviceHint": "Os esboços ficam só neste aparelho. Desinstalar o app ou limpar os dados apaga tudo; para guardar ou levar a outro aparelho, exporte.",
+    "firstFolderOutline": "Meus esboços",
+    "firstFolderField": "Minhas considerações",
+    "previousFolder": "Esboços anteriores",
+    "trash": "Lixeira",
+    "trashHint": "Os itens excluídos ficam aqui por 30 dias.",
+    "trashEmpty": "A lixeira está vazia.",
+    "trashRestore": "Restaurar",
+    "trashRestored": "Esboço restaurado.",
+    "trashPurge": "Excluir de vez",
+    "trashPurgeAsk": "Excluir de vez “{{title}}”? Não dá para desfazer."
   }
 }

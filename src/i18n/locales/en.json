@@ -2593,5 +2593,19 @@
       "accountDeleted": "Account deleted",
       "needsInternet": "Deletions only work with internet."
     }
+  },
+  "elderOutlines": {
+    "onDevice": "On this device",
+    "onDeviceHint": "Outlines stay only on this device. Uninstalling the app or clearing its data erases everything; export to keep them or move them to another device.",
+    "firstFolderOutline": "My outlines",
+    "firstFolderField": "My considerations",
+    "previousFolder": "Earlier outlines",
+    "trash": "Trash",
+    "trashHint": "Deleted items stay here for 30 days.",
+    "trashEmpty": "The trash is empty.",
+    "trashRestore": "Restore",
+    "trashRestored": "Outline restored.",
+    "trashPurge": "Delete for good",
+    "trashPurgeAsk": "Delete “{{title}}” for good? This cannot be undone."
   }
 }

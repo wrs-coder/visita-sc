@@ -1,5 +1,5 @@
 // Anotações e Esboços do ancião (comissão de serviço): tudo fica só no aparelho,
-// sem sincronizar, no mesmo espaço usado pelo acesso do corpo de anciãos.
+// sem sincronizar. "Esboços" abre a tela própria dos anciãos (ElderOutlinesWorkspace).
 import { createFileRoute, redirect, type ErrorComponentProps } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,6 +7,8 @@ import { isSuperintendentLocally } from "@/lib/local-role-guard";
 import { useAuth } from "@/hooks/use-auth";
 import { GuestWorkspace } from "@/components/guest-workspace/GuestWorkspace";
 import { wsUserKey } from "@/lib/guest-workspace-store";
+import { ElderOutlinesHost } from "@/components/elder-outlines/ElderOutlinesHost";
+import { elderSpaceForUser } from "@/lib/elder-outlines-store";
 import { cn } from "@/lib/utils";
 
 type Tab = "notes" | "outlines";
@@ -55,7 +57,9 @@ function NotebookPage() {
           </button>
         ))}
       </div>
-      {user ? <GuestWorkspace key={tab} section={tab} storageKey={wsUserKey(user.id)} /> : null}
+      {!user ? null : tab === "outlines"
+        ? <ElderOutlinesHost space={elderSpaceForUser(user.id)} wsKey={wsUserKey(user.id)} />
+        : <GuestWorkspace key={tab} section={tab} storageKey={wsUserKey(user.id)} />}
     </div>
   );
 }

@@ -457,8 +457,11 @@ export const ELDER_HELP_TOPICS: HelpTopic[] = [
     steps: [
       { before: "No menu lateral, abra ", labelKey: "guestWs.myNotebook", after: ". No acesso pelo código da congregação, use as opções “Anotações” e “Esboços” no topo, ao lado da Semana da Visita." },
       { before: "Tudo fica guardado só neste aparelho: nada é enviado nem sincronizado. O selo ", labelKey: "guestWs.onDevice", after: " lembra isso." },
-      { before: "Toque em “Nova” para escrever. Organize em pastas pelas pílulas do topo; a pasta inteira pode ser exportada em Word." },
-      { before: "Para abrir um esboço em outro aparelho: nos três pontinhos do esboço, em Exportar, toque em ", labelKey: "guestWs.exportDevice", after: " e envie o arquivo. No outro aparelho, toque em “Importar” na lista de Esboços. Um arquivo do Word (.docx) também pode ser importado." },
+      { before: "“Anotações” é a área simples, com pastas e cores. “Esboços” é a tela completa de esboços: pastas e subpastas, tópicos que recolhem com os minutos de cada um, cronômetro do discurso, tela cheia para ler, fotos e vídeos anexados." },
+      { before: "Em “Esboços”, toque em “Novo” e escolha a pasta. A primeira pasta já vem criada; crie outras em “Novo”. O aviso ", labelKey: "elderOutlines.onDevice", after: " fica no topo da lista." },
+      { before: "Para abrir um esboço em outro aparelho: nos três pontinhos do esboço, toque em ", labelKey: "personalOutlines.folders.exportNote", after: " e envie o arquivo. A pasta inteira também pode ser exportada. Fotos e vídeos anexados não vão no arquivo." },
+      { before: "No outro aparelho, em “Novo”, toque em ", labelKey: "personalOutlines.folders.import", after: " e escolha o arquivo. Um arquivo do Word (.docx) também pode ser importado." },
+      { before: "Um esboço excluído fica 30 dias em ", labelKey: "elderOutlines.trash", after: ", dentro de “Novo”, e pode ser restaurado." },
       { before: "A formatação escolhida na barra fica ligada, como no Word: vale para o que for escrito depois, inclusive depois do Enter, até você desligar." },
       { before: "Antes de desinstalar o aplicativo ou limpar os dados, exporte os esboços ou faça o Back-up nas configurações (engrenagem): sem isso, o que está só neste aparelho se perde." },
     ],

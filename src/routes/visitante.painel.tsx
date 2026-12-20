@@ -48,6 +48,9 @@ import { MeetingsTalksPanel, type MeetingsTalksSnap } from "@/components/visit-s
 import { SupportInlineButton } from "@/components/SupportDeveloper";
 import { ElderTabGate } from "@/components/visit-summary/ElderTabGate";
 import { GuestSectionNav, GuestWorkspace, useGuestSection } from "@/components/guest-workspace/GuestWorkspace";
+import { ElderOutlinesHost } from "@/components/elder-outlines/ElderOutlinesHost";
+import { elderSpaceForCode } from "@/lib/elder-outlines-store";
+import { wsSessionKey } from "@/lib/guest-workspace-store";
 import { TodayStudyFieldCards } from "@/components/visit-summary/TodayStudyFieldCards";
 import { FoldCard, FoldAllButton } from "@/components/visit-summary/FoldCard";
 import { InfoList } from "@/components/visit-summary/InfoList";
@@ -153,6 +156,8 @@ function fmtTime(t: string | null) { return t ? t.slice(0, 5) : "—"; }
 function Page() {
   useActionQueueFlush();
   const [guestSection, setGuestSection] = useGuestSection();
+  // Esboço aberto: a barra de seções sai para a escrita ganhar a altura.
+  const [outlineFocus, setOutlineFocus] = useState(false);
   const { t, i18n } = useTranslation();
   const DL = (k: string, d: string) => t(k, { defaultValue: d });
   const dateLocale = getDateLocale(i18n.language);
@@ -497,9 +502,11 @@ function Page() {
         {snap.wifeMode && snap.wifeName && (
           <p className="text-lg font-semibold tracking-tight">{t("guest.wifeHello", { name: snap.wifeName, defaultValue: "Olá, {{name}}" })}</p>
         )}
-        {/* Esposa: Semana · Anotações · Estudo Pessoal. Corpo de anciãos: Semana · Anotações · Esboços (tudo só no aparelho). */}
-        <GuestSectionNav value={section} onChange={setGuestSection} elders={!snap.wifeMode} />
-        {section !== "week" ? (
+        {/* Esposa: Semana · Anotações · Estudo Pessoal. Corpo de anciãos: Semana · Anotações · Esboços (tela própria dos anciãos; tudo só no aparelho). */}
+        {!(section === "outlines" && outlineFocus) && <GuestSectionNav value={section} onChange={setGuestSection} elders={!snap.wifeMode} />}
+        {section === "outlines" ? (
+          <ElderOutlinesHost space={elderSpaceForCode(wsSessionKey(code))} wsKey={wsSessionKey(code)} onFocusChange={setOutlineFocus} />
+        ) : section !== "week" ? (
           <GuestWorkspace key={section} section={section} />
         ) : !snap.visit ? (
           <Card><CardContent className="p-6 text-sm text-muted-foreground text-center">

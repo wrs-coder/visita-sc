@@ -1,0 +1,2584 @@
+import { appConfirm, appPrompt } from "@/components/ui/app-dialogs";
+import { htmlToDocx, folderToDocxZip, safeFileName, DOCX_MIME, type DocxFolderEntry } from "@/lib/docx-export";
+import { saveBlob } from "@/lib/share";
+import { FieldNoteInfoButton } from "@/components/notes/FieldNoteInfoButton";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  BookOpen,
+  Plus,
+  Trash2,
+  Search,
+  ChevronLeft,
+  Save,
+  
+  Pencil,
+  FileText,
+  Folder,
+  FolderPlus,
+  FolderOpen,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  MoreVertical,
+  Download,
+  Upload,
+  Maximize2,
+  X,
+  Minus,
+  Move,
+  Scissors,
+  ClipboardPaste,
+  NotebookPen,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  SlidersHorizontal,
+  FileUp,
+  Clock,
+  MoreHorizontal,
+} from "lucide-react";
+import { useFocusChromeWhile } from "@/lib/focus-chrome";
+import { useImmersiveWhile } from "@/lib/immersive";
+import { describeLocalSaveError } from "@/lib/save-errors";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { SavingIndicator } from "@/components/SavingIndicator";
+import { NoteDraftGuard, clearNoteDraft } from "@/components/notes/NoteDraftGuard";
+import { TopicTimeSumNotice } from "@/components/notes/TopicTimeSumNotice";
+
+import { getActiveLibrary } from "@/lib/bible-notes-store";
+import type { FieldNote, NoteFolder, NoteType, BibleLibrary, ExportPayload } from "@/lib/bible-notes-store";
+import {
+  listNotes,
+  listFolders as listFoldersStore,
+  saveNote as persistNote,
+  deleteNote as removeNote,
+  restoreNote as restoreTrashedNote,
+  listTrashedNotes,
+  hardDeleteNote,
+  newElderNoteId as newNoteId,
+  listFolders,
+  saveFolder,
+  newElderFolderId as newFolderId,
+  deleteFolderCascade,
+  exportFolderJSON,
+  exportNoteJSON,
+  importJSON,
+  useElderOutlinesSpace,
+} from "@/lib/elder-outlines-store";
+
+// Os anciãos não têm as pastas fixas da semana do superintendente.
+const isFixedFolder = (_id?: string | null): boolean => false;
+import { Checkbox } from "@/components/ui/checkbox";
+import { findCitations, stripHtmlForDetection, type CitationMatch } from "@/lib/bible-refs";
+import { shareJsonFile, pickFile } from "@/lib/share";
+import { VerseLink } from "@/components/bible/BibleVersePopover";
+
+// Rodada B: o editor (TipTap) só carrega ao editar um esboço; a lista abre
+// primeiro. Ele é pré-carregado em segundo plano para abrir sem espera.
+/** Botão só com ícone do topo do esboço: alvo de toque de 40px (iOS / One UI). */
+const HEADER_ICON_BTN = "h-10 w-10 shrink-0 rounded-full p-0";
+
+const loadRichNoteEditor = () => import("@/components/notes/RichNoteEditor");
+const RichNoteEditor = React.lazy(() => loadRichNoteEditor().then((m) => ({ default: m.RichNoteEditor })));
+if (typeof window !== "undefined") {
+  const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+  const warm = () => { void loadRichNoteEditor().catch(() => {}); };
+  if (w.requestIdleCallback) w.requestIdleCallback(warm, { timeout: 3000 });
+  else window.setTimeout(warm, 1500);
+}
+import { OutlineTimer } from "@/components/notes/OutlineTimer";
+import { FloatingOutlineTimer } from "@/components/notes/FloatingOutlineTimer";
+import { TopicBadgeSettingsDialog, toggleAllTopics, useTopicMenu } from "@/components/notes/OutlineTopicBlock";
+import { useCollapsedTopics } from "@/lib/outline-topics";
+import { OutlineInactivitySensor } from "@/components/notes/OutlineInactivitySensor";
+import { OutlineAttachmentsBar } from "@/components/notes/OutlineAttachmentsBar";
+import { RichOutlineContent, sanitizeNoteHtml } from "@/lib/rich-content";
+import { searchOutlines } from "@/lib/outline-search";
+import { pushRecentId, RECENT_LIMIT } from "@/lib/recent-outlines";
+
+// Recentes próprios dos anciãos (não usam as chaves do superintendente).
+const recentKey = (type: string) => `elderOutlines.recent.${type}`;
+function readRecent(type: string): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(recentKey(type)) || "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, RECENT_LIMIT) : [];
+  } catch { return []; }
+}
+function touchRecent(type: string, id: string): string[] {
+  const next = pushRecentId(readRecent(type), id);
+  try { localStorage.setItem(recentKey(type), JSON.stringify(next)); } catch { /* */ }
+  return next;
+}
+function clearRecent(type: string): void {
+  try { localStorage.removeItem(recentKey(type)); } catch { /* */ }
+}
+import { titleFromNewAttachment } from "@/lib/attachment-title";
+import { EditorResizeHandle } from "@/components/outlines/EditorResizeHandle";
+import { repairFolderTypes } from "@/lib/folder-type-repair";
+import { cn } from "@/lib/utils";
+import { useVirtualKeyboardVisible } from "@/hooks/use-virtual-keyboard";
+import { useStableViewportHeight } from "@/hooks/use-stable-viewport-height";
+import { appendPlainTextToNote } from "@/lib/note-content";
+import { ElderTalkFields } from "@/components/elder-outlines/ElderTalkFields";
+import {
+  DndContext,
+  MouseSensor,
+  TouchSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+  useDraggable,
+  useDroppable,
+  DragOverlay,
+  type DragStartEvent,
+  type DragEndEvent,
+  type DragOverEvent,
+} from "@dnd-kit/core";
+
+// Corrige uma vez por abertura pastas cujo tipo não bate com os esboços dentro.
+async function repairFolderTypesLocal() {
+  try {
+    const [fs, ns] = await Promise.all([listFoldersStore(), listNotes()]);
+    const real = fs.filter((f) => !isFixedFolder(f.id));
+    const r = repairFolderTypes(real, ns);
+    for (const f of r.folders) await saveFolder(f);
+    for (const n of r.notes) await persistNote(n);
+  } catch { /* silencioso */ }
+}
+
+const FONT_SCALE_KEY = "elderOutlines.fontScale";
+const FS_MIN = 0.85;
+const FS_MAX = 1.6;
+const FS_STEP = 0.1;
+
+function emptyNote(type: NoteType, folderId: string | null): FieldNote {
+  const now = Date.now();
+  return {
+    id: newNoteId(),
+    type,
+    folderId,
+    title: "",
+    prayer: "",
+    territory: "",
+    assistants: "",
+    description: "",
+    content: "",
+    created_at: now,
+    updated_at: now,
+  };
+}
+
+async function downloadJSON(filename: string, data: unknown) {
+  await shareJsonFile(filename, data);
+}
+
+function slugify(s: string): string {
+  return (s || "sem-titulo")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60) || "sem-titulo";
+}
+
+export interface OutlinesWorkspaceProps {
+  /** Gaveta do aparelho: uma por código de congregação ou conta de ancião. */
+  space: string;
+  /** Quando definido, a tela fica presa a este tipo (sem seletor nem cabeçalho). */
+  lockedType?: NoteType;
+  search?: { noteId?: string; mode?: "edit" | "outline" };
+  onSearchConsumed?: () => void;
+  /** Nota pedida pertence a um tipo que não é desta tela. */
+  onForeignNote?: (note: FieldNote) => void;
+  /** Avisa quando um esboço/anotação está aberto (modo foco). */
+  onFocusChange?: (focused: boolean) => void;
+}
+
+const OPEN_REQ_KEY = "elderOutlines.openRequest";
+// O pedido de abrir uma nota (vindo do Início) é guardado por alguns segundos,
+// porque a tela pode recomeçar logo depois que o endereço é limpo.
+type OpenReq = NonNullable<OutlinesWorkspaceProps["search"]>;
+const NO_SEARCH: OpenReq = {};
+function readOpenRequest(search: OpenReq): OpenReq {
+  if (typeof window === "undefined") return search;
+  try {
+    if (search.noteId) {
+      sessionStorage.setItem(OPEN_REQ_KEY, JSON.stringify({ noteId: search.noteId, mode: search.mode, at: Date.now() }));
+      return search;
+    }
+    const raw = sessionStorage.getItem(OPEN_REQ_KEY);
+    if (!raw) return search;
+    const r = JSON.parse(raw) as { noteId?: string; mode?: "edit" | "outline"; at?: number };
+    if (r.noteId && Date.now() - (r.at ?? 0) < 8000) return { ...search, noteId: r.noteId, mode: r.mode };
+  } catch { /* */ }
+  return search;
+}
+
+
+export function ElderOutlinesWorkspace({ space, lockedType, search: rawSearch = NO_SEARCH, onSearchConsumed: rawConsumed, onForeignNote, onFocusChange }: OutlinesWorkspaceProps) {
+  const { t, i18n } = useTranslation();
+  // Define a gaveta antes de qualquer leitura ou gravação desta tela.
+  useElderOutlinesSpace(space);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [search, setSearchReq] = useState(() => readOpenRequest(rawSearch));
+  useEffect(() => { if (rawSearch.noteId) setSearchReq(readOpenRequest(rawSearch)); }, [rawSearch.noteId, rawSearch.mode]);
+  const onSearchConsumed = () => { setSearchReq({}); rawConsumed?.(); };
+  const [activeType, setActiveType] = useState<NoteType | null>(
+    lockedType ?? (search.noteId ? "field_consideration" : "outline"),
+  );
+  // Pedido de abrir uma nota chegando depois da montagem (navegação dentro do app):
+  // escolhe uma subaba para o carregamento achar a nota e trocar para a certa.
+  useEffect(() => {
+    if (search.noteId && !activeType) setActiveType(lockedType ?? "field_consideration");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.noteId]);
+  const [folders, setFolders] = useState<NoteFolder[]>([]);
+  const [notes, setNotes] = useState<FieldNote[]>([]);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
+  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<FieldNote | null>(null);
+  // Só apresentação: no celular alterna entre Biblioteca (lista) e Modo Foco (esboço).
+  const [showLibrary, setShowLibrary] = useState(true);
+  const [activePill, setActivePill] = useState<string | null>(null);
+  const [libCollapsed, setLibCollapsed] = useState(false);
+  useEffect(() => { if (draft) setShowLibrary(false); }, [draft?.id]);
+  const [query, setQuery] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [activeBible, setActiveBible] = useState<BibleLibrary | null>(null);
+  const [mode, setMode] = useState<"edit" | "outline">("outline");
+  // Edição sem distrações: esconde cabeçalho, tipo e recentes em todas as larguras.
+  const focusEdit = !!draft && mode === "edit";
+  useEffect(() => { if (focusEdit) setLibCollapsed(true); }, [focusEdit]);
+  const kbVisible = useVirtualKeyboardVisible();
+  const [fullscreen, setFullscreen] = useState(false);
+  const [foldersCollapsed, setFoldersCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("elderOutlines.foldersCollapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Estado para mover/recortar (multi-seleção)
+  const [clipboardNoteIds, setClipboardNoteIds] = useState<string[]>([]);
+  const [moveTarget, setMoveTarget] = useState<
+    | { kind: "note"; id: string }
+    | { kind: "notes"; ids: string[] }
+    | { kind: "folder"; id: string }
+    | null
+  >(null);
+
+  // Drag & drop (desktop): arrastar notas/pastas para reorganizar / mover entre pastas
+  const [dragItem, setDragItem] = useState<
+    | { kind: "note"; id: string }
+    | { kind: "folder"; id: string }
+    | null
+  >(null);
+  const [dropHint, setDropHint] = useState<
+    | { kind: "folder"; id: string }
+    | { kind: "root" }
+    | { kind: "note"; id: string; pos: "before" | "after" }
+    | null
+  >(null);
+
+  // Multi-seleção
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  // Busca por tema, recentes e criação com pasta obrigatória
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [recentIds, setRecentIds] = useState<string[]>([]);
+  const [pendingCreate, setPendingCreate] = useState<
+    null | { kind: "new" } | { kind: "docx"; title: string; html: string }
+  >(null);
+  function closeSearch() {
+    setSearchOpen(false);
+    setQuery("");
+    setSubmittedQuery("");
+  }
+  // Limpa seleção/clipboard ao trocar de subaba
+  useEffect(() => {
+    setSelectedIds(new Set());
+    setActivePill(null);
+    closeSearch();
+    setRecentIds(activeType ? readRecent(activeType) : []);
+    // "Anotações" é só edição — força modo edit ao entrar na subaba.
+    if (activeType === "talk_notes") setMode("edit");
+  }, [activeType]);
+
+  // Pastas das duas subabas (para diálogo cross-subaba)
+  const [allFolders, setAllFolders] = useState<NoteFolder[]>([]);
+  const refreshAllFolders = React.useCallback(async () => {
+    const [a, b] = await Promise.all([
+      listFoldersStore("outline"),
+      listFoldersStore("field_consideration"),
+    ]);
+    setAllFolders([...a, ...b]);
+  }, []);
+  // Carrega pastas das duas subabas quando o diálogo de mover for aberto para notas
+  useEffect(() => {
+    if (moveTarget && (moveTarget.kind === "note" || moveTarget.kind === "notes")) {
+      void refreshAllFolders();
+    }
+  }, [moveTarget, refreshAllFolders]);
+
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("elderOutlines.foldersCollapsed", foldersCollapsed ? "1" : "0");
+    } catch { /* ignore */ }
+  }, [foldersCollapsed]);
+
+
+  async function refreshActiveBible() {
+    setActiveBible(await getActiveLibrary("outlines"));
+  }
+
+  useEffect(() => {
+    refreshActiveBible();
+  }, []);
+
+  // Carrega pastas + notas só quando o tipo é selecionado
+  useEffect(() => {
+    if (!activeType) {
+      setFolders([]);
+      setNotes([]);
+      setSelectedFolderId(null);
+      setSelectedNoteId(null);
+      setDraft(null);
+      return;
+    }
+    (async () => {
+      await repairFolderTypesLocal();
+      const [fs0, ns] = await Promise.all([listFolders(activeType), listNotes()]);
+      let fs = fs0;
+      // Criar um esboço pede uma pasta: garante a primeira.
+      if (fs.length === 0) {
+        const first: NoteFolder = {
+          id: newFolderId(),
+          name: activeType === "outline"
+            ? t("elderOutlines.firstFolderOutline", { defaultValue: "Meus esboços" })
+            : t("elderOutlines.firstFolderField", { defaultValue: "Minhas considerações" }),
+          parentId: null, type: activeType, created_at: Date.now(),
+        };
+        try { await saveFolder(first); fs = [first]; } catch { /* segue sem pasta */ }
+      }
+      setFolders(fs);
+      const filteredNs = ns.filter((n) => (n.type ?? "field_consideration") === activeType);
+      const sorted = filteredNs.sort((a, b) => b.updated_at - a.updated_at);
+      setNotes(sorted);
+
+      // Bootstrap por search param: abre direto a nota pedida (ex.: vindo do dashboard).
+      if (search.noteId) {
+        const target = sorted.find((n) => n.id === search.noteId);
+        // Esboço de outra subaba (ex.: vindo do dashboard): troca de subaba e reabre.
+        const other = target ? null : ns.find((n) => n.id === search.noteId);
+        if (other) {
+          const otherType = (other.type ?? "field_consideration") as NoteType;
+          if (otherType === "talk_notes" || lockedType) {
+            onSearchConsumed();
+            if (otherType !== lockedType) onForeignNote?.(other);
+            return;
+          }
+          setActiveType(otherType);
+          return;
+        }
+        if (target) {
+          setSelectedNoteId(target.id);
+          setSelectedFolderId(target.folderId ?? null);
+          if (target.folderId) {
+            setExpanded((s) => new Set(s).add(target.folderId as string));
+          }
+          setDraft(target);
+          setShowLibrary(false);
+          setMode(search.mode ?? "outline");
+        }
+        // Limpa o search param para não re-disparar se o usuário navegar internamente.
+        onSearchConsumed();
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeType, search.noteId, search.mode]);
+
+
+  // Esboço aberto no celular: a linha do editor substitui a barra superior do app.
+  useFocusChromeWhile(!!draft && !showLibrary);
+  const focused = !!draft && !showLibrary;
+  useEffect(() => { onFocusChange?.(focused); }, [focused, onFocusChange]);
+  const detected: CitationMatch[] = useMemo(
+    () => (draft && activeBible ? findCitations(activeBible.books, stripHtmlForDetection(draft.content)) : []),
+    [draft, activeBible],
+  );
+
+  function patch<K extends keyof FieldNote>(key: K, value: FieldNote[K]) {
+    setDraft((d) => (d ? { ...d, [key]: value } : d));
+  }
+
+  function selectNote(n: FieldNote) {
+    setSelectedNoteId(n.id);
+    setSelectedFolderId(n.folderId ?? null);
+    setDraft(n);
+    setShowLibrary(false);
+    if (activeType) setRecentIds(touchRecent(activeType, n.id));
+    // Tocar num esboço da lista abre no Modo edição (o Modo esboço fica no botão do topo).
+    setMode("edit");
+  }
+
+  // Criação exige escolher a pasta antes.
+  function openNewWithFolder(folderId: string) {
+    if (!activeType || !pendingCreate) return;
+    const base = emptyNote(activeType, folderId);
+    const n = pendingCreate.kind === "docx"
+      ? { ...base, title: pendingCreate.title, content: pendingCreate.html }
+      : base;
+    setPendingCreate(null);
+    setSelectedFolderId(folderId);
+    setExpanded((s) => new Set(s).add(folderId));
+    setDraft(n);
+    setSelectedNoteId(n.id);
+    setShowLibrary(false);
+    setRecentIds(touchRecent(activeType, n.id));
+    setMode("edit");
+  }
+
+  function handleNewNote() {
+    if (!activeType) return;
+    setPendingCreate({ kind: "new" });
+  }
+
+  async function handleImportDocx() {
+    if (!activeType) return;
+    const file = await pickFile(".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/octet-stream");
+    if (!file) return;
+    try {
+      const { importDocx } = await import("@/lib/docx-import");
+      const r = await importDocx(file);
+      setPendingCreate({ kind: "docx", title: r.title, html: sanitizeNoteHtml(r.html) });
+      toast.success(t("fieldConsiderations.docxImport.done"));
+    } catch (e) {
+      const code = (e as { code?: string })?.code ?? "not_docx";
+      toast.error(t(`fieldConsiderations.docxImport.err_${code}`, { defaultValue: t("fieldConsiderations.docxImport.err_not_docx") }));
+    }
+  }
+
+  async function handleSave() {
+    if (!draft || !activeType) return;
+    setSaving(true);
+    const updated: FieldNote = {
+      ...draft,
+      type: draft.type ?? activeType,
+      folderId: draft.folderId ?? null,
+      updated_at: Date.now(),
+    };
+    try {
+      await persistNote(updated);
+    } catch (e) {
+      // Falha real ao gravar no aparelho: mantém o rascunho e explica o motivo.
+      toast.error(describeLocalSaveError(e));
+      setTimeout(() => setSaving(false), 300);
+      return;
+    }
+    try {
+      clearNoteDraft(updated.id);
+      setNotes((all) => {
+        const idx = all.findIndex((n) => n.id === updated.id);
+        const next = idx >= 0 ? [...all] : [updated, ...all];
+        if (idx >= 0) next[idx] = updated;
+        return next.sort((a, b) => b.updated_at - a.updated_at);
+      });
+      setDraft(updated);
+      if (activeType !== "talk_notes") setMode("outline");
+      toast.success(t("fieldConsiderations.saved"));
+    } catch {
+      // Já está salvo no aparelho; só o envio/atualização falhou.
+      toast.success(t("fieldConsiderations.saved"));
+    } finally {
+      setTimeout(() => setSaving(false), 300);
+    }
+  }
+
+  async function handleInsertBibleText(text: string) {
+    if (!draft || !activeType) return;
+    const updated: FieldNote = {
+      ...draft,
+      type: draft.type ?? activeType,
+      content: appendPlainTextToNote(draft.content, text),
+      updated_at: Date.now(),
+    };
+    await persistNote(updated);
+    setDraft(updated);
+    setNotes((all) => {
+      const index = all.findIndex((note) => note.id === updated.id);
+      const next = index >= 0 ? [...all] : [updated, ...all];
+      if (index >= 0) next[index] = updated;
+      return next.sort((a, b) => b.updated_at - a.updated_at);
+    });
+  }
+
+  // "Desfazer" no aviso de exclusão: a nota só foi para a lixeira, então
+  // basta restaurá-la (mesma rotina da Lixeira).
+  function toastDeletedWithUndo(removed: FieldNote[]) {
+    toast.success(t("fieldConsiderations.deleted"), {
+      duration: 6000,
+      action: removed.length
+        ? {
+            label: t("common.undo", { defaultValue: "Desfazer" }),
+            onClick: async () => {
+              for (const n of removed) await restoreTrashedNote(n.id);
+              setNotes((all) => {
+                const ids = new Set(all.map((n) => n.id));
+                const back = removed
+                  .filter((n) => !ids.has(n.id))
+                  .map((n) => ({ ...n, deleted_at: null }));
+                return [...back, ...all].sort((a, b) => b.updated_at - a.updated_at);
+              });
+            },
+          }
+        : undefined,
+    });
+  }
+
+  async function handleDeleteNote() {
+    if (!draft) return;
+    if (!await appConfirm(t("fieldConsiderations.deleteConfirm"))) return;
+    const removedDraft = notes.filter((n) => n.id === draft.id);
+    await removeNote(draft.id);
+    setNotes((all) => all.filter((n) => n.id !== draft.id));
+    setDraft(null);
+    setSelectedNoteId(null);
+    // Offline-first: a exclusão fica local; sincroniza só no próximo Salvar/Sincronizar.
+    toastDeletedWithUndo(removedDraft);
+  }
+
+  async function handleDeleteNoteById(noteId: string) {
+    if (!await appConfirm(t("fieldConsiderations.deleteConfirm"))) return;
+    const removedOne = notes.filter((n) => n.id === noteId);
+    await removeNote(noteId);
+    setNotes((all) => all.filter((n) => n.id !== noteId));
+    if (draft?.id === noteId) {
+      setDraft(null);
+      setSelectedNoteId(null);
+    }
+    // Offline-first: a exclusão fica local; sincroniza só no próximo Salvar/Sincronizar.
+    toastDeletedWithUndo(removedOne);
+  }
+
+
+  async function handleDeleteMany(ids: string[]) {
+    if (ids.length === 0) return;
+    if (!await appConfirm(t("fieldConsiderations.deleteConfirm"))) return;
+    const removedMany = notes.filter((n) => ids.includes(n.id));
+    for (const id of ids) {
+      await removeNote(id);
+    }
+    setNotes((all) => all.filter((n) => !ids.includes(n.id)));
+    if (draft && ids.includes(draft.id)) { setDraft(null); setSelectedNoteId(null); }
+    setSelectedIds(new Set());
+    // Offline-first: exclusão em lote fica local; sincroniza só sob demanda.
+    toastDeletedWithUndo(removedMany);
+  }
+
+  async function handleExportMany(ids: string[]) {
+    for (const id of ids) {
+      const note = notes.find((n) => n.id === id);
+      if (!note) continue;
+      try {
+        const payload = await exportNoteJSON(id);
+        await downloadJSON(`nota-${slugify(note.title)}.json`, payload);
+      } catch (e) {
+        toast.error(String(e instanceof Error ? e.message : e));
+      }
+    }
+  }
+
+
+  async function handleCreateFolder(parentId: string | null) {
+    if (!activeType) return;
+    const name = await appPrompt(t("personalOutlines.folders.namePrompt"));
+    if (!name || !name.trim()) return;
+    const f: NoteFolder = {
+      id: newFolderId(),
+      name: name.trim(),
+      parentId,
+      type: activeType,
+      created_at: Date.now(),
+    };
+    await saveFolder(f);
+    setFolders((all) => [...all, f]);
+    if (parentId) setExpanded((s) => new Set(s).add(parentId));
+    // Offline-first: criação de pasta fica local; sincroniza só sob demanda.
+  }
+
+  async function handleRenameFolder(folder: NoteFolder) {
+    const name = await appPrompt(t("personalOutlines.folders.renamePrompt"), folder.name);
+    if (!name || !name.trim()) return;
+    const updated = { ...folder, name: name.trim() };
+    await saveFolder(updated);
+    setFolders((all) => all.map((f) => (f.id === folder.id ? updated : f)));
+    // Offline-first: renomear pasta fica local; sincroniza só sob demanda.
+  }
+
+
+  async function handleDeleteFolder(folder: NoteFolder) {
+    if (!await appConfirm(t("personalOutlines.folders.deleteWarn"))) return;
+    await deleteFolderCascade(folder.id);
+    if (activeType) {
+      const [fs, ns] = await Promise.all([listFolders(activeType), listNotes()]);
+      setFolders(fs);
+      setNotes(ns.filter((n) => (n.type ?? "field_consideration") === activeType));
+    }
+    if (selectedFolderId === folder.id) setSelectedFolderId(null);
+    if (draft && draft.folderId === folder.id) {
+      setDraft(null);
+      setSelectedNoteId(null);
+    }
+    // Offline-first: exclusão de pasta fica local; sincroniza só sob demanda.
+  }
+
+  // ---------- Mover / Recortar / Colar ----------
+
+  function getDescendantFolderIds(rootId: string): Set<string> {
+    const out = new Set<string>([rootId]);
+    let added = true;
+    while (added) {
+      added = false;
+      for (const f of folders) {
+        if (f.parentId && out.has(f.parentId) && !out.has(f.id)) {
+          out.add(f.id);
+          added = true;
+        }
+      }
+    }
+    return out;
+  }
+
+  async function moveNoteTo(noteId: string, targetFolderId: string | null, targetType?: NoteType) {
+    const note = notes.find((n) => n.id === noteId);
+    if (!note) return;
+    const sameType = !targetType || targetType === (note.type ?? "field_consideration");
+    if (sameType && (note.folderId ?? null) === targetFolderId) return;
+    const updated: FieldNote = {
+      ...note,
+      type: targetType ?? note.type,
+      folderId: targetFolderId,
+      updated_at: Date.now(),
+    };
+    await persistNote(updated);
+    if (sameType) {
+      setNotes((all) => all.map((n) => (n.id === noteId ? updated : n))
+        .sort((a, b) => b.updated_at - a.updated_at));
+    } else {
+      // Tipo mudou: nota sai da lista atual (subaba diferente).
+      setNotes((all) => all.filter((n) => n.id !== noteId));
+      if (draft?.id === noteId) { setDraft(null); setSelectedNoteId(null); }
+    }
+    if (draft && draft.id === noteId && sameType) setDraft(updated);
+    if (targetFolderId) setExpanded((s) => new Set(s).add(targetFolderId));
+    // Offline-first: mover nota fica local; sincroniza só sob demanda.
+    toast.success(t("personalOutlines.folders.noteMoved", { defaultValue: "Nota movida." }));
+  }
+
+  async function moveFolderTo(folderId: string, targetParentId: string | null) {
+    const folder = folders.find((f) => f.id === folderId);
+    if (!folder) return;
+    if ((folder.parentId ?? null) === targetParentId) return;
+    if (targetParentId && getDescendantFolderIds(folderId).has(targetParentId)) {
+      toast.error(t("personalOutlines.folders.cannotMoveIntoSelf", {
+        defaultValue: "Não é possível mover uma pasta para dentro dela mesma.",
+      }));
+      return;
+    }
+    const updated: NoteFolder = { ...folder, parentId: targetParentId };
+    await saveFolder(updated);
+    setFolders((all) => all.map((f) => (f.id === folderId ? updated : f)));
+    if (targetParentId) setExpanded((s) => new Set(s).add(targetParentId));
+    // Offline-first: mover pasta fica local; sincroniza só sob demanda.
+    toast.success(t("personalOutlines.folders.folderMoved", { defaultValue: "Pasta movida." }));
+  }
+
+  async function handleConfirmMove(targetFolderId: string | null, targetType?: NoteType) {
+    if (!moveTarget) return;
+    if (moveTarget.kind === "note") {
+      await moveNoteTo(moveTarget.id, targetFolderId, targetType);
+    } else if (moveTarget.kind === "notes") {
+      // Batch atómico: persiste todas, atualiza estado uma única vez e sincroniza no fim.
+      const ids = moveTarget.ids;
+      const now = Date.now();
+      const updates: FieldNote[] = [];
+      for (const id of ids) {
+        const note = notes.find((n) => n.id === id);
+        if (!note) continue;
+        const sameType = !targetType || targetType === (note.type ?? "field_consideration");
+        if (sameType && (note.folderId ?? null) === targetFolderId) continue;
+        const updated: FieldNote = {
+          ...note,
+          type: targetType ?? note.type,
+          folderId: targetFolderId,
+          updated_at: now,
+        };
+        await persistNote(updated);
+        updates.push(updated);
+      }
+      const movedIds = new Set(updates.map((u) => u.id));
+      const crossType = !!targetType && targetType !== activeType;
+      setNotes((all) => {
+        if (crossType) return all.filter((n) => !movedIds.has(n.id));
+        const map = new Map(updates.map((u) => [u.id, u]));
+        return all
+          .map((n) => map.get(n.id) ?? n)
+          .sort((a, b) => b.updated_at - a.updated_at);
+      });
+      if (draft && movedIds.has(draft.id)) {
+        if (crossType) { setDraft(null); setSelectedNoteId(null); }
+        else {
+          const upd = updates.find((u) => u.id === draft.id);
+          if (upd) setDraft(upd);
+        }
+      }
+      if (targetFolderId) setExpanded((s) => new Set(s).add(targetFolderId));
+      setSelectedIds(new Set());
+      // Offline-first: mover em lote fica local; sincroniza só sob demanda.
+      if (updates.length > 0) {
+        toast.success(t("personalOutlines.folders.noteMoved", { defaultValue: "Nota movida." }) + ` (${updates.length})`);
+      }
+    } else {
+      await moveFolderTo(moveTarget.id, targetFolderId);
+    }
+    setMoveTarget(null);
+  }
+
+
+  async function handleRenameNote(note: FieldNote) {
+    const name = await appPrompt(
+      t("personalOutlines.folders.renameNotePrompt", { defaultValue: "Novo título da nota:" }),
+      note.title,
+    );
+    if (!name || !name.trim()) return;
+    const updated: FieldNote = { ...note, title: name.trim(), updated_at: Date.now() };
+    await persistNote(updated);
+    setNotes((all) =>
+      all
+        .map((n) => (n.id === note.id ? updated : n))
+        .sort((a, b) => b.updated_at - a.updated_at),
+    );
+    if (draft && draft.id === note.id) setDraft(updated);
+    // Offline-first: renomear nota fica local; sincroniza só sob demanda.
+    toast.success(t("personalOutlines.folders.noteRenamed", { defaultValue: "Nota renomeada." }));
+  }
+
+  function handleCutNote(noteId: string) {
+    setClipboardNoteIds([noteId]);
+    toast.success(t("personalOutlines.folders.noteCut", { defaultValue: "Nota recortada." }));
+  }
+
+  function handleCutMany(ids: string[]) {
+    if (ids.length === 0) return;
+    setClipboardNoteIds(ids);
+    toast.success(t("personalOutlines.folders.noteCut", { defaultValue: "Nota recortada." }) + ` (${ids.length})`);
+  }
+
+  async function handlePasteNote(targetFolderId: string | null) {
+    if (clipboardNoteIds.length === 0) return;
+    const ids = clipboardNoteIds;
+    setClipboardNoteIds([]);
+    for (const noteId of ids) {
+      const note = notes.find((n) => n.id === noteId);
+      if (!note) continue;
+      if ((note.folderId ?? null) === targetFolderId) continue;
+      const updated: FieldNote = { ...note, folderId: targetFolderId, updated_at: Date.now() };
+      await persistNote(updated);
+      setNotes((all) => all.map((n) => (n.id === noteId ? updated : n))
+        .sort((a, b) => b.updated_at - a.updated_at));
+      if (draft && draft.id === noteId) setDraft(updated);
+    }
+    if (targetFolderId) setExpanded((s) => new Set(s).add(targetFolderId));
+    // Offline-first: colar nota fica local; sincroniza só sob demanda.
+    toast.success(t("personalOutlines.folders.notePasted", { defaultValue: "Nota colada na pasta." }));
+  }
+
+  function handleClearClipboard() {
+    setClipboardNoteIds([]);
+    toast.info(t("personalOutlines.folders.clipboardCleared", { defaultValue: "Recorte cancelado." }));
+  }
+
+
+
+  async function handleExportFolderDocx(folder: NoteFolder) {
+    const entries: DocxFolderEntry[] = [];
+    const walk = (fid: string, path: string[]) => {
+      for (const n of notes) if (n.folderId === fid && !n.deleted_at) entries.push({ path, title: n.title || "Esboço", html: n.content ?? "" });
+      for (const f of folders) if (f.parentId === fid && !f.deleted_at) walk(f.id, [...path, f.name]);
+    };
+    walk(folder.id, [folder.name]);
+    if (!entries.length) { toast.info(t("personalOutlines.folders.emptyFolder", { defaultValue: "Esta pasta está vazia." })); return; }
+    try {
+      const blob = await folderToDocxZip(entries);
+      await saveBlob(blob, { filename: `${safeFileName(folder.name, "pasta")}.zip`, mimeType: "application/zip" });
+    } catch (e) {
+      toast.error(String(e instanceof Error ? e.message : e));
+    }
+  }
+
+  async function handleExportNoteDocx() {
+    if (!draft) return;
+    try {
+      const blob = await htmlToDocx(draft.title, draft.content ?? "");
+      await saveBlob(blob, { filename: `${safeFileName(draft.title)}.docx`, mimeType: DOCX_MIME });
+    } catch (e) {
+      toast.error(String(e instanceof Error ? e.message : e));
+    }
+  }
+
+  async function handleExportFolder(folder: NoteFolder) {
+    try {
+      const payload = await exportFolderJSON(folder.id);
+      await downloadJSON(`pasta-${slugify(folder.name)}.json`, payload);
+      toast.success(t("personalOutlines.folders.exportedFolder"));
+    } catch (e) {
+      toast.error(String(e instanceof Error ? e.message : e));
+    }
+  }
+
+  async function handleExportNote() {
+    if (!draft) return;
+    try {
+      const payload = await exportNoteJSON(draft.id);
+      await downloadJSON(`nota-${slugify(draft.title)}.json`, payload);
+      toast.success(t("personalOutlines.folders.exportedNote"));
+    } catch (e) {
+      toast.error(String(e instanceof Error ? e.message : e));
+    }
+  }
+
+  async function handleImportFile(file: File) {
+    if (!activeType) return;
+    try {
+      const text = await file.text();
+      const payload = JSON.parse(text) as ExportPayload;
+      // força tipo se vier de outra categoria
+      if ("folder" in payload && payload.folder.type !== activeType) {
+        if (!await appConfirm("O arquivo é de outro tipo. Importar mesmo assim no tipo atual?")) return;
+        payload.folder.type = activeType;
+        payload.subfolders.forEach((f) => (f.type = activeType));
+        payload.notes.forEach((n) => (n.type = activeType));
+      }
+      if ("note" in payload && (payload.note.type ?? "field_consideration") !== activeType) {
+        payload.note.type = activeType;
+      }
+      const res = await importJSON(payload, selectedFolderId);
+      const [fs, ns] = await Promise.all([listFolders(activeType), listNotes()]);
+      setFolders(fs);
+      setNotes(ns.filter((n) => (n.type ?? "field_consideration") === activeType).sort((a, b) => b.updated_at - a.updated_at));
+      toast.success(t("personalOutlines.folders.imported", res));
+    } catch (e) {
+      toast.error("JSON inválido: " + String(e instanceof Error ? e.message : e));
+    }
+  }
+
+  const dateFmt = (ts: number) =>
+    new Date(ts).toLocaleDateString(i18n.language, { day: "2-digit", month: "short", year: "numeric" });
+
+  // A busca por tema mostra uma lista própria; a árvore não é filtrada.
+  const matchesQuery = (_n: FieldNote) => true;
+  const searchResults = submittedQuery ? searchOutlines(notes, submittedQuery) : [];
+  const recentNotes = recentIds
+    .map((id) => notes.find((n) => n.id === id))
+    .filter((n): n is FieldNote => !!n);
+  // Ordena dentro da pasta por sort_order asc, fallback updated_at desc.
+  const sortInFolder = (a: FieldNote, b: FieldNote) => {
+    const ao = a.sort_order ?? Number.POSITIVE_INFINITY;
+    const bo = b.sort_order ?? Number.POSITIVE_INFINITY;
+    if (ao !== bo) return ao - bo;
+    return b.updated_at - a.updated_at;
+  };
+  const rootFolders = folders.filter((f) => f.parentId === null);
+  const rootNotes = notes.filter((n) => !n.folderId && matchesQuery(n)).sort(sortInFolder);
+
+  async function reorderNote(noteId: string, direction: -1 | 1) {
+    const note = notes.find((n) => n.id === noteId);
+    if (!note) return;
+    const siblings = notes
+      .filter((n) => (n.folderId ?? null) === (note.folderId ?? null) && matchesQuery(n))
+      .sort(sortInFolder);
+    const idx = siblings.findIndex((n) => n.id === noteId);
+    const swapIdx = idx + direction;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= siblings.length) return;
+    // Normaliza sort_order de todos os irmãos a partir do índice (estável e barato).
+    const reordered = [...siblings];
+    const [moved] = reordered.splice(idx, 1);
+    reordered.splice(swapIdx, 0, moved);
+    const now = Date.now();
+    const updates: FieldNote[] = reordered.map((n, i) => ({
+      ...n,
+      sort_order: i,
+      // Não bumpa updated_at (evita "subir" a nota em listas globais), mas marca dirty.
+    }));
+    for (const u of updates) await persistNote(u);
+    setNotes((all) => {
+      const map = new Map(updates.map((u) => [u.id, u]));
+      return all.map((n) => map.get(n.id) ?? n);
+    });
+    // Offline-first: reordenar fica local; a ordem do aparelho só vai para
+    // a nuvem quando você clicar em Salvar ou Sincronizar agora.
+    void now;
+  }
+
+  // Move uma nota para `targetFolderId`, inserindo-a antes de `beforeNoteId`
+  // (ou no fim se `beforeNoteId` for null). Renumera sort_order dos irmãos.
+  async function placeNoteIn(
+    noteId: string,
+    targetFolderId: string | null,
+    beforeNoteId: string | null,
+  ) {
+    const note = notes.find((n) => n.id === noteId);
+    if (!note) return;
+    if (beforeNoteId === noteId) return;
+    const siblings = notes
+      .filter((n) => (n.folderId ?? null) === targetFolderId && n.id !== noteId)
+      .sort(sortInFolder);
+    let insertIdx = beforeNoteId
+      ? siblings.findIndex((n) => n.id === beforeNoteId)
+      : siblings.length;
+    if (insertIdx < 0) insertIdx = siblings.length;
+    const movedNote: FieldNote = { ...note, folderId: targetFolderId };
+    const reordered = [...siblings];
+    reordered.splice(insertIdx, 0, movedNote);
+    const now = Date.now();
+    const updates: FieldNote[] = reordered.map((n, i) => ({
+      ...n,
+      folderId: targetFolderId,
+      sort_order: i,
+      updated_at: n.id === noteId ? now : n.updated_at,
+    }));
+    for (const u of updates) await persistNote(u);
+    setNotes((all) => {
+      const map = new Map(updates.map((u) => [u.id, u]));
+      return all.map((n) => map.get(n.id) ?? n);
+    });
+    if (draft && draft.id === noteId) {
+      const upd = updates.find((u) => u.id === noteId);
+      if (upd) setDraft(upd);
+    }
+    if (targetFolderId) setExpanded((s) => new Set(s).add(targetFolderId));
+    // Offline-first: drag & drop fica local; sincroniza só sob demanda.
+  }
+
+  // Move várias notas para `targetFolderId`, antes de `beforeNoteId`, preservando ordem.
+  async function placeNotesIn(
+    noteIds: string[],
+    targetFolderId: string | null,
+    beforeNoteId: string | null,
+  ) {
+    // Ordena os ids selecionados pela ordem atual (estável) antes de mover.
+    const ordered = noteIds
+      .map((id) => notes.find((n) => n.id === id))
+      .filter((n): n is FieldNote => !!n)
+      .sort(sortInFolder)
+      .map((n) => n.id);
+    for (const id of ordered) {
+      if (id === beforeNoteId) continue;
+      // eslint-disable-next-line no-await-in-loop
+      await placeNoteIn(id, targetFolderId, beforeNoteId);
+    }
+  }
+
+  // ---------- Drag & Drop (dnd-kit, touch + mouse + keyboard) ----------
+  const dndSensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
+    useSensor(KeyboardSensor),
+  );
+
+  function parseDndId(raw: string | number | null | undefined):
+    | { kind: "note"; id: string }
+    | { kind: "folder"; id: string }
+    | { kind: "root" }
+    | null {
+    if (raw == null) return null;
+    const s = String(raw);
+    if (s === "root") return { kind: "root" };
+    if (s.startsWith("note:")) return { kind: "note", id: s.slice(5) };
+    if (s.startsWith("folder:")) return { kind: "folder", id: s.slice(7) };
+    if (s.startsWith("pill:")) return { kind: "folder", id: s.slice(5) };
+    return null;
+  }
+
+  function toggleSelected(id: string) {
+    setSelectedIds((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+
+  function handleDndStart(ev: DragStartEvent) {
+    const p = parseDndId(ev.active.id);
+    if (!p || p.kind === "root") return;
+    setDragItem({ kind: p.kind, id: p.id });
+  }
+
+  function handleDndOver(ev: DragOverEvent) {
+    const p = parseDndId(ev.over?.id);
+    if (!p) { setDropHint(null); return; }
+    if (p.kind === "root") setDropHint({ kind: "root" });
+    else if (p.kind === "folder") setDropHint({ kind: "folder", id: p.id });
+    else setDropHint({ kind: "note", id: p.id, pos: "before" });
+  }
+
+  async function handleDndEnd(ev: DragEndEvent) {
+    const active = parseDndId(ev.active.id);
+    const over = parseDndId(ev.over?.id);
+    setDragItem(null);
+    setDropHint(null);
+    // Pressionar e segurar sem mover (toque) = selecionar, como na galeria de fotos.
+    if (active?.kind === "note" && Math.hypot(ev.delta.x, ev.delta.y) < 8) {
+      toggleSelected(active.id);
+      try { navigator.vibrate?.(30); } catch { /* noop */ }
+      return;
+    }
+    if (!active || active.kind === "root" || !over) return;
+
+    // Move pasta
+    if (active.kind === "folder") {
+      const targetFolderId = over.kind === "folder" ? over.id : null;
+      if (targetFolderId === active.id) return;
+      if (targetFolderId && getDescendantFolderIds(active.id).has(targetFolderId)) {
+        toast.error(
+          t("personalOutlines.folders.cannotMoveIntoSelf", {
+            defaultValue: "Não é possível mover uma pasta para dentro dela mesma.",
+          }),
+        );
+        return;
+      }
+      await moveFolderTo(active.id, targetFolderId);
+      return;
+    }
+
+    // Move nota (single ou multi-seleção)
+    const isMulti = selectedIds.has(active.id) && selectedIds.size > 1;
+    const ids = isMulti ? Array.from(selectedIds) : [active.id];
+
+    if (over.kind === "note") {
+      const target = notes.find((n) => n.id === over.id);
+      if (!target || ids.includes(over.id)) return;
+      await placeNotesIn(ids, target.folderId ?? null, over.id);
+    } else if (over.kind === "folder") {
+      await placeNotesIn(ids, over.id, null);
+    } else {
+      await placeNotesIn(ids, null, null);
+    }
+  }
+
+
+  function PillChip({ id, label }: { id: string | null; label: string }) {
+    const droppable = useDroppable({ id: id ? `pill:${id}` : "pill-all", disabled: !id });
+    const active = activePill === id;
+    return (
+      <button
+        type="button"
+        ref={droppable.setNodeRef}
+        onClick={() => {
+          setActivePill(id);
+          if (id) setExpanded((prev) => new Set(prev).add(id));
+        }}
+        className={cn(
+          "shrink-0 rounded-full border px-3 py-1 text-xs whitespace-nowrap transition max-w-[12rem] truncate",
+          active ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted",
+          droppable.isOver && "ring-2 ring-ring",
+        )}
+      >
+        {label}
+      </button>
+    );
+  }
+
+  function RootDropZone() {
+    const droppable = useDroppable({ id: "root" });
+    const isOver = dropHint?.kind === "root";
+    return (
+      <div
+        ref={droppable.setNodeRef}
+        className={cn(
+          "group flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm cursor-pointer",
+          selectedFolderId === null ? "bg-primary/10 text-primary" : "hover:bg-muted",
+          isOver && "ring-2 ring-primary/60 bg-primary/5",
+        )}
+        onClick={() => setSelectedFolderId(null)}
+      >
+        <FolderOpen className="h-4 w-4" />
+        <span className="flex-1 text-muted-foreground">{t("personalOutlines.folders.noFolder", { defaultValue: "Sem pasta" })}</span>
+        {clipboardNoteIds.length > 0 && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handlePasteNote(null);
+            }}
+            className="text-[11px] inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-primary/15 text-primary hover:bg-primary/25"
+          >
+            <ClipboardPaste className="h-3 w-3" />
+            {t("personalOutlines.folders.pasteHere", { defaultValue: "Colar aqui" })}
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  function FolderRow({ folder, depth }: { folder: NoteFolder; depth: number }) {
+
+    const isOpen = expanded.has(folder.id);
+    const childFolders = folders.filter((f) => f.parentId === folder.id);
+    const childNotes = notes.filter((n) => n.folderId === folder.id && matchesQuery(n)).sort(sortInFolder);
+    const selected = selectedFolderId === folder.id;
+    const fixed = isFixedFolder(folder.id);
+    const folderName = fixed
+      ? (folder.type === "outline"
+          ? t("personalOutlines.folders.weekOutlines", { defaultValue: "Esboços da Semana" })
+          : t("personalOutlines.folders.weekConsiderations", { defaultValue: "Considerações da Semana" }))
+      : folder.name;
+    const isDropTarget = dropHint?.kind === "folder" && dropHint.id === folder.id;
+    const draggable = useDraggable({ id: `folder:${folder.id}`, disabled: fixed });
+    const droppable = useDroppable({ id: `folder:${folder.id}` });
+    const setRefs = (el: HTMLElement | null) => {
+      draggable.setNodeRef(el);
+      droppable.setNodeRef(el);
+    };
+    return (
+      <div>
+        <div
+          ref={setRefs}
+          {...draggable.attributes}
+          {...draggable.listeners}
+          className={cn(
+            "group flex items-center gap-1 rounded-md px-1.5 py-1 text-sm cursor-pointer touch-none select-none",
+            selected ? "bg-primary/10 text-primary" : "hover:bg-muted",
+            isDropTarget && "ring-2 ring-primary/60 bg-primary/5",
+            draggable.isDragging && "opacity-40",
+          )}
+          style={{ paddingLeft: 6 + depth * 12 }}
+          onClick={() => setSelectedFolderId(folder.id)}
+        >
+
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setExpanded((s) => {
+                const n = new Set(s);
+                if (n.has(folder.id)) n.delete(folder.id);
+                else n.add(folder.id);
+                return n;
+              });
+            }}
+            className="p-0.5"
+          >
+            {isOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          </button>
+          {isOpen
+            ? <FolderOpen className={cn("h-4 w-4", fixed && "text-primary")} />
+            : <Folder className={cn("h-4 w-4", fixed && "text-primary")} />}
+          <span className={cn("flex-1 truncate", fixed && "font-medium")}>{folderName}</span>
+          {fixed && (
+            <span className="text-[10px] uppercase tracking-wide rounded px-1.5 py-0.5 bg-primary/15 text-primary">
+              {t("personalOutlines.folders.fixedBadge", { defaultValue: "Fixa" })}
+            </span>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+              <button className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-background">
+                <MoreVertical className="h-3.5 w-3.5" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+              {!fixed && (
+                <DropdownMenuItem onClick={() => handleCreateFolder(folder.id)}>
+                  <FolderPlus className="h-4 w-4 mr-2" />
+                  {t("personalOutlines.folders.newSub")}
+                </DropdownMenuItem>
+              )}
+              {!fixed && (
+                <DropdownMenuItem onClick={() => handleRenameFolder(folder)}>
+                  <Pencil className="h-4 w-4 mr-2" />
+                  {t("personalOutlines.folders.rename")}
+                </DropdownMenuItem>
+              )}
+              {!fixed && (
+                <DropdownMenuItem
+                  onClick={() => setMoveTarget({ kind: "folder", id: folder.id })}
+                >
+                  <Move className="h-4 w-4 mr-2" />
+                  {t("personalOutlines.folders.moveTo", { defaultValue: "Mover para…" })}
+                </DropdownMenuItem>
+              )}
+              {clipboardNoteIds.length > 0 && (
+                <DropdownMenuItem onClick={() => handlePasteNote(folder.id)}>
+                  <ClipboardPaste className="h-4 w-4 mr-2" />
+                  {t("personalOutlines.folders.pasteHere", { defaultValue: "Colar aqui" })}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={() => handleExportFolder(folder)}>
+                <Download className="h-4 w-4 mr-2" />
+                {t("personalOutlines.folders.exportFolder")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExportFolderDocx(folder)}>
+                <FileText className="h-4 w-4 mr-2" />
+                {t("personalOutlines.folders.exportFolderDocx", { defaultValue: "Exportar pasta (Word)" })}
+              </DropdownMenuItem>
+              {!fixed && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
+                    onClick={() => handleDeleteFolder(folder)}
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    {t("personalOutlines.folders.delete")}
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        {isOpen && (
+          <div>
+            {childFolders.map((cf) => (
+              <FolderRow key={cf.id} folder={cf} depth={depth + 1} />
+            ))}
+            {childNotes.map((n) => (
+              <NoteRow key={n.id} note={n} depth={depth + 1} />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  function NoteRow({ note, depth }: { note: FieldNote; depth: number }) {
+    const selected = selectedNoteId === note.id;
+    const isClipped = clipboardNoteIds.includes(note.id);
+    const isChecked = selectedIds.has(note.id);
+    const hint = dropHint?.kind === "note" && dropHint.id === note.id ? "before" : null;
+    const draggable = useDraggable({ id: `note:${note.id}` });
+    const droppable = useDroppable({ id: `note:${note.id}` });
+    const setRefs = (el: HTMLElement | null) => {
+      draggable.setNodeRef(el);
+      droppable.setNodeRef(el);
+    };
+    const multiBadge =
+      draggable.isDragging && selectedIds.has(note.id) && selectedIds.size > 1
+        ? selectedIds.size
+        : null;
+    return (
+      <div
+        ref={setRefs}
+        {...draggable.attributes}
+        {...draggable.listeners}
+        className={cn(
+          "cv-row group w-full flex items-center gap-1.5 rounded-lg px-1.5 py-2 text-sm touch-none select-none",
+          selected ? "bg-primary/10 text-primary" : "hover:bg-muted",
+          isClipped && "opacity-60 italic",
+          hint === "before" && "border-t-2 border-primary",
+          draggable.isDragging && "opacity-40",
+        )}
+        style={{ paddingLeft: 6 + depth * 12 + 16 }}
+      >
+        {multiBadge !== null && (
+          <span className="text-[10px] rounded bg-primary text-primary-foreground px-1">
+            {multiBadge}
+          </span>
+        )}
+
+
+        <Checkbox
+          checked={isChecked}
+          onCheckedChange={(c) => {
+            setSelectedIds((s) => {
+              const next = new Set(s);
+              if (c) next.add(note.id); else next.delete(note.id);
+              return next;
+            });
+          }}
+          onClick={(e) => e.stopPropagation()}
+          className="h-3.5 w-3.5 shrink-0"
+          aria-label={t("common.select", { defaultValue: "Selecionar" })}
+        />
+        <button
+          type="button"
+          onClick={() => {
+            // Modo seleção no toque: toques marcam/desmarcam em vez de abrir.
+            if (selectedIds.size > 0 && window.matchMedia?.("(pointer: coarse)").matches) {
+              toggleSelected(note.id);
+              return;
+            }
+            selectNote(note);
+          }}
+          className="flex items-center gap-1.5 flex-1 min-w-0 text-left"
+        >
+          <FileText className="h-4 w-4 shrink-0 opacity-70" />
+          <span className="flex-1 min-w-0">
+            <span className="block truncate font-medium">{note.title || t("fieldConsiderations.fields.title")}</span>
+            {note.updated_at ? (
+              <span className="block truncate text-[11px] text-muted-foreground">{new Date(note.updated_at).toLocaleDateString()}</span>
+            ) : null}
+          </span>
+        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100 p-1 rounded hover:bg-background">
+              <MoreVertical className="h-3.5 w-3.5" />
+            </button>
+          </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => handleRenameNote(note)}>
+                <Pencil className="h-4 w-4 mr-2" />
+                {t("common.rename")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => reorderNote(note.id, -1)}>
+                <ChevronUp className="h-4 w-4 mr-2" />
+                {t("personalOutlines.folders.moveUp", { defaultValue: "Mover para cima" })}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => reorderNote(note.id, 1)}>
+                <ChevronDown className="h-4 w-4 mr-2" />
+                {t("personalOutlines.folders.moveDown", { defaultValue: "Mover para baixo" })}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setMoveTarget({ kind: "note", id: note.id })}>
+                <Move className="h-4 w-4 mr-2" />
+                {t("personalOutlines.folders.moveTo", { defaultValue: "Mover para…" })}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleCutNote(note.id)}>
+                <Scissors className="h-4 w-4 mr-2" />
+                {t("personalOutlines.folders.cut", { defaultValue: "Recortar" })}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onClick={() => handleDeleteNoteById(note.id)}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                {t("common.delete", { defaultValue: "Excluir" })}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    );
+  }
+
+
+  const isField = activeType === "field_consideration";
+  const isOutline = activeType === "outline";
+  const isTalkNotes = activeType === "talk_notes";
+
+  return (
+    <>
+      <div className="space-y-4 w-full max-w-full overflow-x-clip box-border min-w-0">
+        <header className={cn("flex items-center gap-3", (lockedType || (draft && !showLibrary)) && "hidden", !lockedType && draft && !showLibrary && "lg:flex", focusEdit && "!hidden")}>
+          <h1 className="sr-only">{t("personalOutlines.title")}</h1>
+        </header>
+
+        {/* Gerenciamento da Bíblia migrou para "Meu Perfil" */}
+
+
+        {/* Seletor de tipo (obrigatório) */}
+        <Card className={cn((lockedType || (draft && !showLibrary)) && "hidden", !lockedType && draft && !showLibrary && "lg:block", focusEdit && "!hidden")}>
+          <CardContent className="p-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            <span className="text-xs font-semibold text-muted-foreground">
+              {t("personalOutlines.typePicker.label")}:
+            </span>
+            <div className="flex w-full sm:w-auto rounded-md border bg-background p-0.5">
+              <button
+                type="button"
+                onClick={() => setActiveType("field_consideration")}
+                className={cn(
+                  "flex-1 sm:flex-none inline-flex items-center justify-center gap-1 whitespace-nowrap px-2 py-1.5 text-[11px] sm:text-xs rounded-sm transition",
+                  isField ? "bg-primary text-primary-foreground" : "hover:bg-muted",
+                )}
+              >
+                {t("personalOutlines.typePicker.field")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveType("outline")}
+                className={cn(
+                  "flex-1 sm:flex-none inline-flex items-center justify-center gap-1 whitespace-nowrap px-2 py-1.5 text-[11px] sm:text-xs rounded-sm transition",
+                  isOutline ? "bg-primary text-primary-foreground" : "hover:bg-muted",
+                )}
+              >
+                {t("personalOutlines.typePicker.outline")}
+              </button>
+              {/* "Anotações" mudou para Estudo e Anotações */}
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className={cn("flex items-start gap-2 rounded-xl border bg-muted/30 px-3 py-2", ((draft && !showLibrary) || focusEdit) && "hidden")}>
+          <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary">
+            {t("elderOutlines.onDevice", { defaultValue: "No aparelho" })}
+          </span>
+          <p className="min-w-0 text-[11px] leading-snug text-muted-foreground">
+            {t("elderOutlines.onDeviceHint", { defaultValue: "Os esboços ficam só neste aparelho. Desinstalar o app ou limpar os dados apaga tudo; para guardar ou levar a outro aparelho, exporte." })}
+          </p>
+        </div>
+
+        {!activeType ? (
+          <Card>
+            <CardContent className="p-10 text-center text-sm text-muted-foreground">
+              {t("personalOutlines.typePicker.prompt")}
+            </CardContent>
+          </Card>
+        ) : (
+          <>
+          {recentNotes.length > 0 && !submittedQuery && (
+            <Card className={cn("mb-4", draft && !showLibrary && "hidden lg:block", focusEdit && "!hidden")}>
+              <CardContent className="p-3 space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <Clock className="h-3.5 w-3.5" />
+                  <span className="flex-1">{t("personalOutlines.recentTitle", { defaultValue: "Esboços recentes" })}</span>
+                  <button
+                    type="button"
+                    onClick={() => { clearRecent(activeType); setRecentIds([]); }}
+                    className="rounded-full px-2 py-0.5 text-[11px] font-medium normal-case tracking-normal text-primary hover:bg-primary/10"
+                  >
+                    {t("personalOutlines.recentClear", { defaultValue: "Limpar" })}
+                  </button>
+                </div>
+                <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:none]">
+                  {recentNotes.map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => selectNote(n)}
+                      className={cn(
+                        "shrink-0 w-40 rounded-xl border px-3 py-2 text-left transition-colors",
+                        selectedNoteId === n.id ? "border-primary bg-primary/10" : "bg-card hover:bg-muted",
+                      )}
+                    >
+                      <span className="block truncate text-sm font-medium">{n.title || t("fieldConsiderations.fields.title")}</span>
+                      <span className="block text-[11px] text-muted-foreground">{dateFmt(n.updated_at)}</span>
+                    </button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          <div className={cn("flex flex-col gap-4 w-full max-w-full min-w-0 lg:grid lg:items-start", draft && libCollapsed ? "lg:grid-cols-1" : "lg:grid-cols-[18rem_minmax(0,1fr)]")}>
+            {/* Sidebar: árvore de pastas */}
+            <Card className={cn("h-fit", draft && !showLibrary && "hidden lg:block", draft && libCollapsed && "lg:hidden")}>
+              <CardContent className="p-3 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Folder className="h-4 w-4 text-primary" />
+                  <span className="text-sm font-semibold flex-1">
+                    {t("personalOutlines.folders.sectionTitle", { defaultValue: "Pastas e notas" })}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setFoldersCollapsed((v) => !v)}
+                    title={foldersCollapsed
+                      ? t("personalOutlines.folders.expand", { defaultValue: "Expandir" })
+                      : t("personalOutlines.folders.collapse", { defaultValue: "Minimizar" })}
+                  >
+                    {foldersCollapsed ? <ChevronDown className="h-4 w-4" /> : <Minus className="h-4 w-4" />}
+                  </Button>
+                </div>
+                {!foldersCollapsed && (
+                  <>
+                    <div className="flex gap-1.5">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button size="sm" className="flex-1 h-9 rounded-full">
+                            <Plus className="h-4 w-4 mr-1" /> {t("personalOutlines.list.new", { defaultValue: "Novo" })}
+                            <ChevronDown className="h-3.5 w-3.5 ml-1 opacity-80" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-56">
+                          <DropdownMenuItem onClick={handleNewNote}>
+                            <Plus className="h-4 w-4 mr-2" /> {t("fieldConsiderations.newNote")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={handleImportDocx}>
+                            <FileUp className="h-4 w-4 mr-2" /> {t("fieldConsiderations.docxImport.button")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleCreateFolder(null)}>
+                            <FolderPlus className="h-4 w-4 mr-2" /> {t("personalOutlines.folders.new")}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
+                            <Upload className="h-4 w-4 mr-2" /> {t("personalOutlines.folders.import")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setTrashOpen(true)}>
+                            <Trash2 className="h-4 w-4 mr-2" /> {t("elderOutlines.trash", { defaultValue: "Lixeira" })}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="application/json,.json,application/octet-stream"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) handleImportFile(f);
+                          e.target.value = "";
+                        }}
+                      />
+                      <Button
+                        size="sm"
+                        variant={searchOpen ? "secondary" : "outline"}
+                        className="h-9 w-9 p-0 rounded-full shrink-0"
+                        aria-label={t("personalOutlines.search.open", { defaultValue: "Procurar esboço" })}
+                        onClick={() => {
+                          if (searchOpen) closeSearch();
+                          else setSearchOpen(true);
+                        }}
+                      >
+                        {searchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+                      </Button>
+                    </div>
+                    {searchOpen && (
+                      <form
+                        className="flex gap-1.5"
+                        onSubmit={(e) => { e.preventDefault(); setSubmittedQuery(query.trim()); }}
+                      >
+                        <Input
+                          autoFocus
+                          value={query}
+                          onChange={(e) => { setQuery(e.target.value); if (!e.target.value.trim()) setSubmittedQuery(""); }}
+                          placeholder={t("personalOutlines.search.placeholder", { defaultValue: "Tema do esboço" })}
+                          className="h-9 rounded-full flex-1"
+                        />
+                        <Button type="submit" size="sm" className="h-9 rounded-full" disabled={!query.trim()}>
+                          {t("personalOutlines.search.submit", { defaultValue: "Procurar" })}
+                        </Button>
+                      </form>
+                    )}
+                    {clipboardNoteIds.length > 0 && (
+                      <div className="flex items-center gap-2 rounded-md border border-dashed border-primary/40 bg-primary/5 px-2 py-1.5 text-xs">
+                        <Scissors className="h-3.5 w-3.5 text-primary shrink-0" />
+                        <span className="flex-1 truncate">
+                          {t("personalOutlines.folders.clipboardHint", {
+                            defaultValue: "1 nota recortada. Toque em \"Colar aqui\" na pasta de destino.",
+                          })}
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-7 px-2"
+                          onClick={handleClearClipboard}
+                          title={t("personalOutlines.folders.cancelCut", { defaultValue: "Cancelar recorte" })}
+                        >
+                          <X className="h-3.5 w-3.5 mr-1" />
+                          {t("personalOutlines.folders.cancelCut", { defaultValue: "Cancelar recorte" })}
+                        </Button>
+                      </div>
+                    )}
+                    {selectedIds.size > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 rounded-md border bg-muted/40 px-2 py-1.5 text-xs">
+                        <span className="font-medium">
+                          {t("personalOutlines.folders.selectedCount", { defaultValue: "{{n}} selecionadas", n: selectedIds.size })}
+                        </span>
+                        <div className="flex-1" />
+                        <Button size="sm" variant="outline" className="h-7 px-2"
+                          onClick={() => setMoveTarget({ kind: "notes", ids: Array.from(selectedIds) })}>
+                          <Move className="h-3.5 w-3.5 mr-1" />
+                          {t("personalOutlines.folders.moveTo", { defaultValue: "Mover" })}
+                        </Button>
+                        <Button size="sm" variant="outline" className="h-7 px-2"
+                          onClick={() => handleCutMany(Array.from(selectedIds))}>
+                          <Scissors className="h-3.5 w-3.5 mr-1" />
+                          {t("personalOutlines.folders.cut", { defaultValue: "Recortar" })}
+                        </Button>
+                        <Button size="sm" variant="outline" className="h-7 px-2"
+                          onClick={() => handleExportMany(Array.from(selectedIds))}>
+                          <Download className="h-3.5 w-3.5 mr-1" />
+                          {t("personalOutlines.folders.exportNote", { defaultValue: "Exportar" })}
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-7 px-2 text-destructive"
+                          onClick={() => handleDeleteMany(Array.from(selectedIds))}>
+                          <Trash2 className="h-3.5 w-3.5 mr-1" />
+                          {t("common.delete", { defaultValue: "Excluir" })}
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-7 px-2"
+                          onClick={() => setSelectedIds(new Set())}>
+                          <X className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    )}
+                    <DndContext
+                      sensors={dndSensors}
+                      onDragStart={handleDndStart}
+                      onDragOver={handleDndOver}
+                      onDragEnd={handleDndEnd}
+                      onDragCancel={() => { setDragItem(null); setDropHint(null); }}
+                    >
+                      {submittedQuery ? (
+                        <div className="space-y-1">
+                          <p className="text-xs text-muted-foreground px-1">
+                            {t("personalOutlines.search.results", { defaultValue: "{{n}} resultado(s) para \"{{q}}\"", n: searchResults.length, q: submittedQuery })}
+                          </p>
+                          {searchResults.length === 0 ? (
+                            <p className="text-xs text-muted-foreground text-center py-4">
+                              {t("personalOutlines.search.none", { defaultValue: "Nenhum esboço com esse tema." })}
+                            </p>
+                          ) : (
+                            <div className="space-y-0.5 max-h-[60vh] overflow-y-auto">
+                              {searchResults.map((n) => <NoteRow key={n.id} note={n} depth={0} />)}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                      <>
+                      {rootFolders.length > 0 && (
+                        <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:none]">
+                          <PillChip id={null} label={t("common.all", { defaultValue: "Todos" })} />
+                          {rootFolders.map((f) => (
+                            <PillChip key={f.id} id={f.id} label={f.name} />
+                          ))}
+                        </div>
+                      )}
+                      <div className="space-y-0.5 max-h-[60vh] overflow-y-auto">
+                        {rootFolders.length === 0 && rootNotes.length === 0 && (
+                          <p className="text-xs text-muted-foreground text-center py-4">
+                            {t("personalOutlines.folders.empty")}
+                          </p>
+                        )}
+                        {rootFolders
+                          .filter((f) => !activePill || f.id === activePill)
+                          .map((f) => (
+                            <FolderRow key={f.id} folder={f} depth={0} />
+                          ))}
+                        {!activePill && rootNotes.length > 0 && <RootDropZone />}
+                        {!activePill && rootNotes.map((n) => (
+                          <NoteRow key={n.id} note={n} depth={1} />
+                        ))}
+                      </div>
+                      </>
+                      )}
+                      <DragOverlay dropAnimation={null}>
+                        {dragItem ? (
+                          <div className="rounded-md bg-primary text-primary-foreground px-2 py-1 text-xs shadow-lg">
+                            {dragItem.kind === "folder"
+                              ? t("personalOutlines.folders.label", { defaultValue: "Pasta" })
+                              : (selectedIds.has(dragItem.id) && selectedIds.size > 1
+                                  ? t("personalOutlines.folders.selectedCount", { defaultValue: "{{n}} selecionadas", n: selectedIds.size })
+                                  : (notes.find((n) => n.id === dragItem.id)?.title || t("fieldConsiderations.fields.title")))}
+                          </div>
+                        ) : null}
+                      </DragOverlay>
+                    </DndContext>
+
+                  </>
+                )}
+              </CardContent>
+            </Card>
+
+
+            {/* Editor */}
+            {/* Edição: moldura como antes (overflow-hidden). Esboço: overflow-clip
+                para a pílula de tempo fixa (sticky) acompanhar a rolagem. */}
+            <Card className={cn("w-full max-w-full min-w-0 overflow-clip max-lg:border-0 max-lg:shadow-none max-lg:bg-transparent", (!draft || showLibrary) && "hidden lg:block")}>
+              <CardContent className="p-5 max-lg:pt-0 space-y-4 w-full max-w-full overflow-x-clip box-border min-w-0">
+                {draft && !focusEdit && (
+                  <div className="hidden lg:flex items-center -ml-2 -mt-2">
+                    <Button variant="ghost" size="sm" className="hidden lg:inline-flex h-8 px-2 text-primary" onClick={() => setLibCollapsed((v) => !v)}>
+                      {libCollapsed ? <ChevronLeft className="h-4 w-4 mr-1" /> : <Maximize2 className="h-4 w-4 mr-1" />}
+                      {libCollapsed
+                        ? t("personalOutlines.list.show", { defaultValue: "Mostrar esboços" })
+                        : t("personalOutlines.list.expand", { defaultValue: "Expandir" })}
+                    </Button>
+                  </div>
+                )}
+
+                {!draft ? (
+                  <p className="text-sm text-muted-foreground text-center py-12">
+                    {t("personalOutlines.folders.selectFolder")}
+                  </p>
+                ) : (
+                  <>
+                  {/* Com o teclado aberto, os avisos somem para não roubar linhas do texto
+                      (o rascunho automático continua ativo: o componente segue montado). */}
+                  <div className={cn(kbVisible && "hidden")}>
+                    <NoteDraftGuard
+                      draft={draft}
+                      saved={notes.find((n) => n.id === draft.id)}
+                      onRestore={(n) => setDraft(n)}
+                    />
+                    {mode === "edit" && <TopicTimeSumNotice outlineId={draft.id} html={draft.content} />}
+                  </div>
+                  <NoteEditor
+                    draft={draft}
+                    mode={mode}
+                    type={activeType}
+                    saving={saving}
+                    activeBible={activeBible}
+                    detected={detected}
+                    onPatch={patch}
+                    onModeChange={setMode}
+                    onSave={handleSave}
+                    onDelete={handleDeleteNote}
+                    onExport={handleExportNote}
+                    onExportDocx={handleExportNoteDocx}
+                    onFullscreen={() => setFullscreen(true)}
+                    dateFmt={dateFmt}
+                    onInsertBibleText={handleInsertBibleText}
+                    visible={!showLibrary || (typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches)}
+                    onBack={() => {
+                      if (focusEdit) {
+                        // Igual ao Modo esboço: sai da edição sem distrações e volta à tela
+                        // "Escolha o tipo de criação:" com a lista completa (o rascunho continua no estado).
+                        setMode("outline");
+                        setSelectedFolderId(null);
+                        setLibCollapsed(false);
+                      }
+                      setShowLibrary(true); window.scrollTo({ top: 0 });
+                    }}
+                  />
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+          </>
+        )}
+      </div>
+
+      {fullscreen && draft && (
+        <FullscreenOutline
+          note={draft}
+          library={activeBible}
+          onClose={() => setFullscreen(false)}
+          onInsertBibleText={handleInsertBibleText}
+        />
+      )}
+
+      <ElderTrashDialog
+        open={trashOpen}
+        onOpenChange={setTrashOpen}
+        type={activeType}
+        folderIds={folders.map((f) => f.id)}
+        onRestored={(n) => setNotes((all) => [n, ...all.filter((x) => x.id !== n.id)].sort((a, b) => b.updated_at - a.updated_at))}
+      />
+
+      <Dialog open={!!pendingCreate} onOpenChange={(o) => { if (!o) setPendingCreate(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{t("personalOutlines.chooseFolder.title", { defaultValue: "Salvar em qual pasta?" })}</DialogTitle>
+          </DialogHeader>
+          <div className="max-h-[50vh] overflow-y-auto space-y-1">
+            {folders.length === 0 && (
+              <p className="text-xs text-muted-foreground py-2">
+                {t("personalOutlines.chooseFolder.empty", { defaultValue: "Crie uma pasta para guardar o esboço." })}
+              </p>
+            )}
+            {folders.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => openNewWithFolder(f.id)}
+                className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-left hover:bg-muted"
+              >
+                <Folder className="h-4 w-4 text-primary shrink-0" />
+                <span className="truncate">{f.name}</span>
+              </button>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => handleCreateFolder(null)}>
+              <FolderPlus className="h-4 w-4 mr-1" /> {t("personalOutlines.folders.new")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {moveTarget && (
+        <MoveToDialog
+          folders={folders}
+          allFolders={allFolders.length > 0 ? allFolders : folders}
+          activeType={activeType}
+          target={moveTarget}
+          notes={notes}
+          onClose={() => setMoveTarget(null)}
+          onConfirm={handleConfirmMove}
+          getDescendantFolderIds={getDescendantFolderIds}
+        />
+      )}
+    </>
+  );
+}
+
+// =============================================================
+// Editor (formulário condicional por tipo)
+// =============================================================
+
+interface EditorProps {
+  draft: FieldNote;
+  mode: "edit" | "outline";
+  type: NoteType;
+  saving: boolean;
+  activeBible: BibleLibrary | null;
+  detected: CitationMatch[];
+  onPatch: <K extends keyof FieldNote>(key: K, value: FieldNote[K]) => void;
+  onModeChange: (m: "edit" | "outline") => void;
+  onSave: () => void;
+  onDelete: () => void;
+  onExport: () => void;
+  onExportDocx: () => void;
+  onFullscreen: () => void;
+  dateFmt: (ts: number) => string;
+  onInsertBibleText: (text: string) => void | Promise<void>;
+  onBack?: () => void;
+  /** Editor na tela (no celular some quando a lista volta): a boia do cronômetro só aparece assim. */
+  visible?: boolean;
+}
+
+
+const EDITOR_EXTRA_KEY = "elderOutlines.editorExtra";
+
+function NoteEditor({
+  draft, mode, type, saving, activeBible, detected,
+  onPatch, onModeChange, onSave, onDelete, onExport, onExportDocx, onFullscreen, dateFmt, onInsertBibleText, onBack, visible = true,
+}: EditorProps) {
+  const { t } = useTranslation();
+  const isField = type === "field_consideration";
+  const isTalk = type === "talk_notes";
+  const META_COLLAPSED_KEY = "elderOutlines.metaCollapsed";
+  const stableVh = useStableViewportHeight();
+  const [outlineSlot, setOutlineSlot] = useState<HTMLDivElement | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [badgeSettingsOpen, setBadgeSettingsOpen] = useState(false);
+  // Barra do topo do esboço fixa ao rolar (ver html.outline-sticky em styles.css).
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("outline-sticky");
+    return () => root.classList.remove("outline-sticky");
+  }, []);
+  // Modo edição: a rolagem da página fica sempre visível (junto com a do texto).
+  useEffect(() => {
+    if (mode !== "edit") return;
+    const root = document.documentElement;
+    root.classList.add("page-scrollbar-visible");
+    return () => root.classList.remove("page-scrollbar-visible");
+  }, [mode]);
+  const topicMenu = useTopicMenu();
+  const collapsedTopics = useCollapsedTopics();
+  const allTopicsCollapsed = topicMenu.ids.length > 0 && topicMenu.ids.every((id) => collapsedTopics[id]);
+  // Altura extra do texto escolhida pela alça (só no aparelho).
+  const [extraPx, setExtraPx] = useState<number>(() => {
+    try { return Math.max(0, Number(localStorage.getItem(EDITOR_EXTRA_KEY)) || 0); } catch { return 0; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(EDITOR_EXTRA_KEY, String(Math.round(extraPx))); } catch { /* noop */ }
+  }, [extraPx]);
+  // Detalhes começam recolhidos (mais espaço para escrever); a escolha fica salva.
+  const [metaCollapsed, setMetaCollapsed] = useState<boolean>(() => {
+    try { return localStorage.getItem(META_COLLAPSED_KEY) !== "0"; } catch { return true; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(META_COLLAPSED_KEY, metaCollapsed ? "1" : "0"); } catch { /* noop */ }
+  }, [metaCollapsed]);
+
+  const isWeekOutline = type === "outline";
+  const onTalk = (v: NonNullable<FieldNote["talk"]>) => onPatch("talk", v);
+
+  // Campos de detalhes: no modo edição abrem em janela (popup) para a área de
+  // escrita ficar sem distrações; no modo esboço continuam no cabeçalho.
+  const metaFields = (<>
+        {isField && (
+          <div className="grid gap-3 sm:grid-cols-2 w-full max-w-full min-w-0">
+            <div className="grid gap-1.5 min-w-0">
+              <Label>{t("fieldConsiderations.fields.date")}</Label>
+              <Select
+                value={draft.event_date ?? ""}
+                onValueChange={(v) => onPatch("event_date", v)}
+              >
+                <SelectTrigger className="w-full max-w-full min-w-0">
+                  <SelectValue placeholder={t("fieldConsiderations.fields.datePh")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="monday">{t("fieldConsiderations.fields.weekdays.monday")}</SelectItem>
+                  <SelectItem value="tuesday">{t("fieldConsiderations.fields.weekdays.tuesday")}</SelectItem>
+                  <SelectItem value="wednesday">{t("fieldConsiderations.fields.weekdays.wednesday")}</SelectItem>
+                  <SelectItem value="thursday">{t("fieldConsiderations.fields.weekdays.thursday")}</SelectItem>
+                  <SelectItem value="friday">{t("fieldConsiderations.fields.weekdays.friday")}</SelectItem>
+                  <SelectItem value="saturday">{t("fieldConsiderations.fields.weekdays.saturday")}</SelectItem>
+                  <SelectItem value="sunday">{t("fieldConsiderations.fields.weekdays.sunday")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1.5 min-w-0">
+              <Label>{t("fieldConsiderations.fields.period")}</Label>
+              <Select
+                value={draft.period ?? ""}
+                onValueChange={(v) => onPatch("period", v)}
+              >
+                <SelectTrigger className="w-full max-w-full min-w-0">
+                  <SelectValue placeholder={t("fieldConsiderations.fields.periodPh")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="morning">{t("fieldConsiderations.fields.morning")}</SelectItem>
+                  <SelectItem value="afternoon">{t("fieldConsiderations.fields.afternoon")}</SelectItem>
+                  <SelectItem value="evening">{t("fieldConsiderations.fields.evening")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        )}
+
+        {isWeekOutline && mode === "edit" && (
+          <ElderTalkFields talk={draft.talk} onChange={onTalk} />
+        )}
+
+        <div className="grid gap-1.5">
+          <Label>{t("fieldConsiderations.fields.title")}</Label>
+          {mode === "edit" ? (
+            <Input
+              value={draft.title}
+              onChange={(e) => onPatch("title", e.target.value)}
+              placeholder={t("fieldConsiderations.fields.titlePh")}
+              className="w-full max-w-full min-w-0"
+            />
+          ) : (
+            <div className="w-full max-w-full min-w-0 rounded-md border bg-muted/30 px-3 py-2 text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+              {draft.title || <span className="text-muted-foreground">{t("fieldConsiderations.fields.titlePh")}</span>}
+            </div>
+          )}
+        </div>
+
+        {isField ? (
+          <>
+            <div className="grid gap-3 md:grid-cols-2 w-full max-w-full min-w-0">
+
+              <div className="grid gap-1.5 min-w-0">
+                <Label>{t("fieldConsiderations.fields.prayer")}</Label>
+                <Input
+                  value={draft.prayer ?? ""}
+                  onChange={(e) => onPatch("prayer", e.target.value)}
+                  placeholder={t("fieldConsiderations.fields.prayerPh")}
+                  readOnly={mode === "outline"}
+                  className="w-full max-w-full min-w-0"
+                />
+              </div>
+              <div className="grid gap-1.5 min-w-0">
+                <Label>{t("fieldConsiderations.fields.territory")}</Label>
+                {mode === "edit" ? (
+                  <Input
+                    value={draft.territory ?? ""}
+                    onChange={(e) => onPatch("territory", e.target.value)}
+                    placeholder={t("fieldConsiderations.fields.territoryPh")}
+                    className="w-full max-w-full min-w-0"
+                  />
+                ) : (
+                  <div className="w-full max-w-full min-w-0 rounded-md border bg-muted/30 px-3 py-2 text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                    {draft.territory || <span className="text-muted-foreground">{t("fieldConsiderations.fields.territoryPh")}</span>}
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="grid gap-1.5 w-full max-w-full min-w-0">
+              <Label>{t("fieldConsiderations.fields.assistants")}</Label>
+              {mode === "edit" ? (
+                <Input
+                  value={draft.assistants ?? ""}
+                  onChange={(e) => onPatch("assistants", e.target.value)}
+                  placeholder={t("fieldConsiderations.fields.assistantsPh")}
+                  className="w-full max-w-full min-w-0"
+                />
+              ) : (
+                <div className="w-full max-w-full min-w-0 rounded-md border bg-muted/30 px-3 py-2 text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                  {draft.assistants || <span className="text-muted-foreground">{t("fieldConsiderations.fields.assistantsPh")}</span>}
+                </div>
+              )}
+            </div>
+
+          </>
+        ) : null}
+  </>);
+  const focusEdit = mode === "edit";
+  const fullHeight = metaCollapsed || focusEdit;
+
+
+  return (
+    <div className="w-full max-w-full overflow-x-clip box-border min-w-0 [overflow-wrap:anywhere] break-words flex flex-col min-h-[calc(100dvh-8rem)]">
+      <div className="sticky top-0 z-30 shrink-0 -mx-5 px-6 py-2 mb-3 bg-background/95 backdrop-blur border-b safe-top flex flex-wrap items-center justify-between gap-2 w-[calc(100%+2.5rem)] max-w-[calc(100%+2.5rem)] min-w-0">
+
+        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+          {/* Topo só com ícones (iOS / One UI): nome completo no toque longo e no leitor de tela. */}
+          {onBack && (
+            <Button variant="ghost" size="icon" className={cn(HEADER_ICON_BTN, "text-primary", !focusEdit && "lg:hidden")} onClick={onBack}
+              aria-label={t("personalOutlines.list.back", { defaultValue: "Esboços" })} title={t("personalOutlines.list.back", { defaultValue: "Esboços" })}>
+              <ChevronLeft className="h-6 w-6" />
+            </Button>
+          )}
+          {!isTalk && focusEdit && (
+            <Button variant="ghost" size="icon" className={HEADER_ICON_BTN} onClick={() => onModeChange("outline")}
+              aria-label={t("fieldConsiderations.outlineMode")} title={t("fieldConsiderations.outlineMode")}>
+              <BookOpen className="h-5 w-5" />
+            </Button>
+          )}
+          {!isTalk && !focusEdit && (
+            <div className="inline-flex rounded-md border bg-background p-0.5">
+              <button
+                type="button"
+                onClick={() => onModeChange("edit")}
+                className={cn(
+                  "px-3 py-1 text-xs rounded-sm transition",
+                  "hover:bg-muted",
+                )}
+              >
+                {t("fieldConsiderations.editMode")}
+              </button>
+              <button
+                type="button"
+                onClick={() => onModeChange("outline")}
+                className={cn(
+                  "px-3 py-1 text-xs rounded-sm transition",
+                  mode === "outline" ? "bg-primary text-primary-foreground" : "hover:bg-muted",
+                )}
+              >
+                {t("fieldConsiderations.outlineMode")}
+              </button>
+            </div>
+          )}
+          <span className={cn("hidden text-[11px] text-muted-foreground", !focusEdit && "sm:inline")}>
+            {t("fieldConsiderations.updatedAt")}: {dateFmt(draft.updated_at)}
+          </span>
+        </div>
+        <div className="flex items-center gap-0.5">
+          {mode === "outline" && <div ref={setOutlineSlot} className="flex items-center" />}
+          <SavingIndicator saving={saving} />
+          {(isField || (isWeekOutline && draft.talk?.kind)) && <FieldNoteInfoButton note={draft} />}
+          {focusEdit && (
+            <Button variant="ghost" size="icon" className={HEADER_ICON_BTN} onClick={() => setDetailsOpen(true)}
+              aria-label={t("fieldConsiderations.editDetails", { defaultValue: "Editar detalhes" })}
+              title={t("fieldConsiderations.editDetails", { defaultValue: "Editar detalhes" })}>
+              <Pencil className="h-5 w-5" />
+            </Button>
+          )}
+          {!focusEdit && mode !== "outline" && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setMetaCollapsed((v) => !v)}
+            title={metaCollapsed
+              ? t("personalOutlines.editor.expandMeta", { defaultValue: "Expandir cabeçalho" })
+              : t("personalOutlines.editor.collapseMeta", { defaultValue: "Minimizar cabeçalho" })}
+          >
+            {metaCollapsed ? <ChevronsUpDown className="h-4 w-4" /> : <ChevronsDownUp className="h-4 w-4" />}
+            {isField && (
+              <span className="ml-1 text-xs">
+                {t("fieldConsiderations.editDetails", { defaultValue: "Editar detalhes" })}
+              </span>
+            )}
+          </Button>
+          )}
+          {(mode === "outline" || mode === "edit") && !isTalk && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className={HEADER_ICON_BTN}
+              onClick={onFullscreen}
+              title={t("personalOutlines.fullscreen.enter")}
+              aria-label={t("personalOutlines.fullscreen.enter")}
+            >
+              <Maximize2 className="h-5 w-5" />
+            </Button>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className={HEADER_ICON_BTN} aria-label={t("personalOutlines.editor.moreActions", { defaultValue: "Mais ações" })}
+                title={t("personalOutlines.editor.moreActions", { defaultValue: "Mais ações" })}>
+                <MoreHorizontal className="h-5 w-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {mode === "outline" && !isTalk && (
+                <DropdownMenuItem onClick={onFullscreen}>
+                  <Maximize2 className="h-4 w-4 mr-2" /> {t("personalOutlines.fullscreen.enter")}
+                </DropdownMenuItem>
+              )}
+              {mode === "outline" && topicMenu.ids.length > 0 && (
+                <DropdownMenuItem onClick={() => toggleAllTopics(topicMenu.ids, !allTopicsCollapsed)}>
+                  {allTopicsCollapsed ? <ChevronsUpDown className="h-4 w-4 mr-2" /> : <ChevronsDownUp className="h-4 w-4 mr-2" />}
+                  {allTopicsCollapsed
+                    ? t("personalOutlines.topics.expandAll", { defaultValue: "Expandir todos" })
+                    : t("personalOutlines.topics.collapseAll", { defaultValue: "Recolher todos" })}
+                </DropdownMenuItem>
+              )}
+              {mode === "outline" && topicMenu.hasTimed && (
+                <DropdownMenuItem onClick={() => setBadgeSettingsOpen(true)}>
+                  <SlidersHorizontal className="h-4 w-4 mr-2" /> {t("personalOutlines.topicTime.settings", { defaultValue: "Ajustes da pílula de tempo" })}
+                </DropdownMenuItem>
+              )}
+              {mode === "outline" && (topicMenu.ids.length > 0 || topicMenu.hasTimed) && <DropdownMenuSeparator />}
+              <DropdownMenuItem onClick={onExport}>
+                <Download className="h-4 w-4 mr-2" /> {t("personalOutlines.folders.exportNote")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onExportDocx}>
+                <FileText className="h-4 w-4 mr-2" /> Word (.docx)
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={onDelete} className="text-destructive focus:text-destructive">
+                <Trash2 className="h-4 w-4 mr-2" /> {t("fieldConsiderations.delete")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {mode === "edit" && (
+            <Button size="icon" className="h-10 w-10 shrink-0 rounded-full" onClick={onSave} disabled={saving}
+              title={t("fieldConsiderations.save")} aria-label={t("fieldConsiderations.save")}>
+              <Save className="h-5 w-5" />
+            </Button>
+          )}
+        </div>
+      </div>
+
+
+
+      <TopicBadgeSettingsDialog open={badgeSettingsOpen} onOpenChange={setBadgeSettingsOpen} />
+      <Dialog open={focusEdit && detailsOpen} onOpenChange={setDetailsOpen}>
+        <DialogContent className="max-w-lg max-h-[85dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t("fieldConsiderations.editDetails", { defaultValue: "Editar detalhes" })}</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-3 w-full max-w-full min-w-0">{metaFields}</div>
+          <DialogFooter>
+            <Button onClick={() => setDetailsOpen(false)}>{t("common.done", { defaultValue: "Concluído" })}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <div className="shrink-0 grid gap-3 w-full max-w-full min-w-0 mb-3 empty:hidden max-h-[38vh] overflow-y-auto overflow-x-hidden pr-1">
+        {!metaCollapsed && mode !== "edit" && mode !== "outline" && metaFields}
+
+      </div>
+
+
+      <div className="flex-1 min-h-[22rem] flex flex-col gap-1.5 w-full max-w-full min-w-0">
+
+        {/* Modo Esboço: cronômetro vira boia (arrasta e prende na borda); a
+            barra do topo fica fixa e o esboço rola por baixo dela. */}
+        {mode === "outline" && !isTalk && visible && <FloatingOutlineTimer outlineId={draft.id} />}
+        {!isTalk && mode === "outline" && (
+          <OutlineInactivitySensor outlineId={draft.id} />
+        )}
+
+        {(() => {
+          const hasAttachments = (draft.attachments?.length ?? 0) > 0;
+          // Anexos viram boia flutuante: não descontam mais espaço do texto.
+          const attachRow = "";
+          // Altura medida com o teclado FECHADO: abrir o teclado não encolhe a
+          // área de texto (antes caía para ~3 linhas no Android).
+          let minH = fullHeight ? `calc(100dvh - 14rem${attachRow})` : "22rem";
+          let maxH = fullHeight ? `calc(100dvh - 14rem${attachRow})` : "60vh";
+          if (stableVh) {
+            const rem = 16;
+            if (fullHeight) {
+              const px = Math.max(22 * rem, stableVh - 14 * rem);
+              minH = `${px}px`;
+              maxH = `${px}px`;
+            } else {
+              maxH = `${Math.max(22 * rem, Math.round(stableVh * 0.6))}px`;
+            }
+          }
+          if (mode === "edit" && extraPx > 0) {
+            minH = `calc(${minH} + ${Math.round(extraPx)}px)`;
+            maxH = `calc(${maxH} + ${Math.round(extraPx)}px)`;
+          }
+          return mode === "edit" ? (
+            <React.Suspense fallback={<div className="flex-1 rounded-md border bg-muted/30" style={{ minHeight: minH }} aria-busy="true" />}>
+            <RichNoteEditor
+              value={draft.content}
+              onChange={(html) => onPatch("content", html)}
+              placeholder={t("fieldConsiderations.fields.contentPh")}
+              noteId={draft.id}
+              minHeight={minH}
+              maxHeight={maxH}
+              className="flex-1 min-h-0"
+              collapsibleToolbarKey="outlines.toolbarOpen"
+              bibleLibrary={activeBible}
+              // Missão 01: sem cronômetro embutido no modo edição.
+              outlineId={undefined}
+              compact={fullHeight}
+              attachments={draft.attachments ?? []}
+              attachmentsVisible={visible}
+              onAttachmentsChange={(next) => {
+                const title = titleFromNewAttachment(draft.title, draft.attachments ?? [], next);
+                if (title) onPatch("title", title);
+                onPatch("attachments", next);
+              }}
+            />
+            <EditorResizeHandle value={extraPx} onChange={setExtraPx} />
+            </React.Suspense>
+          ) : (
+            <>
+              {hasAttachments && visible && (
+                <OutlineAttachmentsBar
+                  attachments={draft.attachments ?? []}
+                  readOnly
+                  floating
+                />
+              )}
+              <div className="flex-1 min-h-[22rem] bg-background px-1 py-4 sm:px-6 text-[17px] leading-8 break-words [overflow-wrap:anywhere]">
+                <div className="max-w-[68ch] mx-auto">
+                {draft.content ? (
+                  <RichOutlineContent html={draft.content} outlineId={draft.id} library={activeBible} onInsertVerse={onInsertBibleText} toolbarSlot={outlineSlot} topicActionsInMenu />
+                ) : (
+                  <span className="text-muted-foreground italic">
+                    {t("fieldConsiderations.contentEmpty")}
+                  </span>
+                )}
+                </div>
+              </div>
+            </>
+          );
+        })()}
+
+      </div>
+
+
+    </div>
+  );
+}
+
+
+// =============================================================
+// Fullscreen outline
+// =============================================================
+
+export function FullscreenOutline({
+  note,
+  library,
+  onClose,
+  onInsertBibleText,
+}: {
+  note: FieldNote;
+  library: BibleLibrary | null;
+  onClose: () => void;
+  onInsertBibleText: (text: string) => void | Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const [scale, setScale] = useState<number>(() => {
+    try {
+      const raw = localStorage.getItem(FONT_SCALE_KEY);
+      const n = raw ? Number(raw) : 1;
+      return Number.isFinite(n) && n >= FS_MIN && n <= FS_MAX ? n : 1;
+    } catch {
+      return 1;
+    }
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem(FONT_SCALE_KEY, String(scale)); } catch { /* noop */ }
+  }, [scale]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  // Trava scroll horizontal do body enquanto a tela cheia está aberta.
+  useEffect(() => {
+    const prev = document.body.style.overflowX;
+    document.body.style.overflowX = "hidden";
+    document.body.classList.add("overscroll-x-none", "outline-fs-open");
+    return () => {
+      document.body.style.overflowX = prev;
+      document.body.classList.remove("overscroll-x-none", "outline-fs-open");
+    };
+  }, []);
+
+  const showTimer = (note.type ?? "field_consideration") !== "talk_notes";
+  const [fsSlot, setFsSlot] = useState<HTMLDivElement | null>(null);
+  useImmersiveWhile(true);
+
+  return (
+    <div data-back-closable className="webkit-stable-layer fixed inset-0 z-[100] bg-background flex flex-col w-screen max-w-full overflow-x-hidden overscroll-x-none bar-top bar-bottom safe-x-landscape">
+      {showTimer && <OutlineTimer outlineId={note.id} variant="fullscreen" />}
+      {showTimer && <OutlineInactivitySensor outlineId={note.id} />}
+      <div className="border-b px-4 py-2 min-w-0 shrink-0">
+
+        {/* Linha 1: título + fechar (sempre visível) */}
+        <div className="flex items-center gap-2 min-w-0">
+          <FileText className="h-4 w-4 text-primary shrink-0" />
+          <h2 className="text-sm font-semibold truncate flex-1 min-w-0">
+            {note.title || t("fieldConsiderations.fields.title")}
+          </h2>
+
+          {((note.type ?? "field_consideration") === "field_consideration" || !!note.talk?.kind) && (
+            <FieldNoteInfoButton note={note} />
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            className="shrink-0 h-9 w-9"
+            title={t("personalOutlines.fullscreen.exit")}
+            aria-label={t("personalOutlines.fullscreen.exit")}
+          >
+            <X className="h-5 w-5" />
+          </Button>
+        </div>
+
+        {/* Linha 2 fixa: zoom + desvio + ajustes da pílula + recolher todos */}
+        <div className="flex items-center gap-1 mt-2 overflow-x-auto [scrollbar-width:none]">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 px-2"
+            onClick={() => setScale((s) => Math.max(FS_MIN, +(s - FS_STEP).toFixed(2)))}
+            title={t("personalOutlines.fullscreen.fontDown")}
+          >
+            <Minus className="h-4 w-4" />
+          </Button>
+          <span className="text-xs tabular-nums w-10 text-center">{Math.round(scale * 100)}%</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 px-2"
+            onClick={() => setScale((s) => Math.min(FS_MAX, +(s + FS_STEP).toFixed(2)))}
+            title={t("personalOutlines.fullscreen.fontUp")}
+          >
+            <Plus className="h-4 w-4" />
+          </Button>
+          <div ref={setFsSlot} className="ml-auto flex items-center" />
+        </div>
+      </div>
+
+      {note.attachments && note.attachments.length > 0 && (
+        <OutlineAttachmentsBar attachments={note.attachments} readOnly strip />
+      )}
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-6">
+        <div
+          className="max-w-3xl mx-auto leading-relaxed min-w-0 break-words [overflow-wrap:anywhere]"
+          style={{ fontSize: `${scale}rem` }}
+        >
+          {note.content ? (
+            <RichOutlineContent html={note.content} outlineId={note.id} library={library} fontScale={scale} onInsertVerse={onInsertBibleText} toolbarSlot={fsSlot} />
+          ) : (
+            <span className="text-muted-foreground italic">{t("fieldConsiderations.contentEmpty")}</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =============================================================
+// Move-to dialog (escolhe pasta destino para uma nota ou pasta)
+// =============================================================
+
+function MoveToDialog({
+  folders,
+  notes,
+  target,
+  onClose,
+  onConfirm,
+  getDescendantFolderIds,
+  allFolders,
+  activeType,
+}: {
+  folders: NoteFolder[];
+  notes: FieldNote[];
+  target: { kind: "note"; id: string } | { kind: "notes"; ids: string[] } | { kind: "folder"; id: string };
+  onClose: () => void;
+  onConfirm: (targetFolderId: string | null, targetType?: NoteType) => Promise<void> | void;
+  getDescendantFolderIds: (rootId: string) => Set<string>;
+  allFolders?: NoteFolder[];
+  activeType?: NoteType | null;
+}) {
+  const { t } = useTranslation();
+  const isNoteMove = target.kind === "note" || target.kind === "notes";
+  const treeFolders = isNoteMove && allFolders ? allFolders : folders;
+
+  // Pasta atual do item (origem) — para mostrar "aqui" (só faz sentido p/ kind=note).
+  const currentParentId: string | null =
+    target.kind === "note"
+      ? (notes.find((n) => n.id === target.id)?.folderId ?? null)
+      : target.kind === "folder"
+        ? (folders.find((f) => f.id === target.id)?.parentId ?? null)
+        : null;
+
+  const forbidden: Set<string> = target.kind === "folder"
+    ? getDescendantFolderIds(target.id)
+    : new Set();
+
+  function Row({
+    label,
+    depth,
+    folderId,
+    icon,
+    targetType,
+  }: {
+    label: string;
+    depth: number;
+    folderId: string | null;
+    icon: React.ReactNode;
+    targetType?: NoteType;
+  }) {
+    const isCurrent = (folderId ?? null) === (currentParentId ?? null) && (!targetType || targetType === activeType);
+    const isForbidden = folderId !== null && forbidden.has(folderId);
+    const disabled = isCurrent || isForbidden;
+    return (
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onConfirm(folderId, targetType)}
+        className={cn(
+          "w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm",
+          disabled ? "opacity-50 cursor-not-allowed" : "hover:bg-muted",
+        )}
+        style={{ paddingLeft: 8 + depth * 14 }}
+      >
+        {icon}
+        <span className="flex-1 truncate">{label}</span>
+        {isCurrent && (
+          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+            {t("personalOutlines.folders.hereLabel", { defaultValue: "aqui" })}
+          </span>
+        )}
+      </button>
+    );
+  }
+
+  function renderTree(parentId: string | null, depth: number, type?: NoteType): React.ReactNode {
+    return treeFolders
+      .filter((f) => (f.parentId ?? null) === parentId && (!type || f.type === type))
+      .map((f) => (
+        <div key={f.id}>
+          <Row
+            label={f.name}
+            depth={depth}
+            folderId={f.id}
+            icon={<Folder className={cn("h-4 w-4", isFixedFolder(f.id) ? "text-primary" : "text-muted-foreground")} />}
+            targetType={type ?? f.type}
+          />
+          {renderTree(f.id, depth + 1, type)}
+        </div>
+      ));
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            {t("personalOutlines.folders.moveTo", { defaultValue: "Mover para…" })}
+          </DialogTitle>
+        </DialogHeader>
+        <div className="max-h-[60vh] overflow-y-auto -mx-2 px-2 space-y-0.5">
+          {isNoteMove && allFolders ? (
+            <>
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground px-2 pt-1">
+                {t("personalOutlines.typePicker.outline", { defaultValue: "Esboços" })}
+              </div>
+              {renderTree(null, 0, "outline")}
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground px-2 pt-3">
+                {t("personalOutlines.typePicker.field", { defaultValue: "Consideração de Campo" })}
+              </div>
+              {renderTree(null, 0, "field_consideration")}
+            </>
+          ) : (
+            <>
+              <Row
+                label={t("personalOutlines.folders.root", { defaultValue: "📁 Raiz (sem pasta)" })}
+                depth={0}
+                folderId={null}
+                icon={<FolderOpen className="h-4 w-4 text-muted-foreground" />}
+              />
+              {renderTree(null, 0)}
+            </>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            {t("common.cancel", { defaultValue: "Cancelar" })}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+
+
+/** Lixeira dos esboços do ancião: itens excluídos ficam 30 dias no aparelho. */
+function ElderTrashDialog({ open, onOpenChange, type, folderIds, onRestored }: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  type: NoteType | null;
+  folderIds: string[];
+  onRestored: (n: FieldNote) => void;
+}) {
+  const { t } = useTranslation();
+  const [items, setItems] = useState<FieldNote[]>([]);
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    void listTrashedNotes().then((all) => {
+      if (alive) setItems(all.filter((n) => !type || (n.type ?? "field_consideration") === type));
+    }).catch(() => { if (alive) setItems([]); });
+    return () => { alive = false; };
+  }, [open, type]);
+  const untitled = t("personalOutlines.untitled", { defaultValue: "Sem título" });
+  async function restore(n: FieldNote) {
+    // Pasta já excluída: o esboço volta para a lista principal.
+    const back: FieldNote = { ...n, deleted_at: null, updated_at: Date.now(), folderId: n.folderId && folderIds.includes(n.folderId) ? n.folderId : null };
+    await persistNote(back);
+    setItems((all) => all.filter((x) => x.id !== n.id));
+    onRestored(back);
+    toast.success(t("elderOutlines.trashRestored", { defaultValue: "Esboço restaurado." }));
+  }
+  async function purge(n: FieldNote) {
+    if (!await appConfirm(t("elderOutlines.trashPurgeAsk", { defaultValue: "Excluir de vez “{{title}}”? Não dá para desfazer.", title: n.title || untitled }))) return;
+    await hardDeleteNote(n.id);
+    setItems((all) => all.filter((x) => x.id !== n.id));
+  }
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>{t("elderOutlines.trash", { defaultValue: "Lixeira" })}</DialogTitle>
+        </DialogHeader>
+        <p className="text-xs text-muted-foreground">{t("elderOutlines.trashHint", { defaultValue: "Os itens excluídos ficam aqui por 30 dias." })}</p>
+        <div className="max-h-[50vh] space-y-1.5 overflow-y-auto">
+          {items.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">{t("elderOutlines.trashEmpty", { defaultValue: "A lixeira está vazia." })}</p>
+          ) : items.map((n) => (
+            <div key={n.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border p-2">
+              <span className="min-w-0 truncate text-sm">{n.title || untitled}</span>
+              <span className="flex shrink-0 gap-1">
+                <Button size="sm" variant="outline" className="h-8" onClick={() => void restore(n)}>{t("elderOutlines.trashRestore", { defaultValue: "Restaurar" })}</Button>
+                <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-destructive" aria-label={t("elderOutlines.trashPurge", { defaultValue: "Excluir de vez" })} onClick={() => void purge(n)}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </span>
+            </div>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

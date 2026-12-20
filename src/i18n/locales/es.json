@@ -2593,5 +2593,19 @@
       "accountDeleted": "Cuenta eliminada",
       "needsInternet": "Las eliminaciones solo funcionan con internet."
     }
+  },
+  "elderOutlines": {
+    "onDevice": "En el dispositivo",
+    "onDeviceHint": "Los bosquejos quedan solo en este dispositivo. Desinstalar la app o borrar los datos lo elimina todo; para guardarlos o llevarlos a otro dispositivo, expórtelos.",
+    "firstFolderOutline": "Mis bosquejos",
+    "firstFolderField": "Mis consideraciones",
+    "previousFolder": "Bosquejos anteriores",
+    "trash": "Papelera",
+    "trashHint": "Los elementos eliminados quedan aquí 30 días.",
+    "trashEmpty": "La papelera está vacía.",
+    "trashRestore": "Restaurar",
+    "trashRestored": "Bosquejo restaurado.",
+    "trashPurge": "Eliminar definitivamente",
+    "trashPurgeAsk": "¿Eliminar definitivamente “{{title}}”? No se puede deshacer."
   }
 }

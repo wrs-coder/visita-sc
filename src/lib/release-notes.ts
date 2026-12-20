@@ -187,7 +187,8 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         title: "Anotações e Esboços para os anciãos", audience: ["elder"],
         items: [
           "No acesso do corpo de anciãos, o topo ganhou “Anotações” e “Esboços” ao lado da Semana da Visita. Quem tem conta encontra “Anotações e Esboços” no menu.",
-          "Tudo fica guardado só no seu aparelho. Em “Esboços”, use Exportar › “Para outro aparelho” para levar o esboço com a formatação, e “Importar” para abrir no outro aparelho (também aceita Word).",
+          "“Esboços” é uma tela completa, própria dos anciãos: pastas e subpastas, tópicos com minutos, cronômetro do discurso, tela cheia, fotos e vídeos anexados e lixeira.",
+          "Tudo fica guardado só no seu aparelho, sem nuvem. Use “Exportar” para levar o esboço ou a pasta, com a formatação, a outro aparelho, e “Importar” para abrir lá (também aceita Word).",
         ],
       },
       {
