@@ -76,13 +76,11 @@ Os botões ficam acesos enquanto a formatação está ligada, mesmo numa linha a
 
 ## Pacote 2 — Anotações e Esboços para os anciãos (sua pergunta 02)
 
-Resposta curta: é viável e barato.
+Resposta curta: é viável e, do jeito que você definiu, não custa nada no servidor.
 
-- Hoje 8 contas guardam 30 esboços, ocupando cerca de 0,5 MB. Mesmo que as 146 contas de anciãos usassem no mesmo ritmo, seriam por volta de 10 MB. O custo vem do uso, não da quantidade de contas.
-- "Estudo e Anotações" fica guardado só no aparelho, então não custa nada no servidor.
-- O banco de dados já permite que cada conta guarde os seus próprios esboços. Falta só liberar as telas no menu dos anciãos. Não precisa mudar o banco.
-
-O que seria feito:
+- "Esboços" e "Estudo e Anotações" dos anciãos ficam guardados só no aparelho. Nada é enviado nem sincronizado.
+- Os esboços do app já são gravados primeiro no aparelho e já têm Exportar e Importar. Para os anciãos, só a parte de sincronizar fica desligada. Não precisa mudar o banco de dados.
+- Vale para a comissão de serviço e para o acesso do corpo de anciãos.
 
 ```text
 ┌──────────────────────────────┐
@@ -95,13 +93,32 @@ O que seria feito:
 │ 📝 Esboços            (novo) │
 │ 🎓 Estudo e Anotações (novo) │
 └──────────────────────────────┘
+
+┌──────────────────────────────┐
+│ ‹ Esboços        📱 No aparelho│
+│ ──────────────────────────── │
+│ 📁 Discursos                 │
+│   Esboço de domingo      ⋯   │
+│        ┌──────────────────┐  │
+│        │ Exportar (abrir  │  │
+│        │  em outro aparelho)│ │
+│        │ Exportar em Word │  │
+│        │ Mover · Excluir  │  │
+│        └──────────────────┘  │
+│ [ + Novo ]   [ Importar ]    │
+└──────────────────────────────┘
 ```
 
-- "Esboços": os mesmos recursos do superintendente (pastas, tópicos com tempo, anexos, Word), guardados na conta do ancião e sincronizados.
-- "Estudo e Anotações": igual ao do superintendente, guardado no aparelho, com Back-up.
-- As Notas Privadas e as considerações de campo do superintendente continuam exclusivas dele.
+Como funciona:
 
-Um ponto para você decidir: hoje só a comissão de serviço (coordenador, secretário e superintendente de serviço) tem conta própria; não existe nenhuma conta separada para o corpo de anciãos. Então os esboços ficariam por conta: quem entra com o mesmo acesso vê as mesmas anotações. Anotações realmente individuais para cada ancião dependem da "conta por ancião", que ficou adiada.
+- "Esboços": os mesmos recursos do superintendente (pastas, tópicos com tempo, formatação, Word). No lugar de "Sincronizar" aparece o selo "No aparelho".
+- "Exportar" gera um arquivo do esboço (ou de uma pasta inteira) com toda a formatação. No outro aparelho, "Importar" abre o esboço igual ao original. "Exportar em Word" continua disponível.
+- "Estudo e Anotações": igual ao do superintendente, no aparelho, com Back-up.
+- Cada aparelho guarda os seus esboços separados por acesso, então um ancião não vê os de outro que use outro celular.
+- Aviso na tela: se o aplicativo for desinstalado ou os dados forem limpos sem exportar, os esboços daquele aparelho se perdem.
+- As Notas Privadas e as considerações de campo do superintendente continuam exclusivas dele. Para o superintendente nada muda: os esboços dele seguem sincronizando.
+
+A conferir na execução: se os anexos (fotos e vídeos) entram no arquivo exportado; se hoje não entram, incluo no arquivo ou aviso na tela antes de exportar.
 
 ## Detalhes técnicos
 
@@ -109,4 +126,4 @@ Um ponto para você decidir: hoje só a comissão de serviço (coordenador, secr
 - Analisador: `readPdf`/`stageFiles` em `Analisador/app.js` só tratam como documento à parte os tipos `s88`, `a2`, `s1` e `totals`; `analyzer.js` ganha um único teste "fora dos totais" (`special` = `sp`/`fm`) usado por `monthlyTotals`, `totalsCheck`, médias e `exportTiles`, e `rpSummary`/contagem de pioneiros regulares passa a incluí-los. Tela, PDFs e Pauta usam o mesmo seletor.
 - PDFs protegidos: `S21_Export/document-reader.js` abre com `ignoreEncryption: true`; quando o documento está cifrado, os campos são lidos pelo pdf.js (que decifra) em vez do pdf-lib; `PasswordException` abre o pedido de senha. Arquivo compartilhado: conferir as duas ferramentas e atualizar as listas dos dois service workers junto com o `?v=`.
 - Testes em `ferramentas-testes` e ao lado dos testes do editor. Achados do Project monitoring são marcados como resolvidos depois da conferência.
-- Pacote 2: liberar `/consideracoes-campo` (só esboços) e `/estudo-pessoal` para `role === "elder"`, itens novos no menu de `_app.tsx`, sem migração.
+- Pacote 2: liberar `/consideracoes-campo` (só esboços) e `/estudo-pessoal` para `role === "elder"`, itens novos no menu de `_app.tsx`; `OutlinesWorkspace` ganha modo só-aparelho (sem `use-outlines-sync`, sem `personal_outlines`, fora do aquecimento off-line), reaproveitando `exportNoteJSON`/importação e `docx-export`. Sem migração.
