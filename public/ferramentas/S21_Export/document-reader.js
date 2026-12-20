@@ -1,7 +1,7 @@
 /* Leitores locais de cartões individuais. Nunca importa assistência/totais como pessoas. */
 (function (root) {
   'use strict';
-  var BASE = '/ferramentas/S21_Export/', VERSION = '5', MAX = 25 * 1024 * 1024;
+  var BASE = '/ferramentas/S21_Export/', VERSION = '6', MAX = 25 * 1024 * 1024;
   function norm(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
   function num(v) { if (v == null || String(v).trim() === '') return null; var n = Number(String(v).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : null; }
   function totalName(s) { return /^(?:total dos? )?(?:publicadores?|pioneiros? (?:regulares?(?: e especia(?:l|is))?|auxiliares?))$/.test(norm(s)); }
@@ -28,10 +28,61 @@
     return { all: all, pages: pages };
   }
   /** Textos e campos com posição (para quem precisa saber o que está impresso acima de cada quadro). Usa uma cópia do arquivo. */
-  async function pdfLayout(buffer) {
+  // ---------- PDFs protegidos ----------
+  var NEED_PW = 'Este PDF exige senha para abrir. Sem a senha não é possível ler o arquivo.', lastPw;
+  function isLocked(e) { return !!e && (e.name === 'EncryptedPDFError' || /encrypted/i.test(String(e.message || ''))); }
+  /** Pede a senha na hora (nunca é guardada fora da memória da página). Resolve null ao desistir. */
+  function askPassword(name, wrong) {
+    return new Promise(function (resolve) {
+      var d = document.createElement('dialog'); d.className = 's21review s21pw';
+      d.innerHTML = '<form method="dialog"><header><h2>PDF protegido por senha</h2><small></small></header><div class="s21review-scroll"><p>' + (wrong ? 'Senha incorreta. Tente de novo.' : 'Digite a senha para abrir este arquivo. Ela é usada só neste aparelho.') + '</p><label>Senha<input type="password" autocomplete="off" aria-label="Senha do PDF"></label></div><footer><div><button type="button" data-skip>Pular arquivo</button><button type="submit">Abrir</button></div></footer></form>';
+      d.querySelector('small').textContent = name; document.body.appendChild(d);
+      var done = function (v) { if (d.open) d.close(); d.remove(); resolve(v); };
+      d.querySelector('[data-skip]').onclick = function () { done(null); };
+      d.addEventListener('cancel', function (e) { e.preventDefault(); done(null); });
+      d.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); done(d.querySelector('input').value || null); });
+      d.showModal(); d.querySelector('input').focus();
+    });
+  }
+  /** Abre com o pdf.js, que decifra PDFs protegidos; só pede senha quando o arquivo exige uma para abrir. */
+  async function openPdf(buffer, name, opts) {
     var P = await import(BASE + 'vendor/pdf.min.mjs'); P.GlobalWorkerOptions.workerSrc = BASE + 'vendor/pdf.worker.min.mjs';
-    var loading = P.getDocument({ data: new Uint8Array(buffer.slice(0)), isEvalSupported: false, useSystemFonts: true });
-    var loaded = await loading.promise, texts = [], flds = [];
+    var loading = P.getDocument({ data: new Uint8Array(buffer.slice(0)), isEvalSupported: false, useSystemFonts: true, password: lastPw }), gaveUp = false;
+    loading.onPassword = function (update) {
+      var again = !!loading._asked; loading._asked = true;
+      Promise.resolve((opts && opts.askPassword ? opts.askPassword : askPassword)(name, again)).then(function (pw) {
+        if (pw == null || pw === '') { gaveUp = true; loading.destroy(); } else { lastPw = pw; update(pw); }
+      });
+    };
+    try { return { P: P, loading: loading, loaded: await loading.promise }; }
+    catch (e) { if (gaveUp || (e && e.name === 'PasswordException')) throw new Error(NEED_PW); throw e; }
+  }
+  /** Campos do formulário vindos das anotações do pdf.js ({nome: texto | true/false}). */
+  function annotationFields(list) {
+    var out = {};
+    (list || []).forEach(function (a) {
+      if (!a || !a.fieldName) return;
+      if (a.checkBox || a.radioButton) { var v = a.fieldValue; out[a.fieldName] = !!(out[a.fieldName] === true || (v != null && v !== '' && v !== 'Off' && (a.exportValue == null || v === a.exportValue))); }
+      else if (a.fieldType === 'Tx' || typeof a.fieldValue === 'string') out[a.fieldName] = a.fieldValue == null ? '' : String(a.fieldValue);
+    });
+    return out;
+  }
+  /** PDF protegido: o pdf-lib não decifra, então os campos de cada folha são lidos pelo pdf.js. */
+  async function lockedFieldPages(buffer, name, opts) {
+    var o = await openPdf(buffer, name, opts), all = {}, pages = [];
+    try {
+      if (o.loaded.numPages > 60) throw new Error('Limite de 60 páginas por arquivo');
+      for (var i = 1; i <= o.loaded.numPages; i++) {
+        var raw = annotationFields(await (await o.loaded.getPage(i)).getAnnotations()), f = normalizeFields(raw);
+        Object.keys(raw).forEach(function (k) { all[k] = raw[k]; });
+        if (String(f['900_1_Text_SanSerif'] || '').trim()) pages.push({ fields: f, page: i });
+      }
+      return { all: all, pages: pages, count: o.loaded.numPages };
+    } finally { await o.loading.destroy(); }
+  }
+  async function pdfLayout(buffer) {
+    var o = await openPdf(buffer, 'documento'), loading = o.loading;
+    var loaded = o.loaded, texts = [], flds = [];
     try {
       for (var i = 1; i <= Math.min(loaded.numPages, 4); i++) {
         var page = await loaded.getPage(i), tc = await page.getTextContent(), an = await page.getAnnotations();
@@ -76,14 +127,14 @@
   }
   async function pdf(file, opts) {
     var buffer = await file.arrayBuffer(), L = root.PDFLib;
-    var doc = await L.PDFDocument.load(buffer, { ignoreEncryption: false });
-    if (doc.getPageCount() > 60) throw new Error('Limite de 60 páginas por arquivo');
-    var fields = await fieldPages(doc, L); cancelled(opts);
+    var doc = null, fields, count;
+    try { doc = await L.PDFDocument.load(buffer, { ignoreEncryption: false }); } catch (e) { if (!isLocked(e)) throw e; }
+    if (doc) { count = doc.getPageCount(); if (count > 60) throw new Error('Limite de 60 páginas por arquivo'); fields = await fieldPages(doc, L); }
+    else { notify(opts, 'PDF protegido: abrindo com o leitor seguro…'); fields = await lockedFieldPages(buffer, file.name, opts); count = fields.count; }
+    cancelled(opts);
     if (opts && opts.specialPdf) { var special = await opts.specialPdf(fields.all, { layout: function () { return pdfLayout(buffer); } }); cancelled(opts); if (special) return [special]; }
-    if (fields.pages.length === doc.getPageCount()) return fields.pages.map(function (p) { return itemCard(p.fields, file.name, 'Página ' + p.page, false); });
-    var P = await import(BASE + 'vendor/pdf.min.mjs'); P.GlobalWorkerOptions.workerSrc = BASE + 'vendor/pdf.worker.min.mjs';
-    var loading = P.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false, useSystemFonts: true });
-    var loaded = await loading.promise, out = [];
+    if (fields.pages.length === count) return fields.pages.map(function (p) { return itemCard(p.fields, file.name, 'Página ' + p.page, false); });
+    var opened = await openPdf(buffer, file.name, opts), P = opened.P, loading = opened.loading, loaded = opened.loaded, out = [];
     try {
       if (!fields.pages.length) {
         // PDF de texto sem campos: o Analisador pode reconhecer quadros de totais (S-1); aqui nunca viram cartão individual.
@@ -188,7 +239,7 @@
     if (result.some(function (p) { return !p.special && totalName([p.firstname, p.middlename, p.lastname].join(' ')); }) && !opts.excelSpecial) throw new Error('Arquivo sem cartões individuais');
     return result;
   }
-  var api = { read: read, normalizeFields: normalizeFields, fieldPages: fieldPages, positional: positional, excelCards: excelCards, workbook: workbook, cell: cell, val: val, num: num, norm: norm, totalName: totalName, xml: xml, elements: elements, script: script };
+  var api = { annotationFields: annotationFields, isLocked: isLocked, read: read, normalizeFields: normalizeFields, fieldPages: fieldPages, positional: positional, excelCards: excelCards, workbook: workbook, cell: cell, val: val, num: num, norm: norm, totalName: totalName, xml: xml, elements: elements, script: script };
   root.S21Reader = api;
   // Resources are downloaded once; personal images only enter the on-device worker.
   var CORE = '/__l5e/assets-v1/066d19f9-0827-4c12-b46d-95fb223e8a76/tesseract-core-lstm.wasm.js';

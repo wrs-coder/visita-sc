@@ -67,6 +67,10 @@
   }
 
   // Preserva o formato já usado pelo leitor S-21 e pelos exportadores.
+  /** Pioneiro especial e missionário em campo: contam como pioneiros regulares, mas os números dos seus S-21 ficam fora de todos os totais. */
+  function outOfTotals(p) { return !!p && (p.special === "sp" || p.special === "fm"); }
+  /** Documento guardado à parte (nunca pessoa). O "special" de um cartão ("sp"/"fm") não é documento. */
+  function isDoc(rd) { return !!rd && (rd.special === "s88" || rd.special === "a2" || rd.special === "s1" || rd.special === "totals"); }
   function statusOf(p) { return p.special === "fm" ? "FieldMissionary" : p.special === "sp" ? "Special Pioneer" : p.status; }
   function setStatus(p, status) {
     p.special = status === "FieldMissionary" ? "fm" : status === "Special Pioneer" ? "sp" : "";
@@ -161,7 +165,8 @@
       if (p.appt === "MS") L.ms.push(person);
       L[unbap ? "unbap" : "bap"].push(person);
 
-      var mine = live.filter(function (k) { return !!h.months[k]; });
+      // Meses de cartão de pioneiro especial/missionário não entram nas listas calculadas dos relatórios.
+      var mine = live.filter(function (k) { return !!h.months[k] && !outOfTotals(h.months[k].p); });
       var at = function (k) { return h.months[k] && h.months[k].m; };
       var cardAt = function (k) { return h.months[k] && h.months[k].p; };
       var cf = confirmOf(h);
@@ -270,7 +275,7 @@
       months.forEach(function (k) {
         var t = rows[k], e = h.months[k];
         if (h.baptism && h.baptism.slice(0, 7) === k) t.newBap++;
-        if (!e) return;
+        if (!e || outOfTotals(e.p)) return;
         var m = e.m, q = e.p, st = m.studies || 0, hr = m.hours || 0, sh = shared(m);
         t.studies += st;
         if (unbap && ((h.firstShared === k && h.keys.some(function (x) { return x < k; })) || NEW_PUB.test(m.comments || ""))) t.newUnbap++;
@@ -881,7 +886,7 @@
       pubs: r.counts.bap + r.counts.unbap,
       reported: n ? round1(sum(function (t) { return t.pubReported + t.auxReported + t.rpReported; }) / n) : null,
       elder: r.counts.elder, ms: r.counts.ms,
-      rp: people(act).filter(function (h) { return statusOf(h.main) === "Regular Pioneer"; }).length,
+      rp: people(act).filter(function (h) { return h.main.status === "Regular Pioneer"; }).length,
       aux: r.counts.aux,
       studies: n ? round1(sum(function (t) { return t.studies; }) / n) : null,
       conductors: r.counts.studies, newBap: r.counts.newBap, irregular: r.counts.irregular,
@@ -1064,7 +1069,8 @@
   function rpSummary(cards, opts) {
     var r = analyze(cards, Object.assign({}, opts, { area: "rp" }));
     var list = r.lists.bap.concat(r.lists.unbap).sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); });
-    return { count: r.counts.bap + r.counts.unbap, sub: roleSub({ elder: r.counts.elder, ms: r.counts.ms }), list: list.map(function (i) { return Object.assign({}, i, { detail: i.detail || "Pioneiro regular" }); }) };
+    var sp = {}; cards.forEach(function (p) { if (outOfTotals(p)) sp[p.id] = p.special === "fm" ? "Missionário em campo" : "Pioneiro especial"; });
+    return { count: r.counts.bap + r.counts.unbap, sub: roleSub({ elder: r.counts.elder, ms: r.counts.ms }), list: list.map(function (i) { return Object.assign({}, i, { detail: [i.detail, sp[i.id] ? sp[i.id] + " · não entra nos totais" : ""].filter(Boolean).join(" · ") || "Pioneiro regular" }); }) };
   }
   // ---------- Petição A-2 (lista do JW Hub) ----------
   var A2_SKIP = { da: 1, de: 1, do: 1, das: 1, dos: 1, e: 1 };
@@ -1141,7 +1147,7 @@
     return { count: items.length, elder: c.elder, ms: c.ms, rp: c.rp, sub: roleSub(c, true), list: items, unmatched: !area || area === "all" ? lk.unmatched : [], total: a2Clean(a2).list.length, ids: ids };
   }
   var api = { searchPeople: searchPeople, reviewKey: reviewKey, reviewSig: reviewSig, isReviewed: isReviewed, backupDue: backupDue, alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, inPeriod: inPeriod, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, suggestVisits: suggestVisits, checkVisitPeriod: checkVisitPeriod, missingMonths: missingMonths, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
-  api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
+  api.outOfTotals = outOfTotals; api.isDoc = isDoc; api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
   api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
   api.countFromObs = countFromObs; api.obsPending = obsPending; api.obsKey = obsKey; api.totalOf = totalOf; api.TOTAL_NOTE = TOTAL_NOTE; api.groupKey = groupKey; api.sameGroupName = sameGroupName; api.nextGroupName = nextGroupName; api.autoEmptyGroup = autoEmptyGroup; api.numIn = numIn; api.serviceMonths = serviceMonths; api.pruneTotals = pruneTotals; api.pruneS88 = pruneS88; api.pruneS1 = pruneS1; api.s88Sides = s88Sides; api.s88TitleSide = s88TitleSide;
   api.rpSummary = rpSummary; api.a2Key = a2Key; api.a2Clean = a2Clean; api.a2Link = a2Link; api.a2Summary = a2Summary; api.roleSub = roleSub; api.apptSub = apptSub; api.apptRole = apptRole;

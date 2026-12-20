@@ -42,7 +42,7 @@
       excelSpecial: window.AnalisadorExcel.read,
       specialText: function (lines) { return window.AnalisadorA2.fromLines(lines) || window.AnalisadorS1.fromLines(lines); }
     });
-    return rows.map(function (card) { if (card.special) return card; var total = A.totalsFromCard(card); return total ? { special: "totals", data: total } : card; });
+    return rows.map(function (card) { if (A.isDoc(card)) return card; var total = A.totalsFromCard(card); return total ? { special: "totals", data: total } : card; });
   }
   /** Datas em qualquer formato (inclusive por extenso) → aaaa-mm-dd; o que não for entendido vira aviso. */
   function fixDates(p, fields) {
@@ -111,7 +111,7 @@
     for (var i = 0; i < files.length; i++) {
       try {
         var rows = await readPdf(files[i]);
-        rows.forEach(function (item) { var rd = forceYearOn(item); if (rd.special) { st.specials.push(rd); return; } if (inactive) rd.inactiveFlag = true; st.cards.push({ p: rd, area: area }); });
+        rows.forEach(function (item) { var rd = forceYearOn(item); if (A.isDoc(rd)) { st.specials.push(rd); return; } if (inactive) rd.inactiveFlag = true; st.cards.push({ p: rd, area: A.outOfTotals(rd) ? "rp" : area }); });
       } catch (e) { if (e.name === "AbortError") throw e; console.warn("[Analisador] Arquivo não lido:", e); st.bad.push({ name: files[i].name, why: badWhy(e) }); }
     }
   }
@@ -228,11 +228,11 @@
     var old = state.cards.filter(function (q) { return q.id === id; })[0]; if (!old) return;
     protect("troca de cartão");
     try {
-      var candidates = (await readPdf(file)).filter(function (p) { return !p.special; });
+      var candidates = (await readPdf(file)).filter(function (p) { return !A.isDoc(p); });
       var matching = candidates.filter(function (p) { return S.serviceYearEnd(p.serviceYear) === S.serviceYearEnd(old.serviceYear); });
       if (candidates.length > 1 && matching.length !== 1) { say("O arquivo contém vários cartões. Importe com conferência e escolha qual atualizar."); return; }
       var p = matching.length === 1 ? matching[0] : candidates[0];
-      if (!p || p.special) { say("Esse arquivo não é o S-21 de uma pessoa. Use “Importar S-21” para S-88 ou cartões de totais."); return; }
+      if (!p || A.isDoc(p)) { say("Esse arquivo não é o S-21 de uma pessoa. Use “Importar S-21” para S-88 ou cartões de totais."); return; }
       p.id = old.id; p.area = old.area;
       state.cards[state.cards.indexOf(old)] = p; touch(); say("Cartão atualizado: " + A.fullName(p));
     } catch (e) { console.warn("[Analisador] Troca de cartão:", e); say(e.name === "AbortError" ? e.message : "Não lido: " + file.name + ": " + e.message); }
@@ -288,6 +288,7 @@
     else if (inf && inf.risk) w.push("Perigo de ficar inativo: " + inf.streak + " meses seguidos sem pregar");
     if (p.area === "rp" && A.statusOf(p) !== "Regular Pioneer" && !p.special) w.push("Não está marcado como pioneiro regular");
     if (p.area !== "rp" && A.statusOf(p) === "Regular Pioneer") w.push("Pioneiro regular: mova para “Pioneiros regulares”");
+    if (p.area !== "rp" && A.outOfTotals(p)) w.push(ST[A.statusOf(p)] + ": mova para “Pioneiros regulares”");
     return w;
   }
   var ST = { "Regular Pioneer": "Pioneiro regular", "Baptized Publisher": "Publicador batizado", "Unbaptized Publisher": "Publicador não batizado", "Continuous Auxiliary Pioneer": "Pioneiro auxiliar contínuo", "Special Pioneer": "Pioneiro especial", "FieldMissionary": "Missionário em campo" };
@@ -309,7 +310,7 @@
     }).join("");
     var move = '<label class="full">Mover para' + sel("area", p.area, homeAreas().map(function (a) { return [a.id, a.name]; })) + "</label>";
     return '<details class="card" data-id="' + p.id + '"><summary><div><strong>' + esc(A.fullName(p)) + "</strong>" +
-      '<div class="sub">' + esc([A.cardYear(p) ? "Ano " + A.cardYear(p) : "Ano não lido", role, ST[A.statusOf(p)]].filter(Boolean).join(" · ")) + "</div></div>" +
+      '<div class="sub">' + esc([A.cardYear(p) ? "Ano " + A.cardYear(p) : "Ano não lido", role, ST[A.statusOf(p)], A.outOfTotals(p) ? "Não entra nos totais" : ""].filter(Boolean).join(" · ")) + "</div></div>" +
       '<span class="badge ' + (w.length ? "warn" : "ok") + '">' + (w.length ? "⚠ " + w.length : "✓") + '</span></summary><div class="body">' +
       (w.length ? '<ul class="warns">' + w.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
       (p.area === "rp" && p.status !== "Regular Pioneer" ? '<button class="soft markrp" data-markrp>Marcar como pioneiro regular</button>' : "") +
@@ -1038,7 +1039,7 @@
       "<p><b>Data de nascimento:</b> " + esc(dbr(p.birth) || p.birth || "") + " &nbsp; " + bx(p.sex === "Male") + " Masc. " + bx(p.sex === "Female") + " Fem.</p>" +
       "<p><b>Data de batismo:</b> " + esc(dbr(h.baptism)) + "</p>" +
       "<p>" + bx(p.appt === "Elder") + " Ancião " + bx(p.appt === "MS") + " Servo " + bx(st === "Regular Pioneer") + " P. regular " + bx(st === "Special Pioneer") + " P. especial " + bx(st === "FieldMissionary") + " Missionário</p>" +
-      '<p class="pmeta">' + esc([areaName(c.area), role, ST_PT[st], a2Ids()[p.id] ? "Petição A-2 ativa" : ""].filter(Boolean).join(" · ")) + "</p></div>";
+      '<p class="pmeta">' + esc([areaName(c.area), role, ST_PT[st], A.outOfTotals(c) ? "Não entra nos totais" : "", a2Ids()[p.id] ? "Petição A-2 ativa" : ""].filter(Boolean).join(" · ")) + "</p></div>";
     var years = cards.map(function (q) { return A.cardYear(q); });
     var blocks = [];
     cards.forEach(function (q, idx) {
@@ -1311,7 +1312,7 @@
       if (g.rp) area = "rp";
       else if (g.name === null || g.inactive) area = fallback;
       else { var ex = groupByName(g.name); area = ex ? ex.id : "new:" + g.name; }
-      if (g.cards) g.cards.forEach(function (c) { forceYearOn(c); st.cards.push({ p: c, area: area }); });
+      if (g.cards) g.cards.forEach(function (c) { forceYearOn(c); st.cards.push({ p: c, area: A.outOfTotals(c) ? "rp" : area }); });
       else try { await stageFiles(g.items.map(function (x) { return x.file; }), area, g.inactive, st); } catch (e) { say(e.message); return; }
     }
     say("");
