@@ -104,7 +104,7 @@ const OLD_SECTIONS: ReleaseSection[] = [
   },
 ];
 
-export const RELEASE_NOTES_VERSION = "6.2.0";
+export const RELEASE_NOTES_VERSION = "7.0.0";
 
 /**
  * Aviso automático "O que há de novo", respeitando o público da versão atual.
@@ -114,6 +114,27 @@ export const RELEASE_NOTES_VERSION = "6.2.0";
 export const WHATS_NEW_AUTO_SHOW = true;
 
 export const RELEASE_HISTORY: ReleaseEntry[] = [
+  {
+    version: "7.0.0",
+    subtitle: "Esboços e Anotações para os anciãos e formatação que permanece.",
+    sections: [
+      {
+        title: "Formatação que permanece", audience: ["super", "elder", "wife"],
+        items: [
+          "Nas anotações e esboços, o que você escolhe na caixa de ferramentas (tamanho, fonte, cores, negrito, itálico, sublinhado e os demais) fica ligado para tudo o que for escrito depois, como no Word.",
+          "A escolha continua depois do Enter e só desliga quando você toca de novo no botão ou escolhe “Padrão”. O botão fica aceso enquanto a formatação está ligada.",
+        ],
+      },
+      {
+        title: "Anotações e Esboços para os anciãos", audience: ["elder"],
+        items: [
+          "No acesso do corpo de anciãos, o topo ganhou “Anotações” e “Esboços” ao lado da Semana da Visita. Quem tem conta encontra “Anotações e Esboços” no menu.",
+          "“Esboços” é uma tela completa, própria dos anciãos: pastas e subpastas, tópicos com minutos, cronômetro do discurso, tela cheia, fotos e vídeos anexados e lixeira.",
+          "Tudo fica guardado só no seu aparelho, sem nuvem. Use “Exportar” para levar o esboço ou a pasta, com a formatação, a outro aparelho, e “Importar” para abrir lá (também aceita Word).",
+        ],
+      },
+    ],
+  },
   {
     version: "6.2.0",
     subtitle: "Conta, aparelhos conectados e mais de um circuito.",
@@ -174,21 +195,6 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         title: "Pauta: respostas novas", audience: ["super"],
         items: [
           "As respostas dos anciãos que chegaram depois da última vez que você abriu a pauta aparecem marcadas como novas.",
-        ],
-      },
-      {
-        title: "Formatação que permanece", audience: ["super", "elder", "wife"],
-        items: [
-          "Nas anotações e esboços, o que você escolhe na caixa de ferramentas (tamanho, fonte, cores, negrito, itálico, sublinhado e os demais) fica ligado para tudo o que for escrito depois, como no Word.",
-          "A escolha continua depois do Enter e só desliga quando você toca de novo no botão ou escolhe “Padrão”. O botão fica aceso enquanto a formatação está ligada.",
-        ],
-      },
-      {
-        title: "Anotações e Esboços para os anciãos", audience: ["elder"],
-        items: [
-          "No acesso do corpo de anciãos, o topo ganhou “Anotações” e “Esboços” ao lado da Semana da Visita. Quem tem conta encontra “Anotações e Esboços” no menu.",
-          "“Esboços” é uma tela completa, própria dos anciãos: pastas e subpastas, tópicos com minutos, cronômetro do discurso, tela cheia, fotos e vídeos anexados e lixeira.",
-          "Tudo fica guardado só no seu aparelho, sem nuvem. Use “Exportar” para levar o esboço ou a pasta, com a formatação, a outro aparelho, e “Importar” para abrir lá (também aceita Word).",
         ],
       },
       {

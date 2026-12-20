@@ -1,0 +1,5 @@
+Novidades da versão 7.0:
+• Corpo de anciãos: novas áreas "Anotações" e "Esboços", ao lado da Semana da Visita.
+• Esboços dos anciãos: pastas, tópicos com minutos, cronômetro do discurso, tela cheia, fotos e vídeos. Tudo fica só no aparelho, com exportar e importar (também Word).
+• Formatação que permanece: tamanho, fonte, cores, negrito e os demais ficam ligados depois do Enter, como no Word, para superintendente, esposa e anciãos.
+• Correções e melhorias gerais.

@@ -1,4 +1,7 @@
 # Roadmap
+## Visita SC — versão 7.0.0 (60) (20/12)
+- [x] Versão 7.0.0 (60) no app, no Android e no aviso de atualização; "O que há de novo" da 7.0.0 por público (formatação que permanece; Anotações e Esboços dos anciãos); texto da Play Store em release/play-store-7.0.0.txt.
+- [ ] Publicar o site e gerar o pacote Android 7.0.0 (60) (ações do Wanderson).
 ## Visita SC — Pauta dos anciãos em 2 pacotes (19/12) — continua 6.2.0 (59)
 - [x] Pacote 1: cartões "Informações dos anciãos" e "Resposta do SC" por assunto local; título livre nas anotações de "Fontes de matéria"; "Tema / Assunto" com formatação.
 - [x] Pacote 2: linha fixa de tópicos + Roteiro (folha de baixo); Leitura limpa (cartão vazio oculto, cor por origem, respostas novas, Abrir/Recolher tudo); Tela cheia "um tópico por vez".
@@ -12,7 +15,7 @@
 - [x] Zona de exclusão: excluir circuito ou a conta, com contagem, Back-up, senha e confirmação escrita.
 - [x] Conferido com a conta real no navegador (393 px): Perfil, lista de aparelhos, contagem da exclusão (sem excluir), circuito de teste criado, trocado, aviso no itinerário e removido; 1.295 testes.
 - [ ] Não conferido: desconectar um aparelho de verdade, excluir circuito/conta de verdade e a marca "Este aparelho" (a entrada de teste não é uma entrada real da conta).
-- [ ] Publicar o site e gerar o pacote Android 6.2.0 (59) (ações do Wanderson).
+- [x] 6.2.0 (59) publicada pelo Wanderson.
 ## Visita SC — ajustes de uso, 7 pedidos em 2 pacotes (19/12) — 6.1.6 (58)
 - [x] Pacote 1: uma boia só fora do app e relatório de tempo com a semana; balão de mídia some ao sair do esboço; nomes de arquivos legíveis e códigos traduzidos; faixa "Consultas recentes" retirada; Assuntos locais em subcards numerados com anotações próprias (tela, tela cheia e PDF).
 - [x] Pacote 2: faixa "Mídias" recolhível na tela cheia (escolha lembrada no aparelho); lista única de detalhes (visit-details.ts) na Agenda, no Resumo da semana, no acesso por convite e no PDF da programação; anotações (esposa e "Estudo e Anotações") com topo só de ícones, pasta abaixo do título e Tela cheia com A−/A+.
