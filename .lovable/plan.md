@@ -9,7 +9,7 @@ Um pacote só. A versão continua 6.2.0 (59), porque ela ainda não foi enviada 
 **(02) Cópia separada dos Esboços do superintendente.** Sim, é possível, e resolve o ponto (01): as duas pílulas continuam, mas cada uma passa a abrir um recurso diferente.
 
 - **Anotações**: a área simples de hoje (pastas, cores, busca).
-- **Esboços**: a mesma tela de Esboços do superintendente, com tudo o que ela tem, menos a nuvem.
+- **Esboços**: uma cópia da tela de Esboços do superintendente, em arquivos próprios, com tudo o que ela tem, menos a nuvem.
 
 ## O que conferi antes de planejar
 
@@ -95,10 +95,18 @@ A tela "Anotações e Esboços" do menu mantém as duas pílulas. "Esboços" pas
 
 ## Independência total
 
-- Os esboços dos anciãos ficam numa gaveta própria do aparelho, separada da do superintendente: uma por código de congregação e uma por conta de ancião.
-- A tela do superintendente, os esboços dele e a sincronização dele não mudam em nada.
-- Nenhum dado novo vai para o servidor; não há mudança no banco de dados.
-- Aviso fixo na tela: desinstalar o app ou limpar os dados apaga os esboços; para guardar, exporte.
+São dois recursos separados, cada um com os seus próprios arquivos:
+
+- **Tela**: a tela de Esboços dos anciãos é uma cópia em arquivo novo. O arquivo da tela de Esboços do superintendente não é aberto para edição neste pacote.
+- **Gaveta de dados**: os esboços dos anciãos ficam numa gaveta nova do aparelho (uma por código de congregação, uma por conta de ancião). O arquivo que guarda os esboços do superintendente também não é editado.
+- **Nuvem**: a cópia dos anciãos não contém nenhum código de sincronização. Nada vai para o servidor e o banco de dados não muda.
+- **Conferência no final**: comparo os arquivos do superintendente antes e depois; eles têm de estar idênticos, linha por linha.
+
+O que as duas telas continuam usando em comum, sem alteração: as peças prontas do app (o editor com a barra de ferramentas, o cronômetro, os tópicos recolhíveis, os anexos e a exportação em Word). Elas não são modificadas; a cópia apenas as usa.
+
+O preço dessa escolha: uma melhoria futura nos Esboços do superintendente não aparece sozinha nos Esboços dos anciãos. Quando quiser a mesma melhoria nos dois, ela é pedida e feita nos dois.
+
+Aviso fixo na tela dos anciãos: desinstalar o app ou limpar os dados apaga os esboços; para guardar, exporte.
 
 ## Esboços já criados na área simples
 
@@ -107,20 +115,22 @@ Na primeira abertura, cada um é copiado uma única vez para a nova tela, numa p
 ## Passos
 
 1. Conferir no teste o que o arquivo exportado leva (texto, formatação, anexos).
-2. Criar a gaveta separada no aparelho para os esboços dos anciãos.
-3. Dar à tela de Esboços o modo "só no aparelho", que esconde a nuvem e os dois botões da visita.
-4. Ligar a pílula "Esboços" do acesso por código e da tela do ancião com conta a essa tela; tirar o "Esboços" da área simples.
+2. Criar a gaveta nova do aparelho para os esboços dos anciãos, em arquivo próprio.
+3. Criar a tela de Esboços dos anciãos como cópia em arquivo novo, sem a nuvem e sem os dois botões da visita.
+4. Ligar a pílula "Esboços" do acesso por código e da tela do ancião com conta a essa tela nova; tirar o "Esboços" da área simples.
 5. Copiar uma vez os esboços antigos da área simples.
 6. Atualizar a Ajuda e o "O que há de novo" (só para anciãos), em português, inglês e espanhol.
-7. Conferir em tamanho de celular e de computador: criar, formatar, cronometrar, exportar, importar, e confirmar que os esboços do superintendente não aparecem nem mudam.
+7. Conferir em tamanho de celular e de computador: criar, formatar, cronometrar, exportar, importar.
+8. Confirmar que os arquivos dos Esboços do superintendente ficaram idênticos e que os esboços dele não aparecem na tela dos anciãos.
 
 ## Detalhes técnicos
 
-- `bible-notes-store.ts`: as funções de notas e pastas passam a existir também por "espaço" (`notesStore(space)`), cada espaço com banco IndexedDB próprio (`visita-sc-outlines-<espaço>`, com reserva em localStorage). O espaço padrão continua sendo o banco atual `visita-sc-field`, sem migração. O espaço é passado explicitamente, nunca por variável global, porque a sincronização do superintendente pode estar rodando no mesmo aparelho.
-- `OutlinesWorkspace.tsx`: novas props `deviceOnly` e `space`. Com `deviceOnly`, `useOutlinesSync`, as server functions de `personal-outlines.functions.ts`, `SwipeToSync`, `useTalkSync` e a busca do programa da visita não são chamados nem exibidos; `ensureLocalNotesOwner` não toca nos espaços dos anciãos. Sem essas props o comportamento é o de hoje.
+- Arquivos novos: `src/lib/elder-outlines-store.ts` (notas e pastas num banco IndexedDB próprio por espaço, `visita-sc-elder-outlines-<espaço>`, com reserva em localStorage; mesmos tipos `FieldNote`/`NoteFolder` importados só como tipo) e `src/components/elder-outlines/ElderOutlinesWorkspace.tsx` (cópia de `OutlinesWorkspace.tsx` sem `useOutlinesSync`, `personal-outlines.functions`, `SwipeToSync`, `useTalkSync`, `useActiveVisit` e sem as pastas fixas da semana).
+- Sem nenhuma edição em `OutlinesWorkspace.tsx`, `bible-notes-store.ts`, `use-outlines-sync.ts`, `personal-outlines.functions.ts` e nas rotas `/consideracoes-campo` e `/estudo-pessoal`; `git diff --stat` desses caminhos tem de sair vazio.
+- Peças compartilhadas usadas sem alteração: `RichNoteEditor`, `OutlineTimer`, `FloatingOutlineTimer`, `OutlineTopicBlock`, `OutlineAttachmentsBar`, `docx-export.ts`, `docx-import.ts`, `outline-search.ts`. Se alguma delas ler o banco do superintendente por dentro, recebe uma cópia própria em vez de ser alterada.
+- Chaves de aparelho próprias (recentes, rascunhos, tamanho da letra) com prefixo `elderOutlines.`, para não ler nem gravar as chaves do superintendente.
 - Espaços: `code.<hash do código>` (mesmo hash de `wsSessionKey`) e `user.<id>` para `/caderno`.
-- `visitante.painel.tsx` e `_app.caderno.tsx`: a pílula "Esboços" monta `OutlinesWorkspace` (carregado sob demanda) e usa `onFocusChange` para esconder o topo do painel ao escrever.
+- `visitante.painel.tsx` e `_app.caderno.tsx`: a pílula "Esboços" monta a tela nova (carregada sob demanda) e esconde o topo do painel ao escrever.
 - `GuestWorkspace.tsx`: a seção "outlines" sai da navegação; `WsKind "outline"` continua aceito na leitura para a cópia única (marcada em localStorage por espaço) e para backups antigos.
-- Anexos: `outline-attachments.ts` já grava por caminho com o id da nota; sem mudança de formato.
-- Regras em `src/components/guest-workspace/AGENTS.md` e `src/components/notes/AGENTS.md` são atualizadas; memória `features/pauta-ancioes-visual.md` recebe a nova decisão.
-- Testes novos: isolamento entre espaços (gravar num não aparece no outro nem no padrão), cópia única dos esboços antigos e modo `deviceOnly` sem chamadas de nuvem. Os 1.318 testes atuais continuam passando.
+- Regras em `src/components/guest-workspace/AGENTS.md` são atualizadas; memória `features/pauta-ancioes-visual.md` recebe a nova decisão.
+- Testes novos: a gaveta dos anciãos não lê nem grava o banco `visita-sc-field`, espaços diferentes não se enxergam, e a cópia única dos esboços antigos. Os 1.318 testes atuais continuam passando.
