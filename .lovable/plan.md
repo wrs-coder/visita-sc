@@ -1,140 +1,112 @@
-# Pauta dos anciãos: cartões por assunto local e visualização mais clara
+# Formatação que permanece, correções do Analisador/Conversor e anotações para os anciãos
 
-Dois pacotes, só no app Visita SC (nada no Analisador nem no Conversor). Sem mudança no banco de dados.
+Dois pacotes. O Pacote 1 é o que você pediu para corrigir. O Pacote 2 responde à sua pergunta sobre os anciãos e só é feito se você aprovar.
 
-## O que encontrei hoje
+## O que conferi antes de planejar
 
-- Cada assunto local já tem o seu quadro com "Quem indicou", "Fontes" e "Anotações", mas os cartões "Informações adicionais dos anciãos" e "Resposta do SC" só valem para o tópico inteiro.
-- No celular não há índice de tópicos (só em tablet deitado). A Tela cheia já tem "Anterior / Próximo".
+- O app tem um único editor com barra de ferramentas. Ele é usado em: Esboços, Estudo e Anotações, Anotações de pastoreio, Pauta dos anciãos e na área da esposa. Corrigindo o editor, a correção vale em todos esses lugares de uma vez.
+- Os campos de texto simples (sem barra de ferramentas), como observações de refeições e transporte, não têm formatação e continuam como estão.
+- No Analisador, a falha dos pioneiros especiais acontece porque o cartão dessas pessoas é confundido com um documento de totais na tela "Conferir importação".
+- No leitor de PDF das duas ferramentas, a leitura de arquivos protegidos está desligada desde a mudança do leitor compartilhado.
+- Ainda não reproduzi a perda de formatação num celular de verdade. Por isso o primeiro passo do Pacote 1 é reproduzir a falha no teste antes de corrigir.
 
-## Pacote 1 — Cartões por assunto local (pedido 01)
+## Pacote 1 — Correções
 
-Cada assunto local passa a aceitar os seus próprios cartões:
+### 1A. Formatação que permanece (igual ao Word)
 
-- Informações adicionais dos anciãos (com as perguntas e as respostas de cada ancião, igual ao cartão de hoje)
-- Resposta do SC (texto e anexos, igual ao cartão de hoje)
+Como vai funcionar em todo editor do app, para o superintendente e para a esposa:
 
-Como funciona:
+- Com texto selecionado: aplica no trecho (como hoje).
+- Sem seleção: a escolha fica ligada e vale para tudo o que for digitado depois.
+- Ao dar Enter: a linha nova continua com a mesma formatação.
+- Só desliga quando você toca de novo no botão, escolhe "Padrão"/"Automática" ou usa "Limpar formatação".
+- Ao tocar em outro ponto do texto, o editor assume a formatação daquele ponto (igual ao Word).
 
-- No modo Montar, cada assunto mostra dois botões: "+ Informações dos anciãos" e "+ Resposta do SC". Tocar de novo retira (com confirmação se já houver conteúdo).
-- No modo Preparar e na Leitura, esses cartões aparecem dentro do quadro do assunto, logo abaixo das Anotações.
-- Os anciãos respondem dentro do assunto certo; o SC responde assunto por assunto.
-- A Tela cheia, a aba Pauta do Resumo da Semana e o PDF mostram a resposta do SC junto do assunto.
-- Os cartões gerais do tópico continuam existindo como hoje. Nada do que já foi escrito muda de lugar.
-- Se um assunto for apagado no Programa dos anciãos, os cartões dele não se perdem: passam a aparecer como cartões soltos do tópico.
+Vale para todos os itens da caixa de ferramentas:
 
-```text
-┌──────────────────────────────┐
-│ 4  Assunto local        10min│
-│ ──────────────────────────── │
-│ ┌──────────────────────────┐ │
-│ │ 4.1 — Limpeza do Salão   │ │
-│ │ Quem indicou: João       │ │
-│ │ Fontes: od cap. 11       │ │
-│ │ Anotações                │ │
-│ │ [ texto…               ] │ │
-│ │ ┌──────────────────────┐ │ │
-│ │ │ 👥 Informações dos   │ │ │
-│ │ │    anciãos · 3 resp. │ │ │
-│ │ └──────────────────────┘ │ │
-│ │ ┌──────────────────────┐ │ │
-│ │ │ ✍ Resposta do SC     │ │ │
-│ │ │ [ texto…  📎 anexo ] │ │ │
-│ │ └──────────────────────┘ │ │
-│ └──────────────────────────┘ │
-│ ┌──────────────────────────┐ │
-│ │ 4.2 — Territórios        │ │
-│ │ Quem indicou: Pedro      │ │
-│ │ (Montar)                 │ │
-│ │ [+ Inf. dos anciãos]     │ │
-│ │ [+ Resposta do SC]       │ │
-│ └──────────────────────────┘ │
-└──────────────────────────────┘
-```
-
-Limite: um tópico aceita até 12 cartões no total (regra atual, mantida para não quebrar versões já instaladas). Isso cobre 5 assuntos com os dois cartões cada. Ao chegar no limite, o botão avisa em vez de falhar.
-
-### Título livre nas "Fontes de matéria" (novo pedido 02)
-No cartão "Fontes de matéria", o rótulo "Anotações" passa a ser editável nos modos Preparar e Montar: toque no nome e escreva outro título ou frase (ex.: "Pontos para comentar"). Em branco, volta a ser "Anotações". O novo nome aparece para os anciãos, na Tela cheia e no PDF.
-
-### "Tema / Assunto" com formatação (novo pedido 03)
-Em "Informações do SC", o campo "Tema / Assunto" ganha a mesma barra de formatação das anotações (negrito, itálico, sublinhado, cores, listas e versículos clicáveis). O texto já escrito continua lá.
+| Grupo | Itens | Depois do Enter |
+|---|---|---|
+| Letra | Tamanho, Fonte, Cor da fonte, Cor do fundo, Marca-texto | Continua |
+| Estilo | Negrito, Itálico, Sublinhado, Subscrito, Sobrescrito, Código | Continua |
+| Parágrafo | Alinhamento, Recuo, 1ª linha/deslocado, Citação | Continua |
+| Listas | Marcadores, Numerada, Tarefas | Continua (Enter em item vazio sai da lista, como hoje) |
+| Título e Subtítulo | — | A linha seguinte volta a "Texto normal", como no Word |
 
 ```text
 ┌──────────────────────────────┐
-│ ℹ INFORMAÇÕES DO SC          │
-│ Tema / Assunto               │
-│ [ **Zelo** pelo ministério ] │
+│ Esboço                       │
 │ ──────────────────────────── │
-│ 📚 FONTES DE MATÉRIA         │
-│ 📖 A Sentinela 15/2 p.15  ›  │
-│ Pontos para comentar  ✎      │ ← era "Anotações"
-│ [ texto…                   ] │
-│ ──────────────────────────── │
-│  B  I  U  🎨  ≡   (teclado)  │
+│ Texto normal (16)            │
+│                              │
+│ Ponto em 12, negrito, azul   │
+│ ↵                            │
+│ continua em 12, negrito,     │
+│ azul até você desligar|      │
+│                              │
+├──────────────────────────────┤
+│ ↶ Aa [12▾] T̲ [B] I  U  ⋯    │
+│        ▲    ▲   ▲            │
+│      aceso aceso aceso       │
 └──────────────────────────────┘
 ```
 
-## Pacote 2 — Visualização mais intuitiva (sugestões do pedido 02)
+Os botões ficam acesos enquanto a formatação está ligada, mesmo numa linha ainda vazia. O texto já salvo não é alterado.
 
-Quatro melhorias, pensadas para uso com uma mão durante a reunião. Todas são só de apresentação; nenhuma muda o conteúdo salvo.
+### 1B. Analisador — pioneiros especiais e missionários
 
-### A + B. Roteiro em uma linha (não ocupa a tela)
-Respondendo à sua dúvida: a lista aberta ocuparia espaço demais, sim. Por isso ela fica fechada. No topo sobra só uma linha fina e fixa com os números dos tópicos, destacando onde você está. Tocar num número leva ao tópico. Tocar em "☰" abre o Roteiro completo como folha que sobe de baixo (padrão iOS/One UI) e fecha sozinha ao escolher.
+- A importação deixa de travar quando um cartão tem "Pioneiro especial" ou "Missionário em campo" marcado.
+- Essas pessoas entram no grupo dos Pioneiros regulares e são contadas no card "Pioneiros regulares" (com a indicação "Pioneiro especial" ou "Missionário" no nome).
+- Os números dos S-21 delas (horas, estudos, "relatou") ficam fora dos totais do grupo, dos cards e da congregação: Totais mensais, Conferência dos totais, médias, PDF dos grupos e "Enviar para a Pauta".
+- O cartão da pessoa continua visível e editável, com um aviso "Não entra nos totais".
+- O Conversor S-21 continua exportando essas pessoas como hoje.
+
+### 1C. Analisador e Conversor — PDFs S-21 protegidos
+
+- PDF com proteção contra edição/cópia (o caso comum): volta a ser lido direto, sem pedir nada.
+- PDF com o conteúdo embaralhado pela proteção: passa a ser lido pelo segundo leitor, que sabe abrir esse tipo.
+- PDF que exige senha para abrir: a ferramenta pede a senha na hora e lê o arquivo. Sem a senha não existe forma de ler; o arquivo aparece em "Não lidos" com essa explicação.
+- Vale para importar vários arquivos e para "Trocar cartão".
+
+### Conferência do Pacote 1
+
+- Testes automáticos novos para cada regra (formatação após Enter, especiais fora dos totais e dentro dos pioneiros regulares, PDF protegido lido).
+- Conferência em tamanho de celular e de computador, sem imagens, para poupar créditos.
+- "O que há de novo" e Ajuda atualizados. A versão do app continua 6.2.0 (59) se ela ainda não foi enviada à Play Store; se já foi, me avise e subo para a próxima.
+- As ferramentas do site sobem de versão interna para os navegadores pegarem os arquivos novos.
+
+## Pacote 2 — Anotações e Esboços para os anciãos (sua pergunta 02)
+
+Resposta curta: é viável e barato.
+
+- Hoje 8 contas guardam 30 esboços, ocupando cerca de 0,5 MB. Mesmo que as 146 contas de anciãos usassem no mesmo ritmo, seriam por volta de 10 MB. O custo vem do uso, não da quantidade de contas.
+- "Estudo e Anotações" fica guardado só no aparelho, então não custa nada no servidor.
+- O banco de dados já permite que cada conta guarde os seus próprios esboços. Falta só liberar as telas no menu dos anciãos. Não precisa mudar o banco.
+
+O que seria feito:
 
 ```text
- Fechado (1 linha, fixa)          Aberto (toque em ☰)
-┌──────────────────────────────┐ ┌──────────────────────────────┐
-│ ☰ ① ② ③ [④ Assunto local] ⑤ │ │ (pauta escurecida atrás)     │
-│ ──────────────────────────── │ │ ╭──────────────────────────╮ │
-│ 4.1 — Limpeza do Salão       │ │ │        ▬▬                │ │
-│ Quem indicou: João           │ │ │ Roteiro · 50 min         │ │
-│ …                            │ │ │ ① Encorajamento    15m ✓ │ │
-│                              │ │ │ ② Cartas da filial  5m ✓ │ │
-│                              │ │ │ ③ Recomendações 20m 2 👤 │ │
-│                              │ │ │ ④ Assunto local 10m 3 💬 │ │
-│                              │ │ │ ⑤ Leitura do SC          │ │
-│                              │ │ ╰──────────────────────────╯ │
-└──────────────────────────────┘ └──────────────────────────────┘
- ✓ = já tratado (marca só no seu aparelho)   💬 = respostas dos anciãos
+┌──────────────────────────────┐
+│ ☰  Menu do ancião            │
+│ ──────────────────────────── │
+│ 🏠 Início                    │
+│ 📅 Programa da visita        │
+│ 📋 Pauta da reunião          │
+│ ──────────────────────────── │
+│ 📝 Esboços            (novo) │
+│ 🎓 Estudo e Anotações (novo) │
+└──────────────────────────────┘
 ```
 
-### C. Leitura "limpa", com o essencial primeiro
-- Cartão vazio não ocupa espaço na Leitura (aparece só em Preparar).
-- Cada cartão ganha uma cor suave e um rótulo curto por tipo: do SC, dos anciãos, só você.
-- Selo "Novo" nas respostas dos anciãos que chegaram depois da última vez que você abriu (controle guardado no aparelho).
-- Botões "Abrir tudo / Recolher tudo" ao lado de "Tela cheia".
+- "Esboços": os mesmos recursos do superintendente (pastas, tópicos com tempo, anexos, Word), guardados na conta do ancião e sincronizados.
+- "Estudo e Anotações": igual ao do superintendente, guardado no aparelho, com Back-up.
+- As Notas Privadas e as considerações de campo do superintendente continuam exclusivas dele.
 
-### D. Tela cheia como "um tópico por vez"
-Opção na Tela cheia para mostrar um tópico por tela, com barra de progresso ("Tópico 4/5"), deslizar para os lados e os botões Anterior/Próximo embaixo, na zona do polegar. A opção "todos em lista" continua disponível.
-
-Se preferir, posso executar só parte do Pacote 2.
-
-## Como garanto que nada quebra
-
-- Mesmo caminho de salvar, enviar aos anciãos, respostas e trabalho sem internet; nenhum deles é reescrito.
-- Pautas já salvas e modelos de pauta abrem iguais.
-- Testes automáticos novos para a regra "cartão pertence ao assunto" e para o caso do assunto apagado, mais os testes atuais da Pauta.
-- A versão continua 6.2.0 (59), como você pediu; só acrescento as novidades na lista "O que há de novo" dessa versão (por público) e na Ajuda.
-
-## Uma conta para cada ancião: é viável? (pergunta 04, sem execução neste plano)
-
-Hoje: 218 contas (47 superintendentes e 146 anciãos), 376 congregações ativas e o banco inteiro ocupa 27 MB. Só coordenador, secretário e superintendente de serviço criam conta; os demais anciãos entram pelo código da congregação.
-
-- Custo: a documentação do Lovable Cloud não cobra por conta criada; o gasto vem do uso (consultas, tráfego, arquivos e tempo do banco). Uma conta parada quase não pesa. Com 20 a 30 anciãos em 376 congregações seriam cerca de 9 mil contas, usadas em poucas semanas a cada seis meses, espalhadas pelo calendário das visitas. Não consigo confirmar daqui o valor exato em créditos; o gasto real aparece em Mais → Uso → "Run credits".
-- O que pesa de verdade não é o custo, é o cuidado: mais e-mails e senhas esquecidas para atender, anciãos que mudam de congregação ou deixam de servir (quem remove a conta?) e mais dados pessoais guardados.
-- Minha recomendação: é viável e saudável desde que a conta seja opcional, criada pelo código da congregação, com o coordenador ou o SC podendo remover, e mantendo o acesso por código como está. O ganho seria respostas da Pauta com nome certo e em qualquer aparelho. Se quiser, monto um plano separado só para isso.
+Um ponto para você decidir: hoje só a comissão de serviço (coordenador, secretário e superintendente de serviço) tem conta própria; não existe nenhuma conta separada para o corpo de anciãos. Então os esboços ficariam por conta: quem entra com o mesmo acesso vê as mesmas anotações. Anotações realmente individuais para cada ancião dependem da "conta por ancião", que ficou adiada.
 
 ## Detalhes técnicos
 
-- `src/lib/elder-agenda/agenda.ts`: campo opcional `forItem` (id do assunto local) em `AgendaCard`, aceito só para `eldersInfo` e `scReply`; `normalizeCard` preserva; helpers puros `cardsForItem(block, itemId)` e `topLevelCards(block, auto)` (cartão com `forItem` sem assunto correspondente volta a ser de nível do tópico). Os cartões continuam na lista plana `block.cards`, então `mergeAgenda`, `mergeScAgenda`, `elderView`, `withoutPrivate`, `responseIds` e `removedCloudPaths` não mudam.
-- `MAX_CARDS` fica em 12: versões instaladas cortam em 12 ao salvar, e aumentar poderia apagar cartões.
-- Uma versão antiga do app, ao salvar como SC, descarta `forItem`; os cartões viram cartões soltos do tópico (conteúdo preservado). Registrar isso em `src/components/elder-agenda/AGENTS.md`.
-- `ElderAgendaView.tsx`: no bloco `c.type === "local"`, renderizar os cartões filhos com o `cardView` existente; botões de adicionar/retirar no modo Montar; `cardsView` e `buildCardRow` usam `topLevelCards`.
-- `ElderAgendaFullscreen.tsx`, `agenda-pdf.ts` (resposta do SC sob o assunto; respostas dos anciãos seguem na folha separada, com o nome do assunto), `ElderAgendaDashboardCard.tsx` (contagens).
-- `applyTemplate`/modelos de pauta: `forItem` aponta para assunto de uma visita, então é removido ao guardar como modelo.
-- Pacote 2: estado só no aparelho (mapa `agenda-open` existente, mais chaves novas para "visto por último" e modo da Tela cheia); faixa fixa com `IntersectionObserver` montado em efeito (sem diferença entre servidor e aparelho); deslizar com CSS scroll-snap, como no painel.
-- Textos novos em `pt.json`, `es.json`, `en.json`; testes em `agenda.test.ts` e `agenda-pdf.test.ts`.
-- Título das anotações em "Fontes de matéria": reutiliza o campo `subject` já existente no cartão `links` (máx. 300; vazio = "Anotações"), porque todas as versões instaladas já o preservam e os merges já o copiam.
-- Tema/Assunto formatado: novo campo opcional `subjectHtml` no cartão `notes`; `subject` continua guardando a versão em texto simples (até 300) para versões antigas e buscas. `mergeAgenda`, `elderView` e `stripForTemplate` passam a copiar `subjectHtml`; Leitura, Tela cheia e PDF mostram o formatado quando existir. Usa o `richField`/`scField` e o sanitizador de notas já existentes.
-- Versão permanece 6.2.0 (59); sem alteração em `package.json`/`build.gradle`.
+- Editor: nova extensão em `src/components/notes/extensions/` que guarda a formatação pendente no próprio estado do editor (não depende só dos storedMarks, que o teclado do Android descarta), reaplica no texto digitado e na linha criada pelo Enter, e é limpa ao desmarcar ou mudar o cursor de lugar. `RichNoteToolbar.tsx` passa a ler o estado aceso dessa extensão. HTML salvo e formato de sincronização não mudam.
+- Analisador: `readPdf`/`stageFiles` em `Analisador/app.js` só tratam como documento à parte os tipos `s88`, `a2`, `s1` e `totals`; `analyzer.js` ganha um único teste "fora dos totais" (`special` = `sp`/`fm`) usado por `monthlyTotals`, `totalsCheck`, médias e `exportTiles`, e `rpSummary`/contagem de pioneiros regulares passa a incluí-los. Tela, PDFs e Pauta usam o mesmo seletor.
+- PDFs protegidos: `S21_Export/document-reader.js` abre com `ignoreEncryption: true`; quando o documento está cifrado, os campos são lidos pelo pdf.js (que decifra) em vez do pdf-lib; `PasswordException` abre o pedido de senha. Arquivo compartilhado: conferir as duas ferramentas e atualizar as listas dos dois service workers junto com o `?v=`.
+- Testes em `ferramentas-testes` e ao lado dos testes do editor. Achados do Project monitoring são marcados como resolvidos depois da conferência.
+- Pacote 2: liberar `/consideracoes-campo` (só esboços) e `/estudo-pessoal` para `role === "elder"`, itens novos no menu de `_app.tsx`, sem migração.
