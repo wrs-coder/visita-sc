@@ -149,6 +149,34 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         ],
       },
       {
+        title: "Pauta: cartões por assunto local", audience: ["super", "elder"],
+        items: [
+          "Em “Assunto local”, cada assunto pode ter os seus próprios cartões “Informações adicionais dos anciãos” e “Resposta do SC”. O superintendente liga cada um no modo Montar, em “Cartões por assunto”.",
+          "Os anciãos respondem dentro do assunto certo, e a resposta do superintendente aparece junto dele na tela, na Tela cheia e no PDF.",
+        ],
+      },
+      {
+        title: "Pauta: títulos e formatação", audience: ["super"],
+        items: [
+          "Em “Fontes de matéria”, o nome “Anotações” pode ser trocado por outro título ou frase.",
+          "Em “Informações do SC”, o “Tema / Assunto” aceita a mesma formatação das anotações.",
+        ],
+      },
+      {
+        title: "Pauta mais fácil de acompanhar", audience: ["super", "elder"],
+        items: [
+          "Uma linha com os números dos tópicos mostra onde você está; o botão “Roteiro” abre a lista completa, com minutos e respostas, e permite marcar o que já foi tratado.",
+          "“Abrir tudo” e “Recolher tudo” ficam ao lado de “Tela cheia”. Cartão sem nada escrito não ocupa mais espaço na leitura.",
+          "Na Tela cheia, “Um tópico por vez” mostra um tópico por tela, com barra de progresso; deslize para os lados ou use Anterior e Próximo.",
+        ],
+      },
+      {
+        title: "Pauta: respostas novas", audience: ["super"],
+        items: [
+          "As respostas dos anciãos que chegaram depois da última vez que você abriu a pauta aparecem marcadas como novas.",
+        ],
+      },
+      {
         title: "Excluir circuito ou conta", audience: ["super"],
         items: [
           "Em Meu Perfil → Configurações, a “Zona de exclusão” permite excluir um circuito (suas congregações, visitas e contas de anciãos) ou a conta inteira.",

@@ -2493,7 +2493,36 @@
     "itemPh": "Notas de este asunto",
     "suggestedBy": "Quién lo propuso",
     "sources": "Fuentes",
-    "untitled": "Asunto"
+    "untitled": "Asunto",
+    "perItem": "Tarjetas por asunto",
+    "addElders": "Información de los ancianos",
+    "addReply": "Respuesta del SC",
+    "removeFilled": "¿Quitar “{{card}}” de “{{subject}}”? Lo que ya se escribió o respondió allí se borrará.",
+    "limit": "Límite de {{max}} tarjetas por tema.",
+    "notesTitle": "Título de las anotaciones",
+    "notesTitlePh": "Anotaciones"
+  },
+  "agendaNav": {
+    "open": "Guion",
+    "title": "Guion de la reunión",
+    "total": "{{min}} min",
+    "topics": "Temas de la agenda",
+    "markDone": "Marcar como tratado",
+    "unmarkDone": "Desmarcar tratado",
+    "doneHint": "La marca ✓ queda solo en este dispositivo.",
+    "items_one": "{{count}} punto",
+    "items_other": "{{count}} puntos",
+    "responses_one": "{{count}} respuesta",
+    "responses_other": "{{count}} respuestas",
+    "fresh_one": "{{count}} nueva",
+    "fresh_other": "{{count}} nuevas",
+    "expandAll": "Abrir todo",
+    "collapseAll": "Contraer todo",
+    "oneTopic": "Un tema a la vez",
+    "allTopics": "Todos en lista",
+    "topicOf": "Tema {{n}} de {{total}}",
+    "empty": "vacío",
+    "write": "Escribir"
   },
   "account": {
     "devices": {

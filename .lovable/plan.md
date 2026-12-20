@@ -1,118 +1,140 @@
-# Visita SC — conta, aparelhos e circuitos
+# Pauta dos anciãos: cartões por assunto local e visualização mais clara
 
-## O que eu conferi
+Dois pacotes, só no app Visita SC (nada no Analisador nem no Conversor). Sem mudança no banco de dados.
 
-- Hoje o servidor recusou a renovação da sua conta e você entrou de novo com a senha. A sua conta tem só uma entrada guardada no servidor; as anteriores foram apagadas. Outros usuários mantêm a mesma entrada há meses.
-- O botão **Sair** encerra hoje a conta em todos os aparelhos e navegadores. É a causa mais provável do login diário (não consegui confirmar no registro, que só guarda as últimas horas).
-- O circuito hoje é apenas um texto no seu perfil. As congregações pertencem direto à sua conta, com limite de 9 ativas.
-- Não existe hoje lista de aparelhos, nem exclusão de conta ou de circuito para o superintendente.
-- A visita do substituto é a "Visita SCS". O lembrete diário de modelos não a diferencia das outras.
+## O que encontrei hoje
 
-## Pacote 1 — conta e aparelhos
+- Cada assunto local já tem o seu quadro com "Quem indicou", "Fontes" e "Anotações", mas os cartões "Informações adicionais dos anciãos" e "Resposta do SC" só valem para o tópico inteiro.
+- No celular não há índice de tópicos (só em tablet deitado). A Tela cheia já tem "Anterior / Próximo".
 
-### 1.1 "Sair" encerra só este aparelho
-Sair passa a desconectar apenas o aparelho onde foi tocado. Os outros continuam conectados. O aviso extra de "conta recusada" que eu tinha proposto fica fora, como você pediu.
+## Pacote 1 — Cartões por assunto local (pedido 01)
 
-### 1.2 Aparelhos conectados (Configurações → Meu Perfil)
+Cada assunto local passa a aceitar os seus próprios cartões:
 
-```text
-┌──────────────────────────────┐
-│ ←  Meu Perfil                │
-├──────────────────────────────┤
-│ APARELHOS CONECTADOS         │
-│ ┌──────────────────────────┐ │
-│ │ 📱 Galaxy A54 · Android  │ │
-│ │ Este aparelho            │ │
-│ ├──────────────────────────┤ │
-│ │ 💻 Chrome · Windows      │ │
-│ │ Usado ontem, 21:40       │ │
-│ │              [Desconectar]│ │
-│ ├──────────────────────────┤ │
-│ │ 📱 Moto G35 · Android    │ │
-│ │ Usado há 12 dias         │ │
-│ │              [Desconectar]│ │
-│ └──────────────────────────┘ │
-│ [ Desconectar todos os outros ]│
-└──────────────────────────────┘
-```
+- Informações adicionais dos anciãos (com as perguntas e as respostas de cada ancião, igual ao cartão de hoje)
+- Resposta do SC (texto e anexos, igual ao cartão de hoje)
 
-- Cada aparelho se identifica ao entrar (modelo ou navegador) e mostra a última vez em que foi usado.
-- Desconectar encerra a conta só naquele aparelho; os dados já baixados nele ficam protegidos pelo PIN, como hoje.
-- A lista precisa de internet; sem sinal mostra a última lista vista.
-- Aparelhos que entraram antes desta versão aparecem como "Aparelho sem nome" até abrirem o app atualizado.
+Como funciona:
 
-### 1.3 Sem lembrete de modelos na Visita SCS
-Visitas marcadas como do Substituto do Superintendente deixam de entrar no lembrete diário de "visita sem modelos". As demais continuam iguais.
-
-## Pacote 2 — circuitos e exclusões
-
-### 2.1 Mais de um circuito
-- Em Meu Perfil, a parte "Circuito" vira uma lista: adicionar, renomear e escolher o circuito ativo.
-- O seu circuito atual vira o primeiro da lista e todas as congregações e visitas de hoje ficam nele, sem você fazer nada.
-- Com dois ou mais circuitos, aparece um seletor no topo do app:
+- No modo Montar, cada assunto mostra dois botões: "+ Informações dos anciãos" e "+ Resposta do SC". Tocar de novo retira (com confirmação se já houver conteúdo).
+- No modo Preparar e na Leitura, esses cartões aparecem dentro do quadro do assunto, logo abaixo das Anotações.
+- Os anciãos respondem dentro do assunto certo; o SC responde assunto por assunto.
+- A Tela cheia, a aba Pauta do Resumo da Semana e o PDF mostram a resposta do SC junto do assunto.
+- Os cartões gerais do tópico continuam existindo como hoje. Nada do que já foi escrito muda de lugar.
+- Se um assunto for apagado no Programa dos anciãos, os cartões dele não se perdem: passam a aparecer como cartões soltos do tópico.
 
 ```text
 ┌──────────────────────────────┐
-│ ☰  Visita SC   [ BA-12 ▾ ] 🔔│
-├──────────────────────────────┤
-│  ┌────────────────────────┐  │
-│  │ ● BA-12  (ativo)       │  │
-│  │ ○ BA-07                │  │
-│  │ ＋ Novo circuito        │  │
-│  └────────────────────────┘  │
+│ 4  Assunto local        10min│
+│ ──────────────────────────── │
+│ ┌──────────────────────────┐ │
+│ │ 4.1 — Limpeza do Salão   │ │
+│ │ Quem indicou: João       │ │
+│ │ Fontes: od cap. 11       │ │
+│ │ Anotações                │ │
+│ │ [ texto…               ] │ │
+│ │ ┌──────────────────────┐ │ │
+│ │ │ 👥 Informações dos   │ │ │
+│ │ │    anciãos · 3 resp. │ │ │
+│ │ └──────────────────────┘ │ │
+│ │ ┌──────────────────────┐ │ │
+│ │ │ ✍ Resposta do SC     │ │ │
+│ │ │ [ texto…  📎 anexo ] │ │ │
+│ │ └──────────────────────┘ │ │
+│ └──────────────────────────┘ │
+│ ┌──────────────────────────┐ │
+│ │ 4.2 — Territórios        │ │
+│ │ Quem indicou: Pedro      │ │
+│ │ (Montar)                 │ │
+│ │ [+ Inf. dos anciãos]     │ │
+│ │ [+ Resposta do SC]       │ │
+│ └──────────────────────────┘ │
 └──────────────────────────────┘
 ```
 
-- Congregações, itinerário, visitas, cronograma e Grandes Eventos mostram só o circuito ativo.
-- Modelos, pacotes de visita, esboços, anotações e preferências continuam os mesmos para todos os circuitos.
-- O limite de 9 congregações ativas passa a valer por circuito.
-- Com um circuito só, o seletor não aparece e o app fica como hoje.
-- O circuito ativo é lembrado em cada aparelho; anciãos e esposa não percebem mudança.
+Limite: um tópico aceita até 12 cartões no total (regra atual, mantida para não quebrar versões já instaladas). Isso cobre 5 assuntos com os dois cartões cada. Ao chegar no limite, o botão avisa em vez de falhar.
 
-### 2.2 Itinerário avisa semanas ocupadas em outro circuito
+### Título livre nas "Fontes de matéria" (novo pedido 02)
+No cartão "Fontes de matéria", o rótulo "Anotações" passa a ser editável nos modos Preparar e Montar: toque no nome e escreva outro título ou frase (ex.: "Pontos para comentar"). Em branco, volta a ser "Anotações". O novo nome aparece para os anciãos, na Tela cheia e no PDF.
 
-```text
-│ 14–20 dez  Central           │
-│ 21–27 dez  — livre —         │
-│            ⚑ BA-07: Visita   │
-│              Jardim América  │
-│ 28 dez–3 jan  Pioneiros      │
-```
-
-A marca aparece na lista e no calendário do mês, só para consulta; tocar nela oferece trocar para aquele circuito.
-
-### 2.3 Excluir circuito e excluir conta (Meu Perfil, no fim da tela)
+### "Tema / Assunto" com formatação (novo pedido 03)
+Em "Informações do SC", o campo "Tema / Assunto" ganha a mesma barra de formatação das anotações (negrito, itálico, sublinhado, cores, listas e versículos clicáveis). O texto já escrito continua lá.
 
 ```text
-│ ZONA DE EXCLUSÃO             │
-│ ┌──────────────────────────┐ │
-│ │ Excluir circuito BA-07   │ │
-│ │ Apaga as congregações e  │ │
-│ │ os anciãos deste circuito│ │
-│ ├──────────────────────────┤ │
-│ │ Excluir minha conta      │ │
-│ │ Apaga tudo, de todos os  │ │
-│ │ circuitos                │ │
-│ └──────────────────────────┘ │
+┌──────────────────────────────┐
+│ ℹ INFORMAÇÕES DO SC          │
+│ Tema / Assunto               │
+│ [ **Zelo** pelo ministério ] │
+│ ──────────────────────────── │
+│ 📚 FONTES DE MATÉRIA         │
+│ 📖 A Sentinela 15/2 p.15  ›  │
+│ Pontos para comentar  ✎      │ ← era "Anotações"
+│ [ texto…                   ] │
+│ ──────────────────────────── │
+│  B  I  U  🎨  ≡   (teclado)  │
+└──────────────────────────────┘
 ```
 
-- **Excluir circuito:** apaga as congregações daquele circuito, suas visitas e tudo o que pertence a elas, e as contas dos anciãos dessas congregações. Modelos, esboços, anotações pessoais e os outros circuitos ficam. Se for o único circuito, a conta continua, vazia de congregações.
-- **Excluir minha conta:** apaga todos os circuitos, congregações, anciãos, visitas, modelos, esboços, anotações, recados, o acesso da esposa e a própria conta, e limpa este aparelho.
-- Nos dois casos: a tela mostra quantas congregações e anciãos serão apagados, oferece fazer o Back-up antes, pede a senha e que você digite o nome do circuito (ou EXCLUIR). Não tem como desfazer.
-- Só funciona com internet, porque precisa ser confirmado no servidor.
+## Pacote 2 — Visualização mais intuitiva (sugestões do pedido 02)
 
-## Fechamento de cada pacote
-Testes das regras novas (sair só deste aparelho, lembrete sem Visita SCS, filtro por circuito ativo, limite por circuito, o que cada exclusão apaga e o que preserva), todos os testes do projeto, Ajuda e "O que há de novo". Versão: se a 6.1.6 (58) ainda não foi enviada à Play Store, o Pacote 1 entra nela; o Pacote 2 sai como 6.2.0.
+Quatro melhorias, pensadas para uso com uma mão durante a reunião. Todas são só de apresentação; nenhuma muda o conteúdo salvo.
 
-## O que não muda
-Analisador e Conversor S-21; leitura sem internet; PIN; modelos e dados já lançados.
+### A + B. Roteiro em uma linha (não ocupa a tela)
+Respondendo à sua dúvida: a lista aberta ocuparia espaço demais, sim. Por isso ela fica fechada. No topo sobra só uma linha fina e fixa com os números dos tópicos, destacando onde você está. Tocar num número leva ao tópico. Tocar em "☰" abre o Roteiro completo como folha que sobe de baixo (padrão iOS/One UI) e fecha sozinha ao escolher.
+
+```text
+ Fechado (1 linha, fixa)          Aberto (toque em ☰)
+┌──────────────────────────────┐ ┌──────────────────────────────┐
+│ ☰ ① ② ③ [④ Assunto local] ⑤ │ │ (pauta escurecida atrás)     │
+│ ──────────────────────────── │ │ ╭──────────────────────────╮ │
+│ 4.1 — Limpeza do Salão       │ │ │        ▬▬                │ │
+│ Quem indicou: João           │ │ │ Roteiro · 50 min         │ │
+│ …                            │ │ │ ① Encorajamento    15m ✓ │ │
+│                              │ │ │ ② Cartas da filial  5m ✓ │ │
+│                              │ │ │ ③ Recomendações 20m 2 👤 │ │
+│                              │ │ │ ④ Assunto local 10m 3 💬 │ │
+│                              │ │ │ ⑤ Leitura do SC          │ │
+│                              │ │ ╰──────────────────────────╯ │
+└──────────────────────────────┘ └──────────────────────────────┘
+ ✓ = já tratado (marca só no seu aparelho)   💬 = respostas dos anciãos
+```
+
+### C. Leitura "limpa", com o essencial primeiro
+- Cartão vazio não ocupa espaço na Leitura (aparece só em Preparar).
+- Cada cartão ganha uma cor suave e um rótulo curto por tipo: do SC, dos anciãos, só você.
+- Selo "Novo" nas respostas dos anciãos que chegaram depois da última vez que você abriu (controle guardado no aparelho).
+- Botões "Abrir tudo / Recolher tudo" ao lado de "Tela cheia".
+
+### D. Tela cheia como "um tópico por vez"
+Opção na Tela cheia para mostrar um tópico por tela, com barra de progresso ("Tópico 4/5"), deslizar para os lados e os botões Anterior/Próximo embaixo, na zona do polegar. A opção "todos em lista" continua disponível.
+
+Se preferir, posso executar só parte do Pacote 2.
+
+## Como garanto que nada quebra
+
+- Mesmo caminho de salvar, enviar aos anciãos, respostas e trabalho sem internet; nenhum deles é reescrito.
+- Pautas já salvas e modelos de pauta abrem iguais.
+- Testes automáticos novos para a regra "cartão pertence ao assunto" e para o caso do assunto apagado, mais os testes atuais da Pauta.
+- A versão continua 6.2.0 (59), como você pediu; só acrescento as novidades na lista "O que há de novo" dessa versão (por público) e na Ajuda.
+
+## Uma conta para cada ancião: é viável? (pergunta 04, sem execução neste plano)
+
+Hoje: 218 contas (47 superintendentes e 146 anciãos), 376 congregações ativas e o banco inteiro ocupa 27 MB. Só coordenador, secretário e superintendente de serviço criam conta; os demais anciãos entram pelo código da congregação.
+
+- Custo: a documentação do Lovable Cloud não cobra por conta criada; o gasto vem do uso (consultas, tráfego, arquivos e tempo do banco). Uma conta parada quase não pesa. Com 20 a 30 anciãos em 376 congregações seriam cerca de 9 mil contas, usadas em poucas semanas a cada seis meses, espalhadas pelo calendário das visitas. Não consigo confirmar daqui o valor exato em créditos; o gasto real aparece em Mais → Uso → "Run credits".
+- O que pesa de verdade não é o custo, é o cuidado: mais e-mails e senhas esquecidas para atender, anciãos que mudam de congregação ou deixam de servir (quem remove a conta?) e mais dados pessoais guardados.
+- Minha recomendação: é viável e saudável desde que a conta seja opcional, criada pelo código da congregação, com o coordenador ou o SC podendo remover, e mantendo o acesso por código como está. O ganho seria respostas da Pauta com nome certo e em qualquer aparelho. Se quiser, monto um plano separado só para isso.
 
 ## Detalhes técnicos
-- `use-auth.tsx`: `signOut({ scope: "local" })`.
-- Aparelhos: tabela `account_devices` (user_id, session_id do token, rótulo, plataforma, last_seen_at), só o dono lê e grava; funções de servidor autenticadas para listar e revogar (apagam a sessão no serviço de login pelo session_id e a linha). Rótulo via Capacitor Device no Android e navegador/sistema na web.
-- `visit-template-reminder.ts`: `pickVisitsNeedingTemplates` ignora `title === "Visita SCS"`.
-- Circuitos: tabela `circuits` (superintendent_id, name, sort_order) só do dono; coluna `circuit_id` anulável em `congregations`, `itinerary_weeks`, `circuit_schedule_events` e `circuit_big_events`, preenchida com o circuito criado a partir de `profiles.circuit` (que continua existindo como nome do circuito ativo, para telas e PDFs atuais). Trigger do limite de 9 passa a contar por `circuit_id`. Circuito ativo em localStorage por usuário; filtros aplicados nas leituras locais e no espelho.
-- Exclusões: funções de servidor autenticadas que revalidam a senha, conferem o dono e apagam em ordem (visitas e filhos, papéis e contas dos anciãos, congregações, depois o resto na exclusão de conta), registrando as remoções para a sincronização dos aparelhos.
 
-## Ideia opcional
-Mover uma congregação de um circuito para outro, para ajustes de território.
+- `src/lib/elder-agenda/agenda.ts`: campo opcional `forItem` (id do assunto local) em `AgendaCard`, aceito só para `eldersInfo` e `scReply`; `normalizeCard` preserva; helpers puros `cardsForItem(block, itemId)` e `topLevelCards(block, auto)` (cartão com `forItem` sem assunto correspondente volta a ser de nível do tópico). Os cartões continuam na lista plana `block.cards`, então `mergeAgenda`, `mergeScAgenda`, `elderView`, `withoutPrivate`, `responseIds` e `removedCloudPaths` não mudam.
+- `MAX_CARDS` fica em 12: versões instaladas cortam em 12 ao salvar, e aumentar poderia apagar cartões.
+- Uma versão antiga do app, ao salvar como SC, descarta `forItem`; os cartões viram cartões soltos do tópico (conteúdo preservado). Registrar isso em `src/components/elder-agenda/AGENTS.md`.
+- `ElderAgendaView.tsx`: no bloco `c.type === "local"`, renderizar os cartões filhos com o `cardView` existente; botões de adicionar/retirar no modo Montar; `cardsView` e `buildCardRow` usam `topLevelCards`.
+- `ElderAgendaFullscreen.tsx`, `agenda-pdf.ts` (resposta do SC sob o assunto; respostas dos anciãos seguem na folha separada, com o nome do assunto), `ElderAgendaDashboardCard.tsx` (contagens).
+- `applyTemplate`/modelos de pauta: `forItem` aponta para assunto de uma visita, então é removido ao guardar como modelo.
+- Pacote 2: estado só no aparelho (mapa `agenda-open` existente, mais chaves novas para "visto por último" e modo da Tela cheia); faixa fixa com `IntersectionObserver` montado em efeito (sem diferença entre servidor e aparelho); deslizar com CSS scroll-snap, como no painel.
+- Textos novos em `pt.json`, `es.json`, `en.json`; testes em `agenda.test.ts` e `agenda-pdf.test.ts`.
+- Título das anotações em "Fontes de matéria": reutiliza o campo `subject` já existente no cartão `links` (máx. 300; vazio = "Anotações"), porque todas as versões instaladas já o preservam e os merges já o copiam.
+- Tema/Assunto formatado: novo campo opcional `subjectHtml` no cartão `notes`; `subject` continua guardando a versão em texto simples (até 300) para versões antigas e buscas. `mergeAgenda`, `elderView` e `stripForTemplate` passam a copiar `subjectHtml`; Leitura, Tela cheia e PDF mostram o formatado quando existir. Usa o `richField`/`scField` e o sanitizador de notas já existentes.
+- Versão permanece 6.2.0 (59); sem alteração em `package.json`/`build.gradle`.

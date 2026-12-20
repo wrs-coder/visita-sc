@@ -3,7 +3,7 @@
 // Os blocos saem na ordem e com a numeração escolhidas; links viram "Clique aqui" clicável.
 import { createJsPdfCompat, type JsPdfCompat } from "@/lib/pdf/pdf-engine";
 import {
-  CARD_TYPE_LABEL, effectiveMeetingAt, DEFAULT_AGENDA_VERSES, agendaView, isScOnlyCard, prayerRecShown, htmlToPlain, shownParts, numberedBlocks, recInfoView, sharedAttachments, responseName, CHECK_ANSWER_LABEL,
+  CARD_TYPE_LABEL, itemCards, topCards, effectiveMeetingAt, DEFAULT_AGENDA_VERSES, agendaView, isScOnlyCard, prayerRecShown, htmlToPlain, shownParts, numberedBlocks, recInfoView, sharedAttachments, responseName, CHECK_ANSWER_LABEL,
   type AgendaAuto, type AgendaCheckAnswer, type AgendaBlock, type AgendaCard, type AgendaLinkKind, type AgendaPayload,
 } from "./agenda";
 
@@ -179,7 +179,7 @@ export async function renderAgendaPdf(input: AgendaPdfInput): Promise<Blob> {
         y += (line + 1) * LH + 2;
       }
     };
-    for (const c of b.cards) {
+    for (const c of topCards(b, a)) {
       if (c.type === "eldersInfo") {
         sheets.push({ n, title: b.title, card: c });
         ensure(6); pdf.setFont(false, true); pdf.setFontSize(8.5); color(MUTED);
@@ -201,10 +201,22 @@ export async function renderAgendaPdf(input: AgendaPdfInput): Promise<Blob> {
           ensure(10);
           pdf.setFont(true); pdf.setFontSize(9.5); color(INK); pdf.text(pdf.splitTextToSize(`${n}.${i + 1}  ${l.subject || "Assunto"}`, iw)[0] ?? "", ix, y + 4); y += 5;
           para([l.suggestedBy ? `Quem indicou: ${l.suggestedBy}` : "", l.sources ? `Fontes: ${l.sources}` : "", l.info, htmlToPlain(c.notes[l.id] ?? "")].filter(Boolean).join("\n"), ix + 5, iw - 5, 9);
+          // Cartões só deste assunto: a resposta do SC fica aqui; as dos anciãos vão para a folha separada.
+          for (const ch of itemCards(b, l.id)) {
+            if (ch.type === "eldersInfo") {
+              sheets.push({ n, title: `${b.title} — ${n}.${i + 1} ${l.subject || "Assunto"}`, card: ch });
+              ensure(6); pdf.setFont(false, true); pdf.setFontSize(8.5); color(MUTED);
+              pdf.text(`${CARD_TYPE_LABEL.eldersInfo}: ver folha separada (${ch.responses.length} ${ch.responses.length === 1 ? "resposta" : "respostas"}).`, ix + 5, y + 3.6); y += 6;
+            } else {
+              const reply = htmlToPlain(ch.html);
+              if (reply) { label(CARD_TYPE_LABEL[ch.type], ix + 5); para(reply, ix + 5, iw - 5, 9); }
+            }
+          }
         });
       } else if (c.type === "analysis" && c.analysis) {
         para(`${c.analysis.title}: ${c.analysis.pages.map((pg) => pg.label).join(" · ")} (ver no app).`, ix, iw, 9);
       }
+      if (plain && c.type === "links" && c.subject.trim()) label(c.subject.trim().slice(0, 80), ix);
       if (plain && c.type !== "recs") para(plain, ix, iw);
       if (c.type === "links") linksOf(c);
       for (const at of sharedAttachments(c)) {

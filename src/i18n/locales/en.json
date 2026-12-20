@@ -2493,7 +2493,36 @@
     "itemPh": "Notes for this matter",
     "suggestedBy": "Suggested by",
     "sources": "Sources",
-    "untitled": "Matter"
+    "untitled": "Matter",
+    "perItem": "Cards per matter",
+    "addElders": "Elders' information",
+    "addReply": "CO's reply",
+    "removeFilled": "Remove “{{card}}” from “{{subject}}”? Anything written or answered in it will be deleted.",
+    "limit": "Limit of {{max}} cards per topic.",
+    "notesTitle": "Notes title",
+    "notesTitlePh": "Notes"
+  },
+  "agendaNav": {
+    "open": "Outline",
+    "title": "Meeting outline",
+    "total": "{{min}} min",
+    "topics": "Agenda topics",
+    "markDone": "Mark as covered",
+    "unmarkDone": "Unmark covered",
+    "doneHint": "The ✓ mark stays only on this device.",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "responses_one": "{{count}} answer",
+    "responses_other": "{{count}} answers",
+    "fresh_one": "{{count}} new",
+    "fresh_other": "{{count}} new",
+    "expandAll": "Open all",
+    "collapseAll": "Collapse all",
+    "oneTopic": "One topic at a time",
+    "allTopics": "All in a list",
+    "topicOf": "Topic {{n}} of {{total}}",
+    "empty": "empty",
+    "write": "Write"
   },
   "account": {
     "devices": {

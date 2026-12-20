@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ACCESS_LABEL, CARD_TYPE_LABEL, agendaView, applyTemplate, autoHidden, canEditNow, emptyAgenda, emptyAuto, mergeAgenda, newBlock, newCard,
+  cardHasContent, itemCards, newResponseCount, subjectPatch, subjectView, topCards,
   normalizeAgenda, numberedBlocks, parseTemplateFile, recInfoView, removedCloudPaths, safeUrl, templateToFile, withoutPrivate, type AgendaCard, type AgendaPayload,
 } from "./agenda";
 
@@ -383,5 +384,77 @@ describe("pauta: anotações por assunto local", () => {
   it("outros estilos não ganham anotações por item", async () => {
     const { normalizeCard } = await import("./agenda");
     expect(normalizeCard({ id: "n1", type: "notes", notes: { a: "x" } }).notes).toEqual({});
+  });
+});
+
+describe("pauta: cartões por assunto local", () => {
+  const autoLocal = { ...emptyAuto(), local: [{ id: "a1", suggestedBy: "", subject: "Limpeza", sources: "", info: "" }, { id: "a2", suggestedBy: "", subject: "Territórios", sources: "", info: "" }] };
+  const withChildren = () => {
+    const a = emptyAgenda();
+    return { ...a, blocks: a.blocks.map((b) => (b.id === "local" ? { ...b, cards: [...b.cards, newCard("eldersInfo", { id: "e1", forItem: "a1" }), newCard("scReply", { id: "s1", forItem: "a1", html: "<p>ok</p>" }), newCard("scReply", { id: "s9", forItem: "apagado" })] } : b)) };
+  };
+  const block = (p: AgendaPayload) => p.blocks.find((b) => b.id === "local")!;
+  it("cartão ligado a um assunto fica dentro dele e sai da lista do tópico", () => {
+    const p = normalizeAgenda(JSON.parse(JSON.stringify(withChildren())));
+    expect(itemCards(block(p), "a1").map((c) => c.id)).toEqual(["e1", "s1"]);
+    expect(itemCards(block(p), "a2")).toEqual([]);
+    expect(topCards(block(p), autoLocal).map((c) => c.id)).toEqual(["local", "s9"]);
+  });
+  it("assunto apagado: o cartão dele volta para o tópico, sem perder o texto", () => {
+    const p = normalizeAgenda(JSON.parse(JSON.stringify(withChildren())));
+    const semA1 = { ...autoLocal, local: autoLocal.local.filter((l) => l.id !== "a1") };
+    expect(topCards(block(p), semA1).map((c) => c.id)).toEqual(["local", "e1", "s1", "s9"]);
+    expect(card(p, "s1").html).toBe("<p>ok</p>");
+  });
+  it("só Informações dos anciãos e Resposta do SC podem pertencer a um assunto", () => {
+    const p = normalizeAgenda({ ...emptyAgenda(), blocks: [{ ...newBlock("t"), cards: [{ ...newCard("notes"), id: "n1", forItem: "a1" }] }] });
+    expect(card(p, "n1").forItem).toBe("");
+  });
+  it("o ancião responde no cartão do assunto e não muda a que assunto ele pertence", () => {
+    const cur = normalizeAgenda(JSON.parse(JSON.stringify(withChildren())));
+    const resp = { id: "r1", authorKey: "a".repeat(64), name: "Pedro", checks: {}, answers: {}, html: "<p>sim</p>", updatedAt: "2026-12-19T10:00:00.000Z" };
+    const inc = withCard(cur, "e1", { responses: [resp], forItem: "a2" });
+    const out = mergeAgenda(cur, inc, "elder", Date.now(), "a".repeat(64));
+    expect(card(out, "e1").responses.map((r) => r.id)).toEqual(["r1"]);
+    expect(card(out, "e1").forItem).toBe("a1");
+  });
+  it("modelo de pauta não leva a ligação com assuntos de uma visita", () => {
+    const f = templateToFile("m", withChildren().blocks);
+    expect(f.blocks.flatMap((b) => b.cards).every((c) => c.forItem === "")).toBe(true);
+  });
+});
+
+describe("pauta: Tema/Assunto formatado, título das anotações e leitura limpa", () => {
+  it("guarda o formatado e a cópia em texto simples", () => {
+    expect(subjectPatch("<p><strong>Zelo</strong> pelo ministério</p>")).toEqual({ subject: "Zelo pelo ministério", subjectHtml: "<p><strong>Zelo</strong> pelo ministério</p>" });
+    expect(subjectPatch("<p></p>")).toEqual({ subject: "", subjectHtml: "" });
+  });
+  it("mostra o formatado; tema antigo em texto simples continua aparecendo", () => {
+    expect(subjectView({ subject: "Zelo", subjectHtml: "<p><em>Zelo</em></p>" })).toBe("<p><em>Zelo</em></p>");
+    expect(subjectView({ subject: "A < B", subjectHtml: "" })).toBe("A &lt; B");
+  });
+  it("aparelho com versão antiga que troca o tema simples não deixa o formatado velho na tela", () => {
+    const base = emptyAgenda();
+    const cur = withCard(withCard(base, "enc", { perm: "all" }), "enc", subjectPatch("<p><strong>Antigo</strong></p>"));
+    const out = mergeAgenda(cur, withCard(cur, "enc", { subject: "Novo", subjectHtml: "" }), "elder");
+    expect(card(out, "enc").subject).toBe("Novo");
+    expect(card(out, "enc").subjectHtml).toBe("");
+    const same = mergeAgenda(cur, withCard(cur, "enc", { subjectHtml: "" }), "elder");
+    expect(card(same, "enc").subjectHtml).toBe("<p><strong>Antigo</strong></p>");
+  });
+  it("o título das anotações de Fontes de matéria é guardado ao salvar e reabrir", () => {
+    const p = normalizeAgenda(JSON.parse(JSON.stringify(withCard(emptyAgenda(), "reco", { subject: "Pontos para comentar" }))));
+    expect(card(p, "reco").subject).toBe("Pontos para comentar");
+  });
+  it("cartão de texto vazio não tem o que ler; com texto, tem", () => {
+    expect(cardHasContent(newCard("scReply"))).toBe(false);
+    expect(cardHasContent(newCard("scReply", { html: "<p>ok</p>" }))).toBe(true);
+    expect(cardHasContent(newCard("notes", { html: "<p> </p>" }))).toBe(false);
+  });
+  it("conta como novas só as respostas dos anciãos depois da última abertura", () => {
+    const r = (id: string, updatedAt: string, bySc = false) => ({ id, authorKey: "", name: "", checks: {}, answers: {}, html: "", updatedAt, ...(bySc ? { bySc: true as const } : {}) });
+    const c = newCard("eldersInfo", { responses: [r("1", "2026-12-18T10:00:00.000Z"), r("2", "2026-12-19T12:00:00.000Z"), r("3", "2026-12-19T13:00:00.000Z", true)] });
+    expect(newResponseCount(c, "2026-12-19T00:00:00.000Z")).toBe(1);
+    expect(newResponseCount(c, "")).toBe(0);
   });
 });
