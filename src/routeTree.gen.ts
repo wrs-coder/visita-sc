@@ -18,6 +18,7 @@ import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as TermosUsoRouteImport } from './routes/termos-uso'
 import { Route as VisitanteRouteImport } from './routes/visitante'
 import { Route as AppAjudaRouteImport } from './routes/_app.ajuda'
+import { Route as AppCadernoRouteImport } from './routes/_app.caderno'
 import { Route as AppChecklistRouteImport } from './routes/_app.checklist'
 import { Route as AppChecklistModelosRouteImport } from './routes/_app.checklist-modelos'
 import { Route as AppComunicacaoCasalRouteImport } from './routes/_app.comunicacao-casal'
@@ -100,6 +101,11 @@ const VisitanteRoute = VisitanteRouteImport.update({
 const AppAjudaRoute = AppAjudaRouteImport.update({
   id: '/ajuda',
   path: '/ajuda',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCadernoRoute = AppCadernoRouteImport.update({
+  id: '/caderno',
+  path: '/caderno',
   getParentRoute: () => AppRoute,
 } as any)
 const AppChecklistRoute = AppChecklistRouteImport.update({
@@ -310,6 +316,7 @@ export interface FileRoutesByFullPath {
   '/termos-uso': typeof TermosUsoRoute
   '/visitante': typeof VisitanteRouteWithChildren
   '/ajuda': typeof AppAjudaRoute
+  '/caderno': typeof AppCadernoRoute
   '/checklist': typeof AppChecklistRoute
   '/checklist-modelos': typeof AppChecklistModelosRoute
   '/comunicacao-casal': typeof AppComunicacaoCasalRoute
@@ -358,6 +365,7 @@ export interface FileRoutesByTo {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/termos-uso': typeof TermosUsoRoute
   '/ajuda': typeof AppAjudaRoute
+  '/caderno': typeof AppCadernoRoute
   '/checklist': typeof AppChecklistRoute
   '/checklist-modelos': typeof AppChecklistModelosRoute
   '/comunicacao-casal': typeof AppComunicacaoCasalRoute
@@ -409,6 +417,7 @@ export interface FileRoutesById {
   '/termos-uso': typeof TermosUsoRoute
   '/visitante': typeof VisitanteRouteWithChildren
   '/_app/ajuda': typeof AppAjudaRoute
+  '/_app/caderno': typeof AppCadernoRoute
   '/_app/checklist': typeof AppChecklistRoute
   '/_app/checklist-modelos': typeof AppChecklistModelosRoute
   '/_app/comunicacao-casal': typeof AppComunicacaoCasalRoute
@@ -460,6 +469,7 @@ export interface FileRouteTypes {
     | '/termos-uso'
     | '/visitante'
     | '/ajuda'
+    | '/caderno'
     | '/checklist'
     | '/checklist-modelos'
     | '/comunicacao-casal'
@@ -508,6 +518,7 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/termos-uso'
     | '/ajuda'
+    | '/caderno'
     | '/checklist'
     | '/checklist-modelos'
     | '/comunicacao-casal'
@@ -558,6 +569,7 @@ export interface FileRouteTypes {
     | '/termos-uso'
     | '/visitante'
     | '/_app/ajuda'
+    | '/_app/caderno'
     | '/_app/checklist'
     | '/_app/checklist-modelos'
     | '/_app/comunicacao-casal'
@@ -683,6 +695,13 @@ declare module '@tanstack/react-router' {
       path: '/ajuda'
       fullPath: '/ajuda'
       preLoaderRoute: typeof AppAjudaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/caderno': {
+      id: '/_app/caderno'
+      path: '/caderno'
+      fullPath: '/caderno'
+      preLoaderRoute: typeof AppCadernoRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/checklist': {
@@ -963,6 +982,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAjudaRoute: typeof AppAjudaRoute
+  AppCadernoRoute: typeof AppCadernoRoute
   AppChecklistRoute: typeof AppChecklistRoute
   AppChecklistModelosRoute: typeof AppChecklistModelosRoute
   AppComunicacaoCasalRoute: typeof AppComunicacaoCasalRoute
@@ -994,6 +1014,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAjudaRoute: AppAjudaRoute,
+  AppCadernoRoute: AppCadernoRoute,
   AppChecklistRoute: AppChecklistRoute,
   AppChecklistModelosRoute: AppChecklistModelosRoute,
   AppComunicacaoCasalRoute: AppComunicacaoCasalRoute,

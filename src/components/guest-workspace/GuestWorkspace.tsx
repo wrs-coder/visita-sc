@@ -4,7 +4,7 @@ import { htmlToDocx, folderToDocxZip, safeFileName } from "@/lib/docx-export";
 import { useImmersiveWhile } from "@/lib/immersive";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Download, FileText, FolderOpen, Plus, Settings2, Trash2, Upload, BookOpen, Search, X, Save, PenLine, StickyNote, Link2, MoreHorizontal, ChevronDown, Maximize2, Minus } from "lucide-react";
+import { ArrowLeft, Download, FileText, FolderOpen, Plus, Settings2, Trash2, Upload, BookOpen, Search, X, Save, PenLine, StickyNote, Link2, MoreHorizontal, ChevronDown, Maximize2, Minus, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,7 +28,9 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { OfflineStatusInfo } from "@/components/OfflineStatusBar";
 import { RichOutlineContent } from "@/lib/rich-content";
 import { getActiveLibrary, type BibleLibrary } from "@/lib/bible-notes-store";
-import { noteBlockHtml, internalLinkHtml, filterWsItems } from "@/lib/guest-workspace-store";
+import { noteBlockHtml, internalLinkHtml, filterWsItems, outlineToFile, outlineFromFile } from "@/lib/guest-workspace-store";
+import { sanitizeNoteHtml } from "@/lib/rich-content";
+import { importDocx } from "@/lib/docx-import";
 
 const THEME_SUGGESTIONS = ["Qualidades Cristãs", "História Bíblica", "Adoração Matinal"];
 function Mark({ text, q }: { text: string; q: string }) {
@@ -44,25 +46,26 @@ function snippet(plain: string, q: string) {
 }
 const RichNoteEditor = lazy(() => import("@/components/notes/RichNoteEditor").then((m) => ({ default: m.RichNoteEditor })));
 
-export type GuestSection = "week" | "notes" | "study";
+export type GuestSection = "week" | "notes" | "study" | "outlines";
 const SECTION_KEY = "guest.workspace.section";
 const STUDY_KEY = "guest.workspace.studyTab";
 
 export function useGuestSection() {
   const [section, setSection] = useState<GuestSection>("week");
   useEffect(() => {
-    try { const s = localStorage.getItem(SECTION_KEY); if (s === "notes" || s === "study") setSection(s); } catch { /* */ }
+    try { const s = localStorage.getItem(SECTION_KEY); if (s === "notes" || s === "study" || s === "outlines") setSection(s); } catch { /* */ }
   }, []);
   const change = (s: GuestSection) => { setSection(s); try { localStorage.setItem(SECTION_KEY, s); } catch { /* */ } };
   return [section, change] as const;
 }
 
-export function GuestSectionNav({ value, onChange }: { value: GuestSection; onChange: (s: GuestSection) => void }) {
+/** `elders`: acesso do corpo de anciãos (Semana · Anotações · Esboços). Sem ele: esposa (Semana · Anotações · Estudo Pessoal). */
+export function GuestSectionNav({ value, onChange, elders }: { value: GuestSection; onChange: (s: GuestSection) => void; elders?: boolean }) {
   const { t } = useTranslation();
   const items: Array<[GuestSection, string]> = [
     ["week", t("guestWs.week", { defaultValue: "Semana da Visita" })],
     ["notes", t("guestWs.notes", { defaultValue: "Anotações" })],
-    ["study", t("guestWs.study", { defaultValue: "Estudo Pessoal" })],
+    elders ? ["outlines", t("guestWs.outlines", { defaultValue: "Esboços" })] : ["study", t("guestWs.study", { defaultValue: "Estudo Pessoal" })],
   ];
   return (
     <div role="tablist" aria-label={t("guestWs.sections", { defaultValue: "Seções" })} className="grid grid-cols-3 gap-1 rounded-xl border bg-card p-1 shadow-sm">
@@ -95,7 +98,7 @@ export function relTime(iso: string, lang: string, now = Date.now()): string {
 const LAST_BACKUP_KEY = "guestWs.lastBackup";
 
 export function GuestWorkspace({ section, storageKey, fixedStudyTab }: {
-  section: "notes" | "study";
+  section: "notes" | "study" | "outlines";
   /** Chave própria (ex.: superintendente por usuário). Sem ela: código de convite da esposa. */
   storageKey?: string;
   /** Fixa a pílula de estudo e esconde as abas internas (controle externo). */
@@ -114,6 +117,7 @@ export function GuestWorkspace({ section, storageKey, fixedStudyTab }: {
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const skRef = useRef("anon");
+  const importRef = useRef<HTMLInputElement>(null);
   const pending = useRef<WsData | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
@@ -144,7 +148,23 @@ export function GuestWorkspace({ section, storageKey, fixedStudyTab }: {
 
   if (!ready) return <p className="py-10 text-center text-sm text-muted-foreground">{t("guestWs.loading", { defaultValue: "Carregando…" })}</p>;
 
-  const kind: WsKind = section === "notes" ? "note" : studyTab;
+  const kind: WsKind = section === "notes" ? "note" : section === "outlines" ? "outline" : studyTab;
+  /** Esboço vindo de outro aparelho (.json do app) ou do Word (.docx): entra como item novo, só neste aparelho. */
+  const importOutlines = async (files: FileList | null) => {
+    for (const file of Array.from(files ?? [])) {
+      try {
+        if (file.size > 25 * 1024 * 1024) throw new Error("big");
+        const got = /\.docx$/i.test(file.name) ? await importDocx(file) : outlineFromFile(await file.text());
+        if (!got) throw new Error("format");
+        const item: WsItem = { id: crypto.randomUUID(), kind: "outline", title: (got.title || file.name.replace(/\.[^.]+$/, "")).slice(0, 300), body: sanitizeNoteHtml(got.html), folderId: folder, color: null, updatedAt: new Date().toISOString() };
+        update((d) => ({ ...d, items: [item, ...d.items] }));
+        toast.success(t("guestWs.outlineImported", { defaultValue: "Esboço importado: {{name}}", name: item.title }));
+      } catch (err) {
+        console.error("[Esboços] Importação:", err);
+        toast.error(t("guestWs.outlineImportFail", { defaultValue: "Não foi possível importar {{name}}.", name: file.name }));
+      }
+    }
+  };
   const q = query.trim().toLowerCase();
   const list = filterWsItems(data.items, { kind, folder, color, query: q });
   const open = data.items.find((i) => i.id === openId) ?? null;
@@ -204,6 +224,11 @@ export function GuestWorkspace({ section, storageKey, fixedStudyTab }: {
               <TabsTrigger value="research">{t("guestWs.research", { defaultValue: "Pesquisas Pessoais" })}</TabsTrigger>
             </TabsList>
           </Tabs>
+        ) : section === "outlines" ? (
+          <h2 className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold text-muted-foreground">
+            <span className="truncate">{t("guestWs.outlines", { defaultValue: "Esboços" })}</span>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium"><Smartphone className="h-3 w-3" aria-hidden />{t("guestWs.onDevice", { defaultValue: "No aparelho" })}</span>
+          </h2>
         ) : <h2 className="flex-1 text-sm font-semibold text-muted-foreground">{t("guestWs.notes", { defaultValue: "Anotações" })}</h2>}
         <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full" aria-label={t("guestWs.drawer", { defaultValue: "Pastas e configurações" })} onClick={() => setSheet(true)}>
           <Settings2 className="h-4 w-4" />
@@ -248,8 +273,18 @@ export function GuestWorkspace({ section, storageKey, fixedStudyTab }: {
             <Plus className="h-4 w-4" />{t("guestWs.new", { defaultValue: "Nova" })}
           </Button>
         )}
+        {kind === "outline" && !(searchOpen || query) && (
+          <>
+            <input ref={importRef} type="file" accept=".json,.docx,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden
+              onChange={(e) => { const f = e.target.files; void importOutlines(f).finally(() => { e.target.value = ""; }); }} />
+            <Button variant="outline" className="h-9 shrink-0 gap-1.5 px-3" onClick={() => importRef.current?.click()}>
+              <Upload className="h-4 w-4" />{t("guestWs.importOutline", { defaultValue: "Importar" })}
+            </Button>
+          </>
+        )}
         {!(searchOpen || query) && <Button size="icon" variant="ghost" className="h-9 w-9 rounded-full" aria-label={t("guestWs.search", { defaultValue: "Pesquisar" })} onClick={() => setSearchOpen(true)}><Search className="h-4 w-4" /></Button>}
       </div>
+      {kind === "outline" && <p className="rounded-xl border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">{t("guestWs.outlinesHint", { defaultValue: "Os esboços ficam guardados só neste aparelho. Exporte para abrir em outro aparelho e antes de desinstalar o aplicativo ou limpar os dados." })}</p>}
       {q && <p className="text-xs text-muted-foreground">{t("guestWs.found", { defaultValue: "{{count}} encontrada(s)", count: list.length })}</p>}
 
       {list.length === 0 ? (
@@ -348,6 +383,7 @@ function FocusEditor({ item, data, onChange, onDelete, onClose, onSave, onOpenIt
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="max-h-80 overflow-y-auto">
             <DropdownMenuLabel className="text-xs text-muted-foreground">{t("guestWs.export", { defaultValue: "Exportar" })}</DropdownMenuLabel>
+            {item.kind === "outline" && <DropdownMenuItem onClick={() => void saveBlob(new Blob([outlineToFile(item)], { type: "application/json" }), { filename: `${slugify(item.title || "esboco") || "esboco"}.json`, mimeType: "application/json" })}><Smartphone className="mr-2 h-4 w-4" />{t("guestWs.exportDevice", { defaultValue: "Para outro aparelho (com a formatação)" })}</DropdownMenuItem>}
             <DropdownMenuItem onClick={() => exportAs("txt")}><Download className="mr-2 h-4 w-4" />Texto (.txt)</DropdownMenuItem>
             <DropdownMenuItem onClick={() => exportAs("md")}><Download className="mr-2 h-4 w-4" />Markdown (.md)</DropdownMenuItem>
             <DropdownMenuItem onClick={() => exportAs("pdf")}><Download className="mr-2 h-4 w-4" />PDF</DropdownMenuItem>
@@ -549,7 +585,7 @@ function WorkspaceSheet({ backupKey, kind, open, onOpenChange, data, update, fol
           </section>
 
           <section className="space-y-1.5">
-            <h3 className="flex items-center gap-1.5 px-1 text-xs font-semibold uppercase text-muted-foreground"><FolderOpen className="h-3.5 w-3.5" />{t("guestWs.folders", { defaultValue: "Pastas" })} · {kind === "note" ? t("guestWs.notes", { defaultValue: "Anotações" }) : kind === "bible" ? t("guestWs.bible", { defaultValue: "Leitura da Bíblia" }) : t("guestWs.research", { defaultValue: "Pesquisas Pessoais" })}</h3>
+            <h3 className="flex items-center gap-1.5 px-1 text-xs font-semibold uppercase text-muted-foreground"><FolderOpen className="h-3.5 w-3.5" />{t("guestWs.folders", { defaultValue: "Pastas" })} · {kind === "note" ? t("guestWs.notes", { defaultValue: "Anotações" }) : kind === "bible" ? t("guestWs.bible", { defaultValue: "Leitura da Bíblia" }) : kind === "outline" ? t("guestWs.outlines", { defaultValue: "Esboços" }) : t("guestWs.research", { defaultValue: "Pesquisas Pessoais" })}</h3>
             <div className="space-y-3 rounded-2xl border bg-card p-3">
               <div className="flex flex-wrap gap-1.5">
                 <button className={chip(!folder)} onClick={() => setFolder(null)}>{t("guestWs.all", { defaultValue: "Todas" })}</button>

@@ -2137,6 +2137,14 @@
     "eldersCount": "{{count}} anc."
   },
   "guestWs": {
+    "outlines": "Esboços",
+    "onDevice": "No aparelho",
+    "importOutline": "Importar",
+    "exportDevice": "Para outro aparelho (com a formatação)",
+    "outlinesHint": "Os esboços ficam guardados só neste aparelho. Exporte para abrir em outro aparelho e antes de desinstalar o aplicativo ou limpar os dados.",
+    "outlineImported": "Esboço importado: {{name}}",
+    "outlineImportFail": "Não foi possível importar {{name}}.",
+    "myNotebook": "Anotações e Esboços",
     "more": "Mais opções",
     "addNoteBox": "Inserir quadro de observação",
     "addLinkTo": "Ligar a outra anotação",

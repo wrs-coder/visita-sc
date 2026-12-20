@@ -1,0 +1,1 @@
+- Elders' notes and outlines (invite-code panel sections and /caderno for elder accounts) reuse GuestWorkspace with WsKind "outline", device-only and never synced; moving an outline between devices is a file export/import (outlineToFile/outlineFromFile or .docx), because the superintendent's synced OutlinesWorkspace and personal_outlines must stay untouched.

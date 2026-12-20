@@ -213,6 +213,10 @@ function AppLayout() {
               { to: "/notas", label: t("sidebar.privateNotes"), icon: Lock },
             ]
           : []),
+        // Ancião: anotações e esboços pessoais, guardados só no aparelho.
+        ...(role === "elder"
+          ? [{ to: "/caderno", label: t("guestWs.myNotebook", { defaultValue: "Anotações e Esboços" }), icon: FileText }]
+          : []),
       ],
     },
     {

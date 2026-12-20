@@ -48,14 +48,15 @@ describe("release notes por versão", () => {
   it("6.1.6 não abre as novidades da 6.2.0 antes de atualizar", () => {
     expect(shouldAutoOpenWhatsNew({ installed: "6.1.6", notesVersion: RELEASE_NOTES_VERSION, seen: null, hadPreviousUse: true }, true)).toBe(false);
   });
-  it("a 6.2.0 tem novidades para SC e anciãos; nada para a esposa nem para desconhecido", () => {
-    for (const viewer of ["super", "elder"] as const) expect(hasReleaseForAudience(RELEASE_NOTES, viewer)).toBe(true);
-    expect(hasReleaseForAudience(RELEASE_NOTES, "wife")).toBe(false);
+  it("a 6.2.0 tem novidades para SC, anciãos e esposa (só a formatação); nada para desconhecido", () => {
+    for (const viewer of ["super", "elder", "wife"] as const) expect(hasReleaseForAudience(RELEASE_NOTES, viewer)).toBe(true);
+    expect(releaseSectionsFor(RELEASE_NOTES, "wife").map((s) => s.title)).toEqual(["Formatação que permanece"]);
     expect(hasReleaseForAudience(RELEASE_NOTES, null)).toBe(false);
   });
   it("6.2.0: o ancião vê a saída, os aparelhos e a Pauta, não os circuitos nem as exclusões", () => {
-    expect(releaseSectionsFor(RELEASE_NOTES, "elder").map((s) => s.title)).toEqual(["Sair só deste aparelho", "Aparelhos conectados", "Pauta: cartões por assunto local", "Pauta mais fácil de acompanhar"]);
-    expect(releaseSectionsFor(RELEASE_NOTES, "super")).toHaveLength(9);
+    expect(releaseSectionsFor(RELEASE_NOTES, "elder").map((s) => s.title)).toEqual(["Sair só deste aparelho", "Aparelhos conectados", "Pauta: cartões por assunto local", "Pauta mais fácil de acompanhar", "Formatação que permanece", "Anotações e Esboços para os anciãos"]);
+    expect(releaseSectionsFor(RELEASE_NOTES, "super")).toHaveLength(10);
+    expect(releaseSectionsFor(RELEASE_NOTES, "super").some((s) => s.title === "Anotações e Esboços para os anciãos")).toBe(false);
   });
   it("a 6.1.6 continua no histórico com as novidades de cada público", () => {
     for (const viewer of ["super", "elder", "wife"] as const) expect(hasReleaseForAudience(NOTES_616, viewer)).toBe(true);

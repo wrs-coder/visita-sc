@@ -74,3 +74,25 @@ describe("wsUserKey", () => {
     expect(wsUserKey("abc")).not.toBe(wsSessionKey("abc"));
   });
 });
+
+describe("esboços dos anciãos (só no aparelho)", () => {
+  it("guarda esboços no espaço do aparelho sem misturar com as anotações", async () => {
+    const { sanitizeWs, filterWsItems } = await import("./guest-workspace-store");
+    const ws = sanitizeWs({ items: [
+      { id: "a", kind: "outline", title: "Discurso", body: "<p>x</p>" },
+      { id: "b", kind: "note", title: "Nota", body: "" },
+      { id: "c", kind: "inventado", title: "?", body: "" },
+    ], folders: [{ id: "f", name: "Discursos", kind: "outline" }] });
+    expect(ws.items.map((i) => i.kind)).toEqual(["outline", "note"]);
+    expect(ws.folders[0]?.kind).toBe("outline");
+    expect(filterWsItems(ws.items, { kind: "outline", folder: null, color: null, query: "" }).map((i) => i.id)).toEqual(["a"]);
+    expect(filterWsItems(ws.items, { kind: "note", folder: null, color: null, query: "" }).map((i) => i.id)).toEqual(["b"]);
+  });
+  it("o arquivo para outro aparelho leva a formatação e recusa arquivos de outro tipo", async () => {
+    const { outlineToFile, outlineFromFile } = await import("./guest-workspace-store");
+    const html = '<p><span style="font-size: 12px"><strong>Ponto 1</strong></span></p>';
+    expect(outlineFromFile(outlineToFile({ title: "Domingo", body: html }))).toEqual({ title: "Domingo", html });
+    expect(outlineFromFile('{"app":"outro","html":"<p>x</p>"}')).toBeNull();
+    expect(outlineFromFile("não é json")).toBeNull();
+  });
+});

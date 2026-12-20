@@ -26,6 +26,7 @@ import { CharacterCount } from "@tiptap/extension-character-count";
 import { Focus as TiptapFocus } from "@tiptap/extension-focus";
 import { RichNoteToolbar } from "./RichNoteToolbar";
 import { FontSize } from "./extensions/font-size";
+import { StickyFormat } from "./extensions/sticky-format";
 import { OutlineTopic } from "./extensions/outline-topic";
 import { SearchReplace } from "./extensions/search-replace";
 import { BibleRefDecor, bibleRefKey, type BibleRefBridge } from "./extensions/bible-ref-decor";
@@ -290,6 +291,8 @@ export function RichNoteEditor({
         }),
         TextStyle,
         FontSize,
+        // A formatação escolhida fica ligada até desmarcar (inclusive após o Enter).
+        StickyFormat,
         Color,
         FontFamily.configure({ types: ["textStyle"] }),
         Highlight.configure({ multicolor: true }),

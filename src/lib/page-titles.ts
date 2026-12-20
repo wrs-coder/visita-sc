@@ -6,6 +6,7 @@
 export const PAGE_TITLE_KEYS: Record<string, string> = {
   "/notas": "notes.title",
   "/estudo-pessoal": "sidebar.studyNotes",
+  "/caderno": "guestWs.myNotebook",
   "/perfil": "profile.title",
   "/ajuda": "pageTitles.help",
   "/lixeira": "pageTitles.trash",

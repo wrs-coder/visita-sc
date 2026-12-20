@@ -2170,6 +2170,14 @@
     "eldersCount": "{{count}} eld."
   },
   "guestWs": {
+    "outlines": "Outlines",
+    "onDevice": "On this device",
+    "importOutline": "Import",
+    "exportDevice": "For another device (keeps formatting)",
+    "outlinesHint": "Outlines are stored only on this device. Export them to open on another device and before uninstalling the app or clearing its data.",
+    "outlineImported": "Outline imported: {{name}}",
+    "outlineImportFail": "Could not import {{name}}.",
+    "myNotebook": "Notes and Outlines",
     "more": "More options",
     "addNoteBox": "Insert note box",
     "addLinkTo": "Link to another note",

@@ -177,6 +177,20 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         ],
       },
       {
+        title: "Formatação que permanece", audience: ["super", "elder", "wife"],
+        items: [
+          "Nas anotações e esboços, o que você escolhe na caixa de ferramentas (tamanho, fonte, cores, negrito, itálico, sublinhado e os demais) fica ligado para tudo o que for escrito depois, como no Word.",
+          "A escolha continua depois do Enter e só desliga quando você toca de novo no botão ou escolhe “Padrão”. O botão fica aceso enquanto a formatação está ligada.",
+        ],
+      },
+      {
+        title: "Anotações e Esboços para os anciãos", audience: ["elder"],
+        items: [
+          "No acesso do corpo de anciãos, o topo ganhou “Anotações” e “Esboços” ao lado da Semana da Visita. Quem tem conta encontra “Anotações e Esboços” no menu.",
+          "Tudo fica guardado só no seu aparelho. Em “Esboços”, use Exportar › “Para outro aparelho” para levar o esboço com a formatação, e “Importar” para abrir no outro aparelho (também aceita Word).",
+        ],
+      },
+      {
         title: "Excluir circuito ou conta", audience: ["super"],
         items: [
           "Em Meu Perfil → Configurações, a “Zona de exclusão” permite excluir um circuito (suas congregações, visitas e contas de anciãos) ou a conta inteira.",

@@ -399,6 +399,8 @@ function Page() {
     return <div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>;
   }
 
+  // Cada acesso só tem as suas seções: "Estudo Pessoal" é da esposa e "Esboços" é do corpo de anciãos.
+  const section = (snap.wifeMode ? guestSection === "outlines" : guestSection === "study") ? "week" : guestSection;
   return (
     <div className="min-h-screen bg-background">
       <header className={cn("sticky top-0 z-30 bg-primary text-primary-foreground shadow-sm transition-transform duration-200", headerHidden && "-translate-y-full")}>
@@ -495,9 +497,10 @@ function Page() {
         {snap.wifeMode && snap.wifeName && (
           <p className="text-lg font-semibold tracking-tight">{t("guest.wifeHello", { name: snap.wifeName, defaultValue: "Olá, {{name}}" })}</p>
         )}
-        {snap.wifeMode && <GuestSectionNav value={guestSection} onChange={setGuestSection} />}
-        {snap.wifeMode && guestSection !== "week" ? (
-          <GuestWorkspace key={guestSection} section={guestSection} />
+        {/* Esposa: Semana · Anotações · Estudo Pessoal. Corpo de anciãos: Semana · Anotações · Esboços (tudo só no aparelho). */}
+        <GuestSectionNav value={section} onChange={setGuestSection} elders={!snap.wifeMode} />
+        {section !== "week" ? (
+          <GuestWorkspace key={section} section={section} />
         ) : !snap.visit ? (
           <Card><CardContent className="p-6 text-sm text-muted-foreground text-center">
             {t("guest.noActiveVisit")}
@@ -734,7 +737,7 @@ function Page() {
           </>
         )}
 
-        {(!snap.wifeMode || guestSection === "week") && <div className="text-center pt-4">
+        {section === "week" && <div className="text-center pt-4">
           <Button variant="outline" size="sm" onClick={() => code && load(code, snap?.selectedCongregationId ?? null)}>{t("guest.refresh")}</Button>
         </div>}
       </main>

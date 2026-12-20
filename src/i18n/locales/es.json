@@ -2147,6 +2147,14 @@
     "eldersCount": "{{count}} anc."
   },
   "guestWs": {
+    "outlines": "Bosquejos",
+    "onDevice": "En el dispositivo",
+    "importOutline": "Importar",
+    "exportDevice": "Para otro dispositivo (con el formato)",
+    "outlinesHint": "Los bosquejos se guardan solo en este dispositivo. Expórtalos para abrirlos en otro dispositivo y antes de desinstalar la aplicación o borrar los datos.",
+    "outlineImported": "Bosquejo importado: {{name}}",
+    "outlineImportFail": "No se pudo importar {{name}}.",
+    "myNotebook": "Notas y Bosquejos",
     "more": "Más opciones",
     "addNoteBox": "Insertar cuadro de observación",
     "addLinkTo": "Vincular a otra nota",

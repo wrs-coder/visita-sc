@@ -88,7 +88,7 @@ describe("new help topics", () => {
 import { ELDER_HELP_TOPICS, helpTopicsFor } from "./help-content";
 describe("ajuda do ancião", () => {
   it("só abre telas que o ancião acessa", () => {
-    const allowed = ["/dashboard", "/programa-visita", "/resumo-semana", "/perfil"];
+    const allowed = ["/dashboard", "/programa-visita", "/resumo-semana", "/caderno", "/perfil"];
     for (const tp of ELDER_HELP_TOPICS) expect(allowed).toContain(tp.route);
   });
   it("chaves citadas existem", () => {

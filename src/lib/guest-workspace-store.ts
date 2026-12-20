@@ -7,7 +7,8 @@ import type { JwNote } from "./jwlibrary-import";
 import { sanitizeWeekday, sanitizeMeetingWeek, type WeekdayPlan, type MeetingWeek } from "./bible-tracks";
 import { isValidChapterKey, chaptersOf, type ReadingPlan, type Highlight, type CustomPlan } from "./bible-chapters";
 
-export type WsKind = "note" | "bible" | "research";
+/** "outline" = Esboços dos anciãos: só no aparelho, nunca sincronizados. */
+export type WsKind = "note" | "bible" | "research" | "outline";
 export interface WsItem { id: string; kind: WsKind; title: string; body: string; folderId: string | null; color: string | null; updatedAt: string; /** ⭐ "Para comentar" (só anotações de leitura). */ star?: boolean }
 export interface WsFolder { id: string; name: string; kind?: WsKind }
 export interface WsSettings { fontSize: "sm" | "md" | "lg"; width: "narrow" | "wide" }
@@ -85,7 +86,7 @@ export function sanitizeWs(raw: unknown): WsData {
   const base = emptyWs();
   if (!raw || typeof raw !== "object") return base;
   const r = raw as Record<string, unknown>;
-  const kinds: WsKind[] = ["note", "bible", "research"];
+  const kinds: WsKind[] = ["note", "bible", "research", "outline"];
   const items = Array.isArray(r.items) ? r.items.slice(0, 5000).flatMap((x): WsItem[] => {
     if (!x || typeof x !== "object") return [];
     const o = x as Record<string, unknown>;
@@ -188,6 +189,19 @@ export const internalLinkHtml = (id: string, title: string) =>
   /^[A-Za-z0-9-]{1,64}$/.test(id) ? `<p><a href="#ws:${id}">${escapeHtml(title.slice(0, 300))}</a></p>` : "";
 
 /** Lista filtrada (tipo, pasta, cor, palavra no título ou texto), mais recentes primeiro. */
+/** Arquivo de um esboço para abrir em outro aparelho: leva o texto com toda a formatação. */
+export const OUTLINE_FILE_APP = "visita-sc.esboco";
+export function outlineToFile(i: Pick<WsItem, "title" | "body">): string {
+  return JSON.stringify({ app: OUTLINE_FILE_APP, v: 1, title: i.title, html: toNoteHtml(i.body) });
+}
+export function outlineFromFile(text: string): { title: string; html: string } | null {
+  try {
+    const o = JSON.parse(text) as Record<string, unknown> | null;
+    if (!o || o["app"] !== OUTLINE_FILE_APP || typeof o["html"] !== "string") return null;
+    return { title: str(o["title"], 300), html: str(o["html"], 500_000) };
+  } catch { return null; }
+}
+
 export function filterWsItems(items: WsItem[], f: { kind: WsKind; folder: string | null; color: string | null; query: string }): WsItem[] {
   const q = f.query.trim().toLowerCase();
   return items.filter((i) => i.kind === f.kind && (!f.folder || i.folderId === f.folder) && (!f.color || i.color === f.color)

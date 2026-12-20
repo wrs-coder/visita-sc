@@ -217,9 +217,13 @@ export function RichNoteToolbar({
     const upd = () => force((n) => (n + 1) % 1_000_000);
     editor.on("selectionUpdate", upd);
     editor.on("update", upd);
+    // Escolha feita sem texto selecionado: o botão acende na hora.
+    const onTr = ({ transaction }: { transaction: { storedMarksSet: boolean } }) => { if (transaction.storedMarksSet) upd(); };
+    editor.on("transaction", onTr);
     return () => {
       editor.off("selectionUpdate", upd);
       editor.off("update", upd);
+      editor.off("transaction", onTr);
     };
   }, [editor]);
 
@@ -370,7 +374,7 @@ export function RichNoteToolbar({
     hr: { icon: <Divider className={ic} />, label: tt("hr", "Linha divisória"), run: () => chain().setHorizontalRule().run() },
     code: { icon: <Code className={ic} />, label: tt("code", "Código embutido"), run: () => chain().toggleCode().run(), active: isActive("code") },
     codeBlock: { icon: <Code2 className={ic} />, label: tt("codeBlock", "Bloco de código"), run: () => chain().toggleCodeBlock().run(), active: isActive("codeBlock") },
-    clearFormat: { icon: <Eraser className={ic} />, label: tt("clearFormat", "Limpar formatação"), run: () => chain().unsetAllMarks().run() },
+    clearFormat: { icon: <Eraser className={ic} />, label: tt("clearFormat", "Limpar formatação"), run: () => chain().unsetAllMarks().command(({ tr, state }) => { if (state.selection.empty) tr.setStoredMarks([]); return true; }).run() },
     topic: {
       icon: <ListCollapse className={ic} />,
       label: t("personalOutlines.topics.create", { defaultValue: "Criar tópico" }),

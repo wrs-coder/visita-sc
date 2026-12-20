@@ -13,6 +13,7 @@ const ROUTE_LABELS: Record<string, string> = {
   "/congregacoes": "sidebar.congregations",
   "/consideracoes-campo": "sidebar.personalOutlines",
   "/estudo-pessoal": "sidebar.studyNotes",
+  "/caderno": "guestWs.myNotebook",
   "/notas": "sidebar.privateNotes",
   "/lixeira": "sidebar.trash",
   "/resumo-semana": "sidebar.weekSummary",
