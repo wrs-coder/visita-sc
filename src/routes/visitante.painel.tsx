@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { LogOut, CalendarDays, UtensilsCrossed, Users, Car, MapPin, Clock, Phone, ListChecks, Compass, Share2, Image as ImageIcon, FileDown, MessageCircle, Sun, Mic, CloudDownload, Heart, Send, Plus, ChevronLeft, ChevronRight, BookOpen, ChevronDown, Moon, MoreVertical, ClipboardList } from "lucide-react";
+import { LogOut, CalendarDays, UtensilsCrossed, Users, Car, MapPin, Clock, Phone, ListChecks, Compass, Share2, Image as ImageIcon, FileDown, MessageCircle, Sun, Mic, CloudDownload, Heart, Send, Plus, ChevronLeft, ChevronRight, BookOpen, ChevronDown, Moon, MoreVertical, ClipboardList, DatabaseBackup } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -49,6 +49,8 @@ import { SupportInlineButton } from "@/components/SupportDeveloper";
 import { ElderTabGate } from "@/components/visit-summary/ElderTabGate";
 import { GuestSectionNav, GuestWorkspace, useGuestSection } from "@/components/guest-workspace/GuestWorkspace";
 import { ElderOutlinesHost } from "@/components/elder-outlines/ElderOutlinesHost";
+import { GuestDataDialog } from "@/components/guest-workspace/GuestDataDialog";
+import { BibleManagerDialog } from "@/components/bible/BibleManagerDialog";
 import { elderSpaceForCode } from "@/lib/elder-outlines-store";
 import { wsSessionKey } from "@/lib/guest-workspace-store";
 import { TodayStudyFieldCards } from "@/components/visit-summary/TodayStudyFieldCards";
@@ -158,6 +160,8 @@ function Page() {
   const [guestSection, setGuestSection] = useGuestSection();
   // Esboço aberto: a barra de seções sai para a escrita ganhar a altura.
   const [outlineFocus, setOutlineFocus] = useState(false);
+  const [bibleOpen, setBibleOpen] = useState(false);
+  const [dataOpen, setDataOpen] = useState(false);
   const { t, i18n } = useTranslation();
   const DL = (k: string, d: string) => t(k, { defaultValue: d });
   const dateLocale = getDateLocale(i18n.language);
@@ -454,6 +458,9 @@ function Page() {
             <DropdownMenuContent align="end" className="w-60">
               <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{snap.wifeMode ? t("guest.wifeMode") : t("guest.eldersMode")} • {t("guest.readOnlyTag")}</DropdownMenuLabel>
               <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => setBibleOpen(true)}><BookOpen className="h-4 w-4 mr-2" />{t("guestWs.importBible", { defaultValue: "Importar Bíblia (EPUB)" })}</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDataOpen(true)}><DatabaseBackup className="h-4 w-4 mr-2" />{t("guestWs.backup", { defaultValue: "Backup e Dados" })}</DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => setShareOpen(true)}><Share2 className="h-4 w-4 mr-2" />{t("guest.share")}</DropdownMenuItem>
               <DropdownMenuItem onClick={() => setOfflineOpen(true)}><CloudDownload className="h-4 w-4 mr-2" />{t("offline.activate")}</DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -465,6 +472,8 @@ function Page() {
           </DropdownMenu>
         </div>
       </header>
+      <BibleManagerDialog open={bibleOpen} onOpenChange={setBibleOpen} />
+      <GuestDataDialog open={dataOpen} onOpenChange={setDataOpen} storageKey={wsSessionKey(code)} outlinesHint={!snap.wifeMode} />
             <Dialog open={shareOpen} onOpenChange={setShareOpen}>
               <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
                 <DialogHeader>
@@ -507,7 +516,7 @@ function Page() {
         {section === "outlines" ? (
           <ElderOutlinesHost space={elderSpaceForCode(wsSessionKey(code))} wsKey={wsSessionKey(code)} onFocusChange={setOutlineFocus} />
         ) : section !== "week" ? (
-          <GuestWorkspace key={section} section={section} />
+          <GuestWorkspace key={section} section={section} hideDataTools />
         ) : !snap.visit ? (
           <Card><CardContent className="p-6 text-sm text-muted-foreground text-center">
             {t("guest.noActiveVisit")}

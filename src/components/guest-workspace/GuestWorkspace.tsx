@@ -95,9 +95,14 @@ export function relTime(iso: string, lang: string, now = Date.now()): string {
   return rtf.format(Math.round(diff / (86400 * 365)), "year");
 }
 
-const LAST_BACKUP_KEY = "guestWs.lastBackup";
+export const LAST_BACKUP_KEY = "guestWs.lastBackup";
+/** Avisos vindos do menu do topo (Backup e Dados): gravar o pendente antes e recarregar depois de restaurar. */
+export const WS_FLUSH_EVENT = "guestws:flush";
+export const WS_RELOAD_EVENT = "guestws:reload";
 
-export function GuestWorkspace({ section, storageKey, fixedStudyTab }: {
+export function GuestWorkspace({ section, storageKey, fixedStudyTab, hideDataTools }: {
+  /** Backup e Importar Bíblia ficam no menu do topo (acesso por código); a gaveta mostra só pastas e aparência. */
+  hideDataTools?: boolean;
   section: "notes" | "study" | "outlines";
   /** Chave própria (ex.: superintendente por usuário). Sem ela: código de convite da esposa. */
   storageKey?: string;
@@ -124,7 +129,7 @@ export function GuestWorkspace({ section, storageKey, fixedStudyTab }: {
   const flush = () => {
     window.clearTimeout(timer.current);
     const d = pending.current; pending.current = null;
-    if (d) void saveWs(skRef.current, d);
+    return d ? saveWs(skRef.current, d) : Promise.resolve();
   };
 
   useEffect(() => {
@@ -132,10 +137,22 @@ export function GuestWorkspace({ section, storageKey, fixedStudyTab }: {
     let alive = true;
     void loadWs(skRef.current).then((d) => { if (alive) { setData(d); setReady(true); } });
     try { if (localStorage.getItem(STUDY_KEY) === "research") setStudyTab("research"); } catch { /* */ }
-    const onHide = () => { if (document.visibilityState === "hidden") flush(); };
+    const onHide = () => { if (document.visibilityState === "hidden") void flush(); };
+    const onPageHide = () => { void flush(); };
+    const onFlush = (e: Event) => { (e as CustomEvent<{ wait?: Promise<void>[] }>).detail?.wait?.push(flush()); };
+    const onReload = () => {
+      window.clearTimeout(timer.current); pending.current = null;
+      void loadWs(skRef.current).then((d) => { if (alive) setData(d); });
+    };
     document.addEventListener("visibilitychange", onHide);
-    window.addEventListener("pagehide", flush);
-    return () => { alive = false; flush(); document.removeEventListener("visibilitychange", onHide); window.removeEventListener("pagehide", flush); };
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener(WS_FLUSH_EVENT, onFlush);
+    window.addEventListener(WS_RELOAD_EVENT, onReload);
+    return () => {
+      alive = false; void flush();
+      document.removeEventListener("visibilitychange", onHide); window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener(WS_FLUSH_EVENT, onFlush); window.removeEventListener(WS_RELOAD_EVENT, onReload);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const update = (fn: (d: WsData) => WsData) => setData((d) => {
@@ -313,7 +330,7 @@ export function GuestWorkspace({ section, storageKey, fixedStudyTab }: {
       return section === "study" && studyTab === "bible"
         ? <BibleReadingTab data={data} update={update} notes={block} onNote={createFromVerse} /> : block; })()}
 
-      <WorkspaceSheet backupKey={storageKey ? `${LAST_BACKUP_KEY}.${storageKey}` : LAST_BACKUP_KEY} kind={kind} open={sheet} onOpenChange={setSheet} data={data} update={update}
+      <WorkspaceSheet hideDataTools={!!hideDataTools} backupKey={storageKey ? `${LAST_BACKUP_KEY}.${storageKey}` : LAST_BACKUP_KEY} kind={kind} open={sheet} onOpenChange={setSheet} data={data} update={update}
         folder={folder} setFolder={setFolder} color={color} setColor={setColor} />
     </div>
   );
@@ -503,8 +520,8 @@ function FullscreenRead({ title, html, library, wide, onClose, onOpenItem }: {
   );
 }
 
-function WorkspaceSheet({ backupKey, kind, open, onOpenChange, data, update, folder, setFolder, color, setColor }: {
-  backupKey: string;
+function WorkspaceSheet({ hideDataTools, backupKey, kind, open, onOpenChange, data, update, folder, setFolder, color, setColor }: {
+  hideDataTools: boolean; backupKey: string;
   kind: WsKind; open: boolean; onOpenChange: (o: boolean) => void; data: WsData; update: (fn: (d: WsData) => WsData) => void;
   folder: string | null; setFolder: (f: string | null) => void; color: string | null; setColor: (c: string | null) => void;
 }) {
@@ -555,7 +572,7 @@ function WorkspaceSheet({ backupKey, kind, open, onOpenChange, data, update, fol
         </SheetHeader>
         <div className="space-y-5 px-4 pb-6">
           <OfflineStatusInfo />
-          <section className="space-y-2 rounded-2xl border border-primary/30 bg-primary/5 p-3">
+          {!hideDataTools && <section className="space-y-2 rounded-2xl border border-primary/30 bg-primary/5 p-3">
             <h3 className="text-xs font-semibold uppercase text-primary">{t("guestWs.backup", { defaultValue: "Backup e Dados" })}</h3>
             <p className="text-xs text-muted-foreground">{lastBackup
               ? t("guestWs.lastBackup", { defaultValue: "Último backup: {{when}}", when: relTime(lastBackup, i18n.language) })
@@ -568,7 +585,7 @@ function WorkspaceSheet({ backupKey, kind, open, onOpenChange, data, update, fol
             <p className="text-[11px] text-muted-foreground">{t("guestWs.backupHint", { defaultValue: "Funciona sem internet. Os arquivos ficam no seu aparelho." })}</p>
             <input ref={fileRef} type="file" accept=".zip,application/zip,application/octet-stream" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) doRestore(f, "replace"); }} />
             <input ref={planRef} type="file" accept=".json,.zip,application/json,application/zip,application/octet-stream" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) doRestore(f, "merge"); }} />
-          </section>
+          </section>}
 
           <section className="space-y-1.5">
             <h3 className="px-1 text-xs font-semibold uppercase text-muted-foreground">{t("guestWs.appearance", { defaultValue: "Aparência" })}</h3>
@@ -607,12 +624,12 @@ function WorkspaceSheet({ backupKey, kind, open, onOpenChange, data, update, fol
             </div>
           </section>
 
-          <section className="space-y-1.5">
+          {!hideDataTools && <section className="space-y-1.5">
             <h3 className="px-1 text-xs font-semibold uppercase text-muted-foreground">{t("guestWs.bibleGroup", { defaultValue: "Bíblia" })}</h3>
             <div className={group}>
               <button type="button" className={row} onClick={() => setBibleOpen(true)}><BookOpen className="h-4 w-4 text-muted-foreground" />{t("guestWs.importBible", { defaultValue: "Importar Bíblia (EPUB)" })}</button>
             </div>
-          </section>
+          </section>}
         </div>
         <BibleManagerDialog open={bibleOpen} onOpenChange={setBibleOpen} />
       </SheetContent>
