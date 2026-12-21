@@ -289,3 +289,12 @@
 - [x] Testes com anexos e regressões, celular/computador e registro final, sem alterar Visita SC ou Android.
 
 - [ ] Publicar o site para disponibilizar os novos leitores (ação do Wanderson).
+
+## Informações completas em todas as telas de consulta — 21/12
+- [x] Início (Agenda, Hoje, aba Visita e janelas do dia), Resumo da Semana e painel por código mostram todos os campos preenchidos pela lista única.
+- [x] "Informações adicionais do superintendente" começam recolhidas em todas as telas de leitura.
+- [x] Texto de compartilhar com todos os campos.
+- [x] WhatsApp no aplicativo com duas formas de abrir, uma reserva da outra.
+- [x] Reforço de permissões no banco e verificação de segurança sem alertas.
+- [ ] Testar no aparelho com a 7.1.0 instalada: abrir o WhatsApp pelo botão (ação do Wanderson).
+

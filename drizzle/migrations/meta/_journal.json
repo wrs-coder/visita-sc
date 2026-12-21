@@ -190,6 +190,13 @@
       "when": 1797871976650,
       "tag": "0026_congregation_access_blocks_policy_perf",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797878002686,
+      "tag": "0027_tighten_access_grants",
+      "breakpoints": true
     }
   ]
 }

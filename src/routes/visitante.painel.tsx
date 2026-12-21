@@ -34,7 +34,7 @@ import { getDateLocale } from "@/lib/date-locale";
 import { toast } from "sonner";
 import { saveBlob } from "@/lib/share";
 import { docFileName } from "@/lib/file-names";
-import { fieldMeetingDetailRows, studyDetailRows, toDetails } from "@/lib/visit-details";
+import { detailTextLines, fieldMeetingDetailRows, mealDetailRows, meetingDetailRows, meetingInput, studyDetailRows, toDetails, transportDetailRows } from "@/lib/visit-details";
 import { MeetingLines } from "@/components/visit-summary/MeetingLines";
 import { saveSnapshot, loadSnapshot, snapshotSavedAt } from "@/lib/snapshot-cache";
 import { GuestOfflineDialog } from "@/components/GuestOfflineDialog";
@@ -338,55 +338,50 @@ function Page() {
     L.push(`${fmtDate(snap.visit.start_date)} — ${fmtDate(snap.visit.end_date)}`);
     if (selected.cron && snap.schedule.length) {
       L.push("", `*${t("guest.sections.cron")}*`);
-      snap.schedule.forEach((e) => L.push(`• ${fmtDate(e.event_date)} ${fmtTime(e.start_time)} — ${e.title}${e.location ? ` (${e.location})` : ""}`));
+      snap.schedule.forEach((e) => {
+        L.push(`• ${fmtDate(e.event_date)} ${fmtTime(e.start_time)} — ${e.title}${e.location ? ` (${e.location})` : ""}`);
+        if (e.notes && e.notes.trim()) L.push(`   ${e.notes.trim()}`);
+      });
     }
     if (selected.estudos && snap.field.length) {
       L.push("", `*${t("guest.sections.estudos")}*`);
-      snap.field.forEach((f) => L.push(`• ${fmtDate(f.event_date)} ${f.period} ${fmtTime(f.meeting_time)}${f.meeting_point ? ` — ${f.meeting_point}` : ""}${f.acompanhante ? ` | ${t("guest.labels.companionShort")}: ${f.acompanhante}` : ""}`));
+      snap.field.forEach((f) => L.push(`• ${fmtDate(f.event_date)} ${f.period} ${fmtTime(f.meeting_time)} — ${ministryModalityLabel(f.ministry_modality)}`, ...detailTextLines(studyDetailRows(DL, f))));
     }
     if (selected.campo && snap.fieldMeetings.length) {
       L.push("", `*${t("guest.sections.campo")}*`);
-      snap.fieldMeetings.forEach((f) => L.push(`• ${fmtDate(f.event_date)} ${f.period} ${fmtTime(f.meeting_time)} — ${f.modality}${f.territory_location ? ` (${f.territory_location})` : ""}${f.auxiliary_leaders ? ` | ${t("guest.labels.auxLeaders")}: ${f.auxiliary_leaders}` : ""}`));
+      snap.fieldMeetings.forEach((f) => L.push(`• ${fmtDate(f.event_date)} ${f.period} ${fmtTime(f.meeting_time)}`, ...detailTextLines(fieldMeetingDetailRows(DL, f))));
     }
     if (selected.reunioes && (snap.midweek.length || snap.weekend.length || snap.pioneer.length || snap.elders.length)) {
       L.push("", `*${t("guest.sections.reunioes")}*`);
       snap.midweek.forEach((m) => {
         const parts = [t("guest.meetingsTalks.midweek")];
         if (m.meeting_at) parts.push(formatAnchorWeekdayTime(m.meeting_at));
-        if (m.chairman) parts.push(`${t("guest.labels.chairman")}: ${m.chairman}`);
-        if (m.service_talk_theme) parts.push(`${t("guest.labels.serviceTalk")}: ${m.service_talk_theme}`);
-        L.push(`• ${parts.join(" — ")}`);
+        L.push(`• ${parts.join(" — ")}`, ...detailTextLines(meetingDetailRows(DL, meetingInput("midweek", m, snap.templateExtras))));
       });
       snap.weekend.forEach((w) => {
         const parts = [t("guest.meetingsTalks.weekend")];
         if (w.meeting_at) parts.push(formatAnchorWeekdayTime(w.meeting_at));
-        if (w.public_talk_theme) parts.push(`${t("guest.labels.publicTalk")}: ${w.public_talk_theme}`);
-        if (w.talk_theme_title) parts.push(w.talk_theme_title);
-        L.push(`• ${parts.join(" — ")}`);
+        L.push(`• ${parts.join(" — ")}`, ...detailTextLines(meetingDetailRows(DL, meetingInput("weekend", w, snap.templateExtras))));
       });
       snap.pioneer.forEach((p) => {
         const parts = [t("guest.meetingsTalks.pioneer")];
         parts.push(pioneerWhen(snap));
-        if (p.location) parts.push(p.location);
-        if (p.theme) parts.push(`${t("guest.labels.theme")}: ${p.theme}`);
-        L.push(`• ${parts.join(" — ")}`);
+        L.push(`• ${parts.join(" — ")}`, ...detailTextLines(meetingDetailRows(DL, meetingInput("pioneer", p, snap.templateExtras))));
       });
       snap.elders.forEach((e) => {
         const parts = [t("guest.meetingsTalks.elders")];
         parts.push(eldersWhen(snap));
-        if (e.location) parts.push(e.location);
-        if (e.theme) parts.push(`${t("guest.labels.theme")}: ${e.theme}`);
-        L.push(`• ${parts.join(" — ")}`);
+        L.push(`• ${parts.join(" — ")}`, ...detailTextLines(meetingDetailRows(DL, meetingInput("elders", e, snap.templateExtras))));
       });
     }
     if (selected.ref && (snap.meals.length || snap.mealDayNotes.length)) {
       L.push("", `*${t("guest.sections.ref")}*`);
       snap.mealDayNotes.forEach((n) => L.push(`• ${fmtDate(n.meal_date)}: ${n.notes}`));
-      snap.meals.forEach((m) => L.push(`• ${fmtDate(m.meal_date)} ${mealLabel(m.type)} ${fmtTime(m.meal_time)}${m.host_name ? ` — ${m.host_name}` : ""}${m.location ? ` (${m.location})` : ""}`));
+      snap.meals.forEach((m) => L.push(`• ${fmtDate(m.meal_date)} ${mealLabel(m.type)} ${fmtTime(m.meal_time)}`, ...detailTextLines(mealDetailRows(DL, m))));
     }
     if (selected.trans && snap.transport.length) {
       L.push("", `*${t("guest.sections.trans")}*`);
-      snap.transport.forEach((tp) => L.push(`• ${tp.event_date ? fmtDate(tp.event_date) : t("guest.labels.noDate")} — ${tp.driver_name}${tp.contact_phone ? ` (${tp.contact_phone})` : ""}`));
+      snap.transport.forEach((tp) => L.push(`• ${tp.event_date ? fmtDate(tp.event_date) : t("guest.labels.noDate")} — ${tp.driver_name}`, ...detailTextLines(transportDetailRows(DL, tp).slice(1))));
     }
     if (selected.pastoreios && !snap.wifeMode && snap.elderProgram) {
       const ep = snap.elderProgram;
@@ -609,13 +604,7 @@ function Page() {
                     <FoldAllRow ids={snap.fieldMeetings.map((f) => `${tabFold}:fm:${f.id}`)} />
                     {snap.fieldMeetings.map((f) => (
                       <FoldCard key={f.id} id={`${tabFold}:fm:${f.id}`} title={<span className="font-medium">{fmtDate(f.event_date)} • {f.period}{f.meeting_time ? ` • ${fmtTime(f.meeting_time)}` : ""}</span>}>
-                        <InfoList rows={fieldMeetingDetailRows(DL, { ...f, observations: null })} />
-                        {f.observations && f.observations.trim() && (
-                          <div className="rounded-md border border-blue-500/30 bg-blue-500/5 px-2 py-1.5 mt-1">
-                            <div className="text-[10px] uppercase tracking-wide font-medium text-blue-600 dark:text-blue-400 opacity-80">{t("meetingsTalks.fromTemplate.fieldObservations")}</div>
-                            <div className="text-xs whitespace-pre-wrap text-blue-600 dark:text-blue-400">{f.observations}</div>
-                          </div>
-                        )}
+                        <InfoList rows={fieldMeetingDetailRows(DL, f)} />
                       </FoldCard>
                     ))}
                   </>
@@ -642,12 +631,7 @@ function Page() {
                             {note && <div className="text-sm font-medium text-destructive px-1 whitespace-pre-wrap">{note}</div>}
                             {dayMeals.map((m) => (
                               <FoldCard key={m.id} id={`${tabFold}:ml:${m.id}`} title={<span className="font-medium">{fmtDate(m.meal_date)} • {mealLabel(m.type)}{m.meal_time ? ` • ${fmtTime(m.meal_time)}` : ""}</span>}>
-                                <InfoList rows={[
-                                  [t("guest.labels.host"), m.host_name],
-                                  [t("guest.labels.location"), m.location],
-                                  [t("guest.labels.phone"), m.contact_phone],
-                                  [t("guest.labels.notes"), m.notes],
-                                ]} />
+                                <InfoList rows={mealDetailRows(DL, m)} />
                                 <WaConfirmButton item={mealWaItem(m)} className="mt-2" />
                               </FoldCard>
                             ))}
@@ -936,14 +920,7 @@ function TodayDashboard({
               </div>
             ))
           )}
-          {snap.templateExtras?.program?.general_observations && (
-            <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-1.5 text-xs whitespace-pre-wrap">
-              <div className="text-[10px] uppercase tracking-wide font-medium text-primary/80">
-                {t("meals.generalObservationsLabel")}
-              </div>
-              {snap.templateExtras.program.general_observations}
-            </div>
-          )}
+          <TemplateExtraBlock label={t("meals.generalObservationsLabel")} value={snap.templateExtras?.program?.general_observations} />
       </FoldCard>)}
 
       {gOn(snap, "transport") && (<FoldCard id={`${foldScope}:transport`} icon={<Car className="h-4 w-4" />} title={t("guest.today.transport")}>

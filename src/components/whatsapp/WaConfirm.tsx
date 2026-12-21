@@ -19,6 +19,7 @@ import { useAuthOptional } from "@/hooks/use-auth";
 import { EXTERNAL_LINK_PROPS, handleExternalLinkClick } from "@/lib/external-link";
 import { getWaSender } from "@/lib/whatsapp-contact.functions";
 import { setWaSent, useWaSent } from "@/lib/wa-sent";
+import { isNativeApp, openWhatsAppNative, otherWaWay, type WaOpenWay } from "@/lib/whatsapp-open";
 import {
   batchGroupKey, buildWaMessage, defaultTreatment, splitTreatment, splitWaPhone, waDigits, waPhone, waUrl,
   type Tr, type Treatment, type WaItem, type WaKind, type WaPhoneParts, type WaSender,
@@ -145,15 +146,36 @@ function WaPhoneField({ value, onChange }: { value: WaPhoneParts; onChange: (v: 
 
 function OpenWhatsApp({ phone, text, onOpened, className, children }: { phone: string; text: string; onOpened: () => void; className?: string; children: ReactNode }) {
   const { t } = useTranslation();
+  // Só no aplicativo instalado: forma que abriu por último, para oferecer a outra como reserva.
+  const [tried, setTried] = useState<WaOpenWay | null>(null);
   const cls = cn("inline-flex h-10 items-center justify-center gap-2 rounded-md bg-success px-4 text-sm font-medium text-success-foreground", className);
   if (!phone) return <button type="button" disabled className={cn(cls, "opacity-50")}><MessageCircle className="h-4 w-4" />{children}</button>;
   const url = waUrl(phone, text);
+  const openNative = async (first: WaOpenWay) => {
+    const way = await openWhatsAppNative(url, first);
+    if (!way) { toast.error(t("waConfirm.ui.openFailed")); return; }
+    setTried(way);
+    onOpened();
+  };
   return (
-    <a href={url} {...EXTERNAL_LINK_PROPS}
-      onClick={(e) => { handleExternalLinkClick(e, url, t("waConfirm.ui.offline")); if (typeof navigator === "undefined" || navigator.onLine !== false) onOpened(); }}
-      className={cls}>
-      <MessageCircle className="h-4 w-4" />{children}
-    </a>
+    <>
+      <a href={url} {...EXTERNAL_LINK_PROPS}
+        onClick={(e) => {
+          const online = typeof navigator === "undefined" || navigator.onLine !== false;
+          if (online && isNativeApp()) { e.preventDefault(); void openNative("direct"); return; }
+          handleExternalLinkClick(e, url, t("waConfirm.ui.offline"));
+          if (online) onOpened();
+        }}
+        className={cls}>
+        <MessageCircle className="h-4 w-4" />{children}
+      </a>
+      {tried && (
+        <button type="button" onClick={() => void openNative(otherWaWay(tried))}
+          className="col-span-full min-h-11 w-full basis-full text-center text-xs font-medium text-primary underline underline-offset-2">
+          {t("waConfirm.ui.tryOther")}
+        </button>
+      )}
+    </>
   );
 }
 

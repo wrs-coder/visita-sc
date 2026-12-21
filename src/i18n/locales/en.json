@@ -34,7 +34,8 @@
     "goHome": "Go to home",
     "somethingWrong": "Something went wrong",
     "tryAgain": "Try again",
-    "undo": "Undo"
+    "undo": "Undo",
+    "yes": "Yes"
   },
   "a11y": {
     "skipToContent": "Skip to content",
@@ -2713,7 +2714,9 @@
       "next": "Next",
       "finish": "Finish",
       "done": "Confirmations finished.",
-      "backToList": "Back to the list"
+      "backToList": "Back to the list",
+      "openFailed": "Could not open WhatsApp. Use \"Copy\" and paste the message into the chat.",
+      "tryOther": "Didn't open? Try another way"
     }
   },
   "guestAccess": {

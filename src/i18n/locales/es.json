@@ -34,7 +34,8 @@
     "goHome": "Ir al inicio",
     "somethingWrong": "Algo salió mal",
     "tryAgain": "Intentar de nuevo",
-    "undo": "Deshacer"
+    "undo": "Deshacer",
+    "yes": "Sí"
   },
   "a11y": {
     "skipToContent": "Saltar al contenido",
@@ -2713,7 +2714,9 @@
       "next": "Siguiente",
       "finish": "Terminar",
       "done": "Confirmaciones terminadas.",
-      "backToList": "Volver a la lista"
+      "backToList": "Volver a la lista",
+      "openFailed": "No se pudo abrir WhatsApp. Use \"Copiar\" y pegue el mensaje en la conversación.",
+      "tryOther": "¿No abrió? Probar de otro modo"
     }
   },
   "guestAccess": {

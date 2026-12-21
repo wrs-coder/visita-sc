@@ -36,7 +36,7 @@ export function MeetingsTalksPanel({ snap }: { snap: MeetingsTalksSnap }) {
       empty: snap.midweek.length === 0,
       content: (
         <>
-          <TemplateExtraBlock label={t("guest.meetingsTalks.midweek")} value={ex?.midweek?.observations} variant="blue" />
+          <TemplateExtraBlock label={t("meetingsTalks.fromTemplate.observations")} value={ex?.midweek?.observations} variant="blue" />
           {snap.midweek.map((m) => (
             <Card key={m.id}><CardContent className="p-3 space-y-1">
               <div className="text-xs font-semibold text-primary">{formatAnchorWeekdayTime(m.meeting_at)}</div>
@@ -63,7 +63,7 @@ export function MeetingsTalksPanel({ snap }: { snap: MeetingsTalksSnap }) {
               <Row label={t("guest.meetingsTalks.closingSong")} value={ex?.weekend?.closing_song} />
             </CardContent></Card>
           )}
-          <TemplateExtraBlock label={t("guest.meetingsTalks.weekend")} value={ex?.weekend?.observations} variant="blue" />
+          <TemplateExtraBlock label={t("meetingsTalks.fromTemplate.observations")} value={ex?.weekend?.observations} variant="blue" />
           {snap.weekend.map((w) => (
             <Card key={w.id}><CardContent className="p-3 space-y-1">
               <div className="text-xs font-semibold text-primary">{formatAnchorWeekdayTime(w.meeting_at)}</div>
@@ -83,7 +83,7 @@ export function MeetingsTalksPanel({ snap }: { snap: MeetingsTalksSnap }) {
       empty: snap.pioneer.length === 0,
       content: (
         <>
-          <TemplateExtraBlock label={t("guest.meetingsTalks.pioneer")} value={ex?.pioneer?.observations} variant="blue" />
+          <TemplateExtraBlock label={t("meetingsTalks.fromTemplate.observations")} value={ex?.pioneer?.observations} variant="blue" />
           {snap.pioneer.map((p) => (
             <Card key={p.id}><CardContent className="p-3 space-y-1">
               <div className="text-xs font-semibold text-primary">{pioneerWhen}</div>
@@ -104,7 +104,7 @@ export function MeetingsTalksPanel({ snap }: { snap: MeetingsTalksSnap }) {
       empty: snap.elders.length === 0,
       content: (
         <>
-          <TemplateExtraBlock label={t("guest.meetingsTalks.elders")} value={ex?.elders?.observations} variant="blue" />
+          <TemplateExtraBlock label={t("meetingsTalks.fromTemplate.observations")} value={ex?.elders?.observations} variant="blue" />
           {snap.elders.map((e) => (
             <Card key={e.id}><CardContent className="p-3 space-y-1">
               <div className="text-xs font-semibold text-primary">{eldersWhen}</div>

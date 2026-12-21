@@ -58,7 +58,7 @@ import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { saveBlob } from "@/lib/share";
 import { docFileName } from "@/lib/file-names";
-import { fieldMeetingDetailRows, mealDetailRows, studyDetailRows, toDetails } from "@/lib/visit-details";
+import { detailTextLines, fieldMeetingDetailRows, mealDetailRows, studyDetailRows, toDetails, transportDetailRows } from "@/lib/visit-details";
 import { MeetingLines } from "./MeetingLines";
 import { TemplateExtraBlock } from "@/components/meetings/TemplateExtraBlock";
 import { cn } from "@/lib/utils";
@@ -240,50 +240,34 @@ export function VisitSummaryView({
 
   const shareWhatsapp = useCallback(() => {
     if (!snap.visit) return;
+    const DLs = (k: string, d: string) => t(k, { defaultValue: d });
     const L: string[] = [];
     L.push(`*${snap.congregation.name}*`);
     L.push(`*${snap.visit.title}*`);
     L.push(`${fmtDate(snap.visit.start_date)} — ${fmtDate(snap.visit.end_date)}`);
     if (selected.cron && snap.schedule.length) {
       L.push("", `*${t("guest.sections.cron")}*`);
-      snap.schedule.forEach((e) =>
-        L.push(
-          `• ${fmtDate(e.event_date)} ${fmtTime(e.start_time)} — ${e.title}${e.location ? ` (${e.location})` : ""}`,
-        ),
-      );
+      snap.schedule.forEach((e) => {
+        L.push(`• ${fmtDate(e.event_date)} ${fmtTime(e.start_time)} — ${e.title}${e.location ? ` (${e.location})` : ""}`);
+        if (e.notes && e.notes.trim()) L.push(`   ${e.notes.trim()}`);
+      });
     }
     if (selected.estudos && snap.field.length) {
       L.push("", `*${t("guest.sections.estudos")}*`);
-      snap.field.forEach((f) =>
-        L.push(
-          `• ${fmtDate(f.event_date)} ${f.period} ${fmtTime(f.meeting_time)}${f.meeting_point ? ` — ${f.meeting_point}` : ""}${f.acompanhante ? ` | ${t("guest.labels.companionShort")}: ${f.acompanhante}` : ""}`,
-        ),
-      );
+      snap.field.forEach((f) => L.push(`• ${fmtDate(f.event_date)} ${f.period} ${fmtTime(f.meeting_time)} — ${ministryModalityLabel(f.ministry_modality)}`, ...detailTextLines(studyDetailRows(DLs, f))));
     }
     if (selected.campo && snap.fieldMeetings.length) {
       L.push("", `*${t("guest.sections.campo")}*`);
-      snap.fieldMeetings.forEach((f) =>
-        L.push(
-          `• ${fmtDate(f.event_date)} ${f.period} ${fmtTime(f.meeting_time)} — ${f.modality}${f.territory_location ? ` (${f.territory_location})` : ""}${f.auxiliary_leaders ? ` | ${t("guest.labels.auxLeaders")}: ${f.auxiliary_leaders}` : ""}`,
-        ),
-      );
+      snap.fieldMeetings.forEach((f) => L.push(`• ${fmtDate(f.event_date)} ${f.period} ${fmtTime(f.meeting_time)}`, ...detailTextLines(fieldMeetingDetailRows(DLs, f))));
     }
     if (selected.ref && (snap.meals.length || snap.mealDayNotes.length)) {
       L.push("", `*${t("guest.sections.ref")}*`);
       snap.mealDayNotes.forEach((n) => L.push(`• ${fmtDate(n.meal_date)}: ${n.notes}`));
-      snap.meals.forEach((m) =>
-        L.push(
-          `• ${fmtDate(m.meal_date)} ${mealLabel(m.type)} ${fmtTime(m.meal_time)}${m.host_name ? ` — ${m.host_name}` : ""}${m.location ? ` (${m.location})` : ""}`,
-        ),
-      );
+      snap.meals.forEach((m) => L.push(`• ${fmtDate(m.meal_date)} ${mealLabel(m.type)} ${fmtTime(m.meal_time)}`, ...detailTextLines(mealDetailRows(DLs, m))));
     }
     if (selected.trans && snap.transport.length) {
       L.push("", `*${t("guest.sections.trans")}*`);
-      snap.transport.forEach((tp) =>
-        L.push(
-          `• ${tp.event_date ? fmtDate(tp.event_date) : t("guest.labels.noDate")} — ${tp.driver_name}${tp.contact_phone ? ` (${tp.contact_phone})` : ""}`,
-        ),
-      );
+      snap.transport.forEach((tp) => L.push(`• ${tp.event_date ? fmtDate(tp.event_date) : t("guest.labels.noDate")} — ${tp.driver_name}`, ...detailTextLines(transportDetailRows(DLs, tp).slice(1))));
     }
     if (selected.check && snap.checklist.length && !snap.wifeMode) {
       L.push("", `*${t("guest.sections.check")}*`);

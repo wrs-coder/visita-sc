@@ -4,15 +4,28 @@
 import { companionForLabel } from "./visit-labels";
 import { fieldModalityText } from "./enum-labels";
 
-export type DetailRow = [label: string, value: string | null | undefined];
-export type Detail = { label: string; value: string };
+/** O 3º item "sc" marca as "Informações adicionais do superintendente": nas telas elas começam recolhidas. */
+export type DetailRow = [label: string, value: string | null | undefined, kind?: "sc"];
+export type Detail = { label: string; value: string; sc?: true };
 /** Tradução com texto reserva: (chave, texto em português). */
 export type LabelFn = (key: string, fallback: string) => string;
 type Str = string | null | undefined;
 
 /** Só as linhas preenchidas, sem ":" sobrando no rótulo. */
 export const toDetails = (rows: ReadonlyArray<DetailRow>): Detail[] =>
-  rows.filter(([, v]) => v != null && String(v).trim()).map(([label, value]) => ({ label: label.replace(/:$/, ""), value: String(value).trim() }));
+  rows.filter(([, v]) => v != null && String(v).trim()).map(([label, value, kind]) => ({ label: label.replace(/:$/, ""), value: String(value).trim(), ...(kind === "sc" ? { sc: true as const } : {}) }));
+
+/** Evento do Cronograma. */
+export function scheduleDetailRows(L: LabelFn, e: { location?: Str; notes?: Str; companion?: Str }): DetailRow[] {
+  return [
+    [L("schedule.location", "Local"), e.location],
+    [L("guest.labels.companionShort", "Acompanhante"), e.companion],
+    [L("schedule.notes", "Observações"), e.notes],
+  ];
+}
+
+/** Texto para compartilhar: cada campo preenchido numa linha recuada, sem omitir nada. */
+export const detailTextLines = (rows: ReadonlyArray<DetailRow>): string[] => toDetails(rows).map((d) => `   ${d.label}: ${d.value}`);
 
 const hm = (t: Str) => (t ? t.slice(0, 5) : null);
 
@@ -36,7 +49,7 @@ export function fieldMeetingDetailRows(L: LabelFn, f: { modality?: Str; modality
     [L("meetingsTalks.field.territoryLocation", "Localização do território"), f.territory_location],
     [L("meetingsTalks.field.auxiliaryLeaders", "Dirigentes auxiliares"), f.auxiliary_leaders],
     [L("meetingsTalks.field.closingPrayer", "Oração final"), f.closing_prayer],
-    [L("meetingsTalks.fromTemplate.fieldObservations", "Informações adicionais do superintendente"), f.observations],
+    [L("meetingsTalks.fromTemplate.fieldObservations", "Informações adicionais do superintendente"), f.observations, "sc"],
   ];
 }
 
@@ -51,9 +64,12 @@ export function mealDetailRows(L: LabelFn, m: { host_name?: Str; location?: Str;
 }
 
 /** Transporte. */
-export function transportDetailRows(L: LabelFn, tr: { driver_name?: Str; departure_time?: Str; return_time?: Str; contact_phone?: Str; description?: Str; notes?: Str }): DetailRow[] {
+export function transportDetailRows(L: LabelFn, tr: { driver_name?: Str; departure_time?: Str; return_time?: Str; contact_phone?: Str; description?: Str; notes?: Str; event_type?: Str; direction?: Str; all_day?: boolean | null }): DetailRow[] {
   return [
     [L("transport.driver", "Motorista"), tr.driver_name],
+    [L("dashboard.transportType", "Tipo"), tr.event_type ? L(`transport.eventType.${tr.event_type}`, tr.event_type) : null],
+    [L("dashboard.transportDirection", "Direção"), tr.direction ? L(`transport.direction.${tr.direction}`, tr.direction) : null],
+    [L("transport.allDay", "Apoiar todos os eventos/horários"), tr.all_day ? L("common.yes", "Sim") : null],
     [L("transport.departure", "Saída"), hm(tr.departure_time)],
     [L("transport.return", "Retorno"), hm(tr.return_time)],
     [L("fieldStudies.contactPhone", "Telefone de contato"), tr.contact_phone],
@@ -76,7 +92,7 @@ export function meetingDetailRows(L: LabelFn, mt: MeetingDetailInput): DetailRow
     [L("meetingsTalks.fromTemplate.finalSong", "Cântico final"), mt.final_song],
     [L("meetingsTalks.midweek.closingPrayer", "Oração Final"), mt.closing_prayer],
     [L("meetingsTalks.fromTemplate.location", "Local"), mt.location],
-    [L("meetingsTalks.fromTemplate.observations", "Informações adicionais do superintendente"), mt.observations],
+    [L("meetingsTalks.fromTemplate.observations", "Informações adicionais do superintendente"), mt.observations, "sc"],
   ];
   if (mt.kind === "weekend") return [
     [L("meetingsTalks.midweek.chairman", "Presidente da Reunião"), mt.chairman],
@@ -85,14 +101,14 @@ export function meetingDetailRows(L: LabelFn, mt: MeetingDetailInput): DetailRow
     [L("meetingsTalks.weekend.finalTalk", "Discurso Final"), mt.final_talk],
     [L("meetingsTalks.fromTemplate.closingSong", "Cântico final"), mt.closing_song],
     [L("meetingsTalks.fromTemplate.location", "Local"), mt.location],
-    [L("meetingsTalks.fromTemplate.observations", "Informações adicionais do superintendente"), mt.observations],
+    [L("meetingsTalks.fromTemplate.observations", "Informações adicionais do superintendente"), mt.observations, "sc"],
   ];
   return [
     [L(`meetingsTalks.${mt.kind}.theme`, "Tema:"), mt.theme],
     [L(`meetingsTalks.${mt.kind}.openingPrayer`, "Oração Inicial"), mt.opening_prayer],
     [L(`meetingsTalks.${mt.kind}.closingPrayer`, "Oração Final"), mt.closing_prayer],
     [L("meetingsTalks.fromTemplate.location", "Local"), mt.location],
-    [L("meetingsTalks.fromTemplate.observations", "Informações adicionais do superintendente"), mt.observations],
+    [L("meetingsTalks.fromTemplate.observations", "Informações adicionais do superintendente"), mt.observations, "sc"],
   ];
 }
 

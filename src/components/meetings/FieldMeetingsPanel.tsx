@@ -20,7 +20,7 @@ import { CollapseProvider, CollapseBody, CollapseItem, CollapseAllButton, Collap
 import { FIELD_MODALITIES, FIELD_MODALITY_LABELS } from "@/lib/field-meeting-templates.functions";
 import { offlineUpdate, offlineInsert, offlineDelete } from "@/lib/local-write";
 import { useVisitTemplateExtras } from "@/hooks/use-visit-template-extras";
-import { TemplateExtraEditable } from "./TemplateExtraBlock";
+import { TemplateExtraBlock, TemplateExtraEditable } from "./TemplateExtraBlock";
 import { Textarea } from "@/components/ui/textarea";
 import { useMeetingsEditMode } from "./meetings-edit-mode";
 import { EldersFillSection, MissingBadge, countFilled } from "@/components/templates/TemplateChrome";
@@ -296,14 +296,7 @@ function RowCard({ row: r, isSuper, realSuper, saving, update, remove, targets, 
             />
           </div>
         ) : (
-          r.observations && r.observations.trim() && (
-            <div className="rounded-md border border-blue-500/30 bg-blue-500/5 px-3 py-2">
-              <div className="text-[11px] uppercase tracking-wide font-medium text-blue-600 dark:text-blue-400 opacity-80">
-                {t("meetingsTalks.fromTemplate.fieldObservations")}
-              </div>
-              <div className="text-sm whitespace-pre-wrap mt-0.5 text-blue-600 dark:text-blue-400">{r.observations}</div>
-            </div>
-          )
+          <TemplateExtraBlock label={t("meetingsTalks.fromTemplate.fieldObservations")} value={r.observations} variant="blue" />
         )}
         {isSuper && (
           <div>

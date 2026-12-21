@@ -151,6 +151,9 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         items: [
           "As reuniões de meio de semana, fim de semana e com os pioneiros mostram todos os dados preenchidos: presidente, temas, cânticos, orações, local e as informações adicionais do superintendente, em “Hoje” e no Resumo da Semana.",
           "Reunião de campo, transporte e companhia também aparecem por completo. A aba “Estudos” agora se chama “Companhia”.",
+          "No Início (Agenda, Hoje e aba Visita) cada compromisso já aparece aberto, com telefone, acompanhante, local e observações, sem precisar tocar em “Mais detalhes”.",
+          "As “Informações adicionais do superintendente” começam recolhidas em todas as telas: toque no título para abrir.",
+          "WhatsApp no aplicativo: se a conversa não abrir, toque em “Não abriu? Tentar de outro modo”.",
         ],
       },
       {
