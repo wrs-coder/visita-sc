@@ -141,7 +141,7 @@ O que não consegui confirmar daqui: se você digitou esses dados em algum apare
 ## Passos
 
 1. Conferir a gravação de ponta a ponta na prévia: preencher uma Companhia e uma Reunião de campo de teste em Programa da visita, confirmar que chegam ao servidor e aparecem no Início, Agenda, Hoje, Resumo da Semana e painel por código, e apagar o teste. Se algo se perder no caminho, corrigir a causa antes de seguir.
-2. Nas telas de consulta, mostrar também os campos pedidos que ainda estão vazios, com o texto "não preenchido" em cinza, para ficar claro que o campo existe e falta preencher (em vez de sumir).
+2. Campos vazios continuam sem aparecer, como hoje. Quando faltar algo que foi pedido aos anciãos, o cartão ganha uma linha discreta em cinza: "Algumas informações ainda não foram fornecidas pelos anciãos".
 3. No cartão de Sincronização, avisar quando houver alterações deste aparelho ainda não enviadas, com o número delas.
 
 ```text
@@ -149,24 +149,25 @@ O que não consegui confirmar daqui: se você digitou esses dados em algum apare
 │ 🚶 Companhia · Estudos        │
 │ Qua 23/12 · Manhã · 10:15     │
 │ Acompanhante para   Esposa    │
-│ Acompanhante     não preenchido│
-│ Telefone         não preenchido│
-│ Local de encontro não preenchido│
+│ ⓘ Algumas informações ainda   │
+│   não foram fornecidas pelos  │
+│   anciãos                     │
 └───────────────────────────────┘
 ┌───────────────────────────────┐
 │ 📍 Reunião de campo · Casa    │
 │ Qua 23/12 · Manhã · 09:00     │
-│ Local            não preenchido│
-│ Território S-13  não preenchido│
-│ Dirigentes       não preenchido│
-│ Oração final     não preenchido│
 │ Informações do superintendente ▸│
+│ ⓘ Algumas informações ainda   │
+│   não foram fornecidas…       │
 └───────────────────────────────┘
 ```
 
+- O aviso é uma linha pequena, sem cor de alerta e sem botão; some sozinho quando tudo o que foi pedido estiver preenchido.
+- Não aparece no texto de Compartilhar, no PDF nem nas mensagens de WhatsApp.
+
 ## Detalhes técnicos
 
-- `visit-details.ts`: opção para manter linhas vazias (`keepEmpty`) nas listas de Companhia e Reunião de campo, respeitando `requested_fields` (campo não pedido continua oculto); `InfoList` mostra o marcador; texto de Compartilhar, PDF e mensagens de WhatsApp continuam sem linhas vazias.
+- `visit-details.ts`: função que diz se falta algum campo pedido (respeitando `requested_fields`; campo não pedido não conta); `InfoList` recebe só esse sinal e mostra a linha. As listas de campos não mudam.
 - Sem mudança no banco para esta parte.
 
 # Parte 3 — Modelos atualizados não chegam à visita (Rio Seco)
