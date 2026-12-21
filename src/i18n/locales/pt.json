@@ -1725,7 +1725,10 @@
       "enter": "Tela cheia",
       "exit": "Sair da tela cheia",
       "fontUp": "Aumentar fonte",
-      "fontDown": "Diminuir fonte"
+      "fontDown": "Diminuir fonte",
+      "tools": "Controles de leitura",
+      "showTools": "Mostrar controles de leitura",
+      "hideTools": "Ocultar controles de leitura"
     },
     "timer": {
       "label": "Cronômetro do esboço",

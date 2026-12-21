@@ -1,4 +1,9 @@
 # Roadmap
+## Visita SC — controles recolhíveis na tela cheia (21/12) — segue 7.1.0 (61)
+- [x] Reunir zoom, desvio, ajustes da pílula, tópicos e botão (i) em uma faixa que começa recolhida; não repetir o tema quando o (i) já o mostra.
+- [x] Aplicar nos Esboços do SC e dos anciãos, na nota do Início e nas Anotações, preservando cronômetro, tempos, textos e sincronização.
+- [x] Conferido no navegador a 393 px e 1280 px (abrir recolhido, expandir/recolher, zoom, botão (i), tema sem repetição e título nos demais esboços); Ajuda atualizada e 1.402 testes aprovados.
+- [ ] Não conferido: Esboços dos anciãos com acesso por código e aplicativo instalado no aparelho físico.
 ## Visita SC — faixa preta no Android (21/12) — segue 7.1.0 (61)
 - [x] Tema sem barra de título aplicado antes da exibição de ponta a ponta e reforçado na abertura, sem mudar telas ou dados; ordem e XML validados, verificação da plataforma OK.
 - [ ] Gerar o pacote Android e conferir a ausência da faixa no Samsung A72 (teclado, tela cheia e modo escuro) — este ambiente não tem Java nem Android SDK; geração e teste físico pelo Wanderson.

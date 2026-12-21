@@ -4,7 +4,7 @@ import { htmlToDocx, folderToDocxZip, safeFileName } from "@/lib/docx-export";
 import { useImmersiveWhile } from "@/lib/immersive";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Download, FileText, FolderOpen, Plus, Settings2, Trash2, Upload, BookOpen, Search, X, Save, PenLine, StickyNote, Link2, MoreHorizontal, ChevronDown, Maximize2, Minus, Smartphone } from "lucide-react";
+import { ArrowLeft, Download, FileText, FolderOpen, Plus, Settings2, Trash2, Upload, BookOpen, Search, X, Save, PenLine, StickyNote, Link2, MoreHorizontal, ChevronDown, ChevronUp, Maximize2, Minus, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -486,6 +486,8 @@ function FullscreenRead({ title, html, library, wide, onClose, onOpenItem }: {
 }) {
   const { t } = useTranslation();
   const [scale, setScale] = useState(1);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsLabel = t(toolsOpen ? "personalOutlines.fullscreen.hideTools" : "personalOutlines.fullscreen.showTools");
   useEffect(() => {
     try { const n = Number(localStorage.getItem(FS_SCALE_KEY)); if (Number.isFinite(n) && n >= FS_MIN && n <= FS_MAX) setScale(n); } catch (err) { console.error("[Anotações] Tamanho da letra:", err); }
   }, []);
@@ -502,15 +504,24 @@ function FullscreenRead({ title, html, library, wide, onClose, onOpenItem }: {
   return (
     <div data-back-closable role="dialog" aria-label={t("guestWs.fullscreen", { defaultValue: "Tela cheia" })}
       className="fixed inset-0 z-[100] flex flex-col bg-background bar-top bar-bottom safe-x-landscape">
-      <div className="flex items-center gap-1 border-b px-2 py-1.5">
-        <h2 className="min-w-0 flex-1 truncate px-2 text-sm font-semibold">{title || t("guestWs.untitled", { defaultValue: "Sem título" })}</h2>
-        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full" disabled={scale <= FS_MIN} onClick={() => step(-1)}
-          aria-label={t("guestWs.fontDown", { defaultValue: "Diminuir a letra" })} title={t("guestWs.fontDown", { defaultValue: "Diminuir a letra" })}><Minus className="h-4 w-4" /></Button>
-        <span className="w-10 text-center text-xs tabular-nums text-muted-foreground">{Math.round(scale * 100)}%</span>
-        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full" disabled={scale >= FS_MAX} onClick={() => step(1)}
-          aria-label={t("guestWs.fontUp", { defaultValue: "Aumentar a letra" })} title={t("guestWs.fontUp", { defaultValue: "Aumentar a letra" })}><Plus className="h-4 w-4" /></Button>
-        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full" onClick={onClose}
-          aria-label={t("guestWs.fullscreenExit", { defaultValue: "Sair da tela cheia" })} title={t("guestWs.fullscreenExit", { defaultValue: "Sair da tela cheia" })}><X className="h-5 w-5" /></Button>
+      <div className="border-b px-2 py-1.5">
+        <div className="flex items-center gap-1">
+          <h2 className="min-w-0 flex-1 truncate px-2 text-sm font-semibold">{title || t("guestWs.untitled", { defaultValue: "Sem título" })}</h2>
+          <Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full" onClick={() => setToolsOpen((open) => !open)}
+            aria-label={toolsLabel} title={toolsLabel} aria-expanded={toolsOpen} aria-controls="guest-fullscreen-tools">
+            {toolsOpen ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}</Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full" onClick={onClose}
+            aria-label={t("guestWs.fullscreenExit", { defaultValue: "Sair da tela cheia" })} title={t("guestWs.fullscreenExit", { defaultValue: "Sair da tela cheia" })}><X className="h-5 w-5" /></Button>
+        </div>
+        {toolsOpen && (
+          <div id="guest-fullscreen-tools" className="mt-1 flex items-center justify-center gap-1">
+            <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full" disabled={scale <= FS_MIN} onClick={() => step(-1)}
+              aria-label={t("guestWs.fontDown", { defaultValue: "Diminuir a letra" })} title={t("guestWs.fontDown", { defaultValue: "Diminuir a letra" })}><Minus className="h-4 w-4" /></Button>
+            <span className="w-10 text-center text-xs tabular-nums text-muted-foreground">{Math.round(scale * 100)}%</span>
+            <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full" disabled={scale >= FS_MAX} onClick={() => step(1)}
+              aria-label={t("guestWs.fontUp", { defaultValue: "Aumentar a letra" })} title={t("guestWs.fontUp", { defaultValue: "Aumentar a letra" })}><Plus className="h-4 w-4" /></Button>
+          </div>
+        )}
       </div>
       <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-5 sm:px-6">
         <div className={cn("mx-auto min-w-0 break-words leading-relaxed [overflow-wrap:anywhere]", wide ? "max-w-4xl" : "max-w-2xl")} style={{ fontSize: `${scale}rem` }}

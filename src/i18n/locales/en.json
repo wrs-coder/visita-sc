@@ -1735,7 +1735,10 @@
       "enter": "Full screen",
       "exit": "Exit full screen",
       "fontUp": "Increase font",
-      "fontDown": "Decrease font"
+      "fontDown": "Decrease font",
+      "tools": "Reading controls",
+      "showTools": "Show reading controls",
+      "hideTools": "Hide reading controls"
     },
     "timer": {
       "label": "Outline timer",

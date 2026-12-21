@@ -1712,7 +1712,10 @@
       "enter": "Pantalla completa",
       "exit": "Salir de pantalla completa",
       "fontUp": "Aumentar fuente",
-      "fontDown": "Reducir fuente"
+      "fontDown": "Reducir fuente",
+      "tools": "Controles de lectura",
+      "showTools": "Mostrar controles de lectura",
+      "hideTools": "Ocultar controles de lectura"
     },
     "timer": {
       "label": "Cronómetro del bosquejo",
