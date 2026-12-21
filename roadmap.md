@@ -4,6 +4,8 @@
 - [x] Pacote 1 — Título das Anotações: quebra em várias linhas, 18 px, formatável pela barra de ferramentas, seta de recolher/expandir (esposa, anciãos e "Estudo e Anotações").
 - [x] Pacote 1 — WhatsApp: botão ao lado dos telefones (Refeições, Transporte, Companhia, Resumo da Semana, Início/Agenda/Hoje, painel por código), "Vários" em fila, modelos pessoais (SC/esposa) e da congregação (anciãos), telefone do SC no Perfil, pt/en/es, Ajuda.
 - [x] Conferido em 393 px no painel por código (anciãos): botões, folha individual, troca Irmão/Irmã, fila de vários, título (quebra, negrito pela barra, recolher).
+- [x] Conferido com a conta real: campo "Telefone (WhatsApp)" aparece no Perfil (não foi gravado nada).
+- [ ] Não conferido na tela: mensagem pessoal do SC/esposa (a visita aberta na conta não tinha refeições com telefone; o texto está coberto pelos testes) e tela de computador.
 - [ ] Não conferido: gerar o pacote Android e testar em aparelho físico (teclado, tela cheia, boia, Android antigo) — ação do Wanderson.
 - [ ] Pacote 2 — Acesso dos anciãos por código: identificação obrigatória (nome, último nome, usuário JW Hub), segundo aparelho por QR/código, lista "Acessos por código" em Congregações, fim da senha extra. Começa quando o Wanderson conferir o Pacote 1 e mandar seguir.
 - [ ] Ao fim do Pacote 2: versão 7.1.0 (61), "O que há de novo" por público, texto da Play Store e Política de Privacidade (usuário JW Hub).
