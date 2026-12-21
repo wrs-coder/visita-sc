@@ -45,16 +45,18 @@ A faixa usa ícones e rótulos curtos para caber em uma linha; em aparelhos muit
 
 ## O que será feito
 
-1. Colocar uma seta discreta junto ao botão de fechar, com os nomes “Mostrar controles de leitura” e “Ocultar controles de leitura” para acessibilidade.
-2. Abrir toda tela cheia com essa linha recolhida. Ela só aparece depois de um toque; não haverá escondimento automático por rolagem ou por tempo.
-3. Aplicar o mesmo comportamento a:
+1. Reunir em uma única faixa recolhível diminuir/aumentar o texto, desvio do tempo, ajustes da pílula, recolher/expandir os tópicos e o botão (i).
+2. Colocar uma seta discreta para “Mostrar controles de leitura” e “Ocultar controles de leitura”. A faixa começa recolhida e só abre por um toque; não haverá escondimento automático por rolagem ou por tempo.
+3. Nos discursos e nas considerações de campo, retirar somente a repetição visual do título no topo da tela cheia. O título continua guardado e aparece dentro do botão (i); listas, buscas, exportações e sincronização não mudam.
+4. Nos esboços sem botão (i), manter o título visível. Nas Anotações, manter o título e recolher somente os controles disponíveis.
+5. Aplicar o comportamento a:
    - Esboços do superintendente, inclusive o esboço de pastoreio que reutiliza essa tela;
    - Esboços do corpo de anciãos;
    - nota em tela cheia aberta pelo Início;
    - Anotações do superintendente, da esposa e dos anciãos.
-4. Manter sempre visíveis o título, o botão de fechar, o cronômetro principal e seus avisos. O comando próprio do cronômetro continua funcionando como hoje.
-5. Preservar o tamanho de letra já escolhido, a posição de leitura, os tempos por tópico e os demais ajustes. Ao recolher a linha, nenhum painel de ajustes pode ficar solto sobre o texto.
-6. Não mudar a Pauta em tela cheia: ela não tem essa linha de zoom e usa outra organização.
+6. Manter sempre visíveis o botão de fechar, o cronômetro principal e seus avisos. O comando próprio do cronômetro continua funcionando como hoje.
+7. Preservar o tamanho de letra já escolhido, a posição de leitura, os tempos por tópico e os demais ajustes. Ao recolher a linha, nenhum painel de ajustes pode ficar solto sobre o texto.
+8. Não mudar a Pauta em tela cheia: ela não tem essa linha de zoom e usa outra organização.
 
 ## Verificação
 
