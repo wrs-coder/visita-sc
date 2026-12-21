@@ -2,6 +2,7 @@
 // no ministério). Lógica pura: monta o texto conforme quem envia (SC, esposa
 // ou anciãos) e o endereço wa.me. Nada é gravado no servidor.
 import { splitMinistryModality, ministryModalityLabel } from "@/lib/ministry-modality";
+import { COUNTRIES } from "@/lib/countries";
 
 export type WaKind = "meal" | "transport" | "field";
 export type WaSenderKind = "sc" | "wife" | "elder";
@@ -32,18 +33,56 @@ export type Tr = (key: string, vars?: Record<string, string>) => string;
 
 const clean = (v: string | null | undefined): string => (v ?? "").replace(/\s+/g, " ").trim();
 
-/** Só os dígitos, com o código do país. Sem código (10 ou 11 dígitos) vale Brasil (+55). Inválido = null. */
+/**
+ * Só os dígitos do que foi digitado (sem "00" inicial). Qualquer número serve:
+ * quem aceita ou recusa é o WhatsApp. Sem nenhum dígito = null (sem botão).
+ */
 export function waPhone(raw: string | null | undefined): string | null {
   const s = (raw ?? "").trim();
-  if (!s) return null;
-  const intl = s.startsWith("+") || s.startsWith("00");
   let d = s.replace(/\D/g, "");
   if (s.startsWith("00")) d = d.slice(2);
-  if (!intl) {
-    d = d.replace(/^0+/, "");
-    if (d.length === 10 || d.length === 11) d = `55${d}`;
+  return d ? d : null;
+}
+
+/** País ("" = outro, número digitado já com o código) e o número sem o código. */
+export interface WaPhoneParts { country: string; local: string }
+
+const BY_DIAL = [...COUNTRIES].sort((x, y) => y.dial.length - x.dial.length);
+function dialMatch(d: string, preferred?: string): { country: string; local: string } | null {
+  const pref = preferred ? COUNTRIES.find((c) => c.code === preferred) : undefined;
+  const hit = pref && d.startsWith(pref.dial) ? pref : BY_DIAL.find((c) => d.startsWith(c.dial));
+  return hit && d.length > hit.dial.length ? { country: hit.code, local: d.slice(hit.dial.length) } : null;
+}
+
+/**
+ * Sugere o país de um telefone salvo, só como ponto de partida editável:
+ * com "+" ou "00" vale o código digitado; número longo que já começa com um
+ * código conhecido também; senão o último país escolhido neste aparelho;
+ * senão 10–11 dígitos = Brasil e 9 dígitos começando com 9 = Angola.
+ */
+export function splitWaPhone(raw: string | null | undefined, preferred?: string | null): WaPhoneParts {
+  const s = (raw ?? "").trim();
+  let d = s.replace(/\D/g, "");
+  if (!d) return { country: preferred ?? "", local: "" };
+  if (s.startsWith("+") || s.startsWith("00")) {
+    if (s.startsWith("00")) d = d.slice(2);
+    return dialMatch(d) ?? { country: "", local: d };
   }
-  return d.length >= 10 && d.length <= 15 ? d : null;
+  d = d.replace(/^0+/, "");
+  if (d.length >= 12) { const m = dialMatch(d, preferred ?? undefined); if (m) return m; }
+  if (preferred && COUNTRIES.some((c) => c.code === preferred)) return { country: preferred, local: d };
+  if (d.length === 10 || d.length === 11) return { country: "BR", local: d };
+  if (d.length === 9 && d.startsWith("9")) return { country: "AO", local: d };
+  return { country: "", local: d };
+}
+
+/** Dígitos para o wa.me: código do país escolhido + número. Vazio = nada a abrir. */
+export function waDigits(parts: WaPhoneParts): string {
+  const local = parts.local.replace(/\D/g, "");
+  const c = COUNTRIES.find((x) => x.code === parts.country);
+  if (!c) return local.replace(/^00/, "");
+  const bare = local.replace(/^0+/, "");
+  return bare ? `${c.dial}${bare}` : "";
 }
 
 export function waUrl(phone: string, text: string): string {

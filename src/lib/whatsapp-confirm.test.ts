@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import pt from "@/i18n/locales/pt.json";
 import {
   buildWaMessage, coupleSignature, defaultTreatment, fieldWaItem, greetingKey, mealWaItem, splitTreatment,
-  transportWaItem, waPhone, waUrl, wifeSignature, batchGroupKey, type Tr, type WaSender,
+  transportWaItem, splitWaPhone, waDigits, waPhone, waUrl, wifeSignature, batchGroupKey, type Tr, type WaSender,
 } from "./whatsapp-confirm";
 
 const tr: Tr = (key, vars) => {
@@ -22,18 +22,34 @@ const field = fieldWaItem({ id: "3", event_date: "2025-10-15", period: "Manhã",
   acompanhante: "Gabriel Lima", acompanhante_for: "superintendente", contact_phone: "71988883333", ministry_modality: "estudos" });
 
 describe("telefone do WhatsApp", () => {
-  it("sem código do país vale Brasil (+55)", () => {
-    expect(waPhone("(71) 98888-1111")).toBe("5571988881111");
-    expect(waPhone("071 3333-4444")).toBe("557133334444");
+  it("qualquer número digitado gera botão; só o vazio não", () => {
+    expect(waPhone("934542091")).toBe("934542091");
+    expect(waPhone("98888-1111")).toBe("988881111");
+    expect(waPhone("+351 912 345 678")).toBe("351912345678");
+    expect(waPhone("0044 20 1234")).toBe("44201234");
+    expect(waPhone("")).toBeNull();
+    expect(waPhone("a combinar")).toBeNull();
+    expect(waPhone(null)).toBeNull();
+  });
+  it("sem código do país e sem escolha anterior: 10–11 dígitos Brasil, 9 dígitos com 9 Angola", () => {
+    expect(waDigits(splitWaPhone("(71) 98888-1111"))).toBe("5571988881111");
+    expect(waDigits(splitWaPhone("071 3333-4444"))).toBe("557133334444");
+    expect(waDigits(splitWaPhone("934542091"))).toBe("244934542091");
   });
   it("mantém o código do país quando informado", () => {
-    expect(waPhone("+351 912 345 678")).toBe("351912345678");
-    expect(waPhone("5571988881111")).toBe("5571988881111");
+    expect(splitWaPhone("+351 912 345 678")).toEqual({ country: "PT", local: "912345678" });
+    expect(splitWaPhone("5571988881111")).toEqual({ country: "BR", local: "71988881111" });
+    expect(splitWaPhone("244934542091", "BR")).toEqual({ country: "AO", local: "934542091" });
+    expect(waDigits(splitWaPhone("+995 555 123 456"))).toBe("995555123456");
   });
-  it("telefone curto ou vazio não gera botão", () => {
-    expect(waPhone("98888-1111")).toBeNull();
-    expect(waPhone("")).toBeNull();
-    expect(waPhone(null)).toBeNull();
+  it("o último país escolhido no aparelho vale para números sem código", () => {
+    expect(splitWaPhone("841234567", "MZ")).toEqual({ country: "MZ", local: "841234567" });
+    expect(waDigits(splitWaPhone("912345678", "PT"))).toBe("351912345678");
+  });
+  it("país e número corrigidos na folha formam o endereço", () => {
+    expect(waDigits({ country: "AO", local: "923 563 468" })).toBe("244923563468");
+    expect(waDigits({ country: "", local: "+27 82 123 4567" })).toBe("27821234567");
+    expect(waDigits({ country: "BR", local: "" })).toBe("");
   });
   it("monta o endereço com o texto codificado", () => {
     expect(waUrl("5571988881111", "Olá, irmão!\n• Data")).toBe("https://wa.me/5571988881111?text=Ol%C3%A1%2C%20irm%C3%A3o!%0A%E2%80%A2%20Data");

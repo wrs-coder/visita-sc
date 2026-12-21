@@ -11,14 +11,17 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { COUNTRIES } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 import { useAuthOptional } from "@/hooks/use-auth";
 import { EXTERNAL_LINK_PROPS, handleExternalLinkClick } from "@/lib/external-link";
 import { getWaSender } from "@/lib/whatsapp-contact.functions";
 import { setWaSent, useWaSent } from "@/lib/wa-sent";
 import {
-  batchGroupKey, buildWaMessage, defaultTreatment, splitTreatment, waPhone, waUrl,
-  type Tr, type Treatment, type WaItem, type WaKind, type WaSender,
+  batchGroupKey, buildWaMessage, defaultTreatment, splitTreatment, splitWaPhone, waDigits, waPhone, waUrl,
+  type Tr, type Treatment, type WaItem, type WaKind, type WaPhoneParts, type WaSender,
 } from "@/lib/whatsapp-confirm";
 
 /* ---- Quem envia ---- */
@@ -104,13 +107,51 @@ function TreatmentToggle({ value, onChange }: { value: Treatment; onChange: (t: 
   );
 }
 
+/* ---- País e número, corrigíveis antes de abrir ---- */
+const COUNTRY_KEY = "visita-sc:wa-country";
+const OTHER = "other";
+function readCountry(): string | null {
+  try { return localStorage.getItem(COUNTRY_KEY); } catch (err) { console.error("[WhatsApp] país guardado:", err); return null; }
+}
+function saveCountry(code: string) {
+  try { localStorage.setItem(COUNTRY_KEY, code); } catch (err) { console.error("[WhatsApp] gravação do país:", err); }
+}
+const initialParts = (raw: string): WaPhoneParts => splitWaPhone(raw, readCountry());
+
+function WaPhoneField({ value, onChange }: { value: WaPhoneParts; onChange: (v: WaPhoneParts) => void }) {
+  const { t } = useTranslation();
+  const c = COUNTRIES.find((x) => x.code === value.country);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="text-xs text-muted-foreground" htmlFor="wa-phone">{t("waConfirm.ui.phoneLabel")}</label>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
+        <Select value={c ? c.code : OTHER}
+          onValueChange={(v) => { const code = v === OTHER ? "" : v; if (code) saveCountry(code); onChange({ ...value, country: code }); }}>
+          <SelectTrigger aria-label={t("waConfirm.ui.country")} className="h-10 w-28">
+            <SelectValue>{c ? `${c.flag} +${c.dial}` : "🌐 +"}</SelectValue>
+          </SelectTrigger>
+          <SelectContent className="max-h-72">
+            {COUNTRIES.map((x) => <SelectItem key={x.code} value={x.code}>{x.flag} {x.name} +{x.dial}</SelectItem>)}
+            <SelectItem value={OTHER}>🌐 {t("waConfirm.ui.otherCountry")}</SelectItem>
+          </SelectContent>
+        </Select>
+        <Input id="wa-phone" type="tel" inputMode="tel" autoComplete="off" value={value.local} className="h-10"
+          onChange={(e) => onChange({ ...value, local: e.target.value.replace(/[^\d\s()+.-]/g, "").slice(0, 24) })} />
+      </div>
+      <p className="text-xs text-muted-foreground">{t(waDigits(value) ? "waConfirm.ui.phoneHint" : "waConfirm.ui.phoneEmpty")}</p>
+    </div>
+  );
+}
+
 function OpenWhatsApp({ phone, text, onOpened, className, children }: { phone: string; text: string; onOpened: () => void; className?: string; children: ReactNode }) {
   const { t } = useTranslation();
+  const cls = cn("inline-flex h-10 items-center justify-center gap-2 rounded-md bg-success px-4 text-sm font-medium text-success-foreground", className);
+  if (!phone) return <button type="button" disabled className={cn(cls, "opacity-50")}><MessageCircle className="h-4 w-4" />{children}</button>;
   const url = waUrl(phone, text);
   return (
     <a href={url} {...EXTERNAL_LINK_PROPS}
       onClick={(e) => { handleExternalLinkClick(e, url, t("waConfirm.ui.offline")); if (typeof navigator === "undefined" || navigator.onLine !== false) onOpened(); }}
-      className={cn("inline-flex h-10 items-center justify-center gap-2 rounded-md bg-success px-4 text-sm font-medium text-success-foreground", className)}>
+      className={cls}>
       <MessageCircle className="h-4 w-4" />{children}
     </a>
   );
@@ -157,7 +198,8 @@ function WaConfirmSheet({ item, onClose }: { item: WaItem; onClose: () => void }
   const { t } = useTranslation();
   const sender = useWaSender(true);
   const build = useBuild(sender);
-  const phone = waPhone(item.phone) ?? "";
+  const [parts, setParts] = useState<WaPhoneParts>(() => initialParts(item.phone));
+  const phone = waDigits(parts);
   const [treatment, setTreatment] = useState<Treatment>(() => defaultTreatment(item));
   const [edited, setEdited] = useState<string | null>(null);
   const text = edited ?? build(item, treatment);
@@ -167,9 +209,10 @@ function WaConfirmSheet({ item, onClose }: { item: WaItem; onClose: () => void }
       <SheetContent side="bottom" className="max-h-[90dvh] overflow-y-auto rounded-t-2xl" onClick={(e) => e.stopPropagation()}>
         <SheetHeader className="text-left">
           <SheetTitle>{t("waConfirm.ui.title")}</SheetTitle>
-          <SheetDescription>{t("waConfirm.ui.to", { phone: item.phone })}</SheetDescription>
+          <SheetDescription>{splitTreatment(item.name).bare || t("waConfirm.ui.noName")}</SheetDescription>
         </SheetHeader>
         <div className="mx-auto mt-3 flex w-full max-w-xl flex-col gap-3">
+          <WaPhoneField value={parts} onChange={setParts} />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">{t("waConfirm.ui.treatment")}</span>
             <TreatmentToggle value={treatment} onChange={(v) => { setTreatment(v); setEdited(null); }} />
@@ -226,6 +269,8 @@ function WaBatchSheet({ items, onClose }: { items: WaItem[]; onClose: () => void
   const [queue, setQueue] = useState<WaItem[] | null>(null);
   const [pos, setPos] = useState(0);
   const [edited, setEdited] = useState<string | null>(null);
+  // Correção do país/número de cada pessoa da fila; vale só para este envio.
+  const [phones, setPhones] = useState<Record<string, WaPhoneParts>>({});
   const treatmentOf = (i: WaItem): Treatment => treat[i.id] ?? defaultTreatment(i);
   const groups = useMemo(() => {
     const seen: string[] = [];
@@ -263,11 +308,12 @@ function WaBatchSheet({ items, onClose }: { items: WaItem[]; onClose: () => void
         {current && queue ? (() => {
           const text = edited ?? build(current, treatmentOf(current));
           const last = pos + 1 >= queue.length;
+          const parts = phones[current.id] ?? initialParts(current.phone);
           return (
             <div className="mx-auto mt-3 flex w-full max-w-xl flex-col gap-3">
-              <p className="text-xs text-muted-foreground">{t("waConfirm.ui.to", { phone: current.phone })}</p>
+              <WaPhoneField value={parts} onChange={(v) => setPhones((m) => ({ ...m, [current.id]: v }))} />
               <Textarea aria-label={t("waConfirm.ui.message")} value={text} onChange={(e) => setEdited(e.target.value)} rows={10} className="text-sm leading-relaxed" />
-              <OpenWhatsApp phone={waPhone(current.phone) ?? ""} text={text} onOpened={() => setWaSent(current.id, true)}>{t("waConfirm.ui.open")}</OpenWhatsApp>
+              <OpenWhatsApp phone={waDigits(parts)} text={text} onOpened={() => setWaSent(current.id, true)}>{t("waConfirm.ui.open")}</OpenWhatsApp>
               <p className="text-xs text-muted-foreground">{t("waConfirm.ui.back")}</p>
               <div className="grid grid-cols-3 gap-2">
                 <Button type="button" variant="ghost" onClick={() => { setQueue(null); setPos(0); setEdited(null); }}>{t("waConfirm.ui.backToList")}</Button>
