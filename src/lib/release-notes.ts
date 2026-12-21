@@ -104,7 +104,7 @@ const OLD_SECTIONS: ReleaseSection[] = [
   },
 ];
 
-export const RELEASE_NOTES_VERSION = "7.0.0";
+export const RELEASE_NOTES_VERSION = "7.1.0";
 
 /**
  * Aviso automático "O que há de novo", respeitando o público da versão atual.
@@ -114,6 +114,53 @@ export const RELEASE_NOTES_VERSION = "7.0.0";
 export const WHATS_NEW_AUTO_SHOW = true;
 
 export const RELEASE_HISTORY: ReleaseEntry[] = [
+  {
+    version: "7.1.0",
+    subtitle: "Confirmação por WhatsApp, acesso dos anciãos identificado e título das Anotações.",
+    sections: [
+      {
+        title: "Confirmação por WhatsApp", audience: ["super", "elder", "wife"],
+        items: [
+          "Ao lado de cada telefone (Refeições, Transporte, Companhia, Resumo da Semana e Início) há um botão do WhatsApp que abre a conversa com a mensagem de confirmação pronta: dia, horário, observações e contato.",
+          "Antes de enviar, escolha “Irmão” ou “Irmã”, corrija o número e o código do país, se precisar. Funciona com telefones de qualquer país.",
+          "“Vários” confirma muitas designações em sequência, por exemplo todos os almoços: o app abre uma conversa por vez e marca quem já recebeu.",
+        ],
+      },
+      {
+        title: "Mensagens com a sua assinatura", audience: ["super", "wife"],
+        items: [
+          "As mensagens do superintendente e da esposa são pessoais: saudação pela hora do dia, agradecimento e assinatura do casal.",
+        ],
+      },
+      {
+        title: "Seu telefone nas confirmações", audience: ["super"],
+        items: [
+          "Em Meu Perfil, preencha “Telefone (WhatsApp)”: ele vai como contato nas confirmações enviadas pelos anciãos.",
+        ],
+      },
+      {
+        title: "Acesso pelo código com identificação", audience: ["elder"],
+        items: [
+          "Ao entrar com o código da congregação, informe uma vez nome, último nome e nome de usuário do JW Hub. Os três são obrigatórios e só o superintendente de circuito vê. Nunca digite a senha do JW Hub.",
+          "Segundo aparelho: no aparelho que já entra, menu ⋮ → “Entrar em outro aparelho” mostra um código de 6 dígitos e um QR Code. Cada ancião usa até 3 aparelhos.",
+          "A senha extra de Pastoreios, Assuntos locais e Pauta não é mais pedida.",
+        ],
+      },
+      {
+        title: "Acessos por código em Congregações", audience: ["super"],
+        items: [
+          "Cada congregação mostra quem entrou com o código: nome, usuário do JW Hub, aparelhos e último uso. “Desconectar” tira o acesso daquele aparelho.",
+          "Com esse controle, a senha extra dos assuntos dos anciãos deixou de existir.",
+        ],
+      },
+      {
+        title: "Título das Anotações", audience: ["super", "elder", "wife"],
+        items: [
+          "O título quebra em quantas linhas precisar, pode ser formatado pela barra de ferramentas (tamanho, negrito, cor) e tem uma seta para recolher ou expandir.",
+        ],
+      },
+    ],
+  },
   {
     version: "7.0.0",
     subtitle: "Esboços e Anotações para os anciãos e formatação que permanece.",

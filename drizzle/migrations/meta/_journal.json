@@ -169,6 +169,13 @@
       "when": 1797691249728,
       "tag": "0023_circuits_devices_remove_congregation_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797869583847,
+      "tag": "0024_congregation_access_devices",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,7 @@ import { cloudIsDownNow } from "@/lib/cloud-probe";
 import { withPendingAgenda } from "./use-elder-agenda";
 import { clearAgendaCache, readAgendaCache, writeAgendaCache } from "@/lib/elder-agenda/agenda-cache";
 import { authorSecret } from "./agenda-author";
+import { guestDeviceKey } from "@/lib/guest-access";
 import { ElderAgendaView, type AgendaData, type AgendaSaver } from "./ElderAgendaView";
 
 export function GuestElderAgenda({ inviteCode }: { inviteCode: string }) {
@@ -30,7 +31,8 @@ export function GuestElderAgenda({ inviteCode }: { inviteCode: string }) {
       if (c) setData(withPendingAgenda({ ...c, fromDevice: true }, q)); else setError("Sem conexão. A pauta ainda não foi guardada neste aparelho.");
     };
     try {
-      const r = await fnGet({ data: { inviteCode } });
+      const deviceKey = guestDeviceKey(inviteCode);
+      const r = await fnGet({ data: { inviteCode, ...(deviceKey ? { deviceKey } : {}) } });
       if (r.ok) { setData(withPendingAgenda(r, q)); writeAgendaCache(scope, r); setLoadedAt(Date.now()); }
       else if (await cloudIsDownNow()) useCopy();
       else { clearAgendaCache(scope); setData(null); setError(r.error); }
@@ -59,6 +61,6 @@ export function GuestElderAgenda({ inviteCode }: { inviteCode: string }) {
   };
   if (error) return <div className="text-center py-8 space-y-3"><p className="text-sm text-muted-foreground">{error}</p><Button variant="outline" onClick={() => void load()}>Tentar de novo</Button></div>;
   if (!data) return <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
-  const attachmentApi = { urlFor: async (path: string) => { const r = await fnUrl({ data: { inviteCode, path } }); return r.ok ? r.url : null; } };
+  const attachmentApi = { urlFor: async (path: string) => { const deviceKey = guestDeviceKey(inviteCode); const r = await fnUrl({ data: { inviteCode, path, ...(deviceKey ? { deviceKey } : {}) } }); return r.ok ? r.url : null; } };
   return <ElderAgendaView key={data.visitId} data={{ ...data, attachmentApi, loadedAt }} save={save} onRefresh={load} />;
 }

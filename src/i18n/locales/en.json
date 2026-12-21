@@ -2019,7 +2019,7 @@
     "sections": {
       "collected": {
         "title": "1. Data collected",
-        "body": "Account data: e-mail, username, full name and phone (when provided).\nOrganizational data: circuit, congregations, linked elders, visits and schedules.\nContent you create: personal outlines, notes, templates, checklists and reports.\nAttachments: photos, videos and links you add to outlines.\nThe app does not collect location, device contacts or advertising data."
+        "body": "Account data: e-mail, username, full name and phone (when provided).\nOrganizational data: circuit, congregations, linked elders, visits and schedules.\nContent you create: personal outlines, notes, templates, checklists and reports.\nAttachments: photos, videos and links you add to outlines.\nBody of Elders access by code: first name, last name and JW Hub username entered by the elder, the device name and the date of last use. Only the congregation's circuit overseer sees this data, to check who uses the code; it is kept until the device is disconnected (erased 30 days later) or the congregation is deleted. The JW Hub password is never requested and the app does not connect to JW Hub.\nThe app does not collect location, device contacts or advertising data."
       },
       "purpose": {
         "title": "2. Purpose of use",
@@ -2714,6 +2714,73 @@
       "finish": "Finish",
       "done": "Confirmations finished.",
       "backToList": "Back to the list"
+    }
+  },
+  "guestAccess": {
+    "revoked": "This device was disconnected by the circuit overseer. Identify yourself again to continue.",
+    "otherDevice": "Sign in on another device",
+    "identify": {
+      "title": "Identify yourself",
+      "subtitle": "Body of Elders access · code {{code}}",
+      "intro": "To protect congregation matters, each elder identifies himself once on this device. Only the circuit overseer sees this information.",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "jwUsername": "JW Hub username",
+      "jwUsernamePlaceholder": "The one you use to sign in to JW Hub",
+      "neverPassword": "Never type your JW Hub password. The app does not connect to JW Hub: the circuit overseer only checks that the username is yours.",
+      "forgot": "Can't remember your JW Hub username? Ask the Coordinator of the Body of Elders or the Circuit Overseer for help.",
+      "continue": "Continue",
+      "confirmTitle": "Check your details",
+      "confirmHelp": "The circuit overseer sees these details in the congregation's access list.",
+      "edit": "Edit",
+      "enter": "Confirm and enter",
+      "haveOther": "I already have access on another device",
+      "useForm": "First access? Identify yourself",
+      "pairTitle": "Temporary code",
+      "pairHelp": "On the device that already has access, open the ⋮ menu and tap “Sign in on another device”. Type here the 6-digit code shown there.",
+      "pairCode": "6-digit code",
+      "pairEnter": "Enter with the code",
+      "back": "Back",
+      "required": "Fill in first name, last name and JW Hub username. All three are required.",
+      "badUsername": "The JW Hub username has no spaces and at least 3 characters.",
+      "taken": "This username already has access on another device. Use the temporary code generated there, or ask the circuit overseer to disconnect the old device.",
+      "wrongCode": "Temporary code is wrong or expired. Generate a new one on the other device.",
+      "limit": "Limit of 3 devices per elder. Ask the circuit overseer to disconnect one of them.",
+      "full": "This congregation reached the device limit. Talk to the circuit overseer.",
+      "invalid": "Invalid congregation code.",
+      "network": "Needs the cloud: check your internet and try again.",
+      "welcome": "Access granted on this device."
+    },
+    "pairing": {
+      "title": "Sign in on another device",
+      "help": "On the other device, type the congregation code, tap “I already have access on another device” and enter this code. Or point the camera at the QR Code.",
+      "expires": "Valid for {{time}} and only once",
+      "expired": "Code expired",
+      "newCode": "Generate new code",
+      "fail": "Could not generate the code. Check your internet.",
+      "limit": "Each elder uses up to 3 devices.",
+      "loading": "Generating code…"
+    },
+    "sc": {
+      "title": "Code accesses",
+      "help": "Elders who entered with this congregation's code. Check the name and JW Hub username; disconnect anyone you do not recognize.",
+      "empty": "Nobody has entered with the code yet.",
+      "disconnect": "Disconnect",
+      "disconnectAll": "Disconnect all",
+      "confirmOne": "Disconnect this device?",
+      "confirmOneDesc": "“{{name}}” loses access on this device ({{device}}). The schedule stored on it is erased the next time it opens with internet.",
+      "confirmAll": "Disconnect all accesses?",
+      "confirmAllDesc": "All elders of this congregation will have to identify themselves again.",
+      "done": "Device disconnected",
+      "doneAll": "All accesses were disconnected",
+      "fail": "Could not disconnect. Check your internet.",
+      "offline": "No connection to the cloud: showing the last list seen.",
+      "lastUsed": "Used {{when}}",
+      "unnamed": "Unnamed device",
+      "changeCodeHint": "Anyone who still has the code can identify himself again. To block for good, change the congregation code (pencil above) and tell only the elders.",
+      "refresh": "Refresh list",
+      "count_one": "{{count}} device",
+      "count_other": "{{count}} devices"
     }
   }
 }

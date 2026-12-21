@@ -53,6 +53,7 @@ import { Route as ConfirmarTokenRouteImport } from './routes/confirmar.$token'
 import { Route as FerramentasFerramentaRouteImport } from './routes/ferramentas.$ferramenta'
 import { Route as RelogioCodeRouteImport } from './routes/relogio.$code'
 import { Route as VisitanteIndexRouteImport } from './routes/visitante.index'
+import { Route as VisitanteIdentificarRouteImport } from './routes/visitante.identificar'
 import { Route as VisitantePainelRouteImport } from './routes/visitante.painel'
 import { Route as AppRelatorioVisitIdRouteImport } from './routes/_app.relatorio.$visitId'
 import { Route as ApiPublicDropRouteImport } from './routes/api/public/drop'
@@ -281,6 +282,11 @@ const VisitanteIndexRoute = VisitanteIndexRouteImport.update({
   path: '/',
   getParentRoute: () => VisitanteRoute,
 } as any)
+const VisitanteIdentificarRoute = VisitanteIdentificarRouteImport.update({
+  id: '/identificar',
+  path: '/identificar',
+  getParentRoute: () => VisitanteRoute,
+} as any)
 const VisitantePainelRoute = VisitantePainelRouteImport.update({
   id: '/painel',
   path: '/painel',
@@ -349,6 +355,7 @@ export interface FileRoutesByFullPath {
   '/confirmar/$token': typeof ConfirmarTokenRoute
   '/ferramentas/$ferramenta': typeof FerramentasFerramentaRoute
   '/relogio/$code': typeof RelogioCodeRoute
+  '/visitante/identificar': typeof VisitanteIdentificarRoute
   '/visitante/painel': typeof VisitantePainelRoute
   '/cadastro/': typeof CadastroIndexRoute
   '/visitante/': typeof VisitanteIndexRoute
@@ -398,6 +405,7 @@ export interface FileRoutesByTo {
   '/confirmar/$token': typeof ConfirmarTokenRoute
   '/ferramentas/$ferramenta': typeof FerramentasFerramentaRoute
   '/relogio/$code': typeof RelogioCodeRoute
+  '/visitante/identificar': typeof VisitanteIdentificarRoute
   '/visitante/painel': typeof VisitantePainelRoute
   '/cadastro': typeof CadastroIndexRoute
   '/visitante': typeof VisitanteIndexRoute
@@ -450,6 +458,7 @@ export interface FileRoutesById {
   '/confirmar/$token': typeof ConfirmarTokenRoute
   '/ferramentas/$ferramenta': typeof FerramentasFerramentaRoute
   '/relogio/$code': typeof RelogioCodeRoute
+  '/visitante/identificar': typeof VisitanteIdentificarRoute
   '/visitante/painel': typeof VisitantePainelRoute
   '/cadastro/': typeof CadastroIndexRoute
   '/visitante/': typeof VisitanteIndexRoute
@@ -502,6 +511,7 @@ export interface FileRouteTypes {
     | '/confirmar/$token'
     | '/ferramentas/$ferramenta'
     | '/relogio/$code'
+    | '/visitante/identificar'
     | '/visitante/painel'
     | '/cadastro/'
     | '/visitante/'
@@ -551,6 +561,7 @@ export interface FileRouteTypes {
     | '/confirmar/$token'
     | '/ferramentas/$ferramenta'
     | '/relogio/$code'
+    | '/visitante/identificar'
     | '/visitante/painel'
     | '/cadastro'
     | '/visitante'
@@ -602,6 +613,7 @@ export interface FileRouteTypes {
     | '/confirmar/$token'
     | '/ferramentas/$ferramenta'
     | '/relogio/$code'
+    | '/visitante/identificar'
     | '/visitante/painel'
     | '/cadastro/'
     | '/visitante/'
@@ -942,6 +954,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VisitanteIndexRouteImport
       parentRoute: typeof VisitanteRoute
     }
+    '/visitante/identificar': {
+      id: '/visitante/identificar'
+      path: '/identificar'
+      fullPath: '/visitante/identificar'
+      preLoaderRoute: typeof VisitanteIdentificarRouteImport
+      parentRoute: typeof VisitanteRoute
+    }
     '/visitante/painel': {
       id: '/visitante/painel'
       path: '/painel'
@@ -1047,11 +1066,13 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface VisitanteRouteChildren {
+  VisitanteIdentificarRoute: typeof VisitanteIdentificarRoute
   VisitantePainelRoute: typeof VisitantePainelRoute
   VisitanteIndexRoute: typeof VisitanteIndexRoute
 }
 
 const VisitanteRouteChildren: VisitanteRouteChildren = {
+  VisitanteIdentificarRoute: VisitanteIdentificarRoute,
   VisitantePainelRoute: VisitantePainelRoute,
   VisitanteIndexRoute: VisitanteIndexRoute,
 }

@@ -1996,7 +1996,7 @@
     "sections": {
       "collected": {
         "title": "1. Datos recopilados",
-        "body": "Datos de cuenta: correo, nombre de usuario, nombre completo y teléfono (cuando se informa).\nDatos organizativos: circuito, congregaciones, ancianos vinculados, visitas y cronogramas.\nContenido creado por ti: bosquejos personales, notas, modelos, listas de verificación e informes.\nAdjuntos: fotos, vídeos y enlaces que añades a los bosquejos.\nLa aplicación no recopila ubicación, contactos del dispositivo ni datos publicitarios."
+        "body": "Datos de cuenta: correo, nombre de usuario, nombre completo y teléfono (cuando se informa).\nDatos organizativos: circuito, congregaciones, ancianos vinculados, visitas y cronogramas.\nContenido creado por ti: bosquejos personales, notas, modelos, listas de verificación e informes.\nAdjuntos: fotos, vídeos y enlaces que añades a los bosquejos.\nAcceso del Cuerpo de Ancianos por código: nombre, apellido y nombre de usuario de JW Hub informados por el anciano, el nombre del dispositivo y la fecha del último uso. Solo el superintendente de circuito de la congregación ve estos datos, para comprobar quién usa el código; se conservan hasta que el dispositivo se desconecta (se borran 30 días después) o la congregación se elimina. Nunca se pide la contraseña de JW Hub y la aplicación no se conecta a JW Hub.\nLa aplicación no recopila ubicación, contactos del dispositivo ni datos publicitarios."
       },
       "purpose": {
         "title": "2. Finalidad de uso",
@@ -2714,6 +2714,73 @@
       "finish": "Terminar",
       "done": "Confirmaciones terminadas.",
       "backToList": "Volver a la lista"
+    }
+  },
+  "guestAccess": {
+    "revoked": "Este dispositivo fue desconectado por el superintendente de circuito. Identifíquese de nuevo para continuar.",
+    "otherDevice": "Entrar en otro dispositivo",
+    "identify": {
+      "title": "Identifíquese",
+      "subtitle": "Acceso del Cuerpo de Ancianos · código {{code}}",
+      "intro": "Para proteger los asuntos de la congregación, cada anciano se identifica una vez en este dispositivo. Solo el superintendente de circuito ve estos datos.",
+      "firstName": "Nombre",
+      "lastName": "Apellido",
+      "jwUsername": "Nombre de usuario de JW Hub",
+      "jwUsernamePlaceholder": "Como entra en JW Hub",
+      "neverPassword": "Nunca escriba su contraseña de JW Hub. La aplicación no se conecta a JW Hub: el superintendente solo comprueba que el usuario es suyo.",
+      "forgot": "¿No recuerda su nombre de usuario de JW Hub? Pida ayuda al Coordinador del Cuerpo de Ancianos o al Superintendente de Circuito.",
+      "continue": "Continuar",
+      "confirmTitle": "Revise sus datos",
+      "confirmHelp": "Estos datos aparecen para el superintendente de circuito en la lista de accesos de la congregación.",
+      "edit": "Editar",
+      "enter": "Confirmar y entrar",
+      "haveOther": "Ya tengo acceso en otro dispositivo",
+      "useForm": "¿Primer acceso? Identifíquese",
+      "pairTitle": "Código temporal",
+      "pairHelp": "En el dispositivo que ya tiene acceso, abra el menú ⋮ y toque “Entrar en otro dispositivo”. Escriba aquí el código de 6 dígitos que aparezca allí.",
+      "pairCode": "Código de 6 dígitos",
+      "pairEnter": "Entrar con el código",
+      "back": "Volver",
+      "required": "Complete nombre, apellido y usuario de JW Hub. Los tres son obligatorios.",
+      "badUsername": "El usuario de JW Hub no tiene espacios y tiene al menos 3 letras.",
+      "taken": "Este usuario ya tiene acceso en otro dispositivo. Use el código temporal generado allí, o pida al superintendente que desconecte el dispositivo antiguo.",
+      "wrongCode": "Código temporal incorrecto o vencido. Genere uno nuevo en el otro dispositivo.",
+      "limit": "Límite de 3 dispositivos por anciano. Pida al superintendente que desconecte uno.",
+      "full": "Esta congregación alcanzó el límite de dispositivos. Hable con el superintendente de circuito.",
+      "invalid": "Código de la congregación inválido.",
+      "network": "Necesita la nube: revise el internet e intente de nuevo.",
+      "welcome": "Acceso concedido en este dispositivo."
+    },
+    "pairing": {
+      "title": "Entrar en otro dispositivo",
+      "help": "En el otro dispositivo, escriba el código de la congregación, toque “Ya tengo acceso en otro dispositivo” e informe este código. O apunte la cámara al código QR.",
+      "expires": "Vale por {{time}} y solo una vez",
+      "expired": "Código vencido",
+      "newCode": "Generar nuevo código",
+      "fail": "No se pudo generar el código. Revise el internet.",
+      "limit": "Cada anciano usa hasta 3 dispositivos.",
+      "loading": "Generando código…"
+    },
+    "sc": {
+      "title": "Accesos por código",
+      "help": "Ancianos que entraron con el código de esta congregación. Revise el nombre y el usuario de JW Hub; desconecte a quien no reconozca.",
+      "empty": "Nadie ha entrado con el código todavía.",
+      "disconnect": "Desconectar",
+      "disconnectAll": "Desconectar todos",
+      "confirmOne": "¿Desconectar este dispositivo?",
+      "confirmOneDesc": "“{{name}}” pierde el acceso en este dispositivo ({{device}}). La programación guardada en él se borra la próxima vez que abra con internet.",
+      "confirmAll": "¿Desconectar todos los accesos?",
+      "confirmAllDesc": "Todos los ancianos de esta congregación tendrán que identificarse de nuevo.",
+      "done": "Dispositivo desconectado",
+      "doneAll": "Todos los accesos fueron desconectados",
+      "fail": "No se pudo desconectar. Revise el internet.",
+      "offline": "Sin conexión con la nube: mostrando la última lista vista.",
+      "lastUsed": "Usado {{when}}",
+      "unnamed": "Dispositivo sin nombre",
+      "changeCodeHint": "Quien todavía tiene el código puede identificarse de nuevo. Para impedirlo del todo, cambie el código de la congregación (lápiz arriba) y avise solo a los ancianos.",
+      "refresh": "Actualizar lista",
+      "count_one": "{{count}} dispositivo",
+      "count_other": "{{count}} dispositivos"
     }
   }
 }

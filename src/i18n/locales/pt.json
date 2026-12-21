@@ -1986,7 +1986,7 @@
     "sections": {
       "collected": {
         "title": "1. Dados coletados",
-        "body": "Dados de conta: e-mail, nome de usuário, nome completo e telefone (quando informado).\nDados organizacionais: circuito, congregações, anciãos vinculados, visitas e cronogramas.\nConteúdo criado por você: esboços pessoais, notas, modelos, checklists e relatórios.\nAnexos: fotos, vídeos e links que você adiciona aos esboços.\nO aplicativo não coleta localização, contatos do aparelho, nem dados de publicidade."
+        "body": "Dados de conta: e-mail, nome de usuário, nome completo e telefone (quando informado).\nDados organizacionais: circuito, congregações, anciãos vinculados, visitas e cronogramas.\nConteúdo criado por você: esboços pessoais, notas, modelos, checklists e relatórios.\nAnexos: fotos, vídeos e links que você adiciona aos esboços.\nAcesso do Corpo de Anciãos por código: nome, último nome e nome de usuário do JW Hub informados pelo ancião, o nome do aparelho e a data do último uso. Esses dados são vistos apenas pelo superintendente de circuito da congregação, servem para ele conferir quem usa o código e ficam guardados até o aparelho ser desconectado (são apagados 30 dias depois) ou a congregação ser excluída. A senha do JW Hub nunca é pedida e o aplicativo não se conecta ao JW Hub.\nO aplicativo não coleta localização, contatos do aparelho, nem dados de publicidade."
       },
       "purpose": {
         "title": "2. Finalidade de uso",
@@ -2681,6 +2681,73 @@
       "finish": "Concluir",
       "done": "Confirmações concluídas.",
       "backToList": "Voltar à lista"
+    }
+  },
+  "guestAccess": {
+    "revoked": "Este aparelho foi desconectado pelo superintendente de circuito. Identifique-se de novo para continuar.",
+    "otherDevice": "Entrar em outro aparelho",
+    "identify": {
+      "title": "Identifique-se",
+      "subtitle": "Acesso do Corpo de Anciãos · código {{code}}",
+      "intro": "Para proteger os assuntos da congregação, cada ancião se identifica uma vez neste aparelho. Só o superintendente de circuito vê estes dados.",
+      "firstName": "Nome",
+      "lastName": "Último nome",
+      "jwUsername": "Nome de usuário do JW Hub",
+      "jwUsernamePlaceholder": "Como você entra no JW Hub",
+      "neverPassword": "Nunca digite a sua senha do JW Hub. O aplicativo não se conecta ao JW Hub: o superintendente apenas confere se o usuário é seu.",
+      "forgot": "Não lembra o seu nome de usuário do JW Hub? Solicite ajuda ao Coordenador do Corpo de Anciãos ou ao Superintendente de Circuito.",
+      "continue": "Continuar",
+      "confirmTitle": "Confira os seus dados",
+      "confirmHelp": "Estes dados aparecem para o superintendente de circuito na lista de acessos da congregação.",
+      "edit": "Editar",
+      "enter": "Confirmar e entrar",
+      "haveOther": "Já tenho acesso em outro aparelho",
+      "useForm": "Primeiro acesso? Identifique-se",
+      "pairTitle": "Código temporário",
+      "pairHelp": "No aparelho que já tem acesso, abra o menu ⋮ e toque em “Entrar em outro aparelho”. Digite aqui o código de 6 dígitos que aparecer lá.",
+      "pairCode": "Código de 6 dígitos",
+      "pairEnter": "Entrar com o código",
+      "back": "Voltar",
+      "required": "Preencha nome, último nome e usuário do JW Hub. Os três são obrigatórios.",
+      "badUsername": "O usuário do JW Hub não tem espaços e tem pelo menos 3 letras.",
+      "taken": "Este usuário já tem acesso em outro aparelho. Use o código temporário gerado lá, ou peça ao superintendente para desconectar o aparelho antigo.",
+      "wrongCode": "Código temporário incorreto ou vencido. Gere um novo no outro aparelho.",
+      "limit": "Limite de 3 aparelhos por ancião. Peça ao superintendente para desconectar um deles.",
+      "full": "Esta congregação atingiu o limite de aparelhos. Fale com o superintendente de circuito.",
+      "invalid": "Código da congregação inválido.",
+      "network": "Precisa da nuvem: confira a internet e tente de novo.",
+      "welcome": "Acesso liberado neste aparelho."
+    },
+    "pairing": {
+      "title": "Entrar em outro aparelho",
+      "help": "No outro aparelho, digite o código da congregação, toque em “Já tenho acesso em outro aparelho” e informe este código. Ou aponte a câmera para o QR Code.",
+      "expires": "Vale por {{time}} e só uma vez",
+      "expired": "Código vencido",
+      "newCode": "Gerar novo código",
+      "fail": "Não foi possível gerar o código. Confira a internet.",
+      "limit": "Cada ancião usa até 3 aparelhos.",
+      "loading": "Gerando código…"
+    },
+    "sc": {
+      "title": "Acessos por código",
+      "help": "Anciãos que entraram com o código desta congregação. Confira o nome e o usuário do JW Hub; desconecte quem você não reconhecer.",
+      "empty": "Ninguém entrou com o código ainda.",
+      "disconnect": "Desconectar",
+      "disconnectAll": "Desconectar todos",
+      "confirmOne": "Desconectar este aparelho?",
+      "confirmOneDesc": "“{{name}}” perde o acesso neste aparelho ({{device}}). A programação guardada nele é apagada na próxima abertura com internet.",
+      "confirmAll": "Desconectar todos os acessos?",
+      "confirmAllDesc": "Todos os anciãos desta congregação terão de se identificar de novo.",
+      "done": "Aparelho desconectado",
+      "doneAll": "Todos os acessos foram desconectados",
+      "fail": "Não foi possível desconectar. Confira a internet.",
+      "offline": "Sem conexão com a nuvem: mostrando a última lista vista.",
+      "lastUsed": "Usado {{when}}",
+      "unnamed": "Aparelho sem nome",
+      "changeCodeHint": "Quem ainda tem o código pode se identificar de novo. Para impedir de vez, troque o código da congregação (lápis acima) e avise só os anciãos.",
+      "refresh": "Atualizar lista",
+      "count_one": "{{count}} aparelho",
+      "count_other": "{{count}} aparelhos"
     }
   }
 }

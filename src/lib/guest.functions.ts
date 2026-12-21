@@ -45,6 +45,7 @@ export const getGuestSnapshot = createServerFn({ method: "POST" })
         inviteCode: codeSchema,
         congregationId: z.string().uuid().optional(),
         pickCurrent: z.boolean().optional(),
+        deviceKey: z.string().regex(/^[a-f0-9]{48}$/).optional(),
       })
       .parse(input),
   )
@@ -131,6 +132,18 @@ export const getGuestSnapshot = createServerFn({ method: "POST" })
 
     if (!cong) return { ok: false as const, error: "Código inválido." };
 
+    // Corpo de Anciãos por código: só entra o aparelho identificado e não desconectado.
+    // (O acesso da esposa não muda.)
+    let member: { firstName: string; lastName: string; jwUsername: string } | null = null;
+    if (!wifeMode) {
+      const { ACCESS_MESSAGES, checkGuestDevice } = await import("./guest-access.server");
+      const check = await checkGuestDevice(cong.id, data.deviceKey);
+      if (check.status !== "ok") {
+        return { ok: false as const, error: ACCESS_MESSAGES[check.status], reason: check.status, congregationName: cong.name };
+      }
+      member = { firstName: check.device.first_name, lastName: check.device.last_name, jwUsername: check.device.jw_username };
+    }
+
     const { data: visits } = await supabaseAdmin
       .from("visits")
       .select("id,title,start_date,end_date,is_active,meeting_talk_template_id,field_meeting_template_id,template_id,elder_program_template_id")
@@ -180,6 +193,7 @@ export const getGuestSnapshot = createServerFn({ method: "POST" })
         ok: true as const,
         wifeMode,
         wifeName,
+        member,
         congregation: cong,
         availableCongregations,
         selectedCongregationId,
@@ -380,6 +394,7 @@ export const getGuestSnapshot = createServerFn({ method: "POST" })
       ok: true as const,
       wifeMode,
       wifeName,
+      member,
       scContact,
       congregation: cong,
       availableCongregations,

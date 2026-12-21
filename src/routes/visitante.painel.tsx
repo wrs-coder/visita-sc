@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { LogOut, CalendarDays, UtensilsCrossed, Users, Car, MapPin, Clock, Phone, ListChecks, Compass, Share2, Image as ImageIcon, FileDown, MessageCircle, Sun, Mic, CloudDownload, Heart, Send, Plus, ChevronLeft, ChevronRight, BookOpen, ChevronDown, Moon, MoreVertical, ClipboardList, DatabaseBackup } from "lucide-react";
+import { LogOut, CalendarDays, UtensilsCrossed, Users, Car, MapPin, Clock, Phone, ListChecks, Compass, Share2, Image as ImageIcon, FileDown, MessageCircle, Sun, Mic, CloudDownload, Heart, Send, Plus, ChevronLeft, ChevronRight, BookOpen, ChevronDown, Moon, MoreVertical, ClipboardList, DatabaseBackup, MonitorSmartphone } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -48,7 +48,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { type ElderProgramEvent } from "@/components/visit-summary/ElderProgramReadOnly";
 import { MeetingsTalksPanel, type MeetingsTalksSnap } from "@/components/visit-summary/MeetingsTalksPanel";
 import { SupportInlineButton } from "@/components/SupportDeveloper";
-import { ElderTabGate } from "@/components/visit-summary/ElderTabGate";
+import { ElderProgramReadOnly } from "@/components/visit-summary/ElderProgramReadOnly";
+import { GuestPairingDialog } from "@/components/guest-access/GuestPairingDialog";
+import { accessRefusal, guestDeviceKey } from "@/lib/guest-access";
+import { purgeGuestCopies } from "@/lib/guest-login";
 import { GuestSectionNav, GuestWorkspace, useGuestSection } from "@/components/guest-workspace/GuestWorkspace";
 import { ElderOutlinesHost } from "@/components/elder-outlines/ElderOutlinesHost";
 import { GuestDataDialog } from "@/components/guest-workspace/GuestDataDialog";
@@ -65,6 +68,7 @@ export const Route = createFileRoute("/visitante/painel")({ component: Page });
 
 interface Snapshot {
   wifeMode: boolean;
+  member?: { firstName: string; lastName: string; jwUsername: string } | null;
   wifeName?: string | null;
   /** Nome/telefone do superintendente (e da esposa, só no acesso dela) para as confirmações por WhatsApp. */
   scContact?: { name: string; phone: string; wifeName: string } | null;
@@ -147,16 +151,6 @@ function groupTransport(rows: TransportRow[]): Array<{ key: string; rows: Transp
 
 type SectionKey = "cron" | "estudos" | "campo" | "reunioes" | "ref" | "trans" | "pastoreios" | "check";
 
-const ELDER_UNLOCK_PREFIX = "elderTabUnlocked:";
-function isElderUnlocked(congregationId: string | undefined): boolean {
-  if (!congregationId || typeof window === "undefined") return false;
-  try {
-    return sessionStorage.getItem(ELDER_UNLOCK_PREFIX + congregationId) === "1";
-  } catch {
-    return false;
-  }
-}
-
 function fmtTime(t: string | null) { return t ? t.slice(0, 5) : "—"; }
 
 function Page() {
@@ -166,6 +160,7 @@ function Page() {
   const [outlineFocus, setOutlineFocus] = useState(false);
   const [bibleOpen, setBibleOpen] = useState(false);
   const [dataOpen, setDataOpen] = useState(false);
+  const [pairOpen, setPairOpen] = useState(false);
   const { t, i18n } = useTranslation();
   const DL = (k: string, d: string) => t(k, { defaultValue: d });
   const dateLocale = getDateLocale(i18n.language);
@@ -203,7 +198,15 @@ function Page() {
       setLoading(true);
     }
     try {
-      const r = await fn({ data: { inviteCode: c, congregationId: congregationId ?? undefined, pickCurrent: opts?.pickCurrent } });
+      const deviceKey = guestDeviceKey(c);
+      const r = await fn({ data: { inviteCode: c, congregationId: congregationId ?? undefined, pickCurrent: opts?.pickCurrent, ...(deviceKey ? { deviceKey } : {}) } });
+      // Corpo de Anciãos: o servidor pede a identificação (primeira vez) ou avisa que o aparelho foi desconectado.
+      const refusal = accessRefusal(r);
+      if (refusal) {
+        if (refusal === "revoked") { purgeGuestCopies(c); clearGuestSession(); toast.warning(t("guestAccess.revoked"), { duration: 10000 }); }
+        nav({ to: "/visitante/identificar", search: { c } });
+        return;
+      }
       if (!(r as { ok: boolean }).ok) {
         // Resposta explícita do servidor: sessão inválida → desloga.
         if (!cached) { clearGuestSession(); nav({ to: "/" }); }
@@ -254,7 +257,7 @@ function Page() {
   const availableSections = useMemo<SectionKey[]>(() => {
     const all: SectionKey[] = ["cron", "estudos", "campo", "reunioes", "ref", "trans"];
     if (snap && !snap.wifeMode) {
-      if (isElderUnlocked(snap.congregation.id)) all.push("pastoreios");
+      all.push("pastoreios");
       all.push("check");
     }
     if (snap) {
@@ -378,7 +381,7 @@ function Page() {
       L.push("", `*${t("guest.sections.trans")}*`);
       snap.transport.forEach((tp) => L.push(`• ${tp.event_date ? fmtDate(tp.event_date) : t("guest.labels.noDate")} — ${tp.driver_name}${tp.contact_phone ? ` (${tp.contact_phone})` : ""}`));
     }
-    if (selected.pastoreios && !snap.wifeMode && snap.elderProgram && isElderUnlocked(snap.congregation.id)) {
+    if (selected.pastoreios && !snap.wifeMode && snap.elderProgram) {
       const ep = snap.elderProgram;
       const groups: Array<[string, Array<{ slot_label: string | null; family_name?: string | null; person_name?: string | null; full_name?: string | null; subject?: string | null }>]> = [
         [ep.sections.pastoral, ep.pastoral],
@@ -468,11 +471,14 @@ function Page() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-60">
-              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{snap.wifeMode ? t("guest.wifeMode") : t("guest.eldersMode")} • {t("guest.readOnlyTag")}</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{snap.wifeMode ? t("guest.wifeMode") : t("guest.eldersMode")} • {t("guest.readOnlyTag")}
+                {!snap.wifeMode && snap.member && <span className="block truncate font-medium text-foreground">{snap.member.firstName} {snap.member.lastName}</span>}
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => setBibleOpen(true)}><BookOpen className="h-4 w-4 mr-2" />{t("guestWs.importBible", { defaultValue: "Importar Bíblia (EPUB)" })}</DropdownMenuItem>
               <DropdownMenuItem onClick={() => setDataOpen(true)}><DatabaseBackup className="h-4 w-4 mr-2" />{t("guestWs.backup", { defaultValue: "Backup e Dados" })}</DropdownMenuItem>
               <DropdownMenuSeparator />
+              {!snap.wifeMode && <DropdownMenuItem onClick={() => setPairOpen(true)}><MonitorSmartphone className="h-4 w-4 mr-2" />{t("guestAccess.otherDevice")}</DropdownMenuItem>}
               <DropdownMenuItem onClick={() => setShareOpen(true)}><Share2 className="h-4 w-4 mr-2" />{t("guest.share")}</DropdownMenuItem>
               <DropdownMenuItem onClick={() => setOfflineOpen(true)}><CloudDownload className="h-4 w-4 mr-2" />{t("offline.activate")}</DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -485,6 +491,7 @@ function Page() {
         </div>
       </header>
       <BibleManagerDialog open={bibleOpen} onOpenChange={setBibleOpen} />
+      {!snap.wifeMode && code && <GuestPairingDialog open={pairOpen} onOpenChange={setPairOpen} inviteCode={code} />}
       <GuestDataDialog open={dataOpen} onOpenChange={setDataOpen} storageKey={wsSessionKey(code)} outlinesHint={!snap.wifeMode} />
             <Dialog open={shareOpen} onOpenChange={setShareOpen}>
               <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
@@ -723,15 +730,13 @@ function Page() {
 
               {!snap.wifeMode && (
                 <TabsContent value="pastoreios" className="space-y-3 mt-4">
-                  <ElderTabGate congregationId={snap.congregation.id} data={snap.elderProgram ?? null} />
+                  <ElderProgramReadOnly data={snap.elderProgram ?? null} />
                 </TabsContent>
               )}
 
               {!snap.wifeMode && code && (
                 <TabsContent value="pauta" className="mt-4">
-                  <ElderTabGate congregationId={snap.congregation.id} data={null}>
-                    <GuestElderAgenda inviteCode={code} />
-                  </ElderTabGate>
+                  <GuestElderAgenda inviteCode={code} />
                 </TabsContent>
               )}
 
@@ -1304,7 +1309,7 @@ function SharePreview({ snap, selected, fmtDate, mealLabel }: { snap: Snapshot; 
         </Section>
       )}
 
-      {selected.pastoreios && !snap.wifeMode && snap.elderProgram && isElderUnlocked(snap.congregation.id) && (
+      {selected.pastoreios && !snap.wifeMode && snap.elderProgram && (
         <Section
           title={t("guest.sections.pastoreios")}
           empty={

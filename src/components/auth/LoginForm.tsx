@@ -24,7 +24,7 @@ import { guestLogin } from "@/lib/guest-login";
 import { localDbStats } from "@/lib/local-db";
 import { runFullSync } from "@/lib/local-auto-sync";
 
-const APP_VERSION = "7.0.0";
+const APP_VERSION = "7.1.0";
 const APP_BUILD = "2026.12.12";
 const APP_UPDATED_AT = "12/12/2026";
 
@@ -112,6 +112,8 @@ export function LoginForm() {
       const res = await guestLogin(c, guestFn as never);
       if (res === "invalid") { toast.error(t("login.codeNotFound")); return; }
       if (res === "network") { toast.error(t("login.connectionError")); return; }
+      if (res === "revoked") toast.warning(t("guestAccess.revoked"), { duration: 10000 });
+      if (res === "identify" || res === "revoked") { nav({ to: "/visitante/identificar", search: { c } }); return; }
       nav({ to: "/visitante/painel" });
     } finally { setBusy(false); }
   };

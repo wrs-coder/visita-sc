@@ -43,7 +43,6 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { ProgramDispatchSheet } from "@/components/elder-program/ProgramDispatchSheet";
 import { loadDispatched, saveDispatched } from "@/lib/pastoral-dispatch";
-import { ElderTabPasswordCard } from "@/components/elder-program/ElderTabPasswordCard";
 import { SupervisorEditToggle } from "@/components/SupervisorEditToggle";
 
 export const Route = createFileRoute("/_app/programa-ancioes")({
@@ -322,9 +321,6 @@ function Page() {
           <div className="flex justify-end">
             <CollapseAllButton ids={[...SECTIONS.map((s) => `sec:${s}`), ...SECTIONS.flatMap((s) => listFor(s).map((e) => `ev:${e.id}`))]} />
           </div>
-          {!isSuper && (
-            <ElderTabPasswordCard congregationId={visit.congregation_id} />
-          )}
           <div role="tablist" className="flex flex-wrap gap-1.5">
             {shownTabs.map((k) => (
               <button key={k} type="button" role="tab" aria-selected={shown === k} onClick={() => pickTab(k)}

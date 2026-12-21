@@ -7,8 +7,11 @@
 - [x] Conferido com a conta real: campo "Telefone (WhatsApp)" aparece no Perfil (não foi gravado nada).
 - [ ] Não conferido na tela: mensagem pessoal do SC/esposa (a visita aberta na conta não tinha refeições com telefone; o texto está coberto pelos testes) e tela de computador.
 - [ ] Não conferido: gerar o pacote Android e testar em aparelho físico (teclado, tela cheia, boia, Android antigo) — ação do Wanderson.
-- [ ] Pacote 2 — Acesso dos anciãos por código: identificação obrigatória (nome, último nome, usuário JW Hub), segundo aparelho por QR/código, lista "Acessos por código" em Congregações, fim da senha extra. Começa quando o Wanderson conferir o Pacote 1 e mandar seguir.
-- [ ] Ao fim do Pacote 2: versão 7.1.0 (61), "O que há de novo" por público, texto da Play Store e Política de Privacidade (usuário JW Hub).
+- [x] Pacote 2 — Acesso dos anciãos por código: identificação obrigatória (nome, último nome, usuário JW Hub) com confirmação, segundo aparelho por código de 6 dígitos/QR (5 min, uso único, até 3 aparelhos), lista "Acessos por código" em Congregações com Desconectar, fim da senha extra (Pastoreios, Assuntos locais e Pauta).
+- [x] Versão 7.1.0 (61), "O que há de novo" por público, texto da Play Store (release/play-store-7.1.0.txt), Ajuda e Política de Privacidade (usuário JW Hub).
+- [x] Conferido em 393 px: identificação, confirmação/editar, mesmo usuário em outro aparelho recusado, código temporário certo/errado/uso único, link do QR, sessão antiga levada à identificação; com a conta do Wanderson: lista em Congregações, Desconectar e aparelho desconectado voltando à identificação com a cópia apagada. Registros de teste removidos.
+- [ ] Não conferido: ler o QR com a câmera de outro celular, o aplicativo instalado (Android) e a tela de computador.
+- [ ] Publicar o site só depois que a 7.1.0 estiver na Play Store: versões antigas do app não sabem se identificar e ficam só com a cópia guardada até atualizar (ação do Wanderson).
 ## Visita SC — versão 7.0.0 (60) (20/12)
 - [x] Versão 7.0.0 (60) no app, no Android e no aviso de atualização; "O que há de novo" da 7.0.0 por público (formatação que permanece; Anotações e Esboços dos anciãos); texto da Play Store em release/play-store-7.0.0.txt.
 - [ ] Publicar o site e gerar o pacote Android 7.0.0 (60) (ações do Wanderson).

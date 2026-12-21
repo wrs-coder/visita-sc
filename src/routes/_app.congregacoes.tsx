@@ -37,7 +37,7 @@ import {
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Plus, Building2, Trash2, Pencil, KeyRound, Copy, Users, UserCog, Eye, EyeOff, Lock, ChevronDown } from "lucide-react";
+import { Plus, Building2, Trash2, Pencil, KeyRound, Copy, Users, UserCog, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { FileDown, FileUp } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -48,51 +48,11 @@ import { pickFile, saveBlob } from "@/lib/share";
 import { supabase } from "@/integrations/supabase/client";
 import { BigEvents } from "@/components/circuit/BigEvents";
 import { CircuitHeader } from "@/components/circuit/CircuitHeader";
+import { CodeAccessList } from "@/components/congregations/CodeAccessList";
+import { listCodeAccess, revokeCodeAccess, type CodeAccessDevice } from "@/lib/guest-access.functions";
 import { useCircuits } from "@/hooks/use-circuits";
 import { keepActiveCongs } from "@/lib/circuits";
 import { useTranslation } from "react-i18next";
-
-// Pequeno cartão para o superintendente visualizar/copiar a senha que um ancião
-// cadastrado criou para a aba "Anciãos" (Missão 1).
-function ElderTabPasswordReveal({ password }: { password: string }) {
-  const [show, setShow] = useState(false);
-  return (
-    <div className="flex items-center gap-2 rounded-md border border-dashed bg-muted/30 px-2 py-1.5">
-      <Lock className="h-3.5 w-3.5 text-primary shrink-0" />
-      <span className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">
-        Senha Anciãos
-      </span>
-      <code className="text-xs font-mono flex-1 truncate">
-        {show ? password : "•".repeat(Math.min(password.length, 10))}
-      </code>
-      <Button
-        size="icon"
-        variant="ghost"
-        className="h-6 w-6"
-        title={show ? "Ocultar" : "Mostrar"}
-        onClick={() => setShow((v) => !v)}
-      >
-        {show ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-      </Button>
-      <Button
-        size="icon"
-        variant="ghost"
-        className="h-6 w-6"
-        title="Copiar"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(password);
-            toast.success("Senha copiada.");
-          } catch {
-            toast.error("Não foi possível copiar.");
-          }
-        }}
-      >
-        <Copy className="h-3.5 w-3.5" />
-      </Button>
-    </div>
-  );
-}
 
 interface Elder {
   user_id: string;
@@ -138,6 +98,11 @@ function Page() {
   const fnUpdateElder = useServerFn(updateElderBySuper);
   const fnDeleteElder = useServerFn(deleteElderBySuper);
   const fnResetPwd = useServerFn(resetElderPasswordBySuper);
+  const fnAccess = useServerFn(listCodeAccess);
+  const fnRevokeAccess = useServerFn(revokeCodeAccess);
+  const [access, setAccess] = useState<CodeAccessDevice[]>([]);
+  const [accessFromCopy, setAccessFromCopy] = useState(false);
+  const [accessBusy, setAccessBusy] = useState<string | null>(null);
   const [list, setList] = useState<Congregation[]>([]);
   const [elders, setElders] = useState<Elder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -180,6 +145,38 @@ function Page() {
     if (er?.ok) setElders(er.data as Elder[]);
     setLoading(false);
   }, [user, fnList, fnElders]);
+
+  // Acessos por código: a lista vem do servidor; sem sinal, mostra a última vista (sem desconectar).
+  const loadAccess = useCallback(async () => {
+    if (!user) return;
+    setAccessBusy((b) => b ?? "load");
+    const { data: r, source } = await readFnWithMirrorSafe(`code-access:${user.id}`, () => fnAccess());
+    if (r?.ok) { setAccess(r.devices); setAccessFromCopy(source === "local"); } else setAccessFromCopy(true);
+    setAccessBusy((b) => (b === "load" ? null : b));
+  }, [user, fnAccess]);
+  useEffect(() => { void loadAccess(); }, [loadAccess]);
+
+  const disconnectAccess = async (targets: CodeAccessDevice[], all: boolean) => {
+    const first = targets[0];
+    if (!first) return;
+    const ok = await appConfirm(all
+      ? { title: t("guestAccess.sc.confirmAll"), description: t("guestAccess.sc.confirmAllDesc"), confirmLabel: t("guestAccess.sc.disconnect"), destructive: true }
+      : { title: t("guestAccess.sc.confirmOne"), description: t("guestAccess.sc.confirmOneDesc", { name: `${first.firstName} ${first.lastName}`, device: first.label || t("guestAccess.sc.unnamed") }), confirmLabel: t("guestAccess.sc.disconnect"), destructive: true });
+    if (!ok) return;
+    setAccessBusy(all ? "all" : first.id);
+    try {
+      const r = await fnRevokeAccess({ data: { deviceIds: targets.map((d) => d.id) } });
+      if (!r.ok) { toast.error(r.error); return; }
+      const gone = new Set(targets.map((d) => d.id));
+      setAccess((list) => list.filter((d) => !gone.has(d.id)));
+      toast.success(all ? t("guestAccess.sc.doneAll") : t("guestAccess.sc.done"));
+      void loadAccess();
+    } catch {
+      toast.error(t("guestAccess.sc.fail"));
+    } finally {
+      setAccessBusy(null);
+    }
+  };
 
   useEffect(() => {
     load();
@@ -454,6 +451,12 @@ function Page() {
                 </div>
               </CardContent>
               <div className="px-4 pb-4">
+                {(() => { const mine = access.filter((d) => d.congregationId === c.id); return (
+                  <CodeAccessList devices={mine} fromCopy={accessFromCopy} busy={accessBusy} onRefresh={() => void loadAccess()}
+                    onDisconnect={(d) => void disconnectAccess([d], false)} onDisconnectAll={() => void disconnectAccess(mine, true)} />
+                ); })()}
+              </div>
+              <div className="px-4 pb-4">
                 <div className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">{t("congregations.eldersRegistered")} ({group.length})</div>
                 {group.length === 0 ? <p className="text-xs text-muted-foreground">{t("congregations.noElders")}</p> : (
                   <div className="space-y-2">
@@ -556,9 +559,6 @@ function Page() {
                                 </div>
                               )}
                             </div>
-                          )}
-                          {e.elder_tab_password_is_creator && e.elder_tab_password && (
-                            <ElderTabPasswordReveal password={e.elder_tab_password} />
                           )}
 
                         </div>
