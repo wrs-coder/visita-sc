@@ -4,6 +4,8 @@
 
 Tudo o que os anciãos ou o superintendente preencheram (Reunião de Campo, Companhia, Reuniões da semana, Refeições, Transporte e eventos do Cronograma) aparece por completo em toda tela de consulta. Campo vazio não ocupa espaço. Nada fica escondido atrás de "Mais detalhes" nem cortado em duas linhas.
 
+Única exceção, a seu pedido: todas as "Informações adicionais do superintendente" começam recolhidas. Fica visível só a linha com o título e uma seta; o texto abre quando a pessoa toca.
+
 Nada muda nas telas de preenchimento, nos dados salvos, nas permissões da esposa (ela continua sem as abas que já não vê) nem nos recursos que o superintendente desligou.
 
 ## O que encontrei em cada tela (conferido no código)
@@ -44,7 +46,7 @@ Agenda / Hoje — cada item já aberto, com tudo:
 │   Localização    Bairro Esperança      │
 │   Dirigentes     Ir. Marcos, Ir. Silva │
 │   Oração final   Ir. Silva             │
-│   Info. do SC    Levar folhetos        │
+│   ▸ Informações adicionais do SC       │
 ├────────────────────────────────────────┤
 │ 09:30  📖 Companhia · Casa em casa (🟢)│
 │   Acompanhante   Ir. Daniel Santos     │
@@ -64,9 +66,13 @@ Agenda / Hoje — cada item já aberto, com tudo:
 │   Discurso Público  O amor leal...     │
 │   Discurso Final    Permaneça firme... │
 │   Cântico final  114                   │
-│   Info. do SC    Reunião breve depois  │
+│   ▾ Informações adicionais do SC       │
+│     Reunião breve com os anciãos       │
+│     depois do discurso final.          │
 └────────────────────────────────────────┘
 ```
+
+Na reunião de campo a seta está fechada (▸, como abre a tela); no fim de semana está aberta (▾, depois do toque).
 
 Companhia sem nome preenchido (caso do seu circuito):
 
@@ -87,9 +93,10 @@ O título deixa de ser a única informação; as linhas preenchidas aparecem sem
    - Buscar o presidente do fim de semana e juntar as informações do superintendente (`useVisitTemplateExtras`) em cada reunião.
    - Cartões da aba Visita (Reuniões, Campo, Companhia, Refeições, Transporte) e as janelas "detalhes do dia" passam a usar a lista única.
 4. Resumo da Semana (`VisitSummaryView.tsx`), cartões do dia (`TodayStudyFieldCards.tsx`) e painel por código (`visitante.painel.tsx`): Refeições, Transporte, Campo e Companhia pela lista única, nas visões Hoje, Semana e impressão.
-5. Compartilhar em texto: incluir telefone, "Acompanha", observações, descrição do transporte e informações do superintendente.
-6. Conferência campo a campo: uma visita de teste com todos os campos preenchidos, verificada no celular (393 px) em: Início do SC, Início do ancião com conta, Resumo da Semana, painel por código dos anciãos e da esposa. Os dados de teste são apagados no fim.
-7. Ajuda, novidades da 7.1.0 e memória "Dados completos da semana" atualizadas. Versão continua 7.1.0 (61).
+5. Informações adicionais do superintendente recolhidas. O bloco de leitura (`TemplateExtraBlock`) e as linhas equivalentes nas telas acima passam a abrir fechados, com título, seta e toque de 44 px. Vale para: Reuniões e Discursos, Reunião de Campo, Refeições (observações gerais), Programa dos anciãos, Resumo da Semana, painel por código (anciãos e esposa) e Início. Sempre começa fechado ao entrar na tela; o estado não é guardado. O campo de edição do superintendente continua aberto, para não esconder o que ele está escrevendo. Na impressão/PDF e no texto compartilhado o conteúdo sai por extenso, porque papel não tem como expandir.
+6. Compartilhar em texto: incluir telefone, "Acompanha", observações, descrição do transporte e informações do superintendente.
+7. Conferência campo a campo: uma visita de teste com todos os campos preenchidos, verificada no celular (393 px) em: Início do SC, Início do ancião com conta, Resumo da Semana, painel por código dos anciãos e da esposa. Os dados de teste são apagados no fim.
+8. Ajuda, novidades da 7.1.0 e memória "Dados completos da semana" atualizadas. Versão continua 7.1.0 (61).
 
 ## Conferência final pedida
 
@@ -119,8 +126,9 @@ Depois dos ajustes: rodar a verificação de segurança rápida e revisar, usuá
 
 ## Detalhes técnicos
 
-- Arquivos: `src/lib/visit-details.ts` (+ teste), novo `src/components/visit-summary/DetailLines.tsx`, `src/routes/_app.dashboard.tsx`, `src/components/visit-summary/VisitSummaryView.tsx`, `TodayStudyFieldCards.tsx`, `MeetingLines.tsx`, `src/routes/visitante.painel.tsx`, `src/lib/day-timeline` (tipo do item), textos pt/en/es, `help-content.ts`, `release-notes.ts`.
+- Arquivos: `src/lib/visit-details.ts` (+ teste), novo `src/components/visit-summary/DetailLines.tsx`, `src/routes/_app.dashboard.tsx`, `src/components/visit-summary/VisitSummaryView.tsx`, `TodayStudyFieldCards.tsx`, `MeetingLines.tsx`, `src/components/meetings/TemplateExtraBlock.tsx`, `src/routes/visitante.painel.tsx`, `src/lib/day-timeline` (tipo do item), textos pt/en/es, `help-content.ts`, `release-notes.ts`.
 - Dashboard: `weekend_meetings` passa a selecionar `chairman`; `MeetingTodayItem` ganha `observations`; `meetingDetailRows` recebe `meetingInput(kind, row, extras)`. Leitura continua local-first (`readOneWithMirror`), sem chamada nova de rede.
+- `TemplateExtraBlock` ganha estado local `open` (inicia `false`), conteúdo escondido e não desmontado; `TemplateExtraEditable` em modo edição não muda. As linhas de observações do superintendente saem da lista comum e são renderizadas por esse bloco.
 - Sem mudança de tabela para o item das telas. Servidor (`guest.functions.ts`, `visit-summary.functions.ts`) já envia todos os campos; só confirmo.
 - Migração de segurança (uma só): `REVOKE ALL ON public.congregation_access_blocks, public.account_devices FROM anon`; em `congregation_access_blocks` deixar `authenticated` só com `SELECT`; `REVOKE EXECUTE ON FUNCTION public.record_sync_tombstone() FROM PUBLIC, anon, authenticated`. RLS e políticas existentes ficam como estão.
 - Depois: `security--run_security_scan` e linter; typecheck e testes (`bunx vitest run --maxWorkers=2`).
