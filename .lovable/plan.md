@@ -109,7 +109,25 @@ Plugins do aplicativo (Capacitor): pelo que conferi, nada do que entrou hoje exi
 | Exportar Word em zip | plugins já instalados (arquivos e compartilhar) |
 | Ajustes da Play Store | biblioteca Android já declarada no projeto |
 
-Falta confirmar no aparelho: abrir o WhatsApp de dentro do aplicativo instalado. Se o link não abrir, troco para o mesmo caminho já usado pelos anexos (plugin de navegador já instalado). Ao gerar o pacote, o comando normal (`bun run android:release:aab`) já sincroniza os plugins.
+WhatsApp com duas formas de abrir (reserva uma da outra), só no aplicativo instalado:
+
+```text
+Toque em "Abrir WhatsApp"
+   │
+   ├─ 1ª forma: link direto (abre o WhatsApp instalado)
+   │     falhou? ↓
+   ├─ 2ª forma: navegador do aplicativo (mesmo caminho dos anexos)
+   │     falhou? ↓
+   └─ Aviso: "Não foi possível abrir" + botão Copiar mensagem
+```
+
+- A troca da 1ª para a 2ª forma é automática quando o aparelho recusa a abertura.
+- Limite honesto: em alguns aparelhos o aplicativo não consegue saber se o WhatsApp realmente abriu. Por isso, depois do toque, a folha mostra também a linha "Não abriu? Tentar de outro modo", que usa a outra forma na hora. "Copiar" continua sempre disponível.
+- No site (computador e navegador do celular) nada muda: o link atual já funciona. Dentro da prévia do editor do Lovable o WhatsApp aparece como "bloqueado"; isso é da prévia, não do aplicativo: teste no site publicado ou abrindo a prévia em nova aba.
+- A fila "Vários" usa o mesmo caminho.
+- Ainda precisa de um teste seu no aparelho com a 7.1.0 instalada, porque daqui não consigo abrir o WhatsApp de verdade.
+
+Ao gerar o pacote, o comando normal (`bun run android:release:aab`) já sincroniza os plugins.
 
 Segurança e permissões (conferido agora no banco):
 
@@ -129,6 +147,7 @@ Depois dos ajustes: rodar a verificação de segurança rápida e revisar, usuá
 - Arquivos: `src/lib/visit-details.ts` (+ teste), novo `src/components/visit-summary/DetailLines.tsx`, `src/routes/_app.dashboard.tsx`, `src/components/visit-summary/VisitSummaryView.tsx`, `TodayStudyFieldCards.tsx`, `MeetingLines.tsx`, `src/components/meetings/TemplateExtraBlock.tsx`, `src/routes/visitante.painel.tsx`, `src/lib/day-timeline` (tipo do item), textos pt/en/es, `help-content.ts`, `release-notes.ts`.
 - Dashboard: `weekend_meetings` passa a selecionar `chairman`; `MeetingTodayItem` ganha `observations`; `meetingDetailRows` recebe `meetingInput(kind, row, extras)`. Leitura continua local-first (`readOneWithMirror`), sem chamada nova de rede.
 - `TemplateExtraBlock` ganha estado local `open` (inicia `false`), conteúdo escondido e não desmontado; `TemplateExtraEditable` em modo edição não muda. As linhas de observações do superintendente saem da lista comum e são renderizadas por esse bloco.
+- WhatsApp: novo `openWhatsApp(url)` em `src/lib/whatsapp-open.ts`; em Capacitor nativo tenta `window.open(url, "_system")` e, se lançar erro ou devolver nulo, `Browser.open({ url })` (`@capacitor/browser`, já instalado); na web mantém o `<a href>` atual sem alteração. Teste unitário da ordem das tentativas com as duas funções simuladas.
 - Sem mudança de tabela para o item das telas. Servidor (`guest.functions.ts`, `visit-summary.functions.ts`) já envia todos os campos; só confirmo.
 - Migração de segurança (uma só): `REVOKE ALL ON public.congregation_access_blocks, public.account_devices FROM anon`; em `congregation_access_blocks` deixar `authenticated` só com `SELECT`; `REVOKE EXECUTE ON FUNCTION public.record_sync_tombstone() FROM PUBLIC, anon, authenticated`. RLS e políticas existentes ficam como estão.
 - Depois: `security--run_security_scan` e linter; typecheck e testes (`bunx vitest run --maxWorkers=2`).
