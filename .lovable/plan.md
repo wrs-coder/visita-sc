@@ -36,6 +36,13 @@
 
 - Site, Analisador, Conversor, banco de dados e todas as telas do aplicativo.
 
+## Ordem de publicação escolhida
+
+1. Gerar e enviar a 7.1.0 (61) já com esta correção à Play Store.
+2. Esperar a aprovação do Google, sem criar prazo de tolerância e sem mudar o servidor para aceitar o acesso antigo só pelo código.
+3. Depois da aprovação, publicar o site: assim a identificação dos anciãos e o Analisador 41 chegam juntos, sem deixar o aplicativo antigo entrar sem identificação.
+4. Até essa publicação, o site continua na versão atual; por isso o teste com o código 0000 pode continuar entrando direto e o Analisador 41 ainda não aparece para os usuários.
+
 ## Detalhes técnicos
 
 - `MainActivity.java`: `setTheme(R.style.AppTheme_NoActionBar)` antes de `EdgeToEdge.enable(this)` (hoje `EdgeToEdge.enable` cria o DecorView ainda com `AppTheme.NoActionBarLaunch`, cujo pai `Theme.SplashScreen` em API 31+ deriva de `Theme.DeviceDefault.DayNight`, com ActionBar; o `setTheme` do `BridgeActivity` chega tarde).
