@@ -10,42 +10,38 @@
 ## Prévia visual
 
 ```text
-HOJE — controles sempre ocupando o topo
-┌────────────────────────────┐
-│ 22:51              bateria │
-│ [tempo]  00:00  [botões]   │
-│ Título do esboço       [x] │
-│ [-] 100% [+]  desvio  [⚙] │ ← linha sempre aberta
-├────────────────────────────┤
-│                            │
-│ Texto do esboço...         │
-│                            │
-└────────────────────────────┘
+DISCURSO HOJE — título repetido e controles sempre abertos
+┌──────────────────────────────┐
+│ [tempo]  00:00    [botões]   │
+│ Tema do discurso    [i]  [x] │ ← o (i) já mostra este tema
+│ [-] 100% [+] desvio [⚙] [...] │
+├──────────────────────────────┤
+│ Texto do esboço...           │
+└──────────────────────────────┘
 
-AO ABRIR A TELA CHEIA — linha recolhida
-┌────────────────────────────┐
-│ 22:51              bateria │
-│ [tempo]  00:00  [botões]   │
-│ Título do esboço   [v] [x] │
-├────────────────────────────┤
-│                            │
-│ Texto do esboço...         │
-│ O conteúdo ganha espaço.   │
-│                            │
-└────────────────────────────┘
+AO ABRIR — tudo recolhido, sem repetir o tema
+┌──────────────────────────────┐
+│ [tempo]  00:00    [botões]   │
+│ Controles de leitura [v] [x] │
+├──────────────────────────────┤
+│                              │
+│ Texto do esboço...           │
+│ O conteúdo ganha espaço.     │
+│                              │
+└──────────────────────────────┘
 
-DEPOIS DE TOCAR EM [v]
-┌────────────────────────────┐
-│ 22:51              bateria │
-│ [tempo]  00:00  [botões]   │
-│ Título do esboço   [^] [x] │
-│ [-] 100% [+]  desvio  [⚙] │
-├────────────────────────────┤
-│ Texto do esboço...         │
-└────────────────────────────┘
+DEPOIS DE TOCAR EM [v] — uma única faixa de controles
+┌──────────────────────────────┐
+│ [tempo]  00:00    [botões]   │
+│ [-]100%[+] desvio [⚙][tópicos][i] │
+│ Controles de leitura [^] [x] │
+├──────────────────────────────┤
+│ Texto do esboço...           │
+│ Tema continua dentro do (i). │
+└──────────────────────────────┘
 ```
 
-Nas Anotações, que não têm cronômetro nessa tela, o mesmo botão `[v]` abre uma pequena segunda linha somente com o zoom. O título e `[x]` continuam sempre visíveis.
+A faixa usa ícones e rótulos curtos para caber em uma linha; em aparelhos muito estreitos, desliza horizontalmente sem virar uma segunda faixa. Nos esboços comuns sem botão (i), o título continua visível porque não há repetição. Nas Anotações, o botão `[v]` abre somente os controles de zoom, e o título continua visível.
 
 ## O que será feito
 
