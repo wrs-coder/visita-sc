@@ -10,7 +10,7 @@ O que conferi hoje no projeto:
 - A senha extra existe só no acesso por código (Pastoreios/Assuntos locais e Pauta) e é definida em Congregações.
 - O acesso por código hoje só confere o código; não guarda quem entrou nem em qual aparelho.
 - Telefones existem em Refeições, Transporte e Campo (companhia). O WhatsApp hoje só compartilha o resumo inteiro, sem destinatário.
-- O título das Anotações usa letra grande (24 px) em uma linha só, por isso corta.
+- O título das Anotações usa letra grande (24 px) em uma linha só, por isso corta; a barra de ferramentas hoje só age no texto. No Início os telefones aparecem só como texto.
 
 ---
 
@@ -26,32 +26,40 @@ Sem mudança de desenho: as telas já respeitam as áreas seguras. Conferência 
 
 ### (04) Título das Anotações
 
-O título passa a quebrar em quantas linhas precisar, com letra menor (18 px, seminegrito), proporcional aos ícones do topo. Vale para a esposa, para os anciãos e para "Estudo e Anotações" do SC, porque é a mesma tela. A lista de anotações e o conteúdo salvo não mudam.
+- O título quebra em quantas linhas precisar e começa com letra menor (18 px, seminegrito), proporcional aos ícones do topo.
+- A barra de ferramentas passa a valer também para o título: com o cursor no título, tamanho, negrito, itálico, sublinhado, cor e realce agem nele; com o cursor no texto, agem no texto, como hoje. Listas, recuo, anexos e versículos ficam apagados enquanto o cursor está no título.
+- Seta ao lado do título para recolher (uma linha, com reticências) e expandir (título inteiro). A escolha fica guardada no aparelho.
+- Vale para a esposa, para os anciãos e para "Estudo e Anotações" do SC, porque é a mesma tela.
+- Na lista de anotações, na busca, nos arquivos exportados e no back-up o título continua como texto simples; anotações antigas abrem iguais.
 
 ```text
-ANTES                              DEPOIS
+EXPANDIDO                          RECOLHIDO
 ┌──────────────────────────────┐   ┌──────────────────────────────┐
 │ ←      [ler][editar] [⤢] [⋮] │   │ ←      [ler][editar] [⤢] [⋮] │
 │                              │   │                              │
-│ Preparação para a reu…       │   │ Preparação para a reunião    │
-│ (24 px, cortado)             │   │ com os pioneiros regulares   │
-│ [▣ Pasta ▾]  há 2 min        │   │ e auxiliares de outubro      │
-│                              │   │ [▣ Pasta ▾]  há 2 min        │
-│ Texto da anotação…           │   │ Texto da anotação…           │
+│ Preparação para a reunião  ⌃ │   │ Preparação para a reu…     ⌄ │
+│ com os pioneiros regulares   │   │ [▣ Pasta ▾]  há 2 min        │
+│ e auxiliares de outubro      │   │                              │
+│ [▣ Pasta ▾]  há 2 min        │   │ Texto da anotação…           │
+│                              │   │                              │
+│ Texto da anotação…           │   │                              │
+├──────────────────────────────┤   ├──────────────────────────────┤
+│ [12▾] B  I  U  A  ▓   …      │   │ [12▾] B  I  U  A  ▓   …      │
+│ (age no título em foco)      │   │                              │
 └──────────────────────────────┘   └──────────────────────────────┘
 ```
 
 ### (03) Botão WhatsApp para confirmar designações
 
-Aparece ao lado de todo telefone preenchido em Refeições, Transporte e Companhia no ministério, em todos os acessos (SC, esposa, ancião com conta, ancião por código): nas telas de preenchimento, no Resumo da Semana, no Início e no painel por código.
+Onde aparece: ao lado de todo telefone preenchido em Refeições, Transporte e Companhia no ministério, em todos os acessos (SC, esposa, ancião com conta, ancião por código): telas de preenchimento, Resumo da Semana, painel por código e também no Início — cartões do dia ("Hoje"), Agenda e detalhes do compromisso. Onde o espaço é curto aparece só o ícone do WhatsApp; onde há espaço, ícone e "Confirmar".
 
-Tocar abre uma folha de baixo com a mensagem pronta, que pode ser ajustada antes de enviar:
+Um por um: tocar abre uma folha de baixo com a mensagem pronta, que pode ser ajustada antes de enviar.
 
 ```text
 ┌──────────────────────────────────────┐
-│ ALMOÇO — Terça, 14/10                │
-│ Anfitrião: Marcos Souza              │
-│ Tel.: (71) 98888-1111   [WhatsApp]   │
+│ HOJE · Almoço 12h30                  │
+│ Marcos Souza                         │
+│ Tel. (71) 98888-1111           (WA)  │  ← só o ícone
 └──────────────────────────────────────┘
               toca ▼
 ┌──────────────────────────────────────┐
@@ -70,13 +78,45 @@ Tocar abre uma folha de baixo com a mensagem pronta, que pode ser ajustada antes
 └──────────────────────────────────────┘
 ```
 
+Vários de uma vez: no cabeçalho de cada bloco (Refeições, Transporte, Companhia) entra "Confirmar vários". Escolhe-se quem recebe, com atalhos por tipo (ex.: "Todos os almoços"), e o app prepara uma mensagem para cada um, já com o nome, o dia e os dados de cada designação.
+
+```text
+┌──────────────────────────────────────┐
+│ Refeições             [(WA) Vários]  │
+└──────────────────────────────────────┘
+              toca ▼
+┌──────────────────────────────────────┐
+│ Confirmar vários                     │
+│ [Todos] [Almoços] [Jantares] [Lanche]│
+│ [x] Ter 14/10 Almoço · Marcos Souza  │
+│     Irmão ▾                          │
+│ [x] Qua 15/10 Almoço · Ana Lima      │
+│     Irmã ▾                           │
+│ [ ] Qui 16/10 Almoço · sem telefone  │
+│ [x] Sex 17/10 Almoço · Carlos Silva  │
+│     Irmão ▾          ✓ enviado       │
+│                                      │
+│ [ Ver mensagens ]   [ Enviar 3 → ]   │
+└──────────────────────────────────────┘
+              toca ▼
+┌──────────────────────────────────────┐
+│ Envio 1 de 3 — Marcos Souza          │
+│ [ Abrir WhatsApp ]                   │
+│ Ao voltar para o app:                │
+│ [ Pular ]            [ Próximo → ]   │
+└──────────────────────────────────────┘
+```
+
+Limite importante: o WhatsApp não deixa nenhum aplicativo disparar mensagens sozinho para várias pessoas. Por isso o envio em grupo é uma fila: o app abre a conversa de cada pessoa com o texto pronto, você toca em enviar no WhatsApp, volta e toca em "Próximo". A alternativa seria o serviço pago do WhatsApp Business, que não recomendo.
+
 Regras:
 - SC e esposa: seus três modelos pessoais (refeição, transporte, companhia), com saudação pela hora (bom dia 5h–11h59, boa tarde 12h–17h59, boa noite 18h–4h59).
 - Assinatura: refeição e transporte "Seus irmãos, [SC] e [esposa] [sobrenome]"; companhia "Seu irmão, [SC]" ou "Sua irmã, [esposa]" conforme quem envia. Sem nome da esposa no perfil, assina só o SC.
 - Estudo bíblico na companhia: entra sozinho o pedido de nome do estudante, lição e ajuda específica.
 - Anciãos: modelo de confirmação da congregação, com "Irmão/Irmã" antes do nome e o telefone do SC (linha omitida se o SC não tiver telefone no perfil).
 - "Irmão/Irmã": não duplica se o nome já trouxer; na companhia já vem conforme é para o SC ou para a esposa; nos demais começa em "Irmão" e troca-se com um toque (o app não sabe o sexo do anfitrião).
-- Linhas vazias (local, observações) não aparecem.
+- Linhas vazias não aparecem; quem não tem telefone fica fora da seleção.
+- A marca "enviado" fica só neste aparelho, por designação, e pode ser desfeita; é apenas um lembrete de que a conversa foi aberta.
 - Telefone sem código do país é tratado como Brasil (+55).
 - Funciona sem internet até o momento de abrir o WhatsApp; nada é gravado no servidor.
 
@@ -150,8 +190,8 @@ Pacote 1
 - `MainActivity.java`: `EdgeToEdge.enable(this)` antes de `super.onCreate`; primeiro passo é confirmar a versão de `androidx.activity` no Gradle e os usos de cor de barra em `immersive.ts`/StatusBar.
 - `styles.xml`: `statusBarColor`/`navigationBarColor` saem do tema base para Android 15+ (recurso por versão `values-v35`).
 - `gradle.properties`: `android.r8.optimizedResourceShrinking=true`; build release de teste.
-- `GuestWorkspace.tsx`: `input` do título vira `textarea` de altura automática, `text-lg`.
-- Novo `src/lib/whatsapp-confirm.ts` (funções puras + testes) e `WhatsAppConfirmSheet.tsx`; consumidores: `_app.refeicoes.tsx`, `_app.transporte.tsx`, tela de campo, `VisitSummaryView.tsx`, `TodayStudyFieldCards.tsx`, `visitante.painel.tsx`.
+- Título: `WsItem` ganha `titleHtml` opcional; `title` continua texto simples (derivado), para lista, busca, exportações e back-ups antigos. Primeiro passo: confirmar em `RichNoteEditor` como a barra é ligada ao editor, para um editor de título de bloco único compartilhar a mesma barra conforme o foco, com `StickyFormat`. Recolher/expandir em localStorage, conteúdo oculto e nunca desmontado.
+- Novo `src/lib/whatsapp-confirm.ts` (funções puras + testes) e `WhatsAppConfirmSheet.tsx`; consumidores: `_app.refeicoes.tsx`, `_app.transporte.tsx`, tela de campo, `VisitSummaryView.tsx`, `TodayStudyFieldCards.tsx`, `_app.dashboard.tsx` (cartões do dia, Agenda e detalhes), `visitante.painel.tsx`. `WhatsAppBatchSheet.tsx` para a fila; marca "enviado" em localStorage por usuário/código.
 - `guest.functions.ts` e `visit-summary.functions.ts` (revistos juntos, regra 6) passam a entregar nome/telefone do SC e nome da esposa para a assinatura e o contato; cópia local já existente cobre o offline.
 
 Pacote 2
