@@ -60,14 +60,16 @@ A faixa usa ícones e rótulos curtos para caber em uma linha; em aparelhos muit
 
 ## Verificação
 
-- Conferir no celular em 393 px e também no computador: abrir recolhido, expandir, usar o zoom, abrir os ajustes da pílula, recolher novamente e sair da tela cheia.
-- Confirmar que o cronômetro não reinicia, os tópicos não perdem o tempo, o texto não é remontado e nenhum botão fica cortado ou cria rolagem lateral.
+- Conferir no celular em 393 px e também no computador: abrir recolhido, expandir, usar o zoom, abrir os ajustes da pílula e o botão (i), recolher novamente e sair da tela cheia.
+- Confirmar que discursos e considerações não repetem o título, enquanto esboços sem (i) continuam identificados.
+- Confirmar que todos os controles ficam em uma faixa, o cronômetro não reinicia, os tópicos não perdem o tempo, o texto não é remontado e nenhum botão fica cortado.
 - Executar os testes existentes e a verificação automática do projeto.
 - A versão continua 7.1.0 (61); não há mudança de publicação, banco de dados ou servidor.
 
 ## Detalhes técnicos
 
 - Ajustar somente a apresentação dos componentes `FullscreenOutline`, `FieldNoteFullscreenDialog` e `FullscreenRead`, sem alterar conteúdo, armazenamento ou sincronização.
+- Mover o `FieldNoteInfoButton` para a faixa recolhível e omitir o título do cabeçalho apenas quando esse botão já apresenta o mesmo título.
 - Manter os controles e o espaço do portal compatíveis ao alternar a linha, para que desvio, ajustes e recolhimento dos tópicos continuem ligados ao conteúdo.
 - Adicionar os textos dos dois estados da seta em português, inglês e espanhol, com `aria-expanded` e `aria-controls`.
 - Atualizar a orientação correspondente na Ajuda, sem criar nova tela nem nova preferência permanente.
