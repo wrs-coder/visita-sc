@@ -185,40 +185,72 @@ O que não consegui confirmar: qual foi a falha que o ancião viu ao preencher. 
 
 ## Como vai funcionar
 
+A correção é do processo inteiro, para todas as visitas e todos os superintendentes, não só de Rio Seco.
+
+Quando a atualização acontece:
+- ao trocar a data da visita;
+- ao trocar um modelo ou o pacote da visita;
+- ao alterar um modelo que alguma visita não encerrada usa.
+
+Regra única:
+- A visita passa a seguir o modelo novo: dias, turnos, modalidade, horários, campos pedidos e informações do superintendente.
+- Campo que existe nos dois modelos mantém o que já foi preenchido.
+- Campo, dia ou turno que não faz parte do modelo novo é descartado, com o que estava preenchido nele.
+- Na troca de data, tudo acompanha a nova semana (terça continua terça) e o preenchido é mantido.
+
+Antes de aplicar, um alerta mostra o que será mantido e o que será descartado:
+
 ```text
 ┌───────────────────────────────┐
-│ Modelo "RioSeco" salvo ✓      │
+│ ⚠ Atualizar a visita          │
+│ Rio Seco · 22–27/12           │
 ├───────────────────────────────┤
-│ 1 visita usa este modelo:     │
-│ ☑ Rio Seco · 22–27/12         │
-│                               │
-│ O que muda na visita:         │
+│ Muda                          │
 │ • Sex tarde: Telefone →       │
 │   Estudos e revisitas         │
 │ • Campos pedidos aos anciãos  │
-│ • Informações do superintend. │
 │                               │
-│ O que nunca muda:             │
-│ • O que já foi preenchido     │
+│ Mantido (já preenchido)       │
+│ • 3 almoços · 2 companhias    │
 │                               │
-│ [ Agora não ] [ Atualizar ]   │
+│ Será descartado               │
+│ • Qua manhã (2ª reunião)      │
+│ • "Dirigentes" de Sex tarde:  │
+│   João Silva                  │
+│                               │
+│ [ Cancelar ]   [ Atualizar ]  │
 └───────────────────────────────┘
 ```
 
-- Ao salvar um modelo, o aplicativo mostra as visitas não encerradas que usam aquele modelo e oferece atualizá-las.
-- "Agora não" deixa um aviso na visita ("Modelo alterado — Atualizar"), em Programa da visita e no Itinerário.
-- Regra da atualização: o que é do modelo (modalidade, horário, campos pedidos, informações do superintendente, dias e turnos) passa a seguir o modelo novo; o que foi preenchido na visita (local, território, dirigentes, oração, nomes, telefones, observações) nunca é apagado nem trocado.
-- Dia ou turno que saiu do modelo: se está vazio na visita, é removido; se tem algo preenchido, fica e aparece marcado "fora do modelo" para você decidir.
+Depois de aplicar, a confirmação do que foi alterado:
+
+```text
+┌───────────────────────────────┐
+│ ✓ Visita atualizada           │
+│ Rio Seco · 22–27/12           │
+├───────────────────────────────┤
+│ 2 itens alterados             │
+│ 5 itens mantidos              │
+│ 2 itens descartados           │
+│                               │
+│ Ver detalhes ▸                │
+│ [ Copiar resumo ]   [ OK ]    │
+└───────────────────────────────┘
+```
+
+- Ao salvar um modelo usado por várias visitas, o mesmo alerta lista cada visita, com caixa de seleção.
+- Se você fechar sem atualizar, a visita mostra o aviso "Modelo alterado — Atualizar" em Programa da visita e no Itinerário. Nada é aplicado sem a sua confirmação.
 - Vale para os cinco modelos: Programa, Campo, Reuniões e discursos, Checklist e Programa dos anciãos.
+- Sem internet, a troca fica guardada e o alerta aparece quando a conexão voltar, antes de aplicar.
 
 ## Passos
 
 1. Reproduzir na prévia, em Rio Seco, o preenchimento de um ancião em cada aba e ler o erro; corrigir a causa encontrada.
-2. Fazer a lista de visitas afetadas olhar o modelo que cada visita usa, e não a congregação do modelo.
-3. Atualização da visita pela regra acima, com a prévia do que muda, para os cinco modelos.
-4. Aviso "Modelo alterado — Atualizar" em Programa da visita e no Itinerário.
-5. Remover a Reunião de campo duplicada de 23/12 (vazia) de Rio Seco, com a sua confirmação.
-6. Testes da regra: preenchido nunca muda; estrutura segue o modelo; linha vazia fora do modelo sai; linha preenchida fora do modelo fica.
+2. Fazer a lista de visitas afetadas olhar o modelo que cada visita usa, e não a congregação do modelo, incluindo a visita em andamento.
+3. Regra única de atualização (manter o que é igual, descartar o que saiu do modelo) para os cinco modelos e para a troca de data.
+4. Alerta antes de aplicar e confirmação depois, com o resumo do que mudou.
+5. Aviso "Modelo alterado — Atualizar" em Programa da visita e no Itinerário.
+6. Testes da regra: campo igual mantém o preenchido; campo fora do modelo novo é descartado; estrutura segue o modelo; troca de data mantém o preenchido no mesmo dia da semana; nada é aplicado sem confirmação.
 7. Conferir no celular e no computador; Ajuda, novidades e texto da Play Store.
 
 ## Para a visita de amanhã, antes do pacote
@@ -228,6 +260,8 @@ Abra a visita de Rio Seco no Itinerário e salve de novo: os campos pedidos aos 
 ## Detalhes técnicos
 
 - `template-propagation.server.ts`: `recordTemplateChanged` sai cedo quando o modelo não tem `congregation_id` e busca visitas por congregação; passa a buscar por `visits.template_id`, `field_meeting_template_id`, `meeting_talk_template_id`, `checklist_template_id` e `elder_program_template_id`, com `end_date >= hoje` (hoje usa `start_date > hoje`, o que exclui a visita em andamento).
-- `applyFieldMeetingTemplateForVisit` e `applyTemplateToVisit` são só de inclusão por dia e turno; ganham um modo "atualizar" que separa colunas do modelo das colunas preenchidas. O modo atual continua para a criação da visita.
+- `applyFieldMeetingTemplateForVisit` e `applyTemplateToVisit` são só de inclusão por dia e turno; ganham um modo "atualizar" que casa as linhas por dia da semana e turno, copia as colunas do modelo, preserva as colunas preenchidas que o modelo novo ainda pede e apaga linhas e valores fora dele. O modo atual continua para a criação da visita.
+- A troca de data em `_app.configuracoes.tsx` passa pelo mesmo caminho, deslocando as linhas pela diferença de dias.
+- O resumo aplicado é devolvido pelo servidor (alterados, mantidos, descartados) e mostrado na confirmação; o descartado sai pelo caminho normal de exclusão, que já registra em `sync_tombstones` para os outros aparelhos.
 - Nova função de prévia (somente leitura) que devolve as diferenças por visita; reutilizada pelo diálogo e pelo aviso.
 - Sem tabela nova: `visit_pending_updates` já existe.
