@@ -45,9 +45,10 @@ export function diffDays(fromIso: string, toIso: string): number {
 }
 
 /** Casa linhas da visita com itens do modelo: 1º pela chave exata, depois pela chave ampla, na ordem. */
-export function matchRows<V, T>(visit: V[], tpl: T[], vKey: (v: V) => string, tKey: (t: T) => string, vWide?: (v: V) => string, tWide?: (t: T) => string) {
+export function matchRows<V, T>(visit: V[], tpl: T[], vKey: (v: V) => string, tKey: (t: T) => string, vWide?: (v: V) => string, tWide?: (t: T) => string, rank?: (v: V) => number) {
   const pairs: Array<[V, T]> = [];
-  let restV = [...visit];
+  // Com duas linhas no mesmo dia e turno, a mais preenchida casa primeiro: a vazia é que sobra.
+  let restV = rank ? visit.map((v, i) => ({ v, i })).sort((a, b) => rank(b.v) - rank(a.v) || a.i - b.i).map((x) => x.v) : [...visit];
   let restT = [...tpl];
   const pass = (kv: (v: V) => string, kt: (t: T) => string) => {
     const pool = new Map<string, V[]>();
@@ -71,6 +72,7 @@ function keepOr(cur: unknown, tpl: unknown, plan: AreaPlan): string | null {
   if (!isBlank(cur)) { plan.kept++; return s(cur); }
   return orNull(tpl);
 }
+const filledCount = (cols: string[]) => (row: Row): number => cols.filter((c) => !isBlank(row[c])).length;
 function filledSummary(row: Row, cols: string[]): string | null {
   const parts = cols.map((c) => row[c]).filter((v) => !isBlank(v)).map(s);
   return parts.length ? parts.join(" · ") : null;
@@ -90,7 +92,7 @@ export function planFieldMeetings(visitId: string, start: string, rows: Row[], i
   if (!items.length) return plan;
   const per = (p: unknown) => s(p) || "Manhã";
   const tpl = items.map((it) => ({ ...it, date: addDays(start, it.day_offset), period: per(it.period) }));
-  const m = matchRows(rows, tpl, (r) => `${s(r["event_date"])}|${per(r["period"])}`, (t) => `${t.date}|${t.period}`);
+  const m = matchRows(rows, tpl, (r) => `${s(r["event_date"])}|${per(r["period"])}`, (t) => `${t.date}|${t.period}`, undefined, undefined, filledCount([...FIELD_FILLED, "meeting_time"]));
   for (const [row, t] of m.pairs) {
     const patch: Values = {};
     const base = { area: "field" as const, date: t.date, slot: t.period };
@@ -153,7 +155,7 @@ function planStudies(visitId: string, start: string, rows: Row[], items: Program
   if (!items.length) return plan;
   const per = (p: unknown) => s(p) || "Manhã";
   const tpl = items.map((it) => ({ p: it.payload ?? {}, date: addDays(start, it.day_offset), period: per((it.payload ?? {})["period"]) }));
-  const m = matchRows(rows, tpl, (r) => `${s(r["event_date"])}|${per(r["period"])}`, (t) => `${t.date}|${t.period}`);
+  const m = matchRows(rows, tpl, (r) => `${s(r["event_date"])}|${per(r["period"])}`, (t) => `${t.date}|${t.period}`, undefined, undefined, filledCount([...STUDY_FILLED, "meeting_time"]));
   const modality = (p: Record<string, unknown>) => (!isBlank(p["ministry_modality"]) && s(p["ministry_modality"]) !== "outro:" ? s(p["ministry_modality"]) : null);
   for (const [row, t] of m.pairs) {
     const patch: Values = {};
@@ -197,7 +199,7 @@ function planMeals(visitId: string, start: string, rows: Row[], items: ProgramTp
   if (!items.length) return plan;
   const type = (v: unknown) => (["lunch", "dinner", "breakfast"].includes(s(v)) ? s(v) : "lunch");
   const tpl = items.map((it) => ({ p: it.payload ?? {}, date: addDays(start, it.day_offset), type: type((it.payload ?? {})["type"]) }));
-  const m = matchRows(rows, tpl, (r) => `${s(r["meal_date"])}|${type(r["type"])}`, (t) => `${t.date}|${t.type}`, (r) => s(r["meal_date"]), (t) => t.date);
+  const m = matchRows(rows, tpl, (r) => `${s(r["meal_date"])}|${type(r["type"])}`, (t) => `${t.date}|${t.type}`, (r) => s(r["meal_date"]), (t) => t.date, filledCount([...MEAL_FILLED, "meal_time"]));
   for (const [row, t] of m.pairs) {
     const patch: Values = {};
     const base = { area: "meal" as const, date: t.date, slot: t.type };
@@ -257,7 +259,7 @@ function planTransport(visitId: string, start: string, rows: Row[], items: Progr
   if (!items.length) return plan;
   const tpl = items.flatMap((it) => { const date = addDays(start, it.day_offset); return transportRowsOf(it, date).map((v) => ({ v, date })); });
   const sig = (o: Values | Row) => `${s(o["event_date"])}|${s(o["event_type"])}|${s(o["direction"])}`;
-  const m = matchRows(rows, tpl, sig, (t) => sig(t.v), (r) => s(r["event_date"]), (t) => t.date);
+  const m = matchRows(rows, tpl, sig, (t) => sig(t.v), (r) => s(r["event_date"]), (t) => t.date, filledCount(TRANSPORT_FILLED));
   const STRUCT = ["event_type", "direction", "departure_time", "return_time", "all_day", "weekday"];
   for (const [row, t] of m.pairs) {
     const patch: Values = {};

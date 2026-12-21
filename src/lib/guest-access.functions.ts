@@ -12,6 +12,7 @@ const userSchema = z.string().transform(cleanJwUsername).pipe(z.string().regex(/
 const deviceSchema = { label: z.string().trim().max(80), platform: z.enum(["android", "ios", "web"]) };
 const MAX_PER_CONGREGATION = 90;
 const MAX_ATTEMPTS = 5;
+const MAX_PENDING_PER_CONGREGATION = 20;
 
 export const registerGuestAccess = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ inviteCode: codeSchema, firstName: nameSchema, lastName: nameSchema, jwUsername: userSchema, deviceKey: keySchema, ...deviceSchema }).parse(input))
@@ -25,22 +26,30 @@ export const registerGuestAccess = createServerFn({ method: "POST" })
     // Desconectado pelo superintendente: não volta com os mesmos dados até ser liberado.
     if (await isBlockedUser(cong.id, userKey)) return { ok: false as const, reason: "blocked" as const, error: ACCESS_MESSAGES.blocked, congregationName: cong.name };
     const { data: rows } = await supabaseAdmin.from("congregation_access_devices")
-      .select("id,key_hash,jw_username_key").eq("congregation_id", cong.id).is("revoked_at", null);
+      .select("id,key_hash,jw_username_key,approved_at").eq("congregation_id", cong.id).is("revoked_at", null);
     const active = rows ?? [];
     const own = active.find((r) => r.key_hash === keyHash);
-    // Mesmo usuário já liberado em outro aparelho: o segundo aparelho entra pelo código temporário.
-    if (active.some((r) => r.jw_username_key === userKey && r.key_hash !== keyHash)) {
+    const others = active.filter((r) => r.jw_username_key === userKey && r.key_hash !== keyHash);
+    // Mesmo usuário já aprovado em outro aparelho: o segundo aparelho entra pelo código temporário.
+    if (others.some((r) => r.approved_at)) {
       return { ok: false as const, reason: "taken" as const, error: "Este usuário já tem acesso em outro aparelho." };
     }
     if (!own && active.length >= MAX_PER_CONGREGATION) {
       return { ok: false as const, reason: "full" as const, error: "Esta congregação atingiu o limite de aparelhos. Fale com o superintendente de circuito." };
     }
+    // Um pedido por usuário: o pedido antigo, ainda sem aprovação, dá lugar ao deste aparelho.
+    const stale = others.filter((r) => !r.approved_at).map((r) => r.id);
+    if (!own?.approved_at && active.filter((r) => !r.approved_at && r.id !== own?.id && !stale.includes(r.id)).length >= MAX_PENDING_PER_CONGREGATION) {
+      return { ok: false as const, reason: "full" as const, error: "Há muitos pedidos aguardando nesta congregação. Fale com o superintendente de circuito." };
+    }
+    if (stale.length) await supabaseAdmin.from("congregation_access_devices").delete().in("id", stale).is("approved_at", null);
     const { error } = await supabaseAdmin.from("congregation_access_devices").upsert({
       congregation_id: cong.id, first_name: data.firstName, last_name: data.lastName, jw_username: data.jwUsername, jw_username_key: userKey,
       key_hash: keyHash, label: data.label, platform: data.platform, last_seen_at: new Date().toISOString(), revoked_at: null,
     }, { onConflict: "key_hash" });
     if (error) throw new Error("Não foi possível registrar o acesso.");
-    return { ok: true as const, congregationName: cong.name };
+    // A aprovação nunca é gravada aqui: aparelho novo fica aguardando; aparelho já aprovado continua aprovado.
+    return { ok: true as const, congregationName: cong.name, pending: !own?.approved_at };
   });
 
 /** Aparelho já liberado gera o código de 6 dígitos (5 minutos, uso único) para outro aparelho do mesmo ancião. */
@@ -91,8 +100,8 @@ export const redeemGuestPairing = createServerFn({ method: "POST" })
     const { data: taken } = await supabaseAdmin.from("congregation_access_pairings").update({ used_at: now }).eq("id", hit.id).is("used_at", null).select("id");
     if (!taken?.length) return { ok: false as const, reason: "wrong" as const, error: "Código temporário incorreto ou vencido." };
     const { data: source } = await supabaseAdmin.from("congregation_access_devices")
-      .select("first_name,last_name,jw_username,jw_username_key,revoked_at").eq("id", hit.device_id).maybeSingle();
-    if (!source || source.revoked_at) return { ok: false as const, reason: "wrong" as const, error: "Código temporário incorreto ou vencido." };
+      .select("first_name,last_name,jw_username,jw_username_key,revoked_at,approved_at").eq("id", hit.device_id).maybeSingle();
+    if (!source || source.revoked_at || !source.approved_at) return { ok: false as const, reason: "wrong" as const, error: "Código temporário incorreto ou vencido." };
     if (await isBlockedUser(cong.id, source.jw_username_key)) return { ok: false as const, reason: "blocked" as const, error: ACCESS_MESSAGES.blocked, congregationName: cong.name };
     const { count } = await supabaseAdmin.from("congregation_access_devices").select("id", { count: "exact", head: true })
       .eq("congregation_id", cong.id).eq("jw_username_key", source.jw_username_key).is("revoked_at", null);
@@ -102,6 +111,8 @@ export const redeemGuestPairing = createServerFn({ method: "POST" })
     const { error } = await supabaseAdmin.from("congregation_access_devices").upsert({
       congregation_id: cong.id, first_name: source.first_name, last_name: source.last_name, jw_username: source.jw_username, jw_username_key: source.jw_username_key,
       key_hash: await sha256Hex(data.deviceKey), label: data.label, platform: data.platform, last_seen_at: now, revoked_at: null,
+      // Parte de um aparelho já aprovado do mesmo ancião: entra aprovado.
+      approved_at: now,
     }, { onConflict: "key_hash" });
     if (error) throw new Error("Não foi possível liberar este aparelho.");
     return { ok: true as const, congregationName: cong.name, firstName: source.first_name, lastName: source.last_name, jwUsername: source.jw_username };
@@ -118,6 +129,8 @@ export interface CodeAccessDevice {
   kind: "phone" | "computer";
   lastSeenAt: string;
   createdAt: string;
+  /** Nulo = pedido aguardando a aprovação do superintendente. */
+  approvedAt: string | null;
 }
 
 export interface CodeAccessBlock { id: string; congregationId: string; firstName: string; lastName: string; jwUsername: string; blockedAt: string }
@@ -127,7 +140,7 @@ export const listCodeAccess = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     // Lido como o próprio superintendente: a regra do banco só entrega as congregações dele.
     const { data, error } = await context.supabase.from("congregation_access_devices")
-      .select("id,congregation_id,first_name,last_name,jw_username,label,platform,last_seen_at,created_at")
+      .select("id,congregation_id,first_name,last_name,jw_username,label,platform,last_seen_at,created_at,approved_at")
       .is("revoked_at", null).order("last_name").order("first_name").order("last_seen_at", { ascending: false }).limit(1000);
     if (error) return { ok: false as const, error: "Não foi possível carregar os acessos.", devices: [] as CodeAccessDevice[], blocks: [] as CodeAccessBlock[] };
     const { data: blockRows } = await context.supabase.from("congregation_access_blocks")
@@ -138,9 +151,39 @@ export const listCodeAccess = createServerFn({ method: "POST" })
     const devices: CodeAccessDevice[] = (data ?? []).map((r) => ({
       id: r.id, congregationId: r.congregation_id, firstName: r.first_name, lastName: r.last_name, jwUsername: r.jw_username,
       label: r.label, kind: r.platform === "web" && !/Android|iPhone|iOS|iPad/.test(r.label) ? "computer" : "phone",
-      lastSeenAt: r.last_seen_at, createdAt: r.created_at,
+      lastSeenAt: r.last_seen_at, createdAt: r.created_at, approvedAt: r.approved_at,
     }));
     return { ok: true as const, devices, blocks };
+  });
+
+/** O ancião toca em "Verificar agora": responde só o estado do pedido deste aparelho. */
+export const checkGuestApproval = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ inviteCode: codeSchema, deviceKey: keySchema }).parse(input))
+  .handler(async ({ data }) => {
+    const { checkGuestDevice, elderCongregation } = await import("./guest-access.server");
+    const cong = await elderCongregation(data.inviteCode);
+    if (!cong) return { ok: false as const, status: "invalid" as const };
+    const check = await checkGuestDevice(cong.id, data.deviceKey);
+    // Sem registro = o superintendente recusou (o pedido foi apagado).
+    return { ok: true as const, status: check.status === "identify" ? "refused" as const : check.status, congregationName: cong.name };
+  });
+
+/** Superintendente aprova ou recusa pedidos que aguardam. Recusar apaga o pedido; o ancião pode pedir de novo. */
+export const decideCodeAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ deviceIds: z.array(z.string().uuid()).min(1).max(200), approve: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Só os pedidos que o próprio superintendente enxerga (regra do banco) podem ser decididos.
+    const { data: mine } = await context.supabase.from("congregation_access_devices").select("id").in("id", data.deviceIds).is("approved_at", null).is("revoked_at", null);
+    const ids = (mine ?? []).map((r) => r.id);
+    if (!ids.length) return { ok: true as const, count: 0 };
+    const q = data.approve
+      ? supabaseAdmin.from("congregation_access_devices").update({ approved_at: new Date().toISOString() }).in("id", ids).is("approved_at", null)
+      : supabaseAdmin.from("congregation_access_devices").delete().in("id", ids).is("approved_at", null);
+    const { error } = await q;
+    if (error) return { ok: false as const, error: data.approve ? "Não foi possível aprovar." : "Não foi possível recusar.", count: 0 };
+    return { ok: true as const, count: ids.length };
   });
 
 export const revokeCodeAccess = createServerFn({ method: "POST" })

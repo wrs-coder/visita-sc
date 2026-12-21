@@ -212,6 +212,7 @@ function Page() {
         nav({ to: "/visitante/desconectado" });
         return;
       }
+      if (refusal === "pending") { clearGuestSession(); nav({ to: "/visitante/aguardando", search: { c } }); return; }
       if (refusal) {
         if (refusal === "revoked") { purgeGuestCopies(c); clearGuestSession(); toast.warning(t("guestAccess.revoked"), { duration: 10000 }); }
         nav({ to: "/visitante/identificar", search: { c } });

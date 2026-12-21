@@ -1046,10 +1046,10 @@ function Page() {
                               )}
                             </div>
                           )}
+                          {isSuper && <VisitUpdateChip visitId={v.id} pending={pendingUpdates} className="mt-2" />}
                         </div>
                         {isSuper && (
-                          <div className="flex flex-wrap items-center justify-end gap-1">
-                            <VisitUpdateChip visitId={v.id} pending={pendingUpdates} />
+                          <div className="flex gap-1">
                             <Button size="icon" variant="ghost" onClick={() => openEdit(v)}>
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>

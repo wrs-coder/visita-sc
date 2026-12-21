@@ -211,6 +211,13 @@
       "when": 1797884241501,
       "tag": "0029_pending_updates_program_type",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797885177015,
+      "tag": "0030_code_access_approval",
+      "breakpoints": true
     }
   ]
 }

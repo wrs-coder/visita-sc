@@ -487,6 +487,7 @@ export type Database = {
       }
       congregation_access_devices: {
         Row: {
+          approved_at: string | null
           congregation_id: string
           created_at: string
           first_name: string
@@ -503,6 +504,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          approved_at?: string | null
           congregation_id: string
           created_at?: string
           first_name: string
@@ -518,6 +520,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          approved_at?: string | null
           congregation_id?: string
           created_at?: string
           first_name?: string

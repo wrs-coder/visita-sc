@@ -1,3 +1,4 @@
+import { CodeAccessPendingCard } from "@/components/congregations/CodeAccessPending";
 import { elderInfoMissing, fieldMeetingInfoMissing } from "@/lib/visit-details";
 import { WaConfirmButton } from "@/components/whatsapp/WaConfirm";
 import { fieldWaItem, mealWaItem, transportWaItem, type WaItem } from "@/lib/whatsapp-confirm";
@@ -858,6 +859,8 @@ function Dashboard() {
         </div>
       </header>
 
+
+      {role === "superintendent" && <CodeAccessPendingCard />}
 
       {pendingCount > 0 && (
         <div className="flex items-center gap-2 rounded-md border border-amber-400/40 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 px-3 py-2 text-xs">

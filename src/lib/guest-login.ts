@@ -37,7 +37,7 @@ export function markGuestBlocked(code: string, congregationName?: string | null)
   saveBlockedNotice(code, congregationName);
 }
 
-export type GuestLoginResult = "ok" | "invalid" | "network" | "identify" | "revoked" | "blocked";
+export type GuestLoginResult = "ok" | "invalid" | "network" | "identify" | "revoked" | "blocked" | "pending";
 
 /** Retorna "ok", "invalid" (servidor recusou), "network" (sem rede e sem dados locais), "identify" (o ancião precisa se identificar) ou "revoked" (aparelho desconectado). */
 export async function guestLogin(code: string, fetchSnap: Fetch): Promise<GuestLoginResult> {
@@ -51,6 +51,7 @@ export async function guestLogin(code: string, fetchSnap: Fetch): Promise<GuestL
       const refusal = accessRefusal(r);
       if (refusal === "blocked") { markGuestBlocked(code, r.congregationName); return "blocked"; }
       if (refusal === "revoked") { purgeGuestCopies(code); return "revoked"; }
+      if (refusal === "pending") return "pending";
       if (refusal) return "identify";
       if (!r.ok) return "invalid";
       saveGuestSession(code);

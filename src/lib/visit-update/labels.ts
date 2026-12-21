@@ -47,6 +47,7 @@ function slotLabel(t: T, it: { area: Area; slot?: string | null }): string {
   if (!sl) return "";
   if (it.area === "meal") return mealTypeLabel(t, sl) ?? sl;
   if (it.area === "meeting" || it.area === "elder") return pick(t, SLOT, sl);
+  if (it.area === "transport") return t(`transport.eventType.${sl}`, { defaultValue: sl });
   return sl;
 }
 /** "Reunião de campo · Sex 25/12 · Tarde" */

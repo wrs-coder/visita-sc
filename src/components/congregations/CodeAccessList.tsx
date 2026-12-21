@@ -2,7 +2,7 @@
 // (nome, usuário do JW Hub, aparelhos e último uso). Só o superintendente vê e desconecta.
 import { formatDistanceToNow, parseISO } from "date-fns";
 import { useState } from "react";
-import { Ban, Laptop, Loader2, RefreshCw, ShieldCheck, Smartphone } from "lucide-react";
+import { Ban, Hourglass, Laptop, Loader2, RefreshCw, ShieldCheck, Smartphone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,8 +23,11 @@ export function groupCodeAccess(devices: CodeAccessDevice[]): CodeAccessMember[]
   return [...map.values()];
 }
 
-export function CodeAccessList({ devices, blocks, fromCopy, busy, onRefresh, onDisconnectMember, onRemoveDevice, onDisconnectAll, onUnblock }: {
+export function CodeAccessList({ devices: allDevices, blocks, fromCopy, busy, onRefresh, onDisconnectMember, onRemoveDevice, onDisconnectAll, onUnblock, onDecide }: {
+  /** Todos os aparelhos da congregação; os que ainda não foram aprovados aparecem em "Aguardando aprovação". */
   devices: CodeAccessDevice[];
+  /** Aprova (true) ou recusa (false) pedidos que aguardam. */
+  onDecide: (targets: CodeAccessDevice[], approve: boolean) => void;
   blocks: CodeAccessBlock[];
   fromCopy: boolean;
   busy: string | null;
@@ -38,9 +41,14 @@ export function CodeAccessList({ devices, blocks, fromCopy, busy, onRefresh, onD
 }) {
   const { t, i18n } = useTranslation();
   const [release, setRelease] = useState("");
+  const waiting = allDevices.filter((d) => !d.approvedAt);
+  const devices = allDevices.filter((d) => d.approvedAt);
   const members = groupCodeAccess(devices);
   const when = (iso: string) => {
     try { return t("guestAccess.sc.lastUsed", { when: formatDistanceToNow(parseISO(iso), { addSuffix: true, locale: getDateLocale(i18n.language) }) }); } catch { return ""; }
+  };
+  const askedWhen = (iso: string) => {
+    try { return formatDistanceToNow(parseISO(iso), { addSuffix: true, locale: getDateLocale(i18n.language) }); } catch { return ""; }
   };
   return (
     <section className="space-y-2" aria-label={t("guestAccess.sc.title")}>
@@ -55,6 +63,35 @@ export function CodeAccessList({ devices, blocks, fromCopy, busy, onRefresh, onD
       </div>
       <p className="text-xs text-muted-foreground">{t("guestAccess.sc.help")}</p>
       {fromCopy && <p className="text-xs text-muted-foreground">{t("guestAccess.sc.offline")}</p>}
+      {waiting.length > 0 && (
+        <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-2">
+          <div className="flex items-center gap-1.5 px-1 text-xs font-medium uppercase tracking-wider text-primary"><Hourglass className="h-3.5 w-3.5 shrink-0" />{t("guestAccess.sc.waitingTitle", { defaultValue: "Aguardando aprovação" })} ({waiting.length})</div>
+          <ul className="space-y-2">
+            {waiting.map((d) => (
+              <li key={d.id} className="rounded-lg border bg-card p-2">
+                <div className="min-w-0 px-1">
+                  <div className="truncate font-medium">{`${d.firstName} ${d.lastName}`.trim()}</div>
+                  <div className="truncate text-xs text-muted-foreground">JW Hub: <span className="font-mono">{d.jwUsername}</span> · {askedWhen(d.createdAt)}</div>
+                  {d.label && <div className="truncate text-xs text-muted-foreground">{d.label}</div>}
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <Button type="button" variant="outline" className="h-10 rounded-full" disabled={busy !== null || fromCopy} onClick={() => onDecide([d], false)}>
+                    {busy === `r:${d.id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : t("guestAccess.sc.refuse", { defaultValue: "Recusar" })}
+                  </Button>
+                  <Button type="button" className="h-10 rounded-full" disabled={busy !== null || fromCopy} onClick={() => onDecide([d], true)}>
+                    {busy === `a:${d.id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : t("guestAccess.sc.approve", { defaultValue: "Aprovar" })}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {waiting.length > 1 && (
+            <Button type="button" variant="outline" className="h-10 w-full rounded-full" disabled={busy !== null || fromCopy} onClick={() => onDecide(waiting, true)}>
+              {busy === "a:all" && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}{t("guestAccess.sc.approveAll", { defaultValue: "Aprovar todos" })}
+            </Button>
+          )}
+        </div>
+      )}
       {members.length === 0 ? <p className="text-xs text-muted-foreground">{t("guestAccess.sc.empty")}</p> : (
         <ul className="space-y-2">
           {members.map((m) => (

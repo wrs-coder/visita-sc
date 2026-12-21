@@ -86,9 +86,9 @@ export function clearGuestAccess(code: string): void {
 }
 
 /** Recusa do servidor que pede a identificação (primeira vez ou aparelho desconectado). */
-export function accessRefusal(r: unknown): "identify" | "revoked" | "blocked" | null {
+export function accessRefusal(r: unknown): "identify" | "revoked" | "blocked" | "pending" | null {
   const reason = (r as { ok?: boolean; reason?: unknown } | null)?.reason;
-  return (r as { ok?: boolean } | null)?.ok === false && (reason === "identify" || reason === "revoked" || reason === "blocked") ? reason : null;
+  return (r as { ok?: boolean } | null)?.ok === false && (reason === "identify" || reason === "revoked" || reason === "blocked" || reason === "pending") ? reason : null;
 }
 
 // ---- Acesso desconectado pelo superintendente (usuário bloqueado) ----
@@ -111,4 +111,27 @@ export function readBlockedNotice(): BlockedNotice | null {
 }
 export function clearBlockedNotice(): void {
   try { localStorage.removeItem(BLOCKED_KEY); } catch { /* noop */ }
+}
+
+// ---- Pedido aguardando a aprovação do superintendente ----
+/** Intervalo mínimo entre dois toques em "Verificar agora" (a tela nunca consulta sozinha). */
+export const APPROVAL_CHECK_GAP_MS = 10_000;
+const PENDING_PREFIX = "visita-sc:guest-pending:";
+export interface PendingRequest { sentAt: string; congregationName: string; refused?: boolean }
+export function savePendingRequest(code: string, req: PendingRequest): void {
+  try { localStorage.setItem(PENDING_PREFIX + code, JSON.stringify(req)); } catch { /* quota */ }
+}
+export function readPendingRequest(code: string): PendingRequest | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(PENDING_PREFIX + code) ?? "null") as Partial<PendingRequest> | null;
+    if (!v || typeof v.sentAt !== "string") return null;
+    return { sentAt: v.sentAt, congregationName: typeof v.congregationName === "string" ? v.congregationName : "", ...(v.refused ? { refused: true } : {}) };
+  } catch { return null; }
+}
+export function clearPendingRequest(code: string): void {
+  try { localStorage.removeItem(PENDING_PREFIX + code); } catch { /* noop */ }
+}
+/** Pode consultar de novo? Só depois do intervalo mínimo desde o último toque. */
+export function canCheckApproval(lastCheckAt: number | null, now: number): boolean {
+  return lastCheckAt === null || now - lastCheckAt >= APPROVAL_CHECK_GAP_MS;
 }

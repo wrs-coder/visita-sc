@@ -45,6 +45,13 @@ describe("atualização da visita pelo modelo — reuniões de campo", () => {
     expect(p.ops.filter((o) => o.kind === "insert").map((o) => o.values?.["event_date"])).toEqual(["2026-12-26"]);
   });
 
+  it("linha duplicada no mesmo dia e turno: fica a preenchida, a vazia é que sai", () => {
+    const rows = [fm("vazia", "2026-12-23", "Manhã", { meeting_time: null }), fm("cheia", "2026-12-23", "Manhã", { meeting_location: "Salão", territory_number: "12" })];
+    const p = planFieldMeetings(V, START, rows, [{ day_offset: 1, period: "Manhã", modality: "casa_em_casa", meeting_time: "09:00", requested_fields: ALL }]);
+    expect(p.ops).toEqual([{ table: "field_meetings", kind: "delete", id: "vazia" }]);
+    expect(p.discards).toEqual([{ area: "field", date: "2026-12-23", slot: "Manhã", what: "row", value: null }]);
+  });
+
   it("modelo sem itens de campo não mexe na visita", () => {
     expect(planFieldMeetings(V, START, [fm("a", "2026-12-23", "Manhã", { territory_number: "1" })], []).ops).toEqual([]);
   });

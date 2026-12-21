@@ -14,13 +14,14 @@ export interface AccessDevice {
   jw_username: string;
   jw_username_key: string;
   revoked_at: string | null;
+  approved_at: string | null;
   last_seen_at: string;
 }
 
-const COLS = "id,congregation_id,first_name,last_name,jw_username,jw_username_key,revoked_at,last_seen_at";
+const COLS = "id,congregation_id,first_name,last_name,jw_username,jw_username_key,revoked_at,approved_at,last_seen_at";
 const TOUCH_MS = 60 * 60 * 1000;
 
-export type DeviceCheck = { status: "ok"; device: AccessDevice } | { status: "identify" } | { status: "revoked" } | { status: "blocked" };
+export type DeviceCheck = { status: "ok"; device: AccessDevice } | { status: "identify" } | { status: "revoked" } | { status: "blocked" } | { status: "pending" };
 
 /** Usuário do JW Hub desconectado pelo superintendente: fica barrado na congregação até ser liberado. */
 export async function isBlockedUser(congregationId: string, jwUsernameKey: string): Promise<boolean> {
@@ -37,6 +38,8 @@ export async function checkGuestDevice(congregationId: string, deviceKey: string
   const row = data as AccessDevice | null;
   if (!row || row.congregation_id !== congregationId) return { status: "identify" };
   if (row.revoked_at) return { status: (await isBlockedUser(congregationId, row.jw_username_key)) ? "blocked" : "revoked" };
+  // Identificado, mas o superintendente ainda não aprovou: nada da congregação é entregue.
+  if (!row.approved_at) return { status: "pending" };
   if (Date.now() - Date.parse(row.last_seen_at) > TOUCH_MS) {
     await supabaseAdmin.from("congregation_access_devices").update({ last_seen_at: new Date().toISOString() }).eq("id", row.id);
   }
@@ -47,6 +50,7 @@ export const ACCESS_MESSAGES = {
   identify: "Identifique-se para continuar. Se o aplicativo não pedir seus dados, atualize o Visita SC.",
   revoked: "Este aparelho foi desconectado pelo superintendente de circuito.",
   blocked: "Este acesso foi desconectado pelo superintendente de circuito. Peça a ele que libere o seu usuário.",
+  pending: "Seu pedido de acesso aguarda a aprovação do superintendente de circuito.",
 } as const;
 
 export async function elderCongregation(code: string): Promise<{ id: string; name: string; superintendent_id: string } | null> {
@@ -56,7 +60,7 @@ export async function elderCongregation(code: string): Promise<{ id: string; nam
 }
 
 /** Usado pelas funções da Pauta: código + aparelho liberado. Devolve o motivo da recusa. */
-export async function guardInvite(code: string, deviceKey: string | undefined): Promise<null | { ok: false; error: string; reason: "identify" | "revoked" | "blocked" }> {
+export async function guardInvite(code: string, deviceKey: string | undefined): Promise<null | { ok: false; error: string; reason: "identify" | "revoked" | "blocked" | "pending" }> {
   const cong = await elderCongregation(code);
   if (!cong) return null; // código inválido: a função segue e responde como antes
   const check = await checkGuestDevice(cong.id, deviceKey);

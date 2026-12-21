@@ -49,7 +49,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { BigEvents } from "@/components/circuit/BigEvents";
 import { CircuitHeader } from "@/components/circuit/CircuitHeader";
 import { CodeAccessList, type CodeAccessMember } from "@/components/congregations/CodeAccessList";
-import { listCodeAccess, revokeCodeAccess, unblockCodeAccess, type CodeAccessBlock, type CodeAccessDevice } from "@/lib/guest-access.functions";
+import { setPendingCodeAccess } from "@/components/congregations/CodeAccessPending";
+import { decideCodeAccess, listCodeAccess, revokeCodeAccess, unblockCodeAccess, type CodeAccessBlock, type CodeAccessDevice } from "@/lib/guest-access.functions";
 import { useCircuits } from "@/hooks/use-circuits";
 import { keepActiveCongs } from "@/lib/circuits";
 import { useTranslation } from "react-i18next";
@@ -101,6 +102,7 @@ function Page() {
   const fnAccess = useServerFn(listCodeAccess);
   const fnRevokeAccess = useServerFn(revokeCodeAccess);
   const fnUnblockAccess = useServerFn(unblockCodeAccess);
+  const fnDecideAccess = useServerFn(decideCodeAccess);
   const [access, setAccess] = useState<CodeAccessDevice[]>([]);
   const [accessBlocks, setAccessBlocks] = useState<CodeAccessBlock[]>([]);
   const [accessFromCopy, setAccessFromCopy] = useState(false);
@@ -153,7 +155,10 @@ function Page() {
     if (!user) return;
     setAccessBusy((b) => b ?? "load");
     const { data: r, source } = await readFnWithMirrorSafe(`code-access:${user.id}`, () => fnAccess());
-    if (r?.ok) { setAccess(r.devices); setAccessBlocks(r.blocks ?? []); setAccessFromCopy(source === "local"); } else setAccessFromCopy(true);
+    if (r?.ok) {
+      setAccess(r.devices); setAccessBlocks(r.blocks ?? []); setAccessFromCopy(source === "local");
+      setPendingCodeAccess(user.id, r.devices.filter((d) => !d.approvedAt).map((d) => d.congregationId));
+    } else setAccessFromCopy(true);
     setAccessBusy((b) => (b === "load" ? null : b));
   }, [user, fnAccess]);
   useEffect(() => { void loadAccess(); }, [loadAccess]);
@@ -167,6 +172,32 @@ function Page() {
       const r = await fnRevokeAccess({ data: { deviceIds: m.devices.map((d) => d.id), block: true } });
       if (!r.ok) { toast.error(r.error); return; }
       toast.success(t("guestAccess.sc.doneMember"));
+      await loadAccess();
+    } catch {
+      toast.error(t("guestAccess.sc.fail"));
+    } finally {
+      setAccessBusy(null);
+    }
+  };
+  // Aprovar ou recusar pedidos que aguardam (recusar apaga o pedido; o ancião pode pedir de novo).
+  const decideAccess = async (targets: CodeAccessDevice[], approve: boolean) => {
+    const first = targets[0];
+    if (!first) return;
+    if (!approve) {
+      const ok = await appConfirm({
+        title: t("guestAccess.sc.confirmRefuse", { defaultValue: "Recusar este pedido?" }),
+        description: t("guestAccess.sc.confirmRefuseDesc", { name: `${first.firstName} ${first.lastName}`, user: first.jwUsername, defaultValue: `${first.firstName} ${first.lastName} (JW Hub: ${first.jwUsername}) não terá acesso. Ele poderá corrigir os dados e pedir de novo.` }),
+        confirmLabel: t("guestAccess.sc.refuse", { defaultValue: "Recusar" }), destructive: true,
+      });
+      if (!ok) return;
+    }
+    setAccessBusy(targets.length > 1 ? "a:all" : `${approve ? "a" : "r"}:${first.id}`);
+    try {
+      const r = await fnDecideAccess({ data: { deviceIds: targets.map((d) => d.id), approve } });
+      if (!r.ok) { toast.error(r.error); return; }
+      toast.success(approve
+        ? t("guestAccess.sc.approved", { count: r.count, defaultValue: r.count === 1 ? "Acesso aprovado" : `${r.count} acessos aprovados` })
+        : t("guestAccess.sc.refused", { defaultValue: "Pedido recusado" }));
       await loadAccess();
     } catch {
       toast.error(t("guestAccess.sc.fail"));
@@ -486,7 +517,8 @@ function Page() {
                 {(() => { const mine = access.filter((d) => d.congregationId === c.id); return (
                   <CodeAccessList devices={mine} blocks={accessBlocks.filter((b) => b.congregationId === c.id)} fromCopy={accessFromCopy} busy={accessBusy} onRefresh={() => void loadAccess()}
                     onDisconnectMember={(m) => void disconnectMember(m)} onRemoveDevice={(d) => void disconnectAccess([d], false)}
-                    onDisconnectAll={() => void disconnectAccess(mine, true)} onUnblock={(u) => void unblockAccess(c.id, u)} />
+                    onDisconnectAll={() => void disconnectAccess(mine.filter((d) => d.approvedAt), true)} onUnblock={(u) => void unblockAccess(c.id, u)}
+                    onDecide={(targets, approve) => void decideAccess(targets, approve)} />
                 ); })()}
               </div>
               <div className="px-4 pb-4">

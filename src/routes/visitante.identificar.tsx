@@ -17,7 +17,7 @@ import { redeemGuestPairing, registerGuestAccess } from "@/lib/guest-access.func
 import { guestLogin, markGuestBlocked } from "@/lib/guest-login";
 import { describeDevice } from "@/lib/device-identity";
 import {
-  PAIRING_CODE_RE, cleanIdentity, cleanPairingCode, identityErrors, isElderCodeShape, newGuestKey, readGuestAccess, saveGuestAccess,
+  PAIRING_CODE_RE, cleanIdentity, cleanPairingCode, identityErrors, isElderCodeShape, newGuestKey, readGuestAccess, saveGuestAccess, savePendingRequest,
   type GuestIdentity,
 } from "@/lib/guest-access";
 
@@ -64,6 +64,7 @@ function Page() {
     const res = await guestLogin(code, fnSnap as never);
     if (res === "ok") { toast.success(t("guestAccess.identify.welcome")); void nav({ to: "/visitante/painel" }); return; }
     if (res === "blocked") { void nav({ to: "/visitante/desconectado" }); return; }
+    if (res === "pending") { void nav({ to: "/visitante/aguardando", search: { c: code } }); return; }
     toast.error(res === "invalid" ? t("guestAccess.identify.invalid") : t("guestAccess.identify.network"));
   };
 
@@ -87,6 +88,12 @@ function Page() {
       if (!r.ok) {
         toast.error(t(`guestAccess.identify.${r.reason}`), { duration: 9000 });
         if (r.reason === "taken") setStep("pair");
+        return;
+      }
+      // Aparelho novo: o pedido fica aguardando a aprovação do superintendente.
+      if (r.pending) {
+        savePendingRequest(code, { sentAt: new Date().toISOString(), congregationName: r.congregationName });
+        void nav({ to: "/visitante/aguardando", search: { c: code } });
         return;
       }
       await enter();
