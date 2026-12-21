@@ -11,6 +11,10 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(FloatingTimerPlugin.class);
         registerPlugin(TimerMirrorServerPlugin.class);
+        // EdgeToEdge pode criar a DecorView antes de BridgeActivity trocar o
+        // tema. Aplica o tema sem barra de título agora para que a janela já
+        // nasça sem a faixa nativa com o nome do aplicativo.
+        setTheme(R.style.AppTheme_NoActionBar);
         // Android 15+ (SDK 35): exibição de ponta a ponta pelo caminho oficial,
         // sem as APIs antigas de cor das barras. Em versões anteriores a própria
         // biblioteca aplica o equivalente compatível.

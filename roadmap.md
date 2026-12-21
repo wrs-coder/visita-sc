@@ -1,4 +1,8 @@
 # Roadmap
+## Visita SC — faixa preta no Android (21/12) — segue 7.1.0 (61)
+- [x] Tema sem barra de título aplicado antes da exibição de ponta a ponta e reforçado na abertura, sem mudar telas ou dados; ordem e XML validados, verificação da plataforma OK.
+- [ ] Gerar o pacote Android e conferir a ausência da faixa no Samsung A72 (teclado, tela cheia e modo escuro) — este ambiente não tem Java nem Android SDK; geração e teste físico pelo Wanderson.
+- [ ] Publicar o site somente depois da aprovação da 7.1.0 na Play Store, sem prazo de tolerância para o acesso antigo pelo código — escolha do Wanderson.
 ## Analisador — versão 41 (21/12)
 - [x] Importação de .json (Hourglass / Circuit Manager) e .xml: botão "Confirmar" voltou a funcionar (o aviso atrasado de janela fechada cancelava a etapa seguinte).
 - [x] Novo modelo de planilhas Excel (S-21-TPO e S-88-TPO compactos): cartões por ano, totais "TOTAL GERAL DE …" e assistência; arquivo "g1.xlsx" sugere a pasta "Grupo 1".

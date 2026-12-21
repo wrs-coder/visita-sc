@@ -30,6 +30,12 @@
          use android:background com o bitmap completo: esse drawable permanece
          preso à janela e pode ficar exposto durante relayouts do WebView. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <!-- Reforço para a janela criada durante a abertura: nenhuma etapa pode
+             exibir a barra de título nativa com o nome do aplicativo. -->
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
         <item name="windowSplashScreenBackground">@color/appWindowBackground</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
