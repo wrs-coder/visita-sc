@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 15+ (API 35): as cores das barras do sistema não são mais
+         definidas pelo tema (APIs descontinuadas). A exibição de ponta a ponta
+         é ligada em MainActivity (EdgeToEdge.enable) e o conteúdo web usa
+         env(safe-area-inset-*). Mantenha o restante igual a values/styles.xml. -->
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/appWindowBackground</item>
+        <item name="android:windowIsTranslucent">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>
