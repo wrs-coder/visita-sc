@@ -1,0 +1,7 @@
+Novidades da versão 7.1:
+• WhatsApp: botão ao lado dos telefones, com a confirmação pronta.
+• Anciãos pelo código: identificação com usuário do JW Hub e aprovação do superintendente.
+• Modelos: ao salvar, o app pergunta se aplica nas visitas e mostra o que muda.
+• Semana: reuniões, campo, transporte e companhia com todos os dados.
+• Anotações: título em várias linhas, com formatação.
+• Compatibilidade com o Android 15.

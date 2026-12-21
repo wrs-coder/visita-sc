@@ -45,6 +45,7 @@ export const getGuestSnapshot = createServerFn({ method: "POST" })
         inviteCode: codeSchema,
         congregationId: z.string().uuid().optional(),
         pickCurrent: z.boolean().optional(),
+        deviceKey: z.string().regex(/^[a-f0-9]{48}$/).optional(),
       })
       .parse(input),
   )
@@ -131,6 +132,18 @@ export const getGuestSnapshot = createServerFn({ method: "POST" })
 
     if (!cong) return { ok: false as const, error: "Código inválido." };
 
+    // Corpo de Anciãos por código: só entra o aparelho identificado e não desconectado.
+    // (O acesso da esposa não muda.)
+    let member: { firstName: string; lastName: string; jwUsername: string } | null = null;
+    if (!wifeMode) {
+      const { ACCESS_MESSAGES, checkGuestDevice } = await import("./guest-access.server");
+      const check = await checkGuestDevice(cong.id, data.deviceKey);
+      if (check.status !== "ok") {
+        return { ok: false as const, error: ACCESS_MESSAGES[check.status], reason: check.status, congregationName: cong.name };
+      }
+      member = { firstName: check.device.first_name, lastName: check.device.last_name, jwUsername: check.device.jw_username };
+    }
+
     const { data: visits } = await supabaseAdmin
       .from("visits")
       .select("id,title,start_date,end_date,is_active,meeting_talk_template_id,field_meeting_template_id,template_id,elder_program_template_id")
@@ -180,6 +193,7 @@ export const getGuestSnapshot = createServerFn({ method: "POST" })
         ok: true as const,
         wifeMode,
         wifeName,
+        member,
         congregation: cong,
         availableCongregations,
         selectedCongregationId,
@@ -205,13 +219,13 @@ export const getGuestSnapshot = createServerFn({ method: "POST" })
       supabaseAdmin.from("meals").select("id,meal_date,type,host_name,location,meal_time,contact_phone,notes").eq("visit_id", visit.id).eq("is_active", true).order("meal_date"),
       supabaseAdmin.from("meal_day_notes").select("meal_date,notes").eq("visit_id", visit.id),
       supabaseAdmin.from("field_assignments").select("id,event_date,period,meeting_point,meeting_time,acompanhante,acompanhante_for,contact_phone,notes,ministry_modality").eq("visit_id", visit.id).eq("is_active", true).order("event_date"),
-      supabaseAdmin.from("field_meetings").select("id,event_date,period,modality,modality_other,meeting_time,meeting_location,territory_number,territory_location,auxiliary_leaders,closing_prayer,observations").eq("visit_id", visit.id).eq("is_active", true).order("event_date").order("period"),
+      supabaseAdmin.from("field_meetings").select("id,event_date,period,modality,modality_other,meeting_time,meeting_location,territory_number,territory_location,auxiliary_leaders,closing_prayer,observations,requested_fields").eq("visit_id", visit.id).eq("is_active", true).order("event_date").order("period"),
       supabaseAdmin.from("transport_schedule").select("id,event_date,weekday,event_type,direction,all_day,departure_time,return_time,driver_name,contact_phone,description,notes").eq("visit_id", visit.id).eq("is_active", true).order("event_date"),
       wifeMode
         ? Promise.resolve({ data: [] as Array<{ id: string; title: string; description: string | null; status: string; link_or_notes: string | null; info_text: string | null }> })
         : supabaseAdmin.from("checklist_items").select("id,title,status,description,link_or_notes,info_text").eq("visit_id", visit.id).order("sort_order").order("created_at"),
       supabaseAdmin.from("midweek_meetings").select("id,meeting_at,chairman,service_talk_theme,closing_prayer").eq("visit_id", visit.id),
-      supabaseAdmin.from("weekend_meetings").select("id,meeting_at,public_talk_theme,talk_theme_title").eq("visit_id", visit.id).order("meeting_at"),
+      supabaseAdmin.from("weekend_meetings").select("id,meeting_at,chairman,public_talk_theme,talk_theme_title").eq("visit_id", visit.id).order("meeting_at"),
       supabaseAdmin.from("pioneer_meetings").select("id,meeting_at,super_meeting_at,location,theme,opening_prayer,closing_prayer").eq("visit_id", visit.id).order("meeting_at"),
       wifeMode
         ? Promise.resolve({ data: [] as Array<{ id: string; meeting_at: string | null; location: string | null; theme: string | null; opening_prayer: string | null; closing_prayer: string | null }> })
@@ -368,10 +382,20 @@ export const getGuestSnapshot = createServerFn({ method: "POST" })
       }
     }
 
+    // Confirmações por WhatsApp: quem assina (esposa) ou o contato do superintendente (anciãos).
+    const { data: scProfile } = await supabaseAdmin.from("profiles").select("full_name,phone,wife_display_name").eq("id", cong.superintendent_id).maybeSingle();
+    const scContact = {
+      name: scProfile?.full_name?.trim() ?? "",
+      phone: scProfile?.phone?.trim() ?? "",
+      wifeName: wifeMode ? (wifeName ?? scProfile?.wife_display_name?.trim() ?? "") : "",
+    };
+
     const payload = {
       ok: true as const,
       wifeMode,
       wifeName,
+      member,
+      scContact,
       congregation: cong,
       availableCongregations,
       selectedCongregationId,

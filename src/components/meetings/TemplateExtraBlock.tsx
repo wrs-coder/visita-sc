@@ -4,31 +4,50 @@ import { useServerFn } from "@tanstack/react-start";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Undo2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Undo2 } from "lucide-react";
 import { setVisitTemplateOverride } from "@/lib/visit-template-extras.functions";
 
 /**
  * Bloco read-only para exibir informações vindas do modelo (observações/cânticos).
  * Vermelho por padrão; azul opcional para o campo "observações do campo".
+ * Começa sempre recolhido (só o título e a seta); abre no toque e não guarda o estado.
+ * O texto fica escondido, nunca desmontado, e sai por extenso na impressão.
+ * `collapsible={false}` para valores curtos que não são informações do superintendente (cânticos, dia e hora).
  */
 export function TemplateExtraBlock({
   label,
   value,
   variant = "red",
+  collapsible = true,
 }: {
   label: string;
   value: string | null | undefined;
   variant?: "red" | "blue";
+  collapsible?: boolean;
 }) {
+  const [open, setOpen] = useState(false);
   if (!value || !value.trim()) return null;
   const tone =
     variant === "blue"
       ? "text-blue-600 dark:text-blue-400 border-blue-500/30 bg-blue-500/5"
       : "text-red-600 dark:text-red-400 border-red-500/30 bg-red-500/5";
+  if (!collapsible) {
+    return (
+      <div className={`rounded-md border px-3 py-2 ${tone}`}>
+        <div className="text-[11px] uppercase tracking-wide font-medium opacity-80">{label}</div>
+        <div className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere] mt-0.5">{value}</div>
+      </div>
+    );
+  }
+  const Icon = open ? ChevronDown : ChevronRight;
   return (
-    <div className={`rounded-md border px-3 py-2 ${tone}`}>
-      <div className="text-[11px] uppercase tracking-wide font-medium opacity-80">{label}</div>
-      <div className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere] mt-0.5">{value}</div>
+    <div className={`rounded-md border px-3 ${tone}`}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)}
+        className="flex min-h-11 w-full items-center gap-2 text-left text-[11px] uppercase tracking-wide font-medium opacity-80 print:min-h-0 print:pt-2">
+        <Icon className="h-4 w-4 shrink-0 print:hidden" aria-hidden />
+        <span className="min-w-0 break-words">{label}</span>
+      </button>
+      <div className={`text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere] pb-2 print:block ${open ? "" : "hidden"}`}>{value}</div>
     </div>
   );
 }
@@ -88,7 +107,7 @@ export function TemplateExtraEditable({
   const [local, setLocal] = useState(value ?? "");
   useEffect(() => { setLocal(value ?? ""); }, [value]);
 
-  if (!editable) return <TemplateExtraBlock label={label} value={value ?? null} variant={variant} />;
+  if (!editable) return <TemplateExtraBlock label={label} value={value ?? null} variant={variant} collapsible={field.endsWith("observations")} />;
 
   const tone =
     variant === "blue"

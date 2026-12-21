@@ -104,7 +104,7 @@ const OLD_SECTIONS: ReleaseSection[] = [
   },
 ];
 
-export const RELEASE_NOTES_VERSION = "7.0.0";
+export const RELEASE_NOTES_VERSION = "7.1.0";
 
 /**
  * Aviso automático "O que há de novo", respeitando o público da versão atual.
@@ -114,6 +114,78 @@ export const RELEASE_NOTES_VERSION = "7.0.0";
 export const WHATS_NEW_AUTO_SHOW = true;
 
 export const RELEASE_HISTORY: ReleaseEntry[] = [
+  {
+    version: "7.1.0",
+    subtitle: "Confirmação por WhatsApp, acesso dos anciãos identificado e título das Anotações.",
+    sections: [
+      {
+        title: "Confirmação por WhatsApp", audience: ["super", "elder", "wife"],
+        items: [
+          "Ao lado de cada telefone (Refeições, Transporte, Companhia, Resumo da Semana e Início) há um botão do WhatsApp que abre a conversa com a mensagem de confirmação pronta: dia, horário, observações e contato.",
+          "Antes de enviar, escolha “Irmão” ou “Irmã”, corrija o número e o código do país, se precisar. Funciona com telefones de qualquer país.",
+          "“Vários” confirma muitas designações em sequência, por exemplo todos os almoços: o app abre uma conversa por vez e marca quem já recebeu.",
+        ],
+      },
+      {
+        title: "Mensagens com a sua assinatura", audience: ["super", "wife"],
+        items: [
+          "As mensagens do superintendente e da esposa são pessoais: saudação pela hora do dia, agradecimento e assinatura do casal.",
+        ],
+      },
+      {
+        title: "Seu telefone nas confirmações", audience: ["super"],
+        items: [
+          "Em Meu Perfil, preencha “Telefone (WhatsApp)”: ele vai como contato nas confirmações enviadas pelos anciãos.",
+        ],
+      },
+      {
+        title: "Acesso pelo código com identificação", audience: ["elder"],
+        items: [
+          "Ao entrar com o código da congregação, informe uma vez nome, último nome e nome de usuário do JW Hub. Os três são obrigatórios e só o superintendente de circuito vê. Nunca digite a senha do JW Hub.",
+          "Segundo aparelho: no aparelho que já entra, menu ⋮ → “Entrar em outro aparelho” mostra um código de 6 dígitos e um QR Code. Cada ancião usa até 3 aparelhos.",
+          "Depois de confirmar os dados, o pedido aguarda a aprovação do superintendente de circuito. Avise-o e toque em “Verificar agora” quando ele aprovar. Quem já tinha acesso continua entrando.",
+          "A senha extra de Pastoreios, Assuntos locais e Pauta não é mais pedida.",
+        ],
+      },
+      {
+        title: "Informações completas da semana", audience: ["super", "elder", "wife"],
+        items: [
+          "As reuniões de meio de semana, fim de semana e com os pioneiros mostram todos os dados preenchidos: presidente, temas, cânticos, orações, local e as informações adicionais do superintendente, em “Hoje” e no Resumo da Semana.",
+          "Reunião de campo, transporte e companhia também aparecem por completo. A aba “Estudos” agora se chama “Companhia”.",
+          "No Início (Agenda, Hoje e aba Visita) cada compromisso já aparece aberto, com telefone, acompanhante, local e observações, sem precisar tocar em “Mais detalhes”.",
+          "As “Informações adicionais do superintendente” começam recolhidas em todas as telas: toque no título para abrir.",
+          "Quando falta algo que foi pedido aos anciãos, o cartão mostra só um aviso discreto: “Algumas informações ainda não foram fornecidas pelos anciãos”.",
+          "WhatsApp no aplicativo: se a conversa não abrir, toque em “Não abriu? Tentar de outro modo”.",
+        ],
+      },
+      {
+        title: "Acessos por código em Congregações", audience: ["super"],
+        items: [
+          "Cada congregação mostra quem entrou com o código: nome, usuário do JW Hub, aparelhos e último uso.",
+          "Novo ancião só entra depois da sua aprovação: o pedido aparece em “Aguardando aprovação”, com “Aprovar”, “Recusar” e “Aprovar todos”. Um aviso no Início e um número na pílula Congregações mostram quando há pedido.",
+          "Lista de anciãos: importe o arquivo de contatos do JW Hub (ou digite à mão) e quem estiver na lista entra aprovado na hora, mesmo com você sem internet. Só nome e usuário são guardados. Se preferir, ligue “Exigir minha aprovação mesmo para quem está na lista” na congregação.",
+          "Pedido diferente da lista mostra “Parece ser…” com o botão “Vincular”, para a pessoa não ficar duplicada.",
+          "“Desconectar” tira o ancião de todos os aparelhos e bloqueia o usuário dele. Ele recebe o aviso e pode exportar as próprias anotações e esboços em Word. Para voltar, toque em “Liberar” na lista de bloqueados.",
+          "Com esse controle, a senha extra dos assuntos dos anciãos deixou de existir.",
+        ],
+      },
+      {
+        title: "Modelos atualizados chegam às visitas", audience: ["super"],
+        items: [
+          "Ao salvar um modelo usado por visitas agendadas, o app pergunta se deve aplicá-lo nelas. Com “Sim”, mostra os dados afetados antes de aplicar e, depois, a confirmação do que mudou.",
+          "A visita passa a seguir o modelo novo. O que já foi preenchido em campos que continuam no modelo é mantido; o que saiu do modelo é descartado. Antes, você pode exportar em Word o que os anciãos já preencheram.",
+          "Trocar a data ou os modelos de uma visita no Itinerário mostra o mesmo alerta, e tudo o que está marcado acompanha a nova semana.",
+          "Respondeu “Não”? A visita mostra o aviso “Modelo alterado — Atualizar” no Itinerário e em Programa da visita.",
+        ],
+      },
+      {
+        title: "Título das Anotações", audience: ["super", "elder", "wife"],
+        items: [
+          "O título quebra em quantas linhas precisar, pode ser formatado pela barra de ferramentas (tamanho, negrito, cor) e tem uma seta para recolher ou expandir.",
+        ],
+      },
+    ],
+  },
   {
     version: "7.0.0",
     subtitle: "Esboços e Anotações para os anciãos e formatação que permanece.",

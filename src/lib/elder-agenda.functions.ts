@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 const codeSchema = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{4,12}$/);
 const secretSchema = z.string().regex(/^[A-Za-z0-9_-]{16,128}$/).optional();
 const payloadSchema = z.record(z.string(), z.unknown());
+const deviceKeySchema = z.string().regex(/^[a-f0-9]{48}$/).optional();
 
 export const getElderAgenda = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -52,8 +53,10 @@ export const scPreviewElderAgenda = createServerFn({ method: "POST" })
 
 /** Acesso "Corpo de anciãos" (sem cadastro): o código da congregação libera só os campos marcados "Todos". */
 export const guestGetElderAgenda = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ inviteCode: codeSchema }).parse(input))
+  .inputValidator((input) => z.object({ inviteCode: codeSchema, deviceKey: deviceKeySchema }).parse(input))
   .handler(async ({ data }) => {
+    const refused = await (await import("./guest-access.server")).guardInvite(data.inviteCode, data.deviceKey);
+    if (refused) return refused;
     const { visitForInvite, loadAgenda } = await import("./elder-agenda/agenda.server");
     const visitId = await visitForInvite(data.inviteCode);
     if (!visitId) return { ok: false as const, error: "Nenhuma visita ativa." };
@@ -61,8 +64,10 @@ export const guestGetElderAgenda = createServerFn({ method: "POST" })
   });
 
 export const guestSaveElderAgenda = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ inviteCode: codeSchema, payload: payloadSchema, authorSecret: secretSchema }).parse(input))
+  .inputValidator((input) => z.object({ inviteCode: codeSchema, payload: payloadSchema, authorSecret: secretSchema, deviceKey: deviceKeySchema }).parse(input))
   .handler(async ({ data }) => {
+    const refused = await (await import("./guest-access.server")).guardInvite(data.inviteCode, data.deviceKey);
+    if (refused) return refused;
     const { visitForInvite, saveAgenda } = await import("./elder-agenda/agenda.server");
     const visitId = await visitForInvite(data.inviteCode);
     if (!visitId) return { ok: false as const, error: "Nenhuma visita ativa." };
@@ -117,8 +122,10 @@ export const getAgendaAttachmentUrl = createServerFn({ method: "POST" })
   });
 
 export const guestGetAgendaAttachmentUrl = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ inviteCode: codeSchema, path: pathSchema }).parse(input))
+  .inputValidator((input) => z.object({ inviteCode: codeSchema, path: pathSchema, deviceKey: deviceKeySchema }).parse(input))
   .handler(async ({ data }) => {
+    const refused = await (await import("./guest-access.server")).guardInvite(data.inviteCode, data.deviceKey);
+    if (refused) return refused;
     const { visitForInvite, attachmentVisible, signedAttachmentUrl } = await import("./elder-agenda/agenda.server");
     const visitId = await visitForInvite(data.inviteCode);
     if (!visitId || !(await attachmentVisible(visitId, data.path, "elder"))) return { ok: false as const, error: "Anexo indisponível." };

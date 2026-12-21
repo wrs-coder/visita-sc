@@ -4,6 +4,7 @@
 // do superintendente para garantir que ambas as telas exibam exatamente
 // o mesmo conteúdo.
 import { Card, CardContent } from "@/components/ui/card";
+import { TemplateExtraBlock } from "@/components/meetings/TemplateExtraBlock";
 
 export interface ElderProgramEvent {
   id: string;
@@ -88,14 +89,7 @@ export function ElderProgramReadOnly({ data }: { data: ElderProgramData | null }
                 {ELDER_SECTION_TITLES[section]}
               </h2>
 
-              {hasExtra && (
-                <div className="rounded-md border border-red-500/30 bg-red-500/5 px-3 py-2">
-                  <div className="text-[11px] uppercase tracking-wide font-medium text-red-600 dark:text-red-400 opacity-80 break-words">
-                    Informações adicionais do superintendente
-                  </div>
-                  <div className="text-sm whitespace-pre-wrap break-words text-red-600 dark:text-red-400 mt-0.5">{extra}</div>
-                </div>
-              )}
+              {hasExtra && <TemplateExtraBlock label="Informações adicionais do superintendente" value={extra} />}
 
               {events.length === 0 ? (
                 <p className="text-xs text-muted-foreground italic">Nenhum evento.</p>

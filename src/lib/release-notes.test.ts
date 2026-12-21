@@ -12,26 +12,27 @@ import { shouldAutoOpenWhatsNew } from "./whats-new";
 import pkg from "../../package.json";
 
 const NOTES_615 = RELEASE_HISTORY.find((r) => r.version === "6.1.5")!.sections;
+const NOTES_700 = RELEASE_HISTORY.find((r) => r.version === "7.0.0")!.sections;
 const NOTES_620 = RELEASE_HISTORY.find((r) => r.version === "6.2.0")!.sections;
 const NOTES_616 = RELEASE_HISTORY.find((r) => r.version === "6.1.6")!.sections;
 
 describe("release notes por versão", () => {
-  it("app, notas, endpoint e Android na 7.0.0, código 60", () => {
-    expect(RELEASE_NOTES_VERSION).toBe("7.0.0");
-    expect(APP_VERSION).toBe("7.0.0");
-    expect(pkg.version).toBe("7.0.0");
+  it("app, notas, endpoint e Android na 7.1.0, código 61", () => {
+    expect(RELEASE_NOTES_VERSION).toBe("7.1.0");
+    expect(APP_VERSION).toBe("7.1.0");
+    expect(pkg.version).toBe("7.1.0");
     const gradle = readFileSync("android/app/build.gradle", "utf8");
-    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("60");
-    expect(APP_VERSION_CODE).toBe("60");
-    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("7.0.0");
+    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("61");
+    expect(APP_VERSION_CODE).toBe("61");
+    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("7.1.0");
     const login = readFileSync("src/components/auth/LoginForm.tsx", "utf8");
-    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("7.0.0");
+    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("7.1.0");
     const endpoint = readFileSync("src/routes/api/public/version.ts", "utf8");
-    expect(endpoint).toContain('LATEST_APP_VERSION = "7.0.0"');
+    expect(endpoint).toContain('LATEST_APP_VERSION = "7.1.0"');
   });
-  it("7.0.0 abre novidades uma vez após atualizar", () => {
+  it("7.1.0 abre novidades uma vez após atualizar", () => {
     expect(shouldAutoOpenWhatsNew(
-      { installed: APP_VERSION, notesVersion: RELEASE_NOTES_VERSION, seen: "6.2.0", hadPreviousUse: true },
+      { installed: APP_VERSION, notesVersion: RELEASE_NOTES_VERSION, seen: "7.0.0", hadPreviousUse: true },
       WHATS_NEW_AUTO_SHOW,
     )).toBe(true);
     expect(shouldAutoOpenWhatsNew(
@@ -46,14 +47,21 @@ describe("release notes por versão", () => {
     const v = RELEASE_HISTORY.map((r) => r.version);
     expect(new Set(v).size).toBe(v.length);
   });
-  it("6.2.0 não abre as novidades da 7.0.0 antes de atualizar", () => {
-    expect(shouldAutoOpenWhatsNew({ installed: "6.2.0", notesVersion: RELEASE_NOTES_VERSION, seen: null, hadPreviousUse: true }, true)).toBe(false);
+  it("7.0.0 não abre as novidades da 7.1.0 antes de atualizar", () => {
+    expect(shouldAutoOpenWhatsNew({ installed: "7.0.0", notesVersion: RELEASE_NOTES_VERSION, seen: null, hadPreviousUse: true }, true)).toBe(false);
   });
-  it("a 7.0.0 mostra a formatação a todos e os Esboços dos anciãos só aos anciãos", () => {
-    expect(releaseSectionsFor(RELEASE_NOTES, "wife").map((s) => s.title)).toEqual(["Formatação que permanece"]);
-    expect(releaseSectionsFor(RELEASE_NOTES, "super").map((s) => s.title)).toEqual(["Formatação que permanece"]);
-    expect(releaseSectionsFor(RELEASE_NOTES, "elder").map((s) => s.title)).toEqual(["Formatação que permanece", "Anotações e Esboços para os anciãos"]);
+  it("a 7.1.0 mostra a cada público só o que o afeta", () => {
+    expect(releaseSectionsFor(RELEASE_NOTES, "wife").map((s) => s.title)).toEqual(["Confirmação por WhatsApp", "Mensagens com a sua assinatura", "Informações completas da semana", "Título das Anotações"]);
+    expect(releaseSectionsFor(RELEASE_NOTES, "elder").map((s) => s.title)).toEqual(["Confirmação por WhatsApp", "Acesso pelo código com identificação", "Informações completas da semana", "Título das Anotações"]);
+    expect(releaseSectionsFor(RELEASE_NOTES, "super").map((s) => s.title)).toEqual([
+      "Confirmação por WhatsApp", "Mensagens com a sua assinatura", "Seu telefone nas confirmações", "Informações completas da semana", "Acessos por código em Congregações", "Modelos atualizados chegam às visitas", "Título das Anotações",
+    ]);
     expect(hasReleaseForAudience(RELEASE_NOTES, null)).toBe(false);
+  });
+  it("a 7.0.0 continua no histórico: formatação a todos e Esboços dos anciãos só aos anciãos", () => {
+    expect(releaseSectionsFor(NOTES_700, "wife").map((s) => s.title)).toEqual(["Formatação que permanece"]);
+    expect(releaseSectionsFor(NOTES_700, "super").map((s) => s.title)).toEqual(["Formatação que permanece"]);
+    expect(releaseSectionsFor(NOTES_700, "elder").map((s) => s.title)).toEqual(["Formatação que permanece", "Anotações e Esboços para os anciãos"]);
   });
   it("a 6.2.0 continua no histórico: o ancião vê a saída, os aparelhos e a Pauta, não os circuitos nem as exclusões", () => {
     expect(releaseSectionsFor(NOTES_620, "elder").map((s) => s.title)).toEqual(["Sair só deste aparelho", "Aparelhos conectados", "Pauta: cartões por assunto local", "Pauta mais fácil de acompanhar"]);

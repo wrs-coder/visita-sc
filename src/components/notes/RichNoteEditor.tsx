@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import { Extension } from "@tiptap/core";
 import { cycleFirstLine, firstLineFromElement, firstLineStyle, nextFirstLine, type FirstLineAttrs } from "@/lib/first-line-indent";
 import { countWords, speakingMinutes } from "@/lib/word-counter";
@@ -72,6 +72,12 @@ interface RichNoteEditorProps {
    * viram link no texto e abrem em balões no topo; ausente = editor sem versículos.
    */
   bibleLibrary?: BibleLibrary | null;
+  /**
+   * Editor vizinho (ex.: o título da anotação). Enquanto ele estiver em foco,
+   * a barra de ferramentas age nele em vez de agir no texto.
+   */
+  companionEditor?: Editor | null;
+  companionFocused?: boolean;
 }
 
 
@@ -87,7 +93,7 @@ function keepPastedIndent(slice: Slice): Slice {
   return new Slice(slice.content, 0, slice.openEnd);
 }
 
-const IndentExtension = Extension.create({
+export const IndentExtension = Extension.create({
   name: "indent",
   addOptions() {
     return {
@@ -248,6 +254,8 @@ export function RichNoteEditor({
   attachmentsVisible = true,
   collapsibleToolbarKey,
   bibleLibrary,
+  companionEditor,
+  companionFocused = false,
 }: RichNoteEditorProps) {
   // Versículos no próprio texto: a ponte é mutável porque a Bíblia chega depois do editor.
   const bibleOn = bibleLibrary !== undefined;
@@ -423,7 +431,7 @@ export function RichNoteEditor({
 
   // Barra no rodapé; com o teclado aberto ela sobe colada nele. Se o teclado
   // for de outro campo (ex.: título), a barra some para não tapar.
-  const dock = toolbarDock({ keyboard: kbVisible, editorFocused: focused, searchOpen });
+  const dock = toolbarDock({ keyboard: kbVisible, editorFocused: focused || companionFocused, searchOpen });
   const scrollsInside = maxHeight !== "none";
 
   // Contador de palavras e tempo de fala (130 palavras/min).
@@ -518,7 +526,7 @@ export function RichNoteEditor({
           </div>
         )}
         <RichNoteToolbar
-          editor={editor}
+          editor={companionFocused && companionEditor && !companionEditor.isDestroyed ? companionEditor : editor}
           dock={dock}
           keyboardInset={viewport.inset}
           visibleHeight={viewport.height}

@@ -1,4 +1,38 @@
 # Roadmap
+## Visita SC — lista prévia de anciãos (21/12) — segue 7.1.0 (61)
+- [x] Lista de anciãos por congregação: importar .csv de contatos do JW Hub ou digitar à mão; só nome completo e usuário guardados; quem está na lista entra aprovado na hora.
+- [x] Interruptor por congregação "Exigir minha aprovação mesmo para quem está na lista" (escolha do superintendente, começa desligado).
+- [x] "Parece ser…" + "Vincular" (usuário da lista ou digitado), sem duplicado; reimportação mostra novos, iguais e ausentes, com opção de remover e desconectar os ausentes.
+- [x] Conferido a 393 px em Cabiri com dados de teste (apagados): importar, entrar na hora, aguardar, vincular, interruptor, adicionar à mão, reimportar.
+- [ ] Não feito: contar no aviso do Início quem entrou pela lista (a marca "pela lista" aparece em Acessos por código).
+- [ ] Não conferido na tela: "E desconectar os aparelhos deles", usuário bloqueado na lista, "Vincular" com o usuário digitado, o arquivo real salvo nas 16 congregações (só lido: 119 anciãos, 16 congregações), computador e aplicativo instalado.
+- [ ] Wanderson: importar o arquivo real em Congregações > Lista de anciãos > Importar arquivo.
+## Visita SC — modelos nas visitas, aviso discreto e aprovação dos anciãos (21/12) — segue 7.1.0 (61)
+- [x] Pacote 1: atualização da visita pelos modelos (salvar modelo, trocar modelo/pacote, trocar data) com pergunta, alerta dos dados afetados, exportação em Word e confirmação; aviso "Modelo alterado — Atualizar" no Itinerário, Programa da visita e Início; vale para os cinco modelos.
+- [x] Pacote 1: aviso discreto "Algumas informações ainda não foram fornecidas pelos anciãos" nas telas de consulta (campos vazios continuam ocultos).
+- [x] Pacote 2: pedido do ancião aguarda aprovação do superintendente; tela "Aguardando aprovação" só consulta no toque; "Aprovar/Recusar/Aprovar todos" em Congregações; cartão no Início e número na pílula.
+- [x] Corrigido: link/QR com código da congregação só de números não era aceito na identificação.
+- [x] Conferido a 393 px com dados de teste (apagados): troca de data, alerta, exportação, confirmação, pergunta ao salvar modelo de checklist, aviso no Itinerário, pedido/aprovação/entrada do ancião. Prévia da visita real de Rio Seco vista e cancelada (nada aplicado).
+- [ ] Wanderson: tocar em "Modelo alterado — Atualizar" em Rio Seco (e nas outras 4 visitas marcadas) e confirmar.
+- [ ] Não feito: aviso de alterações não enviadas no cartão de Sincronização (o cartão já mostra "pendente(s)"); reprodução da falha relatada pelo ancião (falta saber campo e mensagem).
+- [ ] Não conferido na tela: salvar os modelos de Programa, Campo, Reuniões e Anciãos (só Checklist), "Recusar" pedido, aviso em Programa da visita, tela de computador e aplicativo instalado.
+## Visita SC — dados completos e ancião desconectado (21/12) — segue 7.1.0 (61)
+- [x] Pacote A: lista única de campos das reuniões (meio de semana, fim de semana, pioneiros, anciãos) em "Hoje" do acesso por código/esposa e no Resumo da Semana; presidente do fim de semana; informações do superintendente no Campo e nas Refeições do Resumo; aba "Estudos" → "Companhia" (pt/en/es).
+- [x] Pacote B: "Desconectar" bloqueia o usuário do JW Hub na congregação; tela "Acesso desconectado" com exportação em Word (zip); lista "Bloqueados" e "Liberar" em Congregações; "Remover" só um aparelho.
+- [ ] Não feito: fotos e vídeos anexados aos esboços não entram no zip (só o texto em Word).
+## Visita SC — versão 7.1.0 (61) em dois pacotes (21/12)
+- [x] Pacote 1 — Play Store: ponta a ponta oficial na abertura, cores das barras fora do tema no Android 15+, otimização nova de recursos (Gradle segue 8.x).
+- [x] Pacote 1 — Título das Anotações: quebra em várias linhas, 18 px, formatável pela barra de ferramentas, seta de recolher/expandir (esposa, anciãos e "Estudo e Anotações").
+- [x] Pacote 1 — WhatsApp: botão ao lado dos telefones (Refeições, Transporte, Companhia, Resumo da Semana, Início/Agenda/Hoje, painel por código), "Vários" em fila, modelos pessoais (SC/esposa) e da congregação (anciãos), telefone do SC no Perfil, pt/en/es, Ajuda.
+- [x] Conferido em 393 px no painel por código (anciãos): botões, folha individual, troca Irmão/Irmã, fila de vários, título (quebra, negrito pela barra, recolher).
+- [x] Conferido com a conta real: campo "Telefone (WhatsApp)" aparece no Perfil (não foi gravado nada).
+- [ ] Não conferido na tela: mensagem pessoal do SC/esposa (a visita aberta na conta não tinha refeições com telefone; o texto está coberto pelos testes) e tela de computador.
+- [ ] Não conferido: gerar o pacote Android e testar em aparelho físico (teclado, tela cheia, boia, Android antigo) — ação do Wanderson.
+- [x] Pacote 2 — Acesso dos anciãos por código: identificação obrigatória (nome, último nome, usuário JW Hub) com confirmação, segundo aparelho por código de 6 dígitos/QR (5 min, uso único, até 3 aparelhos), lista "Acessos por código" em Congregações com Desconectar, fim da senha extra (Pastoreios, Assuntos locais e Pauta).
+- [x] Versão 7.1.0 (61), "O que há de novo" por público, texto da Play Store (release/play-store-7.1.0.txt), Ajuda e Política de Privacidade (usuário JW Hub).
+- [x] Conferido em 393 px: identificação, confirmação/editar, mesmo usuário em outro aparelho recusado, código temporário certo/errado/uso único, link do QR, sessão antiga levada à identificação; com a conta do Wanderson: lista em Congregações, Desconectar e aparelho desconectado voltando à identificação com a cópia apagada. Registros de teste removidos.
+- [ ] Não conferido: ler o QR com a câmera de outro celular, o aplicativo instalado (Android) e a tela de computador.
+- [ ] Publicar o site só depois que a 7.1.0 estiver na Play Store: versões antigas do app não sabem se identificar e ficam só com a cópia guardada até atualizar (ação do Wanderson).
 ## Visita SC — versão 7.0.0 (60) (20/12)
 - [x] Versão 7.0.0 (60) no app, no Android e no aviso de atualização; "O que há de novo" da 7.0.0 por público (formatação que permanece; Anotações e Esboços dos anciãos); texto da Play Store em release/play-store-7.0.0.txt.
 - [ ] Publicar o site e gerar o pacote Android 7.0.0 (60) (ações do Wanderson).
@@ -272,3 +306,12 @@
 - [x] Testes com anexos e regressões, celular/computador e registro final, sem alterar Visita SC ou Android.
 
 - [ ] Publicar o site para disponibilizar os novos leitores (ação do Wanderson).
+
+## Informações completas em todas as telas de consulta — 21/12
+- [x] Início (Agenda, Hoje, aba Visita e janelas do dia), Resumo da Semana e painel por código mostram todos os campos preenchidos pela lista única.
+- [x] "Informações adicionais do superintendente" começam recolhidas em todas as telas de leitura.
+- [x] Texto de compartilhar com todos os campos.
+- [x] WhatsApp no aplicativo com duas formas de abrir, uma reserva da outra.
+- [x] Reforço de permissões no banco e verificação de segurança sem alertas.
+- [ ] Testar no aparelho com a 7.1.0 instalada: abrir o WhatsApp pelo botão (ação do Wanderson).
+

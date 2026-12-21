@@ -5,6 +5,7 @@ import {
   addElderVisitSlot, createElderLocalMatter, createElderPastoralVisit, createElderRecommendation,
   deleteElderProgramEvent, updateElderProgramEvent,
 } from "@/lib/elder-program.functions";
+import { guestDeviceKey } from "@/lib/guest-access";
 import { guestSaveElderAgenda, saveElderAgenda, scPublishElderAgenda } from "@/lib/elder-agenda.functions";
 import {
   createCoupleMessage, deleteCoupleThread, markCoupleMessagesReadSuper, wifeCreateCoupleMessage, wifeMarkCoupleMessagesRead,
@@ -24,7 +25,8 @@ registerAction<In<typeof addElderVisitSlot>>("program.addSlot", (data) => addEld
 
 registerAction<In<typeof saveElderAgenda>>("agenda.save", (data) => saveElderAgenda({ data }));
 registerAction<In<typeof scPublishElderAgenda>>("agenda.publish", (data) => scPublishElderAgenda({ data }));
-registerAction<In<typeof guestSaveElderAgenda>>("agenda.guestSave", (data) => guestSaveElderAgenda({ data }));
+// A chave do aparelho entra na hora do envio: gravações guardadas antes da identificação também sobem.
+registerAction<{ inviteCode: string; payload: Record<string, unknown>; authorSecret?: string }>("agenda.guestSave", (data) => { const deviceKey = guestDeviceKey(data.inviteCode); return guestSaveElderAgenda({ data: { ...data, ...(deviceKey ? { deviceKey } : {}) } }); });
 
 registerAction<In<typeof createCoupleMessage>>("couple.create", (data) => createCoupleMessage({ data }));
 registerAction<void>("couple.markRead", () => markCoupleMessagesReadSuper());

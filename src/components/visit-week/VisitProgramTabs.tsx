@@ -1,3 +1,4 @@
+import { VisitUpdateChip, usePendingVisitUpdates } from "@/components/visit-update/VisitUpdateChip";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useActiveVisit } from "@/hooks/use-active-visit";
 import { useVisitAccess } from "@/hooks/use-visit-access";
@@ -58,6 +59,7 @@ export function VisitProgramTabs() {
     if (currentOff && firstOn) void navigate({ to: firstOn, replace: true });
   }, [currentOff, firstOn, navigate]);
   const current = tabs.find((x) => x.to === pathname);
+  const pendingUpdates = usePendingVisitUpdates();
   if (isSuper && folded) return (
     <>
     <button type="button" onClick={fold} aria-expanded={false} className="mb-2 flex w-full items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-left text-sm font-medium">
@@ -73,6 +75,7 @@ export function VisitProgramTabs() {
     <>
     {isSuper ? (
       <div className="mb-1 flex items-center justify-end gap-1">
+        <VisitUpdateChip visitId={visit?.id} pending={pendingUpdates} className="mr-auto" />
         {visit ? <VisitFeatureOverridesButton visitId={visit.id} visitTitle={visit.title} /> : null}
         <button type="button" onClick={fold} aria-expanded={true} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs text-muted-foreground active:bg-muted">
           Recolher<ChevronDown className="h-3.5 w-3.5 rotate-180" />

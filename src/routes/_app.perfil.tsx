@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { isFirstRunPending, finishFirstRun } from "@/lib/first-run";
 import { CheckCircle2, Circle, ArrowRight } from "lucide-react";
@@ -89,7 +90,10 @@ function Page() {
   >(null);
   const [busyBackup, setBusyBackup] = useState<null | "export" | "restore">(null);
   const [backupPhase, setBackupPhase] = useState<string>("");
+  const queryClient = useQueryClient();
   const [fullName, setFullName] = useState(profile?.full_name ?? "");
+  // Telefone do superintendente: vai nas confirmações por WhatsApp enviadas pelos anciãos.
+  const [scPhone, setScPhone] = useState("");
   const [email, setEmail] = useState(user?.email ?? profile?.email ?? "");
   const [pwd, setPwd] = useState("");
   const [pwd2, setPwd2] = useState("");
@@ -124,9 +128,9 @@ function Page() {
     if (!user || role !== "superintendent") return;
     let cancelled = false;
     (async () => {
-      const { data } = await supabase.from("profiles").select("wife_invite_code,wife_display_name").eq("id", user.id).maybeSingle();
-      const row = data as { wife_invite_code: string | null; wife_display_name: string | null } | null;
-      if (!cancelled) { setWifeCode(row?.wife_invite_code ?? ""); setWifeName(row?.wife_display_name ?? ""); }
+      const { data } = await supabase.from("profiles").select("wife_invite_code,wife_display_name,phone").eq("id", user.id).maybeSingle();
+      const row = data as { wife_invite_code: string | null; wife_display_name: string | null; phone: string | null } | null;
+      if (!cancelled) { setWifeCode(row?.wife_invite_code ?? ""); setWifeName(row?.wife_display_name ?? ""); setScPhone(row?.phone ?? ""); }
     })();
     return () => { cancelled = true; };
   }, [user, role]);
@@ -292,9 +296,14 @@ function Page() {
     e.preventDefault();
     if (!user) return;
     setBusyName(true);
-    const { error } = await supabase.from("profiles").update({ full_name: fullName.trim() }).eq("id", user.id);
+    const { error } = await supabase.from("profiles")
+      .update({ full_name: fullName.trim(), ...(role === "superintendent" ? { phone: scPhone.trim().slice(0, 30) || null } : {}) })
+      .eq("id", user.id);
     setBusyName(false);
     if (error) { toast.error(t("profile.saveError"), { description: error.message }); return; }
+    // A assinatura das confirmações por WhatsApp usa estes dados: descarta a cópia antiga.
+    try { localStorage.removeItem(`visita-sc:wa-sender:${user.id}`); } catch (err) { console.error("[Perfil] cópia da assinatura:", err); }
+    void queryClient.invalidateQueries({ queryKey: ["wa-sender"] });
     toast.success(t("profile.nameUpdated"));
     refresh();
   };
@@ -391,6 +400,13 @@ function Page() {
               <Input id="name" value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120} placeholder={t("profile.fullNamePlaceholder")} />
               <p className="text-xs text-muted-foreground">{t("profile.fullNameHelp")}</p>
             </div>
+            {role === "superintendent" && (
+              <div className="space-y-1.5">
+                <Label htmlFor="sc-phone">{t("profile.phoneWhatsapp")}</Label>
+                <Input id="sc-phone" type="tel" inputMode="tel" value={scPhone} onChange={(e) => setScPhone(e.target.value)} maxLength={30} placeholder="(71) 90000-0000" />
+                <p className="text-xs text-muted-foreground">{t("profile.phoneWhatsappHelp")}</p>
+              </div>
+            )}
             <Button type="submit" disabled={busyName}>{t("profile.saveName")}</Button>
           </form>
         </CardContent>

@@ -66,6 +66,7 @@ import { useFocusChrome } from "@/lib/focus-chrome";
 import { pageTitleKey } from "@/lib/page-titles";
 
 
+import { VisitUpdateHost } from "@/components/visit-update/VisitUpdateHost";
 const MeetingFloatHost = lazy(() => import("@/components/meeting/MeetingFloatHost"));
 
 export const Route = createFileRoute("/_app")({
@@ -515,6 +516,7 @@ function AppLayout() {
       <CommandPalette />
       {role === "superintendent" && user && <Suspense fallback={null}><MeetingFloatHost userId={user.id} /></Suspense>}
       <VisitTemplateReminder userId={user?.id ?? null} enabled={role === "superintendent"} />
+      {role === "superintendent" && <VisitUpdateHost />}
       <DeviceHeartbeat />
     </div>
   );

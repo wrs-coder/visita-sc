@@ -1,9 +1,15 @@
+import { CodeAccessPendingCard } from "@/components/congregations/CodeAccessPending";
+import { elderInfoMissing, fieldMeetingInfoMissing } from "@/lib/visit-details";
+import { WaConfirmButton } from "@/components/whatsapp/WaConfirm";
+import { fieldWaItem, mealWaItem, transportWaItem, type WaItem } from "@/lib/whatsapp-confirm";
 import { useVisitAccess } from "@/hooks/use-visit-access";
 import { listActions, subscribeActions } from "@/lib/action-queue";
 import { coupleScope, overlayProgram, overlayThreads, programScope } from "@/lib/visit-week-pending";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ministryModalityLabel } from "@/lib/ministry-modality";
-import { fieldMeetingDetailRows, mealDetailRows, meetingDetailRows, studyDetailRows, toDetails, transportDetailRows } from "@/lib/visit-details";
+import { fieldMeetingDetailRows, mealDetailRows, meetingDetailRows, scheduleDetailRows, studyDetailRows, toDetails, transportDetailRows } from "@/lib/visit-details";
+import { InfoList, type InfoRow } from "@/components/visit-summary/InfoList";
+import { TemplateExtraBlock } from "@/components/meetings/TemplateExtraBlock";
 import { companionForLabel } from "@/lib/visit-labels";
 import { telHref } from "@/lib/contact-format";
 import { setVisibleInterval } from "@/lib/visible-interval";
@@ -140,6 +146,7 @@ interface ScheduleEvent {
   title: string;
   location: string | null;
   type: string;
+  notes?: string | null;
 }
 interface ChecklistItem {
   id: string;
@@ -213,11 +220,17 @@ interface MeetingTodayItem {
   final_song?: string | null;
   opening_song?: string | null;
   closing_song?: string | null;
+  /** Informações adicionais do superintendente (valor em vigor: visita ou modelo). */
+  observations?: string | null;
 }
 
 
 
 const NO_CURRENT_VISIT_VALUE = "__sem-visita__";
+
+/** Detalhes de visit-details.ts no formato da lista única de leitura. */
+const detailInfoRows = (details: ReadonlyArray<{ label: string; value: string; sc?: true }>): InfoRow[] =>
+  details.map((d) => (d.sc ? [d.label, d.value, "sc"] : [d.label, d.value]));
 
 function Dashboard() {
   const { profile, role, user } = useAuth();
@@ -246,6 +259,14 @@ function Dashboard() {
   const mealsWeek = useMemo(() => (access.on("meals") ? mealsRaw : []), [access.on, mealsRaw]);
   const transportsWeek = useMemo(() => (access.on("transport") ? transportsRaw : []), [access.on, transportsRaw]);
   const assignmentsWeek = useMemo(() => (access.on("studies") ? assignmentsRaw : []), [access.on, assignmentsRaw]);
+  // Confirmação por WhatsApp na Agenda: mesma chave dos itens da linha do tempo.
+  const waByAgendaId = useMemo(() => {
+    const map: Record<string, WaItem> = {};
+    for (const a of assignmentsWeek) map[`a-${a.id}`] = fieldWaItem(a);
+    for (const m of mealsWeek) map[`m-${m.id}`] = mealWaItem(m);
+    for (const tr of transportsWeek) map[`t-${tr.id}`] = transportWaItem(tr);
+    return map;
+  }, [assignmentsWeek, mealsWeek, transportsWeek]);
   const fieldMeetingsWeek = useMemo(() => (access.on("field") ? fieldMeetingsRaw : []), [access.on, fieldMeetingsRaw]);
   const meetingsWeek = useMemo(() => meetingsRaw.filter((m) => access.on(m.kind)), [access.on, meetingsRaw]);
   const [congs, setCongs] = useState<Array<{ id: string; name: string }>>([]);
@@ -295,6 +316,8 @@ function Dashboard() {
     location: string | null;
     event_type: string;
     event_date: string;
+    notes?: string | null;
+    companion?: string | null;
   }>>([]);
 
   // Mission 1: recados da esposa (preview no dashboard).
@@ -331,7 +354,7 @@ function Dashboard() {
     (async () => {
       const { data } = await supabase
         .from("circuit_schedule_events")
-        .select("id, title, start_time, location, event_type, event_date, circuit_id")
+        .select("id, title, start_time, location, event_type, event_date, circuit_id, notes, companion")
         .eq("superintendent_id", user.id)
         .gte("event_date", agendaRange.from)
         .lte("event_date", agendaRange.to)
@@ -360,7 +383,6 @@ function Dashboard() {
     congregation_id: string;
   };
   const [outlinesPreview, setOutlinesPreview] = useState<OutlinePreview[]>([]);
-  const [expandedAgenda, setExpandedAgenda] = useState<Set<string>>(() => new Set());
   const [weekOutlinesPreview, setWeekOutlinesPreview] = useState<OutlinePreview[]>([]);
   const [recomendadosPreview, setRecomendadosPreview] = useState<RecomendadoPreview[]>([]);
   const [recomendadoOpen, setRecomendadoOpen] = useState<RecomendadoPreview | null>(null);
@@ -634,7 +656,7 @@ function Dashboard() {
           supabase
             .from("field_meetings")
             .select(
-              "id, event_date, period, modality, modality_other, meeting_time, meeting_location, territory_number, territory_location, auxiliary_leaders, closing_prayer, observations",
+              "id, event_date, period, modality, modality_other, meeting_time, meeting_location, territory_number, territory_location, auxiliary_leaders, closing_prayer, observations, requested_fields",
             )
             .eq("visit_id", visit.id)
             .eq("is_active", true)
@@ -725,9 +747,9 @@ function Dashboard() {
         }).then((r) => ({ data: r.row as { meeting_at?: string | null; service_talk_theme?: string | null; chairman?: string | null; closing_prayer?: string | null } | null })),
         readOneWithMirror<Record<string, unknown>>({
           table: "weekend_meetings",
-          remote: () => supabase.from("weekend_meetings").select("meeting_at, talk_theme_title, public_talk_theme").eq("visit_id", visit.id).maybeSingle() as never,
+          remote: () => supabase.from("weekend_meetings").select("meeting_at, chairman, talk_theme_title, public_talk_theme").eq("visit_id", visit.id).maybeSingle() as never,
           filter: byVisit,
-        }).then((r) => ({ data: r.row as { meeting_at?: string | null; talk_theme_title?: string | null; public_talk_theme?: string | null } | null })),
+        }).then((r) => ({ data: r.row as { meeting_at?: string | null; chairman?: string | null; talk_theme_title?: string | null; public_talk_theme?: string | null } | null })),
         readOneWithMirror<Record<string, unknown>>({
           table: "pioneer_meetings",
           remote: () => supabase.from("pioneer_meetings").select("meeting_at, super_meeting_at, theme, location, opening_prayer, closing_prayer").eq("visit_id", visit.id).maybeSingle() as never,
@@ -765,6 +787,7 @@ function Dashboard() {
         final_song: ex.midweek?.final_song ?? ex.templateExtras.midweek?.final_song ?? null,
       });
       push("weekend", we.data?.meeting_at, we.data?.talk_theme_title ?? we.data?.public_talk_theme, null, {
+        chairman: we.data?.chairman ?? null,
         public_talk_theme: we.data?.public_talk_theme ?? null,
         final_talk: we.data?.talk_theme_title ?? null,
         opening_song: ex.weekend?.opening_song ?? ex.templateExtras.weekend?.opening_song ?? null,
@@ -792,6 +815,8 @@ function Dashboard() {
         opening_prayer: el.data?.opening_prayer ?? null,
         closing_prayer: el.data?.closing_prayer ?? null,
       }, resolveWeekdaySlot(elWd, elTm, visitDays));
+      // Informações adicionais do superintendente de cada reunião (visita ou, na falta, modelo).
+      for (const o of out) o.observations = ex[o.kind]?.observations ?? ex.templateExtras[o.kind]?.observations ?? null;
       out.sort((x, y) => x.date.localeCompare(y.date) || x.meeting_at.localeCompare(y.meeting_at));
       if (!cancelled) setMeetingsToday(out);
     })();
@@ -834,6 +859,8 @@ function Dashboard() {
         </div>
       </header>
 
+
+      {role === "superintendent" && <CodeAccessPendingCard />}
 
       {pendingCount > 0 && (
         <div className="flex items-center gap-2 rounded-md border border-amber-400/40 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 px-3 py-2 text-xs">
@@ -1025,17 +1052,11 @@ function Dashboard() {
                 {eventDetail.item.time ?? t("dashboard.pager.noTime", { defaultValue: "Sem horário" })}
               </div>
               {eventDetail.item.details && eventDetail.item.details.length > 0 ? (
-                <dl className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-3 gap-y-1.5">
-                  {eventDetail.item.details.map((d) => (
-                    <div key={d.label} className="contents">
-                      <dt className="text-xs text-muted-foreground pt-0.5">{d.label}</dt>
-                      <dd className="text-sm break-words whitespace-pre-wrap">{d.value}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <InfoList rows={detailInfoRows(eventDetail.item.details)} missing={!!eventDetail.item.missing} />
               ) : eventDetail.item.subtitle ? (
                 <p className="text-sm whitespace-pre-wrap break-words">{eventDetail.item.subtitle}</p>
               ) : null}
+              {waByAgendaId[eventDetail.item.id] && <WaConfirmButton item={waByAgendaId[eventDetail.item.id]!} />}
             </div>
           )}
           <DialogFooter className="gap-2 sm:gap-2">
@@ -1069,69 +1090,44 @@ function Dashboard() {
         const mealLabel = (type: string) =>
           type === "lunch" ? t("dashboard.meals.lunch") : type === "dinner" ? t("dashboard.meals.dinner") : t("dashboard.meals.breakfast");
         const L = (k: string, d: string) => t(k, { defaultValue: d });
-        const brief = (...parts: Array<[string, string | null | undefined] | string | null | undefined>) => {
-          const out: string[] = [];
-          for (const p of parts) {
-            if (!p) continue;
-            if (typeof p === "string") { if (p.trim()) out.push(p.trim()); continue; }
-            const [l, v] = p; if (v && String(v).trim()) out.push(`${l}: ${String(v).trim()}`);
-          }
-          return out;
-        };
-        const join = (...xs: Array<string | null | undefined>) => xs.filter((x) => x && x.trim()).join(" · ") || null;
-        // Temas sempre primeiro; o cartão mostra 2 linhas e o resto em "Mais detalhes".
-        const meetingLines = (mt: MeetingTodayItem): string[] =>
-          mt.kind === "weekend" ? brief(
-            mt.public_talk_theme || mt.theme ? `1) ${mt.public_talk_theme || mt.theme}` : null,
-            mt.final_talk ? `2) ${mt.final_talk}` : null,
-            ["Presidente", mt.chairman], ["Cântico inicial", mt.opening_song], ["Cântico final", mt.closing_song])
-          : mt.kind === "midweek" ? brief(["Tema", mt.theme], ["Presidente", mt.chairman], ["Cântico final", mt.final_song], ["Oração final", mt.closing_prayer])
-          : brief(["Tema", mt.theme], ["Oração inicial", mt.opening_prayer], ["Oração final", mt.closing_prayer]);
         const sources: TimelineSource[] = [
           ...(role === "superintendent"
             ? circuitToday.map((e) => ({
                 id: `c-${e.id}`, kind: "schedule" as const, date: e.event_date, time: e.start_time,
-                title: e.title, subtitle: e.location,
-                details: toDetails([[L("schedule.location", "Local"), e.location]]),
+                title: e.title,
+                details: toDetails(scheduleDetailRows(L, e)),
               }))
             : events.map((e) => ({
                 id: `s-${e.id}`, kind: "schedule" as const, date: e.event_date, time: e.start_time,
-                title: e.title, subtitle: e.location,
-                details: toDetails([[L("schedule.location", "Local"), e.location]]),
+                title: e.title,
+                details: toDetails(scheduleDetailRows(L, e)),
               }))),
           ...fieldMeetingsWeek.map((f) => ({
             id: `f-${f.id}`, kind: "field" as const, date: f.event_date, time: f.meeting_time,
             title: `${t("dashboard.fieldMeeting")} · ${fieldModalityText(f.modality, f.modality_other)}`,
-            subtitle: f.meeting_location,
-            lines: brief(join(f.territory_number ? `Território ${f.territory_number}` : null, f.territory_location), join(f.auxiliary_leaders ? `Dirige: ${f.auxiliary_leaders}` : null, f.closing_prayer ? `Oração: ${f.closing_prayer}` : null)),
-            details: toDetails(fieldMeetingDetailRows(L, f)),
+            details: toDetails(fieldMeetingDetailRows(L, f).slice(1)),
+            missing: fieldMeetingInfoMissing(f),
           })),
           ...assignmentsWeek.map((a) => ({
             id: `a-${a.id}`, kind: "study" as const, date: a.event_date, time: a.meeting_time,
-            title: `${ministryModalityLabel(a.ministry_modality)}${a.acompanhante ? ` · ${a.acompanhante}` : ""}`,
-            subtitle: a.meeting_point,
+            title: `${t("guest.tabs.studies", { defaultValue: "Companhia" })} · ${ministryModalityLabel(a.ministry_modality)}`,
             details: toDetails(studyDetailRows(L, a)),
+            missing: elderInfoMissing("studies", a, access.requested),
           })),
           ...mealsWeek.map((m) => ({
             id: `m-${m.id}`, kind: "meal" as const, date: m.meal_date, time: m.meal_time,
             title: `${mealLabel(m.type)}${m.host_name ? ` · ${m.host_name}` : ""}`,
-            subtitle: m.location,
-            lines: brief(["Telefone", m.contact_phone]),
-            details: toDetails(mealDetailRows(L, m)),
+            details: toDetails(mealDetailRows(L, m).slice(m.host_name ? 1 : 0)),
           })),
           ...meetingsWeek.map((mt) => ({
             id: `r-${mt.kind}`, kind: "meeting" as const, date: mt.date, time: meetingTime(mt.meeting_at),
             title: meetingLabels[mt.kind],
-            subtitle: mt.location,
-            lines: meetingLines(mt),
             details: toDetails(meetingDetailRows(L, mt)),
           })),
           ...transportsWeek.map((tr) => ({
             id: `t-${tr.id}`, kind: "transport" as const, date: tr.event_date, time: tr.departure_time,
             title: `${t("sidebar.transport")} · ${tr.driver_name}`,
-            subtitle: tr.description,
-            lines: brief(join(tr.departure_time ? `Saída ${tr.departure_time.slice(0, 5)}` : null, tr.return_time ? `Retorno ${tr.return_time.slice(0, 5)}` : null), ["Telefone", tr.contact_phone]),
-            details: toDetails(transportDetailRows(L, tr)),
+            details: toDetails(transportDetailRows(L, tr).slice(1)),
           })),
         ];
         const KIND_META: Record<TimelineKind, { icon: React.ComponentType<{ className?: string }>; to: string }> = {
@@ -1172,40 +1168,20 @@ function Dashboard() {
                           </div>
                         )}
                         <div className="rounded-md border bg-card">
-                        <button type="button" onClick={() => setEventDetail({ item: it, to: meta.to })} className="w-full text-left flex items-start gap-3 p-2 rounded-md hover:bg-accent/40 transition-colors">
+                        <div className="flex items-start">
+                        <button type="button" onClick={() => setEventDetail({ item: it, to: meta.to })} className="min-w-0 flex-1 min-h-11 text-left flex items-start gap-3 p-2 rounded-md hover:bg-accent/40 transition-colors">
                           <div className="text-xs font-semibold text-primary px-2 py-1 rounded bg-primary/10 min-w-[58px] text-center">
                             <Clock className="inline h-3 w-3 mr-0.5" />
                             {it.time ?? "—"}
                           </div>
                           <Icon className="h-4 w-4 text-primary shrink-0 mt-1" />
-                          <div className="flex-1 min-w-0">
-                            <div className="font-medium text-sm break-words">{it.title}</div>
-                            {it.subtitle && (
-                              <div className="text-xs text-muted-foreground flex items-start gap-1 break-words">
-                                <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
-                                <span className="whitespace-pre-wrap">{it.subtitle}</span>
-                              </div>
-                            )}
-                            {(expandedAgenda.has(it.id) ? it.lines : it.lines?.slice(0, 2))?.map((ln, i) => (
-                              <div key={i} className="text-xs text-muted-foreground break-words">{ln}</div>
-                            ))}
-                          </div>
+                          <div className="flex-1 min-w-0 font-medium text-sm break-words">{it.title}</div>
                         </button>
-                        {(it.lines?.length ?? 0) > 2 && (
-                          <button
-                            type="button"
-                            aria-expanded={expandedAgenda.has(it.id)}
-                            onClick={() => setExpandedAgenda((prev) => {
-                              const next = new Set(prev);
-                              if (next.has(it.id)) next.delete(it.id); else next.add(it.id);
-                              return next;
-                            })}
-                            className="w-full min-h-[44px] pl-[104px] pr-2 text-left text-xs font-medium text-primary inline-flex items-center gap-1 border-t"
-                          >
-                            {expandedAgenda.has(it.id)
-                              ? <>{t("common.less", { defaultValue: "Menos" })} <ChevronUp className="h-3 w-3" /></>
-                              : <>{t("common.moreDetails", { defaultValue: "Mais detalhes" })} <ChevronDown className="h-3 w-3" /></>}
-                          </button>
+                        {waByAgendaId[it.id] && <WaConfirmButton compact item={waByAgendaId[it.id]!} className="m-2" />}
+                        </div>
+                        {/* Tudo o que foi preenchido aparece aqui, sem corte e sem "Mais detalhes". */}
+                        {it.details && it.details.length > 0 && (
+                          <div className="px-3 pb-2 sm:pl-[104px]"><InfoList rows={detailInfoRows(it.details)} missing={!!it.missing} /></div>
                         )}
                         </div>
                       </li>
@@ -1257,40 +1233,12 @@ function Dashboard() {
               getDate={(mt) => mt.date}
               render={(mt) => {
                 const time = meetingTime(mt.meeting_at);
-                const L = (k: string, d: string) => t(k, { defaultValue: d });
-                const rows: Array<[string, string | null | undefined]> =
-                  mt.kind === "midweek" ? [
-                    [L("meetingsTalks.midweek.chairman", "Presidente da Reunião"), mt.chairman],
-                    [L("meetingsTalks.midweek.serviceTalk", "Tema: Discurso de serviço"), mt.theme],
-                    [L("meetingsTalks.fromTemplate.finalSong", "Cântico final"), mt.final_song],
-                    [L("meetingsTalks.midweek.closingPrayer", "Oração Final"), mt.closing_prayer],
-                  ] : mt.kind === "weekend" ? [
-                    [L("meetingsTalks.fromTemplate.openingSong", "Cântico inicial"), mt.opening_song],
-                    [L("meetingsTalks.weekend.publicTalk", "Discurso Público"), mt.public_talk_theme],
-                    [L("meetingsTalks.weekend.finalTalk", "Discurso Final"), mt.final_talk],
-                    [L("meetingsTalks.fromTemplate.closingSong", "Cântico final"), mt.closing_song],
-                  ] : [
-                    [L(`meetingsTalks.${mt.kind}.theme`, "Tema:"), mt.theme],
-                    [L(`meetingsTalks.${mt.kind}.openingPrayer`, "Oração Inicial"), mt.opening_prayer],
-                    [L(`meetingsTalks.${mt.kind}.closingPrayer`, "Oração Final"), mt.closing_prayer],
-                    [L("meetingsTalks.fromTemplate.location", "Local"), mt.location],
-                  ];
-                const filled = rows.filter(([, v]) => v && String(v).trim());
                 return (
                   <li key={mt.kind} className="text-sm space-y-1.5 pb-2 border-b border-border/50 last:border-b-0 last:pb-0">
                     <span className="inline-flex px-2 py-0.5 rounded bg-primary/10 text-primary text-xs font-medium">
                       {meetingLabels[mt.kind]}{time && time !== "00:00" ? ` · ${time}` : ""}
                     </span>
-                    {filled.length > 0 && (
-                      <dl className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-3 gap-y-1">
-                        {filled.map(([label, value]) => (
-                          <div key={label} className="contents">
-                            <dt className="text-xs text-muted-foreground pt-0.5">{label.replace(/:$/, "")}</dt>
-                            <dd className="text-sm break-words whitespace-normal">{value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    )}
+                    <InfoList rows={meetingDetailRows(L, mt)} />
                   </li>
                 );
               }}
@@ -1304,30 +1252,12 @@ function Dashboard() {
                 items={fieldMeetingsWeek}
                 getDate={(f) => f.event_date}
                 render={(f) => {
-                  const L = (k: string, d: string) => t(k, { defaultValue: d });
-                  const rows: Array<[string, string | null]> = [
-                    [L("meetingsTalks.field.location", "Local da Reunião de Campo"), f.meeting_location],
-                    [`${t("dashboard.territory", { defaultValue: "Território" })} S-13`, f.territory_number],
-                    [L("meetingsTalks.field.territoryLocation", "Localização do território"), f.territory_location],
-                    [L("meetingsTalks.field.auxiliaryLeaders", "Dirigentes auxiliares"), f.auxiliary_leaders],
-                    [L("meetingsTalks.field.closingPrayer", "Oração final"), f.closing_prayer],
-                  ];
-                  const filled = rows.filter(([, v]) => v && v.trim());
                   return (
                     <li key={f.id} className="text-sm space-y-1.5 pb-2 border-b border-border/50 last:border-b-0 last:pb-0">
                       <span className="inline-flex px-2 py-0.5 rounded bg-primary/10 text-primary text-xs font-medium">
                         {f.period}{f.meeting_time ? ` · ${f.meeting_time.slice(0, 5)}` : ""} · {fieldModalityText(f.modality, f.modality_other)}
                       </span>
-                      {filled.length > 0 && (
-                        <dl className="grid grid-cols-1 gap-y-1 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] sm:gap-x-3">
-                          {filled.map(([label, value]) => (
-                            <div key={label} className="contents">
-                              <dt className="text-xs text-muted-foreground pt-0.5">{label.replace(/:$/, "")}</dt>
-                              <dd className="text-sm break-words whitespace-pre-wrap">{value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      )}
+                      <InfoList rows={fieldMeetingDetailRows(L, f).slice(1)} missing={fieldMeetingInfoMissing(f)} />
                     </li>
                   );
                 }}
@@ -1339,31 +1269,15 @@ function Dashboard() {
                 items={assignmentsWeek}
                 getDate={(a) => a.event_date}
                 render={(a) => {
-                  const L = (k: string, d: string) => t(k, { defaultValue: d });
-                  const rows: Array<[string, string | null]> = [
-                    ["Modalidade", ministryModalityLabel(a.ministry_modality)],
-                    [L("fieldStudies.meetingPoint", "Local de encontro"), a.meeting_point],
-                    [L("fieldStudies.companion", "Acompanhante para estudos"), a.acompanhante],
-                    [L("fieldStudies.companionFor", "Acompanhante para"), companionForLabel(t, a.acompanhante_for)],
-                    [L("fieldStudies.contactPhone", "Telefone de contato"), a.contact_phone],
-                    [L("schedule.notes", "Observações"), a.notes],
-                  ];
-                  const filled = rows.filter(([, v]) => v && v.trim());
                   return (
                     <li key={a.id} className="text-sm space-y-1.5 pb-2 border-b border-border/50 last:border-b-0 last:pb-0">
-                      <span className="inline-flex px-2 py-0.5 rounded bg-accent text-accent-foreground text-xs">
-                        {a.period}{a.meeting_time ? ` · ${a.meeting_time.slice(0, 5)}` : ""}
-                      </span>
-                      {filled.length > 0 && (
-                        <dl className="grid grid-cols-1 gap-y-1 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] sm:gap-x-3">
-                          {filled.map(([label, value]) => (
-                            <div key={label} className="contents">
-                              <dt className="text-xs text-muted-foreground pt-0.5">{label}</dt>
-                              <dd className="text-sm break-words whitespace-pre-wrap">{value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      )}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex px-2 py-0.5 rounded bg-accent text-accent-foreground text-xs">
+                          {a.period}{a.meeting_time ? ` · ${a.meeting_time.slice(0, 5)}` : ""}
+                        </span>
+                        <WaConfirmButton compact item={fieldWaItem(a)} />
+                      </div>
+                      <InfoList rows={[[L("guest.labels.modality", "Modalidade"), ministryModalityLabel(a.ministry_modality)], ...studyDetailRows(L, a)]} missing={elderInfoMissing("studies", a, access.requested)} />
                     </li>
                   );
                 }}
@@ -1371,24 +1285,19 @@ function Dashboard() {
             </CollapsibleCard>)}
 
             {access.on("meals") && (<CollapsibleCard id="visit-meals" accent="meals" icon={<UtensilsCrossed className="h-4 w-4 text-primary" />} title={t("dashboard.pager.mealsWeek", { defaultValue: "Refeições da semana" })} headerRight={viewAll("/refeicoes")}>
+              <TemplateExtraBlock label={t("meals.generalObservationsLabel")} value={meetingExtras.program?.general_observations ?? meetingExtras.templateExtras.program?.general_observations} />
               <WeekGroups
                 items={mealsWeek}
                 getDate={(m) => m.meal_date}
                 render={(m) => (
-                  <li key={m.id} className="text-sm flex items-start gap-2">
-                    <span className="inline-flex shrink-0 px-2 py-0.5 rounded bg-accent text-accent-foreground text-xs">
-                      {mealLabel(m.type)}{m.meal_time ? ` · ${m.meal_time.slice(0, 5)}` : ""}
-                    </span>
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      {m.host_name && <div className="font-medium break-words">{m.host_name}</div>}
-                      {m.location && (
-                        <div className="text-xs text-muted-foreground break-words flex items-start gap-1">
-                          <MapPin className="h-3 w-3 mt-0.5 shrink-0" /><span>{m.location}</span>
-                        </div>
-                      )}
-                      {m.contact_phone && <div className="text-xs text-muted-foreground break-words">📞 {m.contact_phone}</div>}
-                      {m.notes && <div className="text-xs text-muted-foreground break-words whitespace-pre-wrap">{m.notes}</div>}
+                  <li key={m.id} className="text-sm space-y-1.5 pb-2 border-b border-border/50 last:border-b-0 last:pb-0">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                      <span className="justify-self-start inline-flex px-2 py-0.5 rounded bg-accent text-accent-foreground text-xs">
+                        {mealLabel(m.type)}{m.meal_time ? ` · ${m.meal_time.slice(0, 5)}` : ""}
+                      </span>
+                      <WaConfirmButton compact item={mealWaItem(m)} />
                     </div>
+                    <InfoList rows={mealDetailRows(L, m)} missing={elderInfoMissing("meals", m, access.requested)} />
                   </li>
                 )}
               />
@@ -1399,18 +1308,12 @@ function Dashboard() {
                 items={transportsWeek}
                 getDate={(tr) => tr.event_date}
                 render={(tr) => (
-                  <li key={tr.id} className="text-sm space-y-0.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {(tr.departure_time || tr.return_time) && (
-                        <span className="inline-flex shrink-0 px-2 py-0.5 rounded bg-accent text-accent-foreground text-xs">
-                          {tr.departure_time?.slice(0, 5) ?? "—"}{tr.return_time ? ` → ${tr.return_time.slice(0, 5)}` : ""}
-                        </span>
-                      )}
-                      <span className="font-medium break-words">{tr.driver_name}</span>
+                  <li key={tr.id} className="text-sm space-y-1.5 pb-2 border-b border-border/50 last:border-b-0 last:pb-0">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                      <span className="min-w-0 font-medium break-words">{tr.driver_name}</span>
+                      <WaConfirmButton compact item={transportWaItem(tr)} />
                     </div>
-                    {tr.contact_phone && <div className="text-xs text-muted-foreground break-words">📞 {tr.contact_phone}</div>}
-                    {tr.description && <div className="text-xs text-muted-foreground break-words whitespace-pre-wrap">{tr.description}</div>}
-                    {tr.notes && <div className="text-xs text-muted-foreground break-words whitespace-pre-wrap">{tr.notes}</div>}
+                    <InfoList rows={transportDetailRows(L, tr).slice(1)} missing={elderInfoMissing("transport", tr, access.requested)} />
                   </li>
                 )}
               />
@@ -1809,6 +1712,7 @@ function Dashboard() {
       {(() => {
         const dayLabel = format(viewedDate, "dd/MM/yyyy");
         const closeDetails = () => setOpenDetails(null);
+        const DL = (k: string, d: string) => t(k, { defaultValue: d });
         return (
           <>
             <DayDetailsDialog
@@ -1830,36 +1734,7 @@ function Dashboard() {
                           {fieldModalityText(f.modality, f.modality_other)}
                         </span>
                       </div>
-                      {f.meeting_location && (
-                        <div className="text-xs text-muted-foreground flex items-start gap-1">
-                          <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
-                          <span className="whitespace-pre-wrap break-words">{f.meeting_location}</span>
-                        </div>
-                      )}
-                      {(f.territory_number || f.territory_location) && (
-                        <div className="text-xs">
-                          <span className="text-muted-foreground font-medium">{t("dashboard.territory")} S-13: </span>
-                          {f.territory_number || "—"}
-                          {f.territory_location ? ` · ${f.territory_location}` : ""}
-                        </div>
-                      )}
-                      {f.auxiliary_leaders && (
-                        <div className="text-xs whitespace-pre-wrap break-words">
-                          <span className="text-muted-foreground">{t("dashboard.arrangements")} </span>
-                          {f.auxiliary_leaders}
-                        </div>
-                      )}
-                      {f.closing_prayer && (
-                        <div className="text-xs">
-                          <span className="text-muted-foreground">{t("dashboard.closingPrayer")} </span>
-                          {f.closing_prayer}
-                        </div>
-                      )}
-                      {f.observations && (
-                        <div className="text-xs text-muted-foreground whitespace-pre-wrap break-words">
-                          {f.observations}
-                        </div>
-                      )}
+                      <InfoList rows={fieldMeetingDetailRows(DL, f).slice(1)} missing={fieldMeetingInfoMissing(f)} />
                     </li>
                   ))}
                 </ul>
@@ -1882,26 +1757,8 @@ function Dashboard() {
                         {a.meeting_time ? ` · ${a.meeting_time.slice(0, 5)}` : ""}
                         {` · ${ministryModalityLabel(a.ministry_modality)}`}
                       </div>
-                      {a.acompanhante && (
-                        <div>
-                          {a.acompanhante}
-                          {a.acompanhante_for
-                            ? ` → ${companionForLabel(t, a.acompanhante_for)}`
-                            : ""}
-                        </div>
-                      )}
-                      {a.meeting_point && (
-                        <div className="text-xs text-muted-foreground flex items-start gap-1">
-                          <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
-                          <span className="whitespace-pre-wrap break-words">{a.meeting_point}</span>
-                        </div>
-                      )}
-                      {a.contact_phone && (
-                        <div className="text-xs">📞 {a.contact_phone}</div>
-                      )}
-                      {a.notes && (
-                        <div className="text-xs text-muted-foreground whitespace-pre-wrap break-words">{a.notes}</div>
-                      )}
+                      <div className="flex justify-end"><WaConfirmButton compact item={fieldWaItem(a)} /></div>
+                      <InfoList rows={studyDetailRows(DL, a)} missing={elderInfoMissing("studies", a, access.requested)} />
                     </li>
                   ))}
                 </ul>
@@ -1927,19 +1784,8 @@ function Dashboard() {
                             : t("dashboard.meals.breakfast")}
                         {m.meal_time ? ` · ${m.meal_time.slice(0, 5)}` : ""}
                       </div>
-                      {m.host_name && <div>{m.host_name}</div>}
-                      {m.location && (
-                        <div className="text-xs text-muted-foreground flex items-start gap-1">
-                          <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
-                          <span className="whitespace-pre-wrap break-words">{m.location}</span>
-                        </div>
-                      )}
-                      {m.contact_phone && (
-                        <div className="text-xs">📞 {m.contact_phone}</div>
-                      )}
-                      {m.notes && (
-                        <div className="text-xs text-muted-foreground whitespace-pre-wrap break-words">{m.notes}</div>
-                      )}
+                      <div className="flex justify-end"><WaConfirmButton compact item={mealWaItem(m)} /></div>
+                      <InfoList rows={mealDetailRows(DL, m)} missing={elderInfoMissing("meals", m, access.requested)} />
                     </li>
                   ))}
                 </ul>
@@ -1974,89 +1820,7 @@ function Dashboard() {
                           {labels[mt.kind]}
                           {time ? ` · ${time}` : ""}
                         </div>
-                        {mt.theme && (
-                          <div className="whitespace-pre-wrap break-words">{mt.theme}</div>
-                        )}
-                        {mt.public_talk_theme && mt.public_talk_theme !== mt.theme && (
-                          <div className="text-xs whitespace-pre-wrap break-words">
-                            <span className="text-muted-foreground">{t("dashboard.publicTalk", { defaultValue: "Discurso público:" })} </span>
-                            {mt.public_talk_theme}
-                          </div>
-                        )}
-                        {mt.chairman && (
-                          <div className="text-xs">
-                            <span className="text-muted-foreground">{t("dashboard.chairman", { defaultValue: "Presidência:" })} </span>
-                            {mt.chairman}
-                          </div>
-                        )}
-                        {mt.opening_prayer && (
-                          <div className="text-xs">
-                            <span className="text-muted-foreground">{t("dashboard.openingPrayer", { defaultValue: "Oração inicial:" })} </span>
-                            {mt.opening_prayer}
-                          </div>
-                        )}
-                        {mt.closing_prayer && (
-                          <div className="text-xs">
-                            <span className="text-muted-foreground">{t("dashboard.closingPrayer")} </span>
-                            {mt.closing_prayer}
-                          </div>
-                        )}
-                        {mt.location && (
-                          <div className="text-xs text-muted-foreground flex items-start gap-1">
-                            <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
-                            <span className="whitespace-pre-wrap break-words">{mt.location}</span>
-                          </div>
-                        )}
-                        {(() => {
-                          const songLabel = t("meetingsTalks.fromTemplate.openingSong", { defaultValue: "Cântico inicial" });
-                          const closeSongLabel = t("meetingsTalks.fromTemplate.closingSong", { defaultValue: "Cântico final" });
-                          const finalSongLabel = t("meetingsTalks.fromTemplate.finalSong", { defaultValue: "Cântico Final" });
-                          const obsLabel = t("meetingsTalks.fromTemplate.observations", { defaultValue: "Informações adicionais do superintendente" });
-                          let openingSong: string | null = null;
-                          let closingSong: string | null = null;
-                          let finalSong: string | null = null;
-                          let observations: string | null = null;
-                          if (mt.kind === "midweek") {
-                            finalSong = meetingExtras.midweek?.final_song ?? null;
-                            observations = meetingExtras.midweek?.observations ?? null;
-                          } else if (mt.kind === "weekend") {
-                            openingSong = meetingExtras.weekend?.opening_song ?? null;
-                            closingSong = meetingExtras.weekend?.closing_song ?? null;
-                            observations = meetingExtras.weekend?.observations ?? null;
-                          } else if (mt.kind === "pioneer") {
-                            observations = meetingExtras.pioneer?.observations ?? null;
-                          } else if (mt.kind === "elders") {
-                            observations = meetingExtras.elders?.observations ?? null;
-                          }
-                          return (
-                            <>
-                              {openingSong && (
-                                <div className="text-xs">
-                                  <span className="text-muted-foreground">{songLabel}: </span>
-                                  {openingSong}
-                                </div>
-                              )}
-                              {closingSong && (
-                                <div className="text-xs">
-                                  <span className="text-muted-foreground">{closeSongLabel}: </span>
-                                  {closingSong}
-                                </div>
-                              )}
-                              {finalSong && (
-                                <div className="text-xs">
-                                  <span className="text-muted-foreground">{finalSongLabel}: </span>
-                                  {finalSong}
-                                </div>
-                              )}
-                              {observations && (
-                                <div className="text-xs">
-                                  <div className="text-muted-foreground">{obsLabel}:</div>
-                                  <div className="whitespace-pre-wrap break-words">{observations}</div>
-                                </div>
-                              )}
-                            </>
-                          );
-                        })()}
+                        <InfoList rows={meetingDetailRows(DL, mt)} />
                       </li>
                     );
                   })}
@@ -2076,44 +1840,8 @@ function Dashboard() {
                   {transports.map((tr) => (
                     <li key={tr.id} className="space-y-1 border-l-2 border-primary/30 pl-3">
                       <div className="font-medium">{tr.driver_name}</div>
-                      {tr.event_type && (
-                        <div className="text-xs">
-                          <span className="text-muted-foreground">{t("dashboard.transportType", { defaultValue: "Tipo:" })} </span>
-                          {t(`transport.eventType.${tr.event_type}`, { defaultValue: tr.event_type })}
-                        </div>
-                      )}
-                      {tr.direction && (
-                        <div className="text-xs">
-                          <span className="text-muted-foreground">{t("dashboard.transportDirection", { defaultValue: "Direção:" })} </span>
-                          {t(`transport.direction.${tr.direction}`, { defaultValue: tr.direction })}
-                        </div>
-                      )}
-                      {tr.all_day && (
-                        <div className="text-xs text-primary font-medium">
-                          {t("dashboard.transportAllDay", { defaultValue: "Apoia todos os eventos do dia" })}
-                        </div>
-                      )}
-                      {tr.departure_time && (
-                        <div className="text-xs">
-                          <span className="text-muted-foreground">{t("dashboard.transportDeparture", { defaultValue: "Ida:" })} </span>
-                          {tr.departure_time.slice(0, 5)}
-                        </div>
-                      )}
-                      {tr.return_time && (
-                        <div className="text-xs">
-                          <span className="text-muted-foreground">{t("dashboard.transportReturn", { defaultValue: "Volta:" })} </span>
-                          {tr.return_time.slice(0, 5)}
-                        </div>
-                      )}
-                      {tr.contact_phone && (
-                        <div className="text-xs">📞 {tr.contact_phone}</div>
-                      )}
-                      {tr.description && (
-                        <div className="text-xs text-muted-foreground whitespace-pre-wrap break-words">{tr.description}</div>
-                      )}
-                      {tr.notes && (
-                        <div className="text-xs text-muted-foreground whitespace-pre-wrap break-words">{tr.notes}</div>
-                      )}
+                      <div className="flex justify-end"><WaConfirmButton compact item={transportWaItem(tr)} /></div>
+                      <InfoList rows={transportDetailRows(DL, tr).slice(1)} missing={elderInfoMissing("transport", tr, access.requested)} />
                     </li>
                   ))}
                 </ul>

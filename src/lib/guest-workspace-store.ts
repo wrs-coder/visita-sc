@@ -9,7 +9,7 @@ import { isValidChapterKey, chaptersOf, type ReadingPlan, type Highlight, type C
 
 /** "outline" = Esboços dos anciãos: só no aparelho, nunca sincronizados. */
 export type WsKind = "note" | "bible" | "research" | "outline";
-export interface WsItem { id: string; kind: WsKind; title: string; body: string; folderId: string | null; color: string | null; updatedAt: string; /** ⭐ "Para comentar" (só anotações de leitura). */ star?: boolean }
+export interface WsItem { id: string; kind: WsKind; title: string; body: string; folderId: string | null; color: string | null; updatedAt: string; /** Aparência do título (formatação); `title` segue como texto simples. */ titleHtml?: string; /** ⭐ "Para comentar" (só anotações de leitura). */ star?: boolean }
 export interface WsFolder { id: string; name: string; kind?: WsKind }
 export interface WsSettings { fontSize: "sm" | "md" | "lg"; width: "narrow" | "wide" }
 export interface WsReading { plan: ReadingPlan; startDate: string; done: string[]; custom?: CustomPlan; weekday?: WeekdayPlan; meetingWeek?: MeetingWeek }
@@ -94,7 +94,7 @@ export function sanitizeWs(raw: unknown): WsData {
     return [{ id: str(o.id, 64), kind: o.kind as WsKind, title: str(o.title, 300), body: str(o.body, 500_000),
       folderId: typeof o.folderId === "string" ? str(o.folderId, 64) : null,
       color: typeof o.color === "string" && (WS_COLORS as readonly string[]).includes(o.color) ? o.color : null,
-      updatedAt: str(o.updatedAt, 40) || new Date().toISOString(), ...(o.star === true ? { star: true } : {}) }];
+      updatedAt: str(o.updatedAt, 40) || new Date().toISOString(), ...(o.star === true ? { star: true } : {}), ...(typeof o.titleHtml === "string" && o.titleHtml && o.titleHtml.length <= 6000 ? { titleHtml: o.titleHtml } : {}) }];
   }) : [];
   const folders = Array.isArray(r.folders) ? r.folders.slice(0, 500).flatMap((x): WsFolder[] => {
     const o = x as Record<string, unknown>;

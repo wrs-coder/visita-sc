@@ -31,6 +31,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { CollapseProvider, CollapseItem, CollapseAllButton } from "@/components/ui/collapsible-blocks";
 import { DayPills, useTemplateDays } from "@/components/templates/DayPills";
 import { MONDAY_OFFSET } from "@/lib/template-day-pills";
+import { askTemplateSaved } from "@/components/visit-update/VisitUpdateHost";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -231,6 +232,7 @@ function Page() {
     setBusy(false);
     if (!r.ok) { toast.error(r.error); return; }
     toast.success(t("templates.itemsSaved"));
+    void askTemplateSaved("field_meeting", activeId, active?.name ?? "");
   };
 
   

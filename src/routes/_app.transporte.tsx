@@ -1,3 +1,5 @@
+import { WaBatchButton, WaConfirmButton } from "@/components/whatsapp/WaConfirm";
+import { transportWaItem } from "@/lib/whatsapp-confirm";
 import { cn } from "@/lib/utils";
 import { EldersSubtitle, countFilled, emptyRing } from "@/components/templates/TemplateChrome";
 import { VisitProgramTabs } from "@/components/visit-week/VisitProgramTabs";
@@ -221,7 +223,10 @@ function Page() {
           <p className="text-sm text-muted-foreground mt-1">{t("transport.subtitle")}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <VisitWeekReportButton variant="icon" onClick={() => setReportOpen(true)} />
+          <div className="flex shrink-0 items-center gap-2">
+            <WaBatchButton items={items.filter((r) => r.is_active !== false).map(transportWaItem)} />
+            <VisitWeekReportButton variant="icon" onClick={() => setReportOpen(true)} />
+          </div>
           {canEdit && (
           <Dialog
             open={open}
@@ -590,6 +595,7 @@ function Page() {
                                   {r.contact_phone}
                                 </div>
                               )}
+                              <WaConfirmButton item={transportWaItem(r)} className="mt-1.5" />
                               {access.hidden("transport", "contact_phone") && <HiddenFromEldersBadge />}
                             </div>)}
                             {access.asks("transport", "notes") && (<div>

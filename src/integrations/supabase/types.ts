@@ -443,8 +443,208 @@ export type Database = {
         }
         Relationships: []
       }
+      congregation_access_allowed: {
+        Row: {
+          congregation_id: string
+          created_at: string
+          full_name: string
+          id: string
+          jw_username: string
+          jw_username_key: string
+          name_keys: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          congregation_id: string
+          created_at?: string
+          full_name: string
+          id?: string
+          jw_username: string
+          jw_username_key: string
+          name_keys?: string[]
+          updated_at?: string
+        }
+        Update: {
+          congregation_id?: string
+          created_at?: string
+          full_name?: string
+          id?: string
+          jw_username?: string
+          jw_username_key?: string
+          name_keys?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "congregation_access_allowed_congregation_id_fkey"
+            columns: ["congregation_id"]
+            isOneToOne: false
+            referencedRelation: "congregations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      congregation_access_blocks: {
+        Row: {
+          congregation_id: string
+          created_at: string
+          first_name: string
+          id: string
+          jw_username: string
+          jw_username_key: string
+          last_name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          congregation_id: string
+          created_at?: string
+          first_name?: string
+          id?: string
+          jw_username: string
+          jw_username_key: string
+          last_name?: string
+          updated_at?: string
+        }
+        Update: {
+          congregation_id?: string
+          created_at?: string
+          first_name?: string
+          id?: string
+          jw_username?: string
+          jw_username_key?: string
+          last_name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "congregation_access_blocks_congregation_id_fkey"
+            columns: ["congregation_id"]
+            isOneToOne: false
+            referencedRelation: "congregations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      congregation_access_devices: {
+        Row: {
+          approved_at: string | null
+          approved_by_list: boolean
+          congregation_id: string
+          created_at: string
+          first_name: string
+          id: string
+          jw_username: string
+          jw_username_key: string
+          key_hash: string
+          label: string
+          last_name: string
+          last_seen_at: string
+          platform: string
+          revoked_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by_list?: boolean
+          congregation_id: string
+          created_at?: string
+          first_name: string
+          id?: string
+          jw_username: string
+          jw_username_key: string
+          key_hash: string
+          label?: string
+          last_name: string
+          last_seen_at?: string
+          platform?: string
+          revoked_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by_list?: boolean
+          congregation_id?: string
+          created_at?: string
+          first_name?: string
+          id?: string
+          jw_username?: string
+          jw_username_key?: string
+          key_hash?: string
+          label?: string
+          last_name?: string
+          last_seen_at?: string
+          platform?: string
+          revoked_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "congregation_access_devices_congregation_id_fkey"
+            columns: ["congregation_id"]
+            isOneToOne: false
+            referencedRelation: "congregations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      congregation_access_pairings: {
+        Row: {
+          attempts: number
+          code_hash: string
+          congregation_id: string
+          created_at: string
+          device_id: string
+          expires_at: string
+          id: string
+          updated_at: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          code_hash: string
+          congregation_id: string
+          created_at?: string
+          device_id: string
+          expires_at: string
+          id?: string
+          updated_at?: string
+          used_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          congregation_id?: string
+          created_at?: string
+          device_id?: string
+          expires_at?: string
+          id?: string
+          updated_at?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "congregation_access_pairings_congregation_id_fkey"
+            columns: ["congregation_id"]
+            isOneToOne: false
+            referencedRelation: "congregations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "congregation_access_pairings_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "congregation_access_devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       congregations: {
         Row: {
+          access_list_needs_approval: boolean
           circuit_id: string | null
           created_at: string
           elder_tab_password_created_by: string | null
@@ -460,6 +660,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access_list_needs_approval?: boolean
           circuit_id?: string | null
           created_at?: string
           elder_tab_password_created_by?: string | null
@@ -474,6 +675,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          access_list_needs_approval?: boolean
           circuit_id?: string | null
           created_at?: string
           elder_tab_password_created_by?: string | null
@@ -2763,6 +2965,10 @@ export type Database = {
             }
             Returns: undefined
           }
+      shift_visit_dates: {
+        Args: { _days: number; _visit_id: string }
+        Returns: undefined
+      }
       verify_elder_tab_password: {
         Args: { _congregation_id: string; _password: string }
         Returns: boolean

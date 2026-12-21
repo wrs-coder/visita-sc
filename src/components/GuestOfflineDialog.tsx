@@ -8,6 +8,7 @@ import { prefetchRouteShells } from "@/lib/offline-shells";
 import { getGuestSnapshot } from "@/lib/guest.functions";
 import { readGuestSession } from "@/lib/guest-session";
 import { saveSnapshot } from "@/lib/snapshot-cache";
+import { guestDeviceKey } from "@/lib/guest-access";
 import { OFFLINE_READY_KEY } from "@/lib/offline-prefetch";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -52,7 +53,8 @@ export function GuestOfflineDialog({
       // 1) Snapshot do visitante (dados a exibir nas abas)
       setProgress({ step: 0, total: 2, label: "Dados", errors });
       try {
-        const r = await fetchSnap({ data: { inviteCode: code, congregationId: session.congregationId ?? undefined } });
+        const deviceKey = guestDeviceKey(code);
+        const r = await fetchSnap({ data: { inviteCode: code, congregationId: session.congregationId ?? undefined, ...(deviceKey ? { deviceKey } : {}) } });
         if ((r as { ok: boolean }).ok) {
           saveSnapshot("guest", code, r);
         } else {

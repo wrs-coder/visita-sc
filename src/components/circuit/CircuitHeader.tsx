@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
 import { useCircuits } from "@/hooks/use-circuits";
 import { cn } from "@/lib/utils";
+import { usePendingCodeAccess } from "@/components/congregations/CodeAccessPending";
 
 export const CIRCUIT_PATHS = ["/configuracoes", "/congregacoes", "/cronograma"] as const;
 
@@ -19,6 +20,7 @@ export function CircuitHeader() {
   const { role } = useAuth();
   const { name } = useCircuits();
   const { pathname } = useLocation();
+  const pendingAccess = usePendingCodeAccess({ fetch: true }).total;
   if (role !== "superintendent") return null;
   const pills = [
     { to: "/configuracoes" as const, label: t("sidebar.itinerary") },
@@ -54,6 +56,9 @@ export function CircuitHeader() {
               )}
             >
               {p.label}
+              {p.to === "/congregacoes" && pendingAccess > 0 && (
+                <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-semibold text-destructive-foreground" aria-label={t("guestAccess.sc.pendingBadge", { count: pendingAccess, defaultValue: `${pendingAccess} pedidos de acesso aguardando` })}>{pendingAccess}</span>
+              )}
             </Link>
           );
         })}

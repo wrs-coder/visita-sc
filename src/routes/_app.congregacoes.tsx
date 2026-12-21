@@ -37,7 +37,7 @@ import {
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Plus, Building2, Trash2, Pencil, KeyRound, Copy, Users, UserCog, Eye, EyeOff, Lock, ChevronDown } from "lucide-react";
+import { Plus, Building2, Trash2, Pencil, KeyRound, Copy, Users, UserCog, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { FileDown, FileUp } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -48,51 +48,15 @@ import { pickFile, saveBlob } from "@/lib/share";
 import { supabase } from "@/integrations/supabase/client";
 import { BigEvents } from "@/components/circuit/BigEvents";
 import { CircuitHeader } from "@/components/circuit/CircuitHeader";
+import { CodeAccessList, type CodeAccessMember } from "@/components/congregations/CodeAccessList";
+import { setPendingCodeAccess } from "@/components/congregations/CodeAccessPending";
+import { decideCodeAccess, linkCodeAccess, listCodeAccess, revokeCodeAccess, saveAccessList, setAccessListApproval, unblockCodeAccess, type CodeAccessAllowed, type CodeAccessBlock, type CodeAccessDevice } from "@/lib/guest-access.functions";
+import { ElderAllowList } from "@/components/congregations/ElderAllowList";
+import { ElderListImportDialog, type ElderListSaveGroup } from "@/components/congregations/ElderListImportDialog";
+import { parseElderListFile, type ElderListImport } from "@/lib/elder-list-import";
 import { useCircuits } from "@/hooks/use-circuits";
 import { keepActiveCongs } from "@/lib/circuits";
 import { useTranslation } from "react-i18next";
-
-// Pequeno cartão para o superintendente visualizar/copiar a senha que um ancião
-// cadastrado criou para a aba "Anciãos" (Missão 1).
-function ElderTabPasswordReveal({ password }: { password: string }) {
-  const [show, setShow] = useState(false);
-  return (
-    <div className="flex items-center gap-2 rounded-md border border-dashed bg-muted/30 px-2 py-1.5">
-      <Lock className="h-3.5 w-3.5 text-primary shrink-0" />
-      <span className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">
-        Senha Anciãos
-      </span>
-      <code className="text-xs font-mono flex-1 truncate">
-        {show ? password : "•".repeat(Math.min(password.length, 10))}
-      </code>
-      <Button
-        size="icon"
-        variant="ghost"
-        className="h-6 w-6"
-        title={show ? "Ocultar" : "Mostrar"}
-        onClick={() => setShow((v) => !v)}
-      >
-        {show ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-      </Button>
-      <Button
-        size="icon"
-        variant="ghost"
-        className="h-6 w-6"
-        title="Copiar"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(password);
-            toast.success("Senha copiada.");
-          } catch {
-            toast.error("Não foi possível copiar.");
-          }
-        }}
-      >
-        <Copy className="h-3.5 w-3.5" />
-      </Button>
-    </div>
-  );
-}
 
 interface Elder {
   user_id: string;
@@ -138,6 +102,20 @@ function Page() {
   const fnUpdateElder = useServerFn(updateElderBySuper);
   const fnDeleteElder = useServerFn(deleteElderBySuper);
   const fnResetPwd = useServerFn(resetElderPasswordBySuper);
+  const fnAccess = useServerFn(listCodeAccess);
+  const fnRevokeAccess = useServerFn(revokeCodeAccess);
+  const fnUnblockAccess = useServerFn(unblockCodeAccess);
+  const fnDecideAccess = useServerFn(decideCodeAccess);
+  const [access, setAccess] = useState<CodeAccessDevice[]>([]);
+  const [accessBlocks, setAccessBlocks] = useState<CodeAccessBlock[]>([]);
+  const [accessAllowed, setAccessAllowed] = useState<CodeAccessAllowed[]>([]);
+  const [accessStrict, setAccessStrict] = useState<string[]>([]);
+  const [elderImport, setElderImport] = useState<ElderListImport | null>(null);
+  const fnSaveList = useServerFn(saveAccessList);
+  const fnListApproval = useServerFn(setAccessListApproval);
+  const fnLinkAccess = useServerFn(linkCodeAccess);
+  const [accessFromCopy, setAccessFromCopy] = useState(false);
+  const [accessBusy, setAccessBusy] = useState<string | null>(null);
   const [list, setList] = useState<Congregation[]>([]);
   const [elders, setElders] = useState<Elder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -180,6 +158,167 @@ function Page() {
     if (er?.ok) setElders(er.data as Elder[]);
     setLoading(false);
   }, [user, fnList, fnElders]);
+
+  // Acessos por código: a lista vem do servidor; sem sinal, mostra a última vista (sem desconectar).
+  const loadAccess = useCallback(async () => {
+    if (!user) return;
+    setAccessBusy((b) => b ?? "load");
+    const { data: r, source } = await readFnWithMirrorSafe(`code-access:${user.id}`, () => fnAccess());
+    if (r?.ok) {
+      setAccess(r.devices); setAccessBlocks(r.blocks ?? []); setAccessAllowed(r.allowed ?? []); setAccessStrict(r.needsApproval ?? []); setAccessFromCopy(source === "local");
+      setPendingCodeAccess(user.id, r.devices.filter((d) => !d.approvedAt).map((d) => d.congregationId));
+    } else setAccessFromCopy(true);
+    setAccessBusy((b) => (b === "load" ? null : b));
+  }, [user, fnAccess]);
+  useEffect(() => { void loadAccess(); }, [loadAccess]);
+
+  // Desconectar o ancião: sai de todos os aparelhos e o usuário do JW Hub fica bloqueado até ser liberado.
+  const disconnectMember = async (m: CodeAccessMember) => {
+    const ok = await appConfirm({ title: t("guestAccess.sc.confirmMember"), description: t("guestAccess.sc.confirmMemberDesc", { name: m.name, user: m.jwUsername }), confirmLabel: t("guestAccess.sc.disconnect"), destructive: true });
+    if (!ok) return;
+    setAccessBusy(`m:${m.key}`);
+    try {
+      const r = await fnRevokeAccess({ data: { deviceIds: m.devices.map((d) => d.id), block: true } });
+      if (!r.ok) { toast.error(r.error); return; }
+      toast.success(t("guestAccess.sc.doneMember"));
+      await loadAccess();
+    } catch {
+      toast.error(t("guestAccess.sc.fail"));
+    } finally {
+      setAccessBusy(null);
+    }
+  };
+  // Aprovar ou recusar pedidos que aguardam (recusar apaga o pedido; o ancião pode pedir de novo).
+  const decideAccess = async (targets: CodeAccessDevice[], approve: boolean) => {
+    const first = targets[0];
+    if (!first) return;
+    if (!approve) {
+      const ok = await appConfirm({
+        title: t("guestAccess.sc.confirmRefuse", { defaultValue: "Recusar este pedido?" }),
+        description: t("guestAccess.sc.confirmRefuseDesc", { name: `${first.firstName} ${first.lastName}`, user: first.jwUsername, defaultValue: `${first.firstName} ${first.lastName} (JW Hub: ${first.jwUsername}) não terá acesso. Ele poderá corrigir os dados e pedir de novo.` }),
+        confirmLabel: t("guestAccess.sc.refuse", { defaultValue: "Recusar" }), destructive: true,
+      });
+      if (!ok) return;
+    }
+    setAccessBusy(targets.length > 1 ? "a:all" : `${approve ? "a" : "r"}:${first.id}`);
+    try {
+      const r = await fnDecideAccess({ data: { deviceIds: targets.map((d) => d.id), approve } });
+      if (!r.ok) { toast.error(r.error); return; }
+      toast.success(approve
+        ? t("guestAccess.sc.approved", { count: r.count, defaultValue: r.count === 1 ? "Acesso aprovado" : `${r.count} acessos aprovados` })
+        : t("guestAccess.sc.refused", { defaultValue: "Pedido recusado" }));
+      await loadAccess();
+    } catch {
+      toast.error(t("guestAccess.sc.fail"));
+    } finally {
+      setAccessBusy(null);
+    }
+  };
+  // Lista prévia de anciãos: salvar (importada ou à mão), remover, exigir aprovação e vincular.
+  const saveElderList = async (groups: ElderListSaveGroup[], busyKey: string): Promise<boolean> => {
+    setAccessBusy(busyKey);
+    try {
+      const r = await fnSaveList({ data: { groups } });
+      if (!r.ok) { toast.error(r.error); return false; }
+      const parts = [t("guestAccess.list.saved", { count: r.saved })];
+      if (r.removed) parts.push(t("guestAccess.list.removedCount", { count: r.removed }));
+      if (r.approved) parts.push(t("guestAccess.list.approvedCount", { count: r.approved }));
+      toast.success(parts.join(" · "));
+      await loadAccess();
+      return true;
+    } catch {
+      toast.error(t("guestAccess.list.fail"));
+      return false;
+    } finally {
+      setAccessBusy(null);
+    }
+  };
+  const startElderImport = async () => {
+    const file = await pickFile(".csv,text/csv");
+    if (!file) return;
+    try {
+      const parsed = await parseElderListFile(file);
+      if (!parsed.total) { toast.error(t("guestAccess.list.nothingFound")); return; }
+      setElderImport(parsed);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t("guestAccess.list.fail"));
+    }
+  };
+  const removeAllowed = async (e: CodeAccessAllowed) => {
+    const ok = await appConfirm({ title: t("guestAccess.list.confirmRemove"), description: t("guestAccess.list.confirmRemoveDesc", { name: e.fullName }), confirmLabel: t("guestAccess.list.removeShort"), destructive: true });
+    if (!ok) return;
+    setAccessBusy(`l:${e.id}`);
+    try {
+      const r = await fnSaveList({ data: { groups: [{ congregationId: e.congregationId, elders: [], removeIds: [e.id], disconnectRemoved: false }] } });
+      if (!r.ok) { toast.error(r.error); return; }
+      await loadAccess();
+    } catch {
+      toast.error(t("guestAccess.list.fail"));
+    } finally {
+      setAccessBusy(null);
+    }
+  };
+  const toggleStrict = async (congregationId: string, needsApproval: boolean) => {
+    setAccessBusy("strict");
+    try {
+      const r = await fnListApproval({ data: { congregationId, needsApproval } });
+      if (!r.ok) { toast.error(r.error); return; }
+      setAccessStrict((p) => (needsApproval ? [...new Set([...p, congregationId])] : p.filter((id) => id !== congregationId)));
+      toast.success(needsApproval ? t("guestAccess.list.strictOn") : t("guestAccess.list.strictOff"));
+    } catch {
+      toast.error(t("guestAccess.list.fail"));
+    } finally {
+      setAccessBusy(null);
+    }
+  };
+  const linkAccess = async (d: CodeAccessDevice, entry: CodeAccessAllowed, keep: "list" | "typed") => {
+    setAccessBusy(`a:${d.id}`);
+    try {
+      const r = await fnLinkAccess({ data: { deviceId: d.id, allowedId: entry.id, keep } });
+      if (!r.ok) { toast.error(r.error); return; }
+      toast.success(t("guestAccess.list.linked", { name: entry.fullName }));
+      await loadAccess();
+    } catch {
+      toast.error(t("guestAccess.list.fail"));
+    } finally {
+      setAccessBusy(null);
+    }
+  };
+  const unblockAccess = async (congregationId: string, jwUsername: string) => {
+    setAccessBusy(`u:${jwUsername.toLowerCase()}`);
+    try {
+      const r = await fnUnblockAccess({ data: { congregationId, jwUsername } });
+      if (!r.ok) { toast.error(r.reason === "notFound" ? t("guestAccess.sc.unblockNotFound") : t("guestAccess.sc.unblockFail")); return; }
+      toast.success(t("guestAccess.sc.unblocked"));
+      await loadAccess();
+    } catch {
+      toast.error(t("guestAccess.sc.unblockFail"));
+    } finally {
+      setAccessBusy(null);
+    }
+  };
+
+  const disconnectAccess = async (targets: CodeAccessDevice[], all: boolean) => {
+    const first = targets[0];
+    if (!first) return;
+    const ok = await appConfirm(all
+      ? { title: t("guestAccess.sc.confirmAll"), description: t("guestAccess.sc.confirmAllDesc"), confirmLabel: t("guestAccess.sc.disconnect"), destructive: true }
+      : { title: t("guestAccess.sc.confirmOne"), description: t("guestAccess.sc.confirmOneDesc", { name: `${first.firstName} ${first.lastName}`, device: first.label || t("guestAccess.sc.unnamed") }), confirmLabel: t("guestAccess.sc.disconnect"), destructive: true });
+    if (!ok) return;
+    setAccessBusy(all ? "all" : first.id);
+    try {
+      const r = await fnRevokeAccess({ data: { deviceIds: targets.map((d) => d.id) } });
+      if (!r.ok) { toast.error(r.error); return; }
+      const gone = new Set(targets.map((d) => d.id));
+      setAccess((list) => list.filter((d) => !gone.has(d.id)));
+      toast.success(all ? t("guestAccess.sc.doneAll") : t("guestAccess.sc.done"));
+      void loadAccess();
+    } catch {
+      toast.error(t("guestAccess.sc.fail"));
+    } finally {
+      setAccessBusy(null);
+    }
+  };
 
   useEffect(() => {
     load();
@@ -338,6 +477,10 @@ function Page() {
           </DropdownMenuContent>
         </DropdownMenu>
         </div>
+        {elderImport && (
+          <ElderListImportDialog data={elderImport} congregations={list.map((c) => ({ id: c.id, name: c.name }))} allowed={accessAllowed}
+            onClose={() => setElderImport(null)} onSave={(groups) => saveElderList(groups, "import")} />
+        )}
         {importRows && (
           <CongregationImportDialog open onOpenChange={(v) => { if (!v) setImportRows(null); }} initial={importRows} existing={list}
             onCreate={async (name, code) => { const r = await fnCreate({ data: { name, inviteCode: code, ...(circuitId ? { circuitId } : {}) } }); if (r.ok) void reloadCircuits(true); return r.ok ? { ok: true } : { ok: false, error: r.error }; }}
@@ -415,6 +558,9 @@ function Page() {
                 <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${isOpen ? "" : "-rotate-90"}`} />
                 <span className="flex-1 truncate font-semibold">{c.name}</span>
                 {!isActive && <span className="text-[10px] uppercase font-bold bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{t("congregations.inactive")}</span>}
+                {(() => { const n = access.filter((d) => d.congregationId === c.id && !d.approvedAt).length; return n > 0 ? (
+                  <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-semibold text-destructive-foreground" aria-label={t("guestAccess.sc.pendingBadge", { count: n, defaultValue: `${n} pedidos de acesso aguardando` })}>{n}</span>
+                ) : null; })()}
                 <span className="text-xs text-muted-foreground">{t("circuit.eldersCount", { count: group.length, defaultValue: "{{count}} anc." })}</span>
               </button>
               <div hidden={!isOpen}>
@@ -453,6 +599,17 @@ function Page() {
                   </Button>
                 </div>
               </CardContent>
+              <div className="px-4 pb-4">
+                {(() => { const mine = access.filter((d) => d.congregationId === c.id); const mineAllowed = accessAllowed.filter((a) => a.congregationId === c.id); return (<div className="space-y-3">
+                  <ElderAllowList allowed={mineAllowed} devices={mine} needsApproval={accessStrict.includes(c.id)} fromCopy={accessFromCopy} busy={accessBusy}
+                    onToggle={(v) => void toggleStrict(c.id, v)} onImport={() => void startElderImport()} onRemove={(e) => void removeAllowed(e)}
+                    onAdd={(e) => saveElderList([{ congregationId: c.id, elders: [e], removeIds: [], disconnectRemoved: false }], "add")} />
+                  <CodeAccessList allowed={mineAllowed} onLink={(d, entry, keep) => void linkAccess(d, entry, keep)} devices={mine} blocks={accessBlocks.filter((b) => b.congregationId === c.id)} fromCopy={accessFromCopy} busy={accessBusy} onRefresh={() => void loadAccess()}
+                    onDisconnectMember={(m) => void disconnectMember(m)} onRemoveDevice={(d) => void disconnectAccess([d], false)}
+                    onDisconnectAll={() => void disconnectAccess(mine.filter((d) => d.approvedAt), true)} onUnblock={(u) => void unblockAccess(c.id, u)}
+                    onDecide={(targets, approve) => void decideAccess(targets, approve)} />
+                </div>); })()}
+              </div>
               <div className="px-4 pb-4">
                 <div className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">{t("congregations.eldersRegistered")} ({group.length})</div>
                 {group.length === 0 ? <p className="text-xs text-muted-foreground">{t("congregations.noElders")}</p> : (
@@ -556,9 +713,6 @@ function Page() {
                                 </div>
                               )}
                             </div>
-                          )}
-                          {e.elder_tab_password_is_creator && e.elder_tab_password && (
-                            <ElderTabPasswordReveal password={e.elder_tab_password} />
                           )}
 
                         </div>

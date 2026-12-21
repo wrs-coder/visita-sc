@@ -338,7 +338,7 @@ function ScheduleOverride({
     const timeLabel = time ? time.slice(0, 5) : "—";
     return `${dayLabel} — ${timeLabel}`;
   })();
-  if (!editable) return <TemplateExtraBlock label={label} value={scheduleText} />;
+  if (!editable) return <TemplateExtraBlock label={label} value={scheduleText} collapsible={false} />;
 
   const dayKeys = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
   const timeValue = time ? time.slice(0, 5) : "";
