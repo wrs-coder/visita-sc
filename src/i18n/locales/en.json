@@ -183,7 +183,9 @@
     "tabSettings": "Settings",
     "immersiveTitle": "Display",
     "immersiveLabel": "Full screen while reading and in outlines",
-    "immersiveHelp": "Hides the clock and battery bar in the Bible, full-screen outline and editor. Swipe down from the top to see it."
+    "immersiveHelp": "Hides the clock and battery bar in the Bible, full-screen outline and editor. Swipe down from the top to see it.",
+    "phoneWhatsapp": "Phone (WhatsApp)",
+    "phoneWhatsappHelp": "Shown in the WhatsApp confirmations the elders send to hosts, drivers and companions, as the overseer's contact."
   },
   "commandPalette": {
     "open": "Open quick search",
@@ -2196,7 +2198,10 @@
     "fontUp": "Larger text",
     "readMode": "Read",
     "editMode": "Edit",
-    "moveFolder": "Folder"
+    "moveFolder": "Folder",
+    "titleCollapse": "Collapse the title",
+    "titleExpand": "Expand the title",
+    "titlePh": "Title"
   },
   "studyPersonal": {
     "bible": "Bible",
@@ -2607,5 +2612,103 @@
     "trashRestored": "Outline restored.",
     "trashPurge": "Delete for good",
     "trashPurgeAsk": "Delete “{{title}}” for good? This cannot be undone."
+  },
+  "waConfirm": {
+    "brother": "Brother",
+    "sister": "Sister",
+    "hello": "Hello, {{who}}, {{greeting}}!",
+    "helloPlain": "Hello, {{who}}!",
+    "greeting": {
+      "morning": "good morning",
+      "afternoon": "good afternoon",
+      "night": "good evening"
+    },
+    "hope": "I hope you are doing well.",
+    "dateAt": "{{date}} at {{time}}",
+    "labels": {
+      "meal": "Meal",
+      "date": "Date",
+      "place": "Place",
+      "mealNotes": "Notes about food",
+      "route": "Route",
+      "notes": "Notes",
+      "meetingPoint": "Meeting point",
+      "modality": "Type of ministry",
+      "companionOf": "Working with"
+    },
+    "personal": {
+      "meal": {
+        "intro": "Thank you very much for showing your love for Jehovah and for us through this act of hospitality and generosity. It will be a pleasure for us to share a meal prepared with so much love. Below are the confirmation details and other information:",
+        "thanks": "We are very grateful for your love and hospitality!"
+      },
+      "transport": {
+        "intro": "Thank you very much for being available to support the week of the visit by helping us get around. These are fine sacrifices for the Kingdom.",
+        "intro2": "Below is the information the elders shared with us. Please check whether everything fits your availability.",
+        "thanks": "Thank you very much for your willingness and help!"
+      },
+      "field": {
+        "intro": "It will be a pleasure to work together in one of the forms of preaching during this week of the visit. Below are the confirmation details and other information:"
+      }
+    },
+    "studyAsk": "Please send me the information I need to prepare, such as: the student's name, the lesson to be considered and any specific help for this study session.",
+    "doubtUs": "If you have any questions, you can reach us at this same contact.",
+    "doubtMe": "If you have any questions, you can reach me at this same contact.",
+    "sign": {
+      "couple": "Your brother and sister,",
+      "brother": "Your brother,",
+      "sister": "Your sister,"
+    },
+    "elder": {
+      "meal": {
+        "intro": "Your hospitality toward the circuit overseer is confirmed:",
+        "thanks": "We are very grateful for your love and hospitality!"
+      },
+      "transport": {
+        "intro": "Your help with the circuit overseer's transportation is confirmed:",
+        "thanks": "We are very grateful for your willingness and help!"
+      },
+      "field": {
+        "intro": "Your assignment to share in the ministry during the circuit overseer's visit is confirmed:",
+        "thanks": "We are very grateful for your willingness!"
+      },
+      "contact": "If you need to speak with the circuit overseer, the contact is: {{phone}}."
+    },
+    "ui": {
+      "confirm": "Confirm",
+      "confirmAria": "Confirm by WhatsApp: {{name}}",
+      "title": "Confirm by WhatsApp",
+      "to": "To: {{phone}}",
+      "treatment": "Form of address",
+      "brother": "Brother",
+      "sister": "Sister",
+      "message": "Message (you can adjust it before sending)",
+      "copy": "Copy",
+      "copied": "Message copied.",
+      "copyFail": "Could not copy. Select the text and copy it.",
+      "open": "Open WhatsApp",
+      "offline": "Internet is needed to open WhatsApp.",
+      "sent": "sent",
+      "unmark": "Remove the sent mark",
+      "many": "Several",
+      "manyAria": "Confirm several by WhatsApp",
+      "manyTitle": "Confirm several",
+      "manyHint": "WhatsApp does not allow automatic sending: the app opens each person's chat with the text ready and you tap send.",
+      "all": "All",
+      "none": "None",
+      "forSc": "With the overseer",
+      "forWife": "With his wife",
+      "noPhone": "no phone",
+      "noName": "No name",
+      "preview": "View messages",
+      "hidePreview": "Hide messages",
+      "send": "Send {{count}}",
+      "step": "Sending {{n}} of {{total}} — {{name}}",
+      "back": "When you return to the app:",
+      "skip": "Skip",
+      "next": "Next",
+      "finish": "Finish",
+      "done": "Confirmations finished.",
+      "backToList": "Back to the list"
+    }
   }
 }

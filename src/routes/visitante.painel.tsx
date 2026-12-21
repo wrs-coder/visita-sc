@@ -1,3 +1,5 @@
+import { WaBatchButton, WaConfirmButton, WaSenderProvider } from "@/components/whatsapp/WaConfirm";
+import { fieldWaItem, mealWaItem, transportWaItem, type WaSender } from "@/lib/whatsapp-confirm";
 import { DayPillsStrip } from "@/components/visit-summary/DayPillsStrip";
 import { ministryModalityLabel } from "@/lib/ministry-modality";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -64,6 +66,8 @@ export const Route = createFileRoute("/visitante/painel")({ component: Page });
 interface Snapshot {
   wifeMode: boolean;
   wifeName?: string | null;
+  /** Nome/telefone do superintendente (e da esposa, só no acesso dela) para as confirmações por WhatsApp. */
+  scContact?: { name: string; phone: string; wifeName: string } | null;
   congregation: { id: string; name: string };
   availableCongregations?: Array<{ id: string; name: string }> | null;
   selectedCongregationId?: string | null;
@@ -410,7 +414,15 @@ function Page() {
 
   // Cada acesso só tem as suas seções: "Estudo Pessoal" é da esposa e "Esboços" é do corpo de anciãos.
   const section = (snap.wifeMode ? guestSection === "outlines" : guestSection === "study") ? "week" : guestSection;
+  // Confirmações por WhatsApp: a esposa assina pelo casal; os anciãos informam o contato do superintendente.
+  const waSender: WaSender = {
+    kind: snap.wifeMode ? "wife" : "elder",
+    scName: snap.scContact?.name ?? "",
+    wifeName: snap.wifeMode ? (snap.wifeName ?? snap.scContact?.wifeName ?? "") : "",
+    scPhone: snap.scContact?.phone ?? "",
+  };
   return (
+    <WaSenderProvider value={waSender}>
     <div className="min-h-screen bg-background">
       <header className={cn("sticky top-0 z-30 bg-primary text-primary-foreground shadow-sm transition-transform duration-200", headerHidden && "-translate-y-full")}>
         <div className="max-w-3xl mx-auto flex items-center gap-2 px-3 h-12">
@@ -558,12 +570,14 @@ function Page() {
 
 
               <TabsContent value="estudos" className="space-y-2 mt-4">
+                <div className="flex justify-end empty:hidden"><WaBatchButton items={snap.field.map(fieldWaItem)} /></div>
                 {snap.field.length === 0 ? <Empty text={t("guest.empty.studies")} /> : (
                   <>
                     <FoldAllRow ids={snap.field.map((f) => `${tabFold}:st:${f.id}`)} />
                     {snap.field.map((f) => (
                       <FoldCard key={f.id} id={`${tabFold}:st:${f.id}`} title={<span className="font-medium">{fmtDate(f.event_date)} • {f.period}{f.meeting_time ? ` • ${fmtTime(f.meeting_time)}` : ""}</span>}>
                         <InfoList rows={[["Modalidade", ministryModalityLabel(f.ministry_modality)], ...studyDetailRows(DL, f)]} />
+                        <WaConfirmButton item={fieldWaItem(f)} className="mt-2" />
                       </FoldCard>
                     ))}
                   </>
@@ -595,6 +609,7 @@ function Page() {
               </TabsContent>
 
               <TabsContent value="ref" className="space-y-2 mt-4">
+                <div className="flex justify-end empty:hidden"><WaBatchButton items={snap.meals.map(mealWaItem)} /></div>
                 <TemplateExtraBlock
                   label={t("meals.generalObservationsLabel")}
                   value={snap.templateExtras?.program?.general_observations}
@@ -619,6 +634,7 @@ function Page() {
                                   [t("guest.labels.phone"), m.contact_phone],
                                   [t("guest.labels.notes"), m.notes],
                                 ]} />
+                                <WaConfirmButton item={mealWaItem(m)} className="mt-2" />
                               </FoldCard>
                             ))}
                           </div>
@@ -630,6 +646,7 @@ function Page() {
               </TabsContent>
 
               <TabsContent value="trans" className="space-y-2 mt-4">
+                <div className="flex justify-end empty:hidden"><WaBatchButton items={snap.transport.map(transportWaItem)} /></div>
                 {snap.transport.length === 0 ? <Empty text={t("guest.empty.transport")} /> : (() => {
                   const groups = groupTransport(snap.transport);
                   return (
@@ -680,7 +697,7 @@ function Page() {
                                           {r.driver_name}
                                         </div>
                                         {r.contact_phone && (
-                                          <div className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" />{r.contact_phone}</div>
+                                          <div className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" />{r.contact_phone}<WaConfirmButton compact item={transportWaItem(r)} className="ml-1" /></div>
                                         )}
                                         {r.description && <div className="text-xs text-muted-foreground whitespace-pre-wrap">{r.description}</div>}
                                         {r.notes && <div className="text-xs text-muted-foreground whitespace-pre-wrap">{r.notes}</div>}
@@ -758,6 +775,7 @@ function Page() {
         </div>}
       </main>
     </div>
+    </WaSenderProvider>
   );
 }
 
@@ -901,7 +919,7 @@ function TodayDashboard({
                 <div className="font-medium">{mealLabel(m.type)} • {fmtTime(m.meal_time)}</div>
                 {m.host_name && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.host")}: </span>{m.host_name}</div>}
                 {m.location && <div className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" />{m.location}</div>}
-                {m.contact_phone && <div className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" />{m.contact_phone}</div>}
+                {m.contact_phone && <div className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" />{m.contact_phone}<WaConfirmButton compact item={mealWaItem(m)} className="ml-1" /></div>}
                 {m.notes && <div className="text-xs text-muted-foreground whitespace-pre-wrap">{m.notes}</div>}
               </div>
             ))
@@ -954,7 +972,7 @@ function TodayDashboard({
                               <span className="text-muted-foreground">{t("guest.labels.driver")}: </span>
                               {r.driver_name}
                             </div>
-                            {r.contact_phone && <div className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" />{r.contact_phone}</div>}
+                            {r.contact_phone && <div className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" />{r.contact_phone}<WaConfirmButton compact item={transportWaItem(r)} className="ml-1" /></div>}
                             {r.description && <div className="text-xs text-muted-foreground whitespace-pre-wrap">{r.description}</div>}
                             {r.notes && <div className="text-xs text-muted-foreground whitespace-pre-wrap">{r.notes}</div>}
                           </>

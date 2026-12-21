@@ -1,4 +1,6 @@
 // Componente apresentacional compartilhado entre o painel do convidado
+import { WaBatchButton, WaConfirmButton } from "@/components/whatsapp/WaConfirm";
+import { fieldWaItem, mealWaItem, transportWaItem } from "@/lib/whatsapp-confirm";
 import { useVisitAccess } from "@/hooks/use-visit-access";
 import { ministryModalityLabel } from "@/lib/ministry-modality";
 // (Acesso Corpo de anciãos / ESC) e a nova aba "Resumo da Semana" do
@@ -498,6 +500,7 @@ export function VisitSummaryView({
             </Sheet>
 
             <TabsContent value="estudos" className="space-y-2 mt-4">
+              <div className="flex justify-end empty:hidden"><WaBatchButton items={snap.field.map(fieldWaItem)} /></div>
               {snap.field.length === 0 ? (
                 <Empty text={t("guest.empty.studies")} />
               ) : (
@@ -515,6 +518,7 @@ export function VisitSummaryView({
                         )}
                       </div>
                       <InfoList rows={[["Modalidade", ministryModalityLabel(f.ministry_modality)], ...studyDetailRows(L, f)]} />
+                      <WaConfirmButton item={fieldWaItem(f)} />
                     </CardContent>
                   </Card>
                 ))
@@ -546,6 +550,7 @@ export function VisitSummaryView({
             </TabsContent>
 
             <TabsContent value="ref" className="space-y-2 mt-4">
+              <div className="flex justify-end empty:hidden"><WaBatchButton items={snap.meals.map(mealWaItem)} /></div>
               {snap.meals.length === 0 && snap.mealDayNotes.length === 0 ? (
                 <Empty text={t("guest.empty.meals")} />
               ) : (
@@ -581,6 +586,7 @@ export function VisitSummaryView({
                                 )}
                               </div>
                               <InfoList rows={mealDetailRows(L, m)} />
+                              <WaConfirmButton item={mealWaItem(m)} />
                             </CardContent>
                           </Card>
                         ))}
@@ -592,6 +598,7 @@ export function VisitSummaryView({
             </TabsContent>
 
             <TabsContent value="trans" className="space-y-2 mt-4">
+              <div className="flex justify-end empty:hidden"><WaBatchButton items={snap.transport.map(transportWaItem)} /></div>
               {snap.transport.length === 0 ? (
                 <Empty text={t("guest.empty.transport")} />
               ) : (
@@ -650,6 +657,7 @@ export function VisitSummaryView({
                                       <div className="text-xs flex items-center gap-1">
                                         <Phone className="h-3 w-3" />
                                         {r.contact_phone}
+                                        <WaConfirmButton compact item={transportWaItem(r)} className="ml-1" />
                                       </div>
                                     )}
                                     {r.description && (
@@ -717,6 +725,7 @@ export function VisitSummaryView({
                                   <div className="text-xs flex items-center gap-1">
                                     <Phone className="h-3 w-3" />
                                     {r.contact_phone}
+                                    <WaConfirmButton compact item={transportWaItem(r)} className="ml-1" />
                                   </div>
                                 )}
                                 {r.description && (
@@ -901,6 +910,7 @@ function TodayDashboard({ snap }: { snap: VisitSnapshot }) {
                   <div className="text-xs flex items-center gap-1">
                     <Phone className="h-3 w-3" />
                     {m.contact_phone}
+                    <WaConfirmButton compact item={mealWaItem(m)} className="ml-1" />
                   </div>
                 )}
                 {m.notes && <div className="text-xs text-muted-foreground">{m.notes}</div>}
@@ -953,6 +963,7 @@ function TodayDashboard({ snap }: { snap: VisitSnapshot }) {
                               <div className="text-xs flex items-center gap-1">
                                 <Phone className="h-3 w-3" />
                                 {r.contact_phone}
+                                <WaConfirmButton compact item={transportWaItem(r)} className="ml-1" />
                               </div>
                             )}
                             {r.description && (
@@ -1136,7 +1147,7 @@ function TodayDashboard({ snap }: { snap: VisitSnapshot }) {
                   <div className="font-medium">{mealLabel(m.type)} • {fmtTime(m.meal_time)}</div>
                   {m.host_name && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.host")}: </span>{m.host_name}</div>}
                   {m.location && <div className="text-xs text-muted-foreground flex items-start gap-1"><MapPin className="h-3 w-3 mt-0.5 shrink-0" /><span className="whitespace-pre-wrap break-words">{m.location}</span></div>}
-                  {m.contact_phone && <div className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" />{m.contact_phone}</div>}
+                  {m.contact_phone && <div className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" />{m.contact_phone}<WaConfirmButton compact item={mealWaItem(m)} className="ml-1" /></div>}
                   {m.notes && <div className="text-xs text-muted-foreground whitespace-pre-wrap break-words">{m.notes}</div>}
                 </li>
               ))}
@@ -1174,7 +1185,7 @@ function TodayDashboard({ snap }: { snap: VisitSnapshot }) {
                         {showDriver && (
                           <>
                             <div className="font-medium">{r.driver_name}</div>
-                            {r.contact_phone && <div className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" />{r.contact_phone}</div>}
+                            {r.contact_phone && <div className="text-xs flex items-center gap-1"><Phone className="h-3 w-3" />{r.contact_phone}<WaConfirmButton compact item={transportWaItem(r)} className="ml-1" /></div>}
                             {r.description && <div className="text-xs text-muted-foreground whitespace-pre-wrap break-words">{r.description}</div>}
                             {r.notes && <div className="text-xs text-muted-foreground whitespace-pre-wrap break-words">{r.notes}</div>}
                           </>

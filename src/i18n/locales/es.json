@@ -183,7 +183,9 @@
     "tabSettings": "Configuración",
     "immersiveTitle": "Pantalla",
     "immersiveLabel": "Pantalla completa en lectura y bosquejo",
-    "immersiveHelp": "Oculta la barra de hora y batería en la Biblia, el bosquejo a pantalla completa y el editor. Desliza desde arriba para verla."
+    "immersiveHelp": "Oculta la barra de hora y batería en la Biblia, el bosquejo a pantalla completa y el editor. Desliza desde arriba para verla.",
+    "phoneWhatsapp": "Teléfono (WhatsApp)",
+    "phoneWhatsappHelp": "Aparece en las confirmaciones por WhatsApp que los ancianos envían a anfitriones, conductores y compañeros, como contacto del superintendente."
   },
   "commandPalette": {
     "open": "Abrir búsqueda rápida",
@@ -2173,7 +2175,10 @@
     "fontUp": "Aumentar la letra",
     "readMode": "Leer",
     "editMode": "Editar",
-    "moveFolder": "Carpeta"
+    "moveFolder": "Carpeta",
+    "titleCollapse": "Contraer el título",
+    "titleExpand": "Expandir el título",
+    "titlePh": "Título"
   },
   "studyPersonal": {
     "bible": "Biblia",
@@ -2607,5 +2612,103 @@
     "trashRestored": "Bosquejo restaurado.",
     "trashPurge": "Eliminar definitivamente",
     "trashPurgeAsk": "¿Eliminar definitivamente “{{title}}”? No se puede deshacer."
+  },
+  "waConfirm": {
+    "brother": "hermano",
+    "sister": "hermana",
+    "hello": "Hola, {{who}}, ¡{{greeting}}!",
+    "helloPlain": "¡Hola, {{who}}!",
+    "greeting": {
+      "morning": "buenos días",
+      "afternoon": "buenas tardes",
+      "night": "buenas noches"
+    },
+    "hope": "Espero que esté todo bien contigo.",
+    "dateAt": "{{date}} a las {{time}}",
+    "labels": {
+      "meal": "Comida",
+      "date": "Fecha",
+      "place": "Lugar",
+      "mealNotes": "Observaciones sobre la alimentación",
+      "route": "Trayecto",
+      "notes": "Observaciones",
+      "meetingPoint": "Punto de encuentro",
+      "modality": "Modalidad",
+      "companionOf": "Compañía de"
+    },
+    "personal": {
+      "meal": {
+        "intro": "Muchas gracias por demostrar tu amor por Jehová y por nosotros mediante este acto de hospitalidad y generosidad; será un placer para nosotros reunirnos para una comida preparada con mucho amor. Envío abajo los datos de confirmación y otra información:",
+        "thanks": "¡Agradecemos mucho tu amor y hospitalidad!"
+      },
+      "transport": {
+        "intro": "Muchas gracias por tu disponibilidad para apoyar la semana de la visita ayudándonos con nuestro traslado; son hermosos sacrificios a favor del Reino.",
+        "intro2": "Abajo está la información necesaria que los ancianos compartieron con nosotros; verifica si todo concuerda con tu disponibilidad.",
+        "thanks": "¡Muchas gracias por tu disposición y ayuda!"
+      },
+      "field": {
+        "intro": "Será un placer estar juntos en una de las facetas de la predicación en esta semana de la visita. Envío abajo los datos de confirmación y otra información:"
+      }
+    },
+    "studyAsk": "Por favor, envíame la información necesaria para mi preparación, como: nombre del estudiante, lección que se analizará y alguna ayuda específica para esta sesión de estudio.",
+    "doubtUs": "Cualquier duda puedes hablar con nosotros por este mismo contacto.",
+    "doubtMe": "Cualquier duda puedes hablar conmigo por este mismo contacto.",
+    "sign": {
+      "couple": "Tus hermanos,",
+      "brother": "Tu hermano,",
+      "sister": "Tu hermana,"
+    },
+    "elder": {
+      "meal": {
+        "intro": "Tu hospitalidad con el superintendente de circuito está confirmada:",
+        "thanks": "¡Agradecemos mucho tu amor y hospitalidad!"
+      },
+      "transport": {
+        "intro": "Tu ayuda con el transporte del superintendente de circuito está confirmada:",
+        "thanks": "¡Agradecemos mucho tu disposición y ayuda!"
+      },
+      "field": {
+        "intro": "Tu asignación para acompañar en el ministerio durante la visita del superintendente de circuito está confirmada:",
+        "thanks": "¡Agradecemos mucho tu disposición!"
+      },
+      "contact": "Si necesitas hablar con el superintendente de circuito, el contacto es: {{phone}}."
+    },
+    "ui": {
+      "confirm": "Confirmar",
+      "confirmAria": "Confirmar por WhatsApp: {{name}}",
+      "title": "Confirmar por WhatsApp",
+      "to": "Para: {{phone}}",
+      "treatment": "Tratamiento",
+      "brother": "Hermano",
+      "sister": "Hermana",
+      "message": "Mensaje (puedes ajustarlo antes de enviar)",
+      "copy": "Copiar",
+      "copied": "Mensaje copiado.",
+      "copyFail": "No se pudo copiar. Selecciona el texto y cópialo.",
+      "open": "Abrir WhatsApp",
+      "offline": "Se necesita internet para abrir WhatsApp.",
+      "sent": "enviado",
+      "unmark": "Quitar la marca de enviado",
+      "many": "Varios",
+      "manyAria": "Confirmar varios por WhatsApp",
+      "manyTitle": "Confirmar varios",
+      "manyHint": "WhatsApp no permite el envío automático: la app abre la conversación de cada persona con el texto listo y tú tocas enviar.",
+      "all": "Todos",
+      "none": "Ninguno",
+      "forSc": "Con el superintendente",
+      "forWife": "Con la esposa",
+      "noPhone": "sin teléfono",
+      "noName": "Sin nombre",
+      "preview": "Ver mensajes",
+      "hidePreview": "Ocultar mensajes",
+      "send": "Enviar {{count}}",
+      "step": "Envío {{n}} de {{total}} — {{name}}",
+      "back": "Al volver a la app:",
+      "skip": "Omitir",
+      "next": "Siguiente",
+      "finish": "Terminar",
+      "done": "Confirmaciones terminadas.",
+      "backToList": "Volver a la lista"
+    }
   }
 }

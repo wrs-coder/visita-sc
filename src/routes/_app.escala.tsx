@@ -1,3 +1,5 @@
+import { WaBatchButton, WaConfirmButton } from "@/components/whatsapp/WaConfirm";
+import { fieldWaItem } from "@/lib/whatsapp-confirm";
 import { cn } from "@/lib/utils";
 import { ModalityOtherPicker } from "@/components/ModalityOtherPicker";
 import { MINISTRY_MODALITIES, splitMinistryModality, joinMinistryModality, ministryModalityLabel } from "@/lib/ministry-modality";
@@ -126,7 +128,10 @@ function Page() {
             {isSuper ? t("fieldStudies.subtitleSuper") : t("fieldStudies.subtitleElder")}
           </p>
         </div>
-        <VisitWeekReportButton variant="icon" onClick={() => setReportOpen(true)} />
+        <div className="flex shrink-0 items-center gap-2">
+          <WaBatchButton items={rows.filter((r) => r.is_active !== false).map(fieldWaItem)} />
+          <VisitWeekReportButton variant="icon" onClick={() => setReportOpen(true)} />
+        </div>
       </div>
 
       {isSuper && <SupervisorEditToggle enabled={editEnabled} onChange={setEditEnabled} />}
@@ -300,6 +305,7 @@ function RowCard({ row: r, isSuper, saving, update, remove }: { row: Row; isSupe
           <AskField part="studies" field="contact_phone" className="col-span-2">
             <label className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">{t("fieldStudies.contactPhone")}</label>
             <Input type="tel" value={contact_phone} onChange={(e) => setContactPhone(e.target.value)} className={cn("h-9 mt-0.5", emptyRing(contact_phone))} />
+            <WaConfirmButton item={fieldWaItem(r)} className="mt-1.5" />
           </AskField>
         </div>
         <div className="flex justify-end pt-1">

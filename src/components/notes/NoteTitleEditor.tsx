@@ -93,9 +93,28 @@ export function useNoteTitleEditor(o: {
 }
 
 const COLLAPSE_KEY = "guestWs.titleCollapsed";
+/** Aparência padrão do título: sutil e proporcional aos ícones do topo. */
+export const TITLE_CLASS = "min-w-0 text-lg font-semibold leading-snug [&_p]:m-0";
 
-/** Título na tela, com a seta de recolher (uma linha) e expandir. A escolha fica neste aparelho. */
-export function NoteTitleField({ state, collapseLabel, expandLabel }: { state: NoteTitleState; collapseLabel: string; expandLabel: string }) {
+/**
+ * Título na tela, com a seta de recolher (uma linha) e expandir. A escolha fica
+ * neste aparelho. Informa o editor e o foco por `onState`, para a barra de
+ * ferramentas do texto agir no título enquanto o cursor estiver nele.
+ */
+export function NoteTitleField(p: {
+  noteId: string; title: string; titleHtml: string | undefined; placeholder: string; autoFocus: boolean;
+  onChange: (patch: { title: string; titleHtml: string }) => void;
+  onState: (s: NoteTitleState) => void;
+  collapseLabel: string; expandLabel: string;
+}) {
+  const state = useNoteTitleEditor(p);
+  const { editor, focused } = state;
+  const onStateRef = useRef(p.onState);
+  onStateRef.current = p.onState;
+  useEffect(() => {
+    onStateRef.current({ editor, focused });
+    return () => onStateRef.current({ editor: null, focused: false });
+  }, [editor, focused]);
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
     try { setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1"); } catch (err) { console.error("[Anotações] preferência do título:", err); }
@@ -105,12 +124,13 @@ export function NoteTitleField({ state, collapseLabel, expandLabel }: { state: N
     try { localStorage.setItem(COLLAPSE_KEY, n ? "1" : "0"); } catch (err) { console.error("[Anotações] preferência do título:", err); }
     return n;
   });
+  const label = collapsed ? p.expandLabel : p.collapseLabel;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1 py-2">
-      <EditorContent editor={state.editor}
-        className={cn("note-title min-w-0 text-lg font-semibold leading-snug [&_p]:m-0 [&_.is-editor-empty:first-child::before]:pointer-events-none [&_.is-editor-empty:first-child::before]:float-left [&_.is-editor-empty:first-child::before]:h-0 [&_.is-editor-empty:first-child::before]:text-muted-foreground/50 [&_.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]",
-          collapsed && !state.focused && "[&_p]:truncate")} />
-      <button type="button" onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? expandLabel : collapseLabel} title={collapsed ? expandLabel : collapseLabel}
+      <EditorContent editor={editor} data-testid="note-title"
+        className={cn(TITLE_CLASS, "[&_.is-editor-empty:first-child::before]:pointer-events-none [&_.is-editor-empty:first-child::before]:float-left [&_.is-editor-empty:first-child::before]:h-0 [&_.is-editor-empty:first-child::before]:text-muted-foreground/50 [&_.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]",
+          collapsed && !focused && "[&_p]:truncate")} />
+      <button type="button" onClick={toggle} aria-expanded={!collapsed} aria-label={label} title={label}
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted">
         {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
       </button>

@@ -5,10 +5,12 @@ import { BookOpen, Compass } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { InfoList } from "./InfoList";
 import { FoldCard } from "./FoldCard";
+import { WaConfirmButton } from "@/components/whatsapp/WaConfirm";
+import { fieldWaItem } from "@/lib/whatsapp-confirm";
 
 type Str = string | null | undefined;
 export type TodayStudy = {
-  id: string; period?: Str; meeting_time?: Str; meeting_point?: Str;
+  id: string; event_date?: Str; period?: Str; meeting_time?: Str; meeting_point?: Str;
   acompanhante?: Str; acompanhante_for?: Str; ministry_modality?: Str; contact_phone?: Str; notes?: Str;
 };
 export type TodayFieldMeeting = {
@@ -38,7 +40,10 @@ export function TodayStudyFieldCards({
       title: t("guest.today.studies"),
       items: studies.map((f) => (
         <div key={f.id} className="border-l-2 border-primary/30 pl-3 py-1 space-y-1">
-          <div className="text-sm font-medium">{head(f.period, f.meeting_time)}</div>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <div className="min-w-0 text-sm font-medium">{head(f.period, f.meeting_time)}</div>
+            <WaConfirmButton compact item={fieldWaItem(f)} />
+          </div>
           <InfoList rows={[["Modalidade", ministryModalityLabel(f.ministry_modality)], ...studyDetailRows((k, d) => t(k, { defaultValue: d }), f)]} />
         </div>
       )),

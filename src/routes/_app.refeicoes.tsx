@@ -1,3 +1,5 @@
+import { WaBatchButton, WaConfirmButton } from "@/components/whatsapp/WaConfirm";
+import { mealWaItem } from "@/lib/whatsapp-confirm";
 import { cn } from "@/lib/utils";
 import { EldersSubtitle, countFilled, emptyRing } from "@/components/templates/TemplateChrome";
 import { VisitDayPills, useVisitDay } from "@/components/visit-week/VisitDayPills";
@@ -148,7 +150,10 @@ function Page() {
             {isSuper ? t("meals.subtitleSuper") : t("meals.subtitleElder")}
           </p>
         </div>
-        <VisitWeekReportButton variant="icon" onClick={() => setReportOpen(true)} />
+        <div className="flex shrink-0 items-center gap-2">
+          <WaBatchButton items={meals.filter((m) => m.is_active !== false).map(mealWaItem)} />
+          <VisitWeekReportButton variant="icon" onClick={() => setReportOpen(true)} />
+        </div>
       </div>
 
       {isSuper && <SupervisorEditToggle enabled={editEnabled} onChange={setEditEnabled} />}
@@ -303,6 +308,7 @@ function MealCard({ meal: m, isSuper, saving, update, remove }: { meal: Meal; is
           <AskField part="meals" field="contact_phone">
             <label className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">{t("meals.phone")}</label>
             <Input type="tel" value={contact_phone} onChange={(e) => setContactPhone(e.target.value)} className={cn("h-9 mt-0.5", emptyRing(contact_phone))} />
+            <WaConfirmButton item={mealWaItem(m)} className="mt-1.5" />
           </AskField>
           <div>
             <label className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">{t("meals.time")}</label>

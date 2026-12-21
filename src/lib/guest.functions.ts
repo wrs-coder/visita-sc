@@ -368,10 +368,19 @@ export const getGuestSnapshot = createServerFn({ method: "POST" })
       }
     }
 
+    // Confirmações por WhatsApp: quem assina (esposa) ou o contato do superintendente (anciãos).
+    const { data: scProfile } = await supabaseAdmin.from("profiles").select("full_name,phone,wife_display_name").eq("id", cong.superintendent_id).maybeSingle();
+    const scContact = {
+      name: scProfile?.full_name?.trim() ?? "",
+      phone: scProfile?.phone?.trim() ?? "",
+      wifeName: wifeMode ? (wifeName ?? scProfile?.wife_display_name?.trim() ?? "") : "",
+    };
+
     const payload = {
       ok: true as const,
       wifeMode,
       wifeName,
+      scContact,
       congregation: cong,
       availableCongregations,
       selectedCongregationId,

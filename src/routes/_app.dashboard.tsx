@@ -1,3 +1,5 @@
+import { WaConfirmButton } from "@/components/whatsapp/WaConfirm";
+import { fieldWaItem, mealWaItem, transportWaItem, type WaItem } from "@/lib/whatsapp-confirm";
 import { useVisitAccess } from "@/hooks/use-visit-access";
 import { listActions, subscribeActions } from "@/lib/action-queue";
 import { coupleScope, overlayProgram, overlayThreads, programScope } from "@/lib/visit-week-pending";
@@ -246,6 +248,14 @@ function Dashboard() {
   const mealsWeek = useMemo(() => (access.on("meals") ? mealsRaw : []), [access.on, mealsRaw]);
   const transportsWeek = useMemo(() => (access.on("transport") ? transportsRaw : []), [access.on, transportsRaw]);
   const assignmentsWeek = useMemo(() => (access.on("studies") ? assignmentsRaw : []), [access.on, assignmentsRaw]);
+  // Confirmação por WhatsApp na Agenda: mesma chave dos itens da linha do tempo.
+  const waByAgendaId = useMemo(() => {
+    const map: Record<string, WaItem> = {};
+    for (const a of assignmentsWeek) map[`a-${a.id}`] = fieldWaItem(a);
+    for (const m of mealsWeek) map[`m-${m.id}`] = mealWaItem(m);
+    for (const tr of transportsWeek) map[`t-${tr.id}`] = transportWaItem(tr);
+    return map;
+  }, [assignmentsWeek, mealsWeek, transportsWeek]);
   const fieldMeetingsWeek = useMemo(() => (access.on("field") ? fieldMeetingsRaw : []), [access.on, fieldMeetingsRaw]);
   const meetingsWeek = useMemo(() => meetingsRaw.filter((m) => access.on(m.kind)), [access.on, meetingsRaw]);
   const [congs, setCongs] = useState<Array<{ id: string; name: string }>>([]);
@@ -1036,6 +1046,7 @@ function Dashboard() {
               ) : eventDetail.item.subtitle ? (
                 <p className="text-sm whitespace-pre-wrap break-words">{eventDetail.item.subtitle}</p>
               ) : null}
+              {waByAgendaId[eventDetail.item.id] && <WaConfirmButton item={waByAgendaId[eventDetail.item.id]!} />}
             </div>
           )}
           <DialogFooter className="gap-2 sm:gap-2">
@@ -1172,7 +1183,8 @@ function Dashboard() {
                           </div>
                         )}
                         <div className="rounded-md border bg-card">
-                        <button type="button" onClick={() => setEventDetail({ item: it, to: meta.to })} className="w-full text-left flex items-start gap-3 p-2 rounded-md hover:bg-accent/40 transition-colors">
+                        <div className="flex items-start">
+                        <button type="button" onClick={() => setEventDetail({ item: it, to: meta.to })} className="min-w-0 flex-1 text-left flex items-start gap-3 p-2 rounded-md hover:bg-accent/40 transition-colors">
                           <div className="text-xs font-semibold text-primary px-2 py-1 rounded bg-primary/10 min-w-[58px] text-center">
                             <Clock className="inline h-3 w-3 mr-0.5" />
                             {it.time ?? "—"}
@@ -1191,6 +1203,8 @@ function Dashboard() {
                             ))}
                           </div>
                         </button>
+                        {waByAgendaId[it.id] && <WaConfirmButton compact item={waByAgendaId[it.id]!} className="m-2" />}
+                        </div>
                         {(it.lines?.length ?? 0) > 2 && (
                           <button
                             type="button"
@@ -1351,9 +1365,12 @@ function Dashboard() {
                   const filled = rows.filter(([, v]) => v && v.trim());
                   return (
                     <li key={a.id} className="text-sm space-y-1.5 pb-2 border-b border-border/50 last:border-b-0 last:pb-0">
-                      <span className="inline-flex px-2 py-0.5 rounded bg-accent text-accent-foreground text-xs">
-                        {a.period}{a.meeting_time ? ` · ${a.meeting_time.slice(0, 5)}` : ""}
-                      </span>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex px-2 py-0.5 rounded bg-accent text-accent-foreground text-xs">
+                          {a.period}{a.meeting_time ? ` · ${a.meeting_time.slice(0, 5)}` : ""}
+                        </span>
+                        <WaConfirmButton compact item={fieldWaItem(a)} />
+                      </div>
                       {filled.length > 0 && (
                         <dl className="grid grid-cols-1 gap-y-1 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] sm:gap-x-3">
                           {filled.map(([label, value]) => (
@@ -1386,7 +1403,7 @@ function Dashboard() {
                           <MapPin className="h-3 w-3 mt-0.5 shrink-0" /><span>{m.location}</span>
                         </div>
                       )}
-                      {m.contact_phone && <div className="text-xs text-muted-foreground break-words">📞 {m.contact_phone}</div>}
+                      {m.contact_phone && <div className="text-xs text-muted-foreground break-words flex flex-wrap items-center gap-2"><span>📞 {m.contact_phone}</span><WaConfirmButton compact item={mealWaItem(m)} /></div>}
                       {m.notes && <div className="text-xs text-muted-foreground break-words whitespace-pre-wrap">{m.notes}</div>}
                     </div>
                   </li>
@@ -1408,7 +1425,7 @@ function Dashboard() {
                       )}
                       <span className="font-medium break-words">{tr.driver_name}</span>
                     </div>
-                    {tr.contact_phone && <div className="text-xs text-muted-foreground break-words">📞 {tr.contact_phone}</div>}
+                    {tr.contact_phone && <div className="text-xs text-muted-foreground break-words flex flex-wrap items-center gap-2"><span>📞 {tr.contact_phone}</span><WaConfirmButton compact item={transportWaItem(tr)} /></div>}
                     {tr.description && <div className="text-xs text-muted-foreground break-words whitespace-pre-wrap">{tr.description}</div>}
                     {tr.notes && <div className="text-xs text-muted-foreground break-words whitespace-pre-wrap">{tr.notes}</div>}
                   </li>
@@ -1897,7 +1914,7 @@ function Dashboard() {
                         </div>
                       )}
                       {a.contact_phone && (
-                        <div className="text-xs">📞 {a.contact_phone}</div>
+                        <div className="text-xs flex flex-wrap items-center gap-2"><span>📞 {a.contact_phone}</span><WaConfirmButton compact item={fieldWaItem(a)} /></div>
                       )}
                       {a.notes && (
                         <div className="text-xs text-muted-foreground whitespace-pre-wrap break-words">{a.notes}</div>
@@ -1935,7 +1952,7 @@ function Dashboard() {
                         </div>
                       )}
                       {m.contact_phone && (
-                        <div className="text-xs">📞 {m.contact_phone}</div>
+                        <div className="text-xs flex flex-wrap items-center gap-2"><span>📞 {m.contact_phone}</span><WaConfirmButton compact item={mealWaItem(m)} /></div>
                       )}
                       {m.notes && (
                         <div className="text-xs text-muted-foreground whitespace-pre-wrap break-words">{m.notes}</div>
@@ -2106,7 +2123,7 @@ function Dashboard() {
                         </div>
                       )}
                       {tr.contact_phone && (
-                        <div className="text-xs">📞 {tr.contact_phone}</div>
+                        <div className="text-xs flex flex-wrap items-center gap-2"><span>📞 {tr.contact_phone}</span><WaConfirmButton compact item={transportWaItem(tr)} /></div>
                       )}
                       {tr.description && (
                         <div className="text-xs text-muted-foreground whitespace-pre-wrap break-words">{tr.description}</div>

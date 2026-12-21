@@ -31,7 +31,7 @@ import { getActiveLibrary, type BibleLibrary } from "@/lib/bible-notes-store";
 import { noteBlockHtml, internalLinkHtml, filterWsItems, outlineToFile, outlineFromFile } from "@/lib/guest-workspace-store";
 import { sanitizeNoteHtml } from "@/lib/rich-content";
 import { importDocx } from "@/lib/docx-import";
-import { NoteTitleField, useNoteTitleEditor } from "@/components/notes/NoteTitleEditor";
+import type { NoteTitleState } from "@/components/notes/NoteTitleEditor";
 
 const THEME_SUGGESTIONS = ["Qualidades Cristãs", "História Bíblica", "Adoração Matinal"];
 function Mark({ text, q }: { text: string; q: string }) {
@@ -45,6 +45,7 @@ function snippet(plain: string, q: string) {
   const i = plain.toLowerCase().indexOf(q);
   return i < 40 ? plain.slice(0, 120) : "…" + plain.slice(i - 30, i + 90);
 }
+const NoteTitleField = lazy(() => import("@/components/notes/NoteTitleEditor").then((m) => ({ default: m.NoteTitleField })));
 const RichNoteEditor = lazy(() => import("@/components/notes/RichNoteEditor").then((m) => ({ default: m.RichNoteEditor })));
 
 export type GuestSection = "week" | "notes" | "study" | "outlines";
@@ -347,10 +348,7 @@ function FocusEditor({ item, data, onChange, onDelete, onClose, onSave, onOpenIt
   const [linkOpen, setLinkOpen] = useState(false);
   const [fs, setFs] = useState(false);
   const vh = useStableViewportHeight();
-  const titleState = useNoteTitleEditor({
-    noteId: item.id, title: item.title, titleHtml: item.titleHtml, autoFocus: !item.title,
-    placeholder: t("guestWs.titlePh", { defaultValue: "Título" }), onChange,
-  });
+  const [titleState, setTitleState] = useState<NoteTitleState>({ editor: null, focused: false });
   useEffect(() => { void getActiveLibrary("outlines").then(setLibrary).catch(() => null); }, []);
   const append = (html: string) => { onChange({ body: toNoteHtml(item.body) + html }); };
   const addNote = async () => { const n = (await appPrompt(t("guestWs.notePrompt", { defaultValue: "Nota explicativa" })))?.trim(); if (n) append(noteBlockHtml(n)); };
@@ -437,9 +435,12 @@ function FocusEditor({ item, data, onChange, onDelete, onClose, onSave, onOpenIt
         </DialogContent>
       </Dialog>
       <div className={cn("mx-auto flex w-full flex-1 flex-col overflow-y-auto px-4 pb-6", data.settings.width === "wide" ? "max-w-4xl" : "max-w-2xl")}>
-        <NoteTitleField state={titleState}
-          collapseLabel={t("guestWs.titleCollapse", { defaultValue: "Recolher o título" })}
-          expandLabel={t("guestWs.titleExpand", { defaultValue: "Expandir o título" })} />
+        <Suspense fallback={<p className="py-2 text-lg font-semibold leading-snug break-words">{item.title}</p>}>
+          <NoteTitleField noteId={item.id} title={item.title} titleHtml={item.titleHtml} autoFocus={!item.title}
+            placeholder={t("guestWs.titlePh", { defaultValue: "Título" })} onChange={onChange} onState={setTitleState}
+            collapseLabel={t("guestWs.titleCollapse", { defaultValue: "Recolher o título" })}
+            expandLabel={t("guestWs.titleExpand", { defaultValue: "Expandir o título" })} />
+        </Suspense>
         <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
           <DropdownMenu>
           <DropdownMenuTrigger asChild>
