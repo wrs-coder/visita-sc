@@ -29,6 +29,7 @@ import { SectionPills } from "@/components/templates/DayPills";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Plus, Trash2, Copy, Pencil, Save, AlertCircle, Layers } from "lucide-react";
+import { askTemplateSaved } from "@/components/visit-update/VisitUpdateHost";
 import { toast } from "sonner";
 import { z } from "zod";
 import { CharCounterTextarea } from "@/components/ui/char-counter-textarea";
@@ -250,6 +251,7 @@ function Page() {
     setBusy(false);
     if (!r.ok) { toast.error(r.error); return; }
     toast.success(t("templates.templateSaved"));
+    void askTemplateSaved("meeting_talk", activeId, active?.name ?? "");
   };
 
   const addTheme = () => setPayload({ ...payload, weekend_themes: [...payload.weekend_themes, { title: "" }] });

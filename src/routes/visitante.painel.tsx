@@ -1,3 +1,4 @@
+import { elderInfoMissing, fieldMeetingInfoMissing } from "@/lib/visit-details";
 import { WaBatchButton, WaConfirmButton, WaSenderProvider } from "@/components/whatsapp/WaConfirm";
 import { fieldWaItem, mealWaItem, transportWaItem, type WaSender } from "@/lib/whatsapp-confirm";
 import { DayPillsStrip } from "@/components/visit-summary/DayPillsStrip";
@@ -116,11 +117,13 @@ interface Snapshot {
     pioneer: { observations: string | null; weekday?: number | null; meeting_time?: string | null } | null;
     elders: { observations: string | null; weekday?: number | null; meeting_time?: string | null } | null;
     program: { general_observations: string | null } | null;
-    access?: { disabled: string[] };
+    access?: { disabled: string[]; requested?: Partial<Record<string, string[]>> };
   };
 }
 
 /** Recurso ligado pelo superintendente? (sem escolha = tudo ligado) */
+/** Campos pedidos aos anciãos nesta visita (ausente = todos). */
+const gRequested = (snap: Snapshot) => snap.templateExtras?.access?.requested;
 const gOn = (snap: Snapshot, k: FeatureKey) => featureOn(snap.templateExtras?.access?.disabled, k);
 const gMeetingsOn = (snap: Snapshot) => gOn(snap, "midweek") || gOn(snap, "weekend") || gOn(snap, "pioneer") || gOn(snap, "elders");
 
@@ -585,7 +588,7 @@ function Page() {
                     <FoldAllRow ids={snap.field.map((f) => `${tabFold}:st:${f.id}`)} />
                     {snap.field.map((f) => (
                       <FoldCard key={f.id} id={`${tabFold}:st:${f.id}`} title={<span className="font-medium">{fmtDate(f.event_date)} • {f.period}{f.meeting_time ? ` • ${fmtTime(f.meeting_time)}` : ""}</span>}>
-                        <InfoList rows={[["Modalidade", ministryModalityLabel(f.ministry_modality)], ...studyDetailRows(DL, f)]} />
+                        <InfoList rows={[["Modalidade", ministryModalityLabel(f.ministry_modality)], ...studyDetailRows(DL, f)]} missing={elderInfoMissing("studies", f, gRequested(snap))} />
                         <WaConfirmButton item={fieldWaItem(f)} className="mt-2" />
                       </FoldCard>
                     ))}
@@ -604,7 +607,7 @@ function Page() {
                     <FoldAllRow ids={snap.fieldMeetings.map((f) => `${tabFold}:fm:${f.id}`)} />
                     {snap.fieldMeetings.map((f) => (
                       <FoldCard key={f.id} id={`${tabFold}:fm:${f.id}`} title={<span className="font-medium">{fmtDate(f.event_date)} • {f.period}{f.meeting_time ? ` • ${fmtTime(f.meeting_time)}` : ""}</span>}>
-                        <InfoList rows={fieldMeetingDetailRows(DL, f)} />
+                        <InfoList rows={fieldMeetingDetailRows(DL, f)} missing={fieldMeetingInfoMissing(f)} />
                       </FoldCard>
                     ))}
                   </>
@@ -631,7 +634,7 @@ function Page() {
                             {note && <div className="text-sm font-medium text-destructive px-1 whitespace-pre-wrap">{note}</div>}
                             {dayMeals.map((m) => (
                               <FoldCard key={m.id} id={`${tabFold}:ml:${m.id}`} title={<span className="font-medium">{fmtDate(m.meal_date)} • {mealLabel(m.type)}{m.meal_time ? ` • ${fmtTime(m.meal_time)}` : ""}</span>}>
-                                <InfoList rows={mealDetailRows(DL, m)} />
+                                <InfoList rows={mealDetailRows(DL, m)} missing={elderInfoMissing("meals", m, gRequested(snap))} />
                                 <WaConfirmButton item={mealWaItem(m)} className="mt-2" />
                               </FoldCard>
                             ))}

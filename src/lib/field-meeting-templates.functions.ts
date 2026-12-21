@@ -263,7 +263,7 @@ export const replaceFieldMeetingTemplateItems = createServerFn({ method: "POST" 
       const { error } = await supabaseAdmin.from("field_meeting_template_items").insert(rows);
       if (error) return { ok: false as const, error: error.message };
     }
-    void recordTemplateChanged("field_meeting", data.templateId);
+    await recordTemplateChanged("field_meeting", data.templateId);
     return { ok: true as const };
   });
 

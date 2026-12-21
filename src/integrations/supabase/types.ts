@@ -2914,6 +2914,10 @@ export type Database = {
             }
             Returns: undefined
           }
+      shift_visit_dates: {
+        Args: { _days: number; _visit_id: string }
+        Returns: undefined
+      }
       verify_elder_tab_password: {
         Args: { _congregation_id: string; _password: string }
         Returns: boolean

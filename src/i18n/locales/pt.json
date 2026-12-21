@@ -35,7 +35,8 @@
     "somethingWrong": "Algo deu errado",
     "tryAgain": "Tentar novamente",
     "undo": "Desfazer",
-    "yes": "Sim"
+    "yes": "Sim",
+    "no": "Não"
   },
   "a11y": {
     "skipToContent": "Pular para o conteúdo",
@@ -2775,6 +2776,101 @@
       "exportFail": "Não foi possível exportar. Tente de novo.",
       "howBack": "Exportando ou não, não é possível entrar de novo com os mesmos dados. Para voltar, peça ao superintendente de circuito que libere o seu usuário do JW Hub.",
       "leave": "Sair"
+    }
+  },
+  "visitDetails": {
+    "missingInfo": "Algumas informações ainda não foram fornecidas pelos anciãos."
+  },
+  "visitUpdate": {
+    "chip": "Modelo alterado — Atualizar",
+    "offline": "Sem conexão agora. Tente de novo com internet.",
+    "needsInternet": "Para trocar a data ou os modelos é preciso internet, porque o aplicativo mostra antes o que muda. As outras alterações foram salvas.",
+    "empty": "vazio",
+    "emptyRow": "sem nada preenchido",
+    "ask": {
+      "title": "Aplicar nas próximas visitas?",
+      "body": "O modelo “{{name}}” é usado por estas visitas agendadas. Deseja aplicar o modelo salvo nelas?",
+      "noHint": "“Não” deixa as visitas como estão; elas mostram o aviso “Modelo alterado” para atualizar depois."
+    },
+    "review": {
+      "title": "Dados afetados",
+      "body": "Confira o que muda antes de atualizar. Nada é aplicado sem a sua confirmação.",
+      "dates": "Nova data: {{range}}. Tudo o que está marcado acompanha a nova semana.",
+      "nothing": "Nada muda nesta visita.",
+      "changes": "Muda",
+      "kept": "Mantido: {{count}} informações já preenchidas.",
+      "discards": "Será descartado",
+      "noDiscard": "Nada preenchido é descartado.",
+      "apply": "Atualizar"
+    },
+    "done": {
+      "title": "Visita atualizada",
+      "body": "Confirmação do que foi alterado.",
+      "changed": "{{count}} itens alterados",
+      "kept": "{{count}} informações mantidas",
+      "discarded": "{{count}} itens descartados",
+      "details": "Ver detalhes",
+      "copy": "Copiar resumo",
+      "copied": "Resumo copiado"
+    },
+    "export": {
+      "button": "Exportar o que os anciãos já preencheram",
+      "title": "Dados preenchidos pelos anciãos",
+      "nothing": "Nada preenchido até agora.",
+      "failed": "Não foi possível gerar o arquivo."
+    },
+    "area": {
+      "field": "Reunião de campo",
+      "study": "Companhia",
+      "meal": "Refeição",
+      "transport": "Transporte",
+      "meeting": "Reuniões",
+      "checklist": "Checklist",
+      "elder": "Programa dos anciãos"
+    },
+    "slot": {
+      "midweek": "Reunião do meio de semana",
+      "weekend": "Reunião do fim de semana",
+      "pioneer": "Reunião com os pioneiros",
+      "elders": "Reunião com anciãos e servos",
+      "pastoral": "Pastoreio",
+      "encouragement": "Encorajamento",
+      "recommendations": "Recomendações",
+      "local": "Assuntos locais"
+    },
+    "what": {
+      "modality": "Modalidade",
+      "time": "Horário",
+      "requested": "Campos pedidos aos anciãos",
+      "scInfo": "Informações do superintendente",
+      "rowNew": "novo no modelo",
+      "row": "fora do modelo novo",
+      "companionFor": "Acompanhante para",
+      "mealType": "Tipo de refeição",
+      "transport": "Tipo e horários",
+      "serviceTalk": "Tema do discurso de serviço",
+      "publicTalk": "Tema do discurso público",
+      "talkTitle": "Discurso do superintendente",
+      "theme": "Tema",
+      "meetingAt": "Dia e horário"
+    },
+    "field": {
+      "meeting_location": "Local",
+      "territory_number": "Território S-13",
+      "territory_location": "Localização do território",
+      "auxiliary_leaders": "Dirigentes auxiliares",
+      "closing_prayer": "Oração final",
+      "opening_prayer": "Oração inicial",
+      "chairman": "Presidente",
+      "meeting_point": "Local de encontro",
+      "acompanhante": "Acompanhante",
+      "contact_phone": "Telefone",
+      "notes": "Observações",
+      "host_name": "Anfitrião",
+      "location": "Local",
+      "driver_name": "Motorista",
+      "description": "Descrição",
+      "link_or_notes": "Anotações"
     }
   }
 }

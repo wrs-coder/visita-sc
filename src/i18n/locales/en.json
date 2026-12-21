@@ -35,7 +35,8 @@
     "somethingWrong": "Something went wrong",
     "tryAgain": "Try again",
     "undo": "Undo",
-    "yes": "Yes"
+    "yes": "Yes",
+    "no": "No"
   },
   "a11y": {
     "skipToContent": "Skip to content",
@@ -2808,6 +2809,101 @@
       "exportFail": "Could not export. Try again.",
       "howBack": "Whether you export or not, you cannot sign in again with the same details. To come back, ask the circuit overseer to release your JW Hub username.",
       "leave": "Leave"
+    }
+  },
+  "visitDetails": {
+    "missingInfo": "Some information has not been provided by the elders yet."
+  },
+  "visitUpdate": {
+    "chip": "Template changed — Update",
+    "offline": "No connection right now. Try again with internet.",
+    "needsInternet": "Changing the date or templates needs internet, because the app shows what changes first. The other changes were saved.",
+    "empty": "empty",
+    "emptyRow": "nothing filled in",
+    "ask": {
+      "title": "Apply to upcoming visits?",
+      "body": "The template “{{name}}” is used by these scheduled visits. Apply the saved template to them?",
+      "noHint": "“No” leaves the visits as they are; they show the “Template changed” notice so you can update later."
+    },
+    "review": {
+      "title": "Affected data",
+      "body": "Check what changes before updating. Nothing is applied without your confirmation.",
+      "dates": "New date: {{range}}. Everything scheduled moves to the new week.",
+      "nothing": "Nothing changes in this visit.",
+      "changes": "Changes",
+      "kept": "Kept: {{count}} items already filled in.",
+      "discards": "Will be discarded",
+      "noDiscard": "Nothing filled in is discarded.",
+      "apply": "Update"
+    },
+    "done": {
+      "title": "Visit updated",
+      "body": "Confirmation of what changed.",
+      "changed": "{{count}} items changed",
+      "kept": "{{count}} items kept",
+      "discarded": "{{count}} items discarded",
+      "details": "See details",
+      "copy": "Copy summary",
+      "copied": "Summary copied"
+    },
+    "export": {
+      "button": "Export what the elders already filled in",
+      "title": "Data filled in by the elders",
+      "nothing": "Nothing filled in so far.",
+      "failed": "Could not create the file."
+    },
+    "area": {
+      "field": "Field service meeting",
+      "study": "Companion",
+      "meal": "Meal",
+      "transport": "Transport",
+      "meeting": "Meetings",
+      "checklist": "Checklist",
+      "elder": "Elders' program"
+    },
+    "slot": {
+      "midweek": "Midweek meeting",
+      "weekend": "Weekend meeting",
+      "pioneer": "Meeting with pioneers",
+      "elders": "Meeting with elders and servants",
+      "pastoral": "Shepherding",
+      "encouragement": "Encouragement",
+      "recommendations": "Recommendations",
+      "local": "Local matters"
+    },
+    "what": {
+      "modality": "Type",
+      "time": "Time",
+      "requested": "Fields requested from the elders",
+      "scInfo": "Superintendent's information",
+      "rowNew": "new in the template",
+      "row": "not in the new template",
+      "companionFor": "Companion for",
+      "mealType": "Meal type",
+      "transport": "Type and times",
+      "serviceTalk": "Service talk theme",
+      "publicTalk": "Public talk theme",
+      "talkTitle": "Superintendent's talk",
+      "theme": "Theme",
+      "meetingAt": "Day and time"
+    },
+    "field": {
+      "meeting_location": "Location",
+      "territory_number": "Territory S-13",
+      "territory_location": "Territory location",
+      "auxiliary_leaders": "Auxiliary leaders",
+      "closing_prayer": "Closing prayer",
+      "opening_prayer": "Opening prayer",
+      "chairman": "Chairman",
+      "meeting_point": "Meeting point",
+      "acompanhante": "Companion",
+      "contact_phone": "Phone",
+      "notes": "Notes",
+      "host_name": "Host",
+      "location": "Location",
+      "driver_name": "Driver",
+      "description": "Description",
+      "link_or_notes": "Notes"
     }
   }
 }

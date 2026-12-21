@@ -130,3 +130,27 @@ export function meetingInput(kind: MeetingDetailInput["kind"], row: MeetingRow, 
   if (kind === "weekend") return { kind, chairman: row.chairman, public_talk_theme: row.public_talk_theme, final_talk: row.talk_theme_title, opening_song: ex?.weekend?.opening_song, closing_song: ex?.weekend?.closing_song, observations: ex?.weekend?.observations };
   return { kind, theme: row.theme, location: row.location, opening_prayer: row.opening_prayer, closing_prayer: row.closing_prayer, observations: ex?.[kind]?.observations };
 }
+
+// ---------- Aviso discreto: falta algo que foi pedido aos anciãos ----------
+const blankInfo = (v: unknown) => typeof v !== "string" || !v.trim() || v.trim() === "—";
+const FIELD_OPTIONAL = ["territory_number", "territory_location", "auxiliary_leaders", "closing_prayer"] as const;
+type ElderPart = "studies" | "meals" | "transport";
+const ELDER_ASKED: Record<ElderPart, readonly string[]> = {
+  studies: ["acompanhante", "meeting_point", "contact_phone"],
+  meals: ["host_name", "location", "contact_phone"],
+  transport: ["driver_name", "contact_phone"],
+};
+const ELDER_LOCKED: Record<ElderPart, string> = { studies: "acompanhante", meals: "host_name", transport: "driver_name" };
+
+/** Companhia, refeição ou transporte: algum campo pedido aos anciãos ainda está vazio? (mapa ausente = todos pedidos) */
+export function elderInfoMissing(part: ElderPart, item: object, requested?: Partial<Record<string, string[]>> | null): boolean {
+  const row = item as Record<string, unknown>;
+  const list = requested?.[part];
+  return ELDER_ASKED[part].some((f) => (!Array.isArray(list) || list.includes(f) || f === ELDER_LOCKED[part]) && blankInfo(row[f]));
+}
+/** Reunião de campo: falta o local ou algum dos campos pedidos na linha (lista nula = visita antiga, todos pedidos). */
+export function fieldMeetingInfoMissing(item: object): boolean {
+  const f = item as Record<string, unknown>;
+  const req = Array.isArray(f["requested_fields"]) ? (f["requested_fields"] as string[]) : FIELD_OPTIONAL;
+  return blankInfo(f["meeting_location"]) || FIELD_OPTIONAL.some((k) => req.includes(k) && blankInfo(f[k]));
+}

@@ -1,3 +1,4 @@
+import { elderInfoMissing, fieldMeetingInfoMissing } from "@/lib/visit-details";
 import { WaConfirmButton } from "@/components/whatsapp/WaConfirm";
 import { fieldWaItem, mealWaItem, transportWaItem, type WaItem } from "@/lib/whatsapp-confirm";
 import { useVisitAccess } from "@/hooks/use-visit-access";
@@ -654,7 +655,7 @@ function Dashboard() {
           supabase
             .from("field_meetings")
             .select(
-              "id, event_date, period, modality, modality_other, meeting_time, meeting_location, territory_number, territory_location, auxiliary_leaders, closing_prayer, observations",
+              "id, event_date, period, modality, modality_other, meeting_time, meeting_location, territory_number, territory_location, auxiliary_leaders, closing_prayer, observations, requested_fields",
             )
             .eq("visit_id", visit.id)
             .eq("is_active", true)
@@ -1048,7 +1049,7 @@ function Dashboard() {
                 {eventDetail.item.time ?? t("dashboard.pager.noTime", { defaultValue: "Sem horário" })}
               </div>
               {eventDetail.item.details && eventDetail.item.details.length > 0 ? (
-                <InfoList rows={detailInfoRows(eventDetail.item.details)} />
+                <InfoList rows={detailInfoRows(eventDetail.item.details)} missing={!!eventDetail.item.missing} />
               ) : eventDetail.item.subtitle ? (
                 <p className="text-sm whitespace-pre-wrap break-words">{eventDetail.item.subtitle}</p>
               ) : null}
@@ -1102,11 +1103,13 @@ function Dashboard() {
             id: `f-${f.id}`, kind: "field" as const, date: f.event_date, time: f.meeting_time,
             title: `${t("dashboard.fieldMeeting")} · ${fieldModalityText(f.modality, f.modality_other)}`,
             details: toDetails(fieldMeetingDetailRows(L, f).slice(1)),
+            missing: fieldMeetingInfoMissing(f),
           })),
           ...assignmentsWeek.map((a) => ({
             id: `a-${a.id}`, kind: "study" as const, date: a.event_date, time: a.meeting_time,
             title: `${t("guest.tabs.studies", { defaultValue: "Companhia" })} · ${ministryModalityLabel(a.ministry_modality)}`,
             details: toDetails(studyDetailRows(L, a)),
+            missing: elderInfoMissing("studies", a, access.requested),
           })),
           ...mealsWeek.map((m) => ({
             id: `m-${m.id}`, kind: "meal" as const, date: m.meal_date, time: m.meal_time,
@@ -1175,7 +1178,7 @@ function Dashboard() {
                         </div>
                         {/* Tudo o que foi preenchido aparece aqui, sem corte e sem "Mais detalhes". */}
                         {it.details && it.details.length > 0 && (
-                          <div className="px-3 pb-2 sm:pl-[104px]"><InfoList rows={detailInfoRows(it.details)} /></div>
+                          <div className="px-3 pb-2 sm:pl-[104px]"><InfoList rows={detailInfoRows(it.details)} missing={!!it.missing} /></div>
                         )}
                         </div>
                       </li>
@@ -1251,7 +1254,7 @@ function Dashboard() {
                       <span className="inline-flex px-2 py-0.5 rounded bg-primary/10 text-primary text-xs font-medium">
                         {f.period}{f.meeting_time ? ` · ${f.meeting_time.slice(0, 5)}` : ""} · {fieldModalityText(f.modality, f.modality_other)}
                       </span>
-                      <InfoList rows={fieldMeetingDetailRows(L, f).slice(1)} />
+                      <InfoList rows={fieldMeetingDetailRows(L, f).slice(1)} missing={fieldMeetingInfoMissing(f)} />
                     </li>
                   );
                 }}
@@ -1271,7 +1274,7 @@ function Dashboard() {
                         </span>
                         <WaConfirmButton compact item={fieldWaItem(a)} />
                       </div>
-                      <InfoList rows={[[L("guest.labels.modality", "Modalidade"), ministryModalityLabel(a.ministry_modality)], ...studyDetailRows(L, a)]} />
+                      <InfoList rows={[[L("guest.labels.modality", "Modalidade"), ministryModalityLabel(a.ministry_modality)], ...studyDetailRows(L, a)]} missing={elderInfoMissing("studies", a, access.requested)} />
                     </li>
                   );
                 }}
@@ -1291,7 +1294,7 @@ function Dashboard() {
                       </span>
                       <WaConfirmButton compact item={mealWaItem(m)} />
                     </div>
-                    <InfoList rows={mealDetailRows(L, m)} />
+                    <InfoList rows={mealDetailRows(L, m)} missing={elderInfoMissing("meals", m, access.requested)} />
                   </li>
                 )}
               />
@@ -1307,7 +1310,7 @@ function Dashboard() {
                       <span className="min-w-0 font-medium break-words">{tr.driver_name}</span>
                       <WaConfirmButton compact item={transportWaItem(tr)} />
                     </div>
-                    <InfoList rows={transportDetailRows(L, tr).slice(1)} />
+                    <InfoList rows={transportDetailRows(L, tr).slice(1)} missing={elderInfoMissing("transport", tr, access.requested)} />
                   </li>
                 )}
               />
@@ -1728,7 +1731,7 @@ function Dashboard() {
                           {fieldModalityText(f.modality, f.modality_other)}
                         </span>
                       </div>
-                      <InfoList rows={fieldMeetingDetailRows(DL, f).slice(1)} />
+                      <InfoList rows={fieldMeetingDetailRows(DL, f).slice(1)} missing={fieldMeetingInfoMissing(f)} />
                     </li>
                   ))}
                 </ul>
@@ -1752,7 +1755,7 @@ function Dashboard() {
                         {` · ${ministryModalityLabel(a.ministry_modality)}`}
                       </div>
                       <div className="flex justify-end"><WaConfirmButton compact item={fieldWaItem(a)} /></div>
-                      <InfoList rows={studyDetailRows(DL, a)} />
+                      <InfoList rows={studyDetailRows(DL, a)} missing={elderInfoMissing("studies", a, access.requested)} />
                     </li>
                   ))}
                 </ul>
@@ -1779,7 +1782,7 @@ function Dashboard() {
                         {m.meal_time ? ` · ${m.meal_time.slice(0, 5)}` : ""}
                       </div>
                       <div className="flex justify-end"><WaConfirmButton compact item={mealWaItem(m)} /></div>
-                      <InfoList rows={mealDetailRows(DL, m)} />
+                      <InfoList rows={mealDetailRows(DL, m)} missing={elderInfoMissing("meals", m, access.requested)} />
                     </li>
                   ))}
                 </ul>
@@ -1835,7 +1838,7 @@ function Dashboard() {
                     <li key={tr.id} className="space-y-1 border-l-2 border-primary/30 pl-3">
                       <div className="font-medium">{tr.driver_name}</div>
                       <div className="flex justify-end"><WaConfirmButton compact item={transportWaItem(tr)} /></div>
-                      <InfoList rows={transportDetailRows(DL, tr).slice(1)} />
+                      <InfoList rows={transportDetailRows(DL, tr).slice(1)} missing={elderInfoMissing("transport", tr, access.requested)} />
                     </li>
                   ))}
                 </ul>

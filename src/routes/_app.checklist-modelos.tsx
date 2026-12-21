@@ -24,6 +24,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Plus, Trash2, Copy, Pencil, Save, ArrowUp, ArrowDown, ListChecks, AlertCircle } from "lucide-react";
+import { askTemplateSaved } from "@/components/visit-update/VisitUpdateHost";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -187,6 +188,7 @@ function Page() {
     setBusy(false);
     if (!r.ok) { toast.error(r.error); return; }
     toast.success(t("templates.itemsSaved"));
+    if (activeId) void askTemplateSaved("checklist", activeId, tpls.find((tp) => tp.id === activeId)?.name ?? "");
   };
 
   const move = (idx: number, dir: -1 | 1) => {

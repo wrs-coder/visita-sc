@@ -1,4 +1,5 @@
 // Componente apresentacional compartilhado entre o painel do convidado
+import { elderInfoMissing, fieldMeetingInfoMissing } from "@/lib/visit-details";
 import { WaBatchButton, WaConfirmButton } from "@/components/whatsapp/WaConfirm";
 import { fieldWaItem, mealWaItem, transportWaItem } from "@/lib/whatsapp-confirm";
 import { useVisitAccess } from "@/hooks/use-visit-access";
@@ -503,7 +504,7 @@ export function VisitSummaryView({
                           </span>
                         )}
                       </div>
-                      <InfoList rows={[["Modalidade", ministryModalityLabel(f.ministry_modality)], ...studyDetailRows(L, f)]} />
+                      <InfoList rows={[["Modalidade", ministryModalityLabel(f.ministry_modality)], ...studyDetailRows(L, f)]} missing={elderInfoMissing("studies", f, access.requested)} />
                       <WaConfirmButton item={fieldWaItem(f)} />
                     </CardContent>
                   </Card>
@@ -529,7 +530,7 @@ export function VisitSummaryView({
                           </span>
                         )}
                       </div>
-                      <InfoList rows={fieldMeetingDetailRows(L, f)} />
+                      <InfoList rows={fieldMeetingDetailRows(L, f)} missing={fieldMeetingInfoMissing(f)} />
                     </CardContent>
                   </Card>
                 ))
@@ -573,7 +574,7 @@ export function VisitSummaryView({
                                   </span>
                                 )}
                               </div>
-                              <InfoList rows={mealDetailRows(L, m)} />
+                              <InfoList rows={mealDetailRows(L, m)} missing={elderInfoMissing("meals", m, access.requested)} />
                               <WaConfirmButton item={mealWaItem(m)} />
                             </CardContent>
                           </Card>

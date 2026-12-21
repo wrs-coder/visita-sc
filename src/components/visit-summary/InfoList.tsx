@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Info } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { ScInfoFold } from "./ScInfoFold";
 
 /** O 3º item "sc" marca as informações adicionais do superintendente (começam recolhidas). */
@@ -10,9 +12,10 @@ const filled = (v: InfoRow[1]) => v !== null && v !== undefined && v !== false &
  * Lista "título → informação" única de todas as telas de consulta. Linhas vazias somem;
  * nada é cortado. As linhas vêm de visit-details.ts.
  */
-export function InfoList({ rows }: { rows: ReadonlyArray<InfoRow> }) {
+export function InfoList({ rows, missing = false }: { rows: ReadonlyArray<InfoRow>; /** Falta algo pedido aos anciãos: mostra só um aviso discreto, sem listar campos vazios. */ missing?: boolean }) {
+  const { t } = useTranslation();
   const visible = rows.filter(([, v]) => filled(v));
-  if (!visible.length) return null;
+  if (!visible.length && !missing) return null;
   const plain = visible.filter(([, , k]) => k !== "sc");
   const sc = visible.filter(([, , k]) => k === "sc");
   return (
@@ -30,6 +33,12 @@ export function InfoList({ rows }: { rows: ReadonlyArray<InfoRow> }) {
       {sc.map(([label, value]) => (
         <ScInfoFold key={label} label={label.replace(/:$/, "")} labelClass="text-blue-600 dark:text-blue-400">{value}</ScInfoFold>
       ))}
+      {missing && (
+        <p className="mt-1 flex items-start gap-1 text-[11px] leading-snug text-muted-foreground print:hidden">
+          <Info className="mt-px h-3 w-3 shrink-0" aria-hidden />
+          <span>{t("visitDetails.missingInfo", { defaultValue: "Algumas informações ainda não foram fornecidas pelos anciãos." })}</span>
+        </p>
+      )}
     </div>
   );
 }

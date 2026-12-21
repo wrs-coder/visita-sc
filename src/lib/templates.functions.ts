@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { recordTemplateChanged } from "./template-propagation.server";
 
 type PayloadValue = string | number | boolean | null;
 type Payload = Record<string, PayloadValue>;
@@ -60,6 +61,7 @@ export const upsertTemplate = createServerFn({ method: "POST" })
     if (existing) {
       const { error } = await supabaseAdmin.from("program_templates").update(updatePatch).eq("id", existing.id);
       if (error) return { ok: false as const, error: error.message };
+      if (data.meal_day_notes) await recordTemplateChanged("program", existing.id);
       return { ok: true as const, id: existing.id };
     }
     const insertRow: { superintendent_id: string; slot: number; name: string; meal_day_notes: Record<string, string>; general_observations?: string | null; study_day_notes: Record<string, string>; study_general_observations?: string | null } = {
@@ -102,6 +104,7 @@ export const replaceTemplateItems = createServerFn({ method: "POST" })
       const { error } = await supabaseAdmin.from("program_template_items").insert(rows);
       if (error) return { ok: false as const, error: error.message };
     }
+    await recordTemplateChanged("program", data.templateId);
     return { ok: true as const };
   });
 

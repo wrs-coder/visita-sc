@@ -59,6 +59,8 @@ import { CircuitHeader } from "@/components/circuit/CircuitHeader";
 import { ItineraryWeeks } from "@/components/itinerary/ItineraryWeeks";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ItineraryExportSheet } from "@/components/itinerary/ItineraryExportSheet";
+import { reviewVisitUpdate } from "@/components/visit-update/VisitUpdateHost";
+import { VisitUpdateChip, usePendingVisitUpdates, forgetPendingVisitUpdates } from "@/components/visit-update/VisitUpdateChip";
 import { loadPackages, fetchPackages, missingFields, packageToForm, type VisitPackage } from "@/lib/visit-packages";
 
 export const Route = createFileRoute("/_app/configuracoes")({
@@ -100,6 +102,7 @@ interface Cong {
 function Page() {
   const { congregation, role, profile, user } = useAuth();
   const { t } = useTranslation();
+  const pendingUpdates = usePendingVisitUpdates();
   const fnList = useServerFn(listMyCongregations);
   const fnTpls = useServerFn(listTemplates);
   const fnApply = useServerFn(applyTemplateToVisit);
@@ -376,34 +379,36 @@ function Page() {
     // TRAVA ANTI-DUPLICAÇÃO: se há editId, é UPDATE estrito. Jamais cai em INSERT.
     if (editId) {
       try {
-        const res = await offlineUpdate("visits", basePayload, { id: editId });
+        // Troca de data ou de modelos: primeiro o alerta com o que muda; só aplica depois da confirmação.
+        const original = visits.find((v) => v.id === editId);
+        const structural = !!original && (original.start_date !== form.start_date || original.end_date !== form.end_date
+          || !!form.template_id || !!form.checklist_template_id || !!form.field_template_id || !!form.meeting_talk_template_id || !!form.elder_program_template_id);
+        let payload: Partial<typeof basePayload> = basePayload;
+        if (structural) {
+          const outcome = typeof navigator !== "undefined" && navigator.onLine === false ? "failed" as const : await reviewVisitUpdate({
+            visitId: editId, startDate: form.start_date, endDate: form.end_date,
+            templates: {
+              ...(form.template_id ? { program: form.template_id } : {}),
+              ...(form.field_template_id ? { field_meeting: form.field_template_id } : {}),
+              ...(form.meeting_talk_template_id ? { meeting_talk: form.meeting_talk_template_id } : {}),
+              ...(form.checklist_template_id ? { checklist: form.checklist_template_id } : {}),
+              ...(form.elder_program_template_id ? { elder_program: form.elder_program_template_id } : {}),
+            },
+          });
+          if (outcome === "cancelled") return;
+          if (outcome === "applied") forgetPendingVisitUpdates();
+          if (outcome === "failed") {
+            // Sem a conferência do que muda, data e modelos não são trocados; o restante é salvo.
+            toast.warning(t("visitUpdate.needsInternet", { defaultValue: "Para trocar a data ou os modelos é preciso internet, porque o aplicativo mostra antes o que muda. As outras alterações foram salvas." }), { duration: 9000 });
+            const { start_date: _s, end_date: _e, meeting_talk_template_id: _m, ...rest } = basePayload as typeof basePayload & { meeting_talk_template_id?: string };
+            payload = rest;
+          }
+        }
+        const res = await offlineUpdate("visits", payload, { id: editId });
         if (res.error) { toast.error(res.error.message); return; }
         if (res.queued) {
           toast.success("Visita salva offline — sincronizará quando voltar a ficar online.");
         } else {
-          if (form.template_id) {
-            const r = await fnApply({ data: { visitId: editId, templateId: form.template_id } });
-            if (!r.ok) toast.error("Falha ao aplicar modelo: " + r.error);
-            else if ((r.skipped ?? 0) > 0) toast.info(`Modelo aplicado em modo merge: ${r.inserted} novos, ${r.skipped} ignorados (já existiam).`);
-          }
-          if (form.checklist_template_id) {
-            const r = await fnApplyChecklist({ data: { visitId: editId, templateId: form.checklist_template_id } });
-            if (!r.ok) toast.error("Falha ao aplicar modelo de checklist: " + r.error);
-            else if ((r.skipped ?? 0) > 0) toast.info(`Checklist aplicado em modo merge: ${r.applied} novos, ${r.skipped} ignorados.`);
-          }
-          if (form.field_template_id) {
-            const r = await fnApplyField({ data: { visitId: editId, templateId: form.field_template_id } });
-            if (!r.ok) toast.error("Falha ao aplicar modelo de reuniões de campo: " + r.error);
-            else if ((r.skipped ?? 0) > 0) toast.info(`Reuniões de campo aplicadas em modo merge: ${r.applied} novas, ${r.skipped} ignoradas.`);
-          }
-          if (form.meeting_talk_template_id) {
-            const r = await fnApplyMeetingTalk({ data: { visitId: editId, templateId: form.meeting_talk_template_id } });
-            if (!r.ok) toast.error("Falha ao aplicar modelo de reunião e discurso: " + r.error);
-          }
-          if (form.elder_program_template_id) {
-            const r = await fnApplyElderProgram({ data: { visitId: editId, templateId: form.elder_program_template_id } });
-            if (!r.ok) toast.error("Falha ao aplicar modelo de programação dos anciãos: " + r.error);
-          }
           toast.success("Visita atualizada");
         }
         setOpen(false);
@@ -1043,7 +1048,8 @@ function Page() {
                           )}
                         </div>
                         {isSuper && (
-                          <div className="flex gap-1">
+                          <div className="flex flex-wrap items-center justify-end gap-1">
+                            <VisitUpdateChip visitId={v.id} pending={pendingUpdates} />
                             <Button size="icon" variant="ghost" onClick={() => openEdit(v)}>
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>

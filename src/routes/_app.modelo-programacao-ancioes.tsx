@@ -29,6 +29,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Trash2, Save, BookOpen } from "lucide-react";
+import { askTemplateSaved } from "@/components/visit-update/VisitUpdateHost";
 import { toast } from "sonner";
 import { CollapseProvider, CollapseBody, CollapseItem, CollapseAllButton, CollapseIdToggle } from "@/components/ui/collapsible-blocks";
 import { CharCounterTextarea } from "@/components/ui/char-counter-textarea";
@@ -210,6 +211,7 @@ function Page() {
     setBusy(false);
     if (!r.ok) { toast.error(r.error); return; }
     toast.success("Modelo salvo");
+    void askTemplateSaved("elder_program", activeId, active?.name ?? "");
   };
 
   const addSlot = () => {

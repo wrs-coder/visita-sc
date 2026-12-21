@@ -22,6 +22,7 @@ import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus, Trash2, FileStack, Save, Check } from "lucide-react";
+import { askTemplateSaved } from "@/components/visit-update/VisitUpdateHost";
 import { toast } from "sonner";
 import { CollapseProvider, CollapseBody, CollapseItem, CollapseAllButton, CollapseIdToggle } from "@/components/ui/collapsible-blocks";
 import { DayPills, SectionPills, useTemplateDays } from "@/components/templates/DayPills";
@@ -167,7 +168,7 @@ function Page() {
     const r = await fnReplace({ data: { templateId: id, items } });
     setBusy(false);
     if (!r.ok) toast.error(r.error);
-    else { toast.success(t("templates.templateSaved")); load(); }
+    else { toast.success(t("templates.templateSaved")); load(); void askTemplateSaved("program", id, namesBySlot[slot] || `Modelo ${slot}`); }
   };
 
   const duplicateSlot = async (fromSlot: number, toSlot: number) => {

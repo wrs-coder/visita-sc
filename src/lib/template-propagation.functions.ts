@@ -57,7 +57,7 @@ export const countPendingUpdatesForCongregation = createServerFn({ method: "POST
       .from("visits")
       .select("id")
       .eq("congregation_id", data.congregationId)
-      .gt("start_date", today);
+      .gte("end_date", today);
     const ids = (visits ?? []).map((v: { id: string }) => v.id);
     if (!ids.length) return { ok: true as const, count: 0 };
     const { count } = await supabaseAdmin
@@ -97,7 +97,7 @@ export const listPendingUpdatesForCongregation = createServerFn({ method: "POST"
       .from("visits")
       .select("id,title,start_date")
       .eq("congregation_id", data.congregationId)
-      .gt("start_date", today);
+      .gte("end_date", today);
     if (vErr) return { ok: false, error: vErr.message };
     if (!visits?.length) return { ok: true, items: [] };
 

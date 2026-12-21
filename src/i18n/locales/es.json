@@ -35,7 +35,8 @@
     "somethingWrong": "Algo salió mal",
     "tryAgain": "Intentar de nuevo",
     "undo": "Deshacer",
-    "yes": "Sí"
+    "yes": "Sí",
+    "no": "No"
   },
   "a11y": {
     "skipToContent": "Saltar al contenido",
@@ -2808,6 +2809,101 @@
       "exportFail": "No se pudo exportar. Inténtelo de nuevo.",
       "howBack": "Exporte o no, no es posible entrar de nuevo con los mismos datos. Para volver, pida al superintendente de circuito que libere su usuario de JW Hub.",
       "leave": "Salir"
+    }
+  },
+  "visitDetails": {
+    "missingInfo": "Algunas informaciones aún no fueron proporcionadas por los ancianos."
+  },
+  "visitUpdate": {
+    "chip": "Modelo cambiado — Actualizar",
+    "offline": "Sin conexión ahora. Inténtelo de nuevo con internet.",
+    "needsInternet": "Para cambiar la fecha o los modelos se necesita internet, porque la aplicación muestra antes lo que cambia. Los demás cambios se guardaron.",
+    "empty": "vacío",
+    "emptyRow": "sin nada rellenado",
+    "ask": {
+      "title": "¿Aplicar en las próximas visitas?",
+      "body": "El modelo “{{name}}” lo usan estas visitas programadas. ¿Desea aplicar en ellas el modelo guardado?",
+      "noHint": "“No” deja las visitas como están; muestran el aviso “Modelo cambiado” para actualizar después."
+    },
+    "review": {
+      "title": "Datos afectados",
+      "body": "Revise lo que cambia antes de actualizar. Nada se aplica sin su confirmación.",
+      "dates": "Nueva fecha: {{range}}. Todo lo programado acompaña la nueva semana.",
+      "nothing": "Nada cambia en esta visita.",
+      "changes": "Cambia",
+      "kept": "Se mantiene: {{count}} informaciones ya rellenadas.",
+      "discards": "Se descartará",
+      "noDiscard": "No se descarta nada rellenado.",
+      "apply": "Actualizar"
+    },
+    "done": {
+      "title": "Visita actualizada",
+      "body": "Confirmación de lo que cambió.",
+      "changed": "{{count}} elementos cambiados",
+      "kept": "{{count}} informaciones mantenidas",
+      "discarded": "{{count}} elementos descartados",
+      "details": "Ver detalles",
+      "copy": "Copiar resumen",
+      "copied": "Resumen copiado"
+    },
+    "export": {
+      "button": "Exportar lo que los ancianos ya rellenaron",
+      "title": "Datos rellenados por los ancianos",
+      "nothing": "Nada rellenado hasta ahora.",
+      "failed": "No se pudo generar el archivo."
+    },
+    "area": {
+      "field": "Reunión para el servicio",
+      "study": "Compañía",
+      "meal": "Comida",
+      "transport": "Transporte",
+      "meeting": "Reuniones",
+      "checklist": "Checklist",
+      "elder": "Programa de los ancianos"
+    },
+    "slot": {
+      "midweek": "Reunión de entre semana",
+      "weekend": "Reunión del fin de semana",
+      "pioneer": "Reunión con los precursores",
+      "elders": "Reunión con ancianos y siervos",
+      "pastoral": "Pastoreo",
+      "encouragement": "Ánimo",
+      "recommendations": "Recomendaciones",
+      "local": "Asuntos locales"
+    },
+    "what": {
+      "modality": "Modalidad",
+      "time": "Horario",
+      "requested": "Campos pedidos a los ancianos",
+      "scInfo": "Información del superintendente",
+      "rowNew": "nuevo en el modelo",
+      "row": "fuera del modelo nuevo",
+      "companionFor": "Acompañante para",
+      "mealType": "Tipo de comida",
+      "transport": "Tipo y horarios",
+      "serviceTalk": "Tema del discurso de servicio",
+      "publicTalk": "Tema del discurso público",
+      "talkTitle": "Discurso del superintendente",
+      "theme": "Tema",
+      "meetingAt": "Día y hora"
+    },
+    "field": {
+      "meeting_location": "Lugar",
+      "territory_number": "Territorio S-13",
+      "territory_location": "Ubicación del territorio",
+      "auxiliary_leaders": "Auxiliares",
+      "closing_prayer": "Oración final",
+      "opening_prayer": "Oración inicial",
+      "chairman": "Presidente",
+      "meeting_point": "Lugar de encuentro",
+      "acompanhante": "Acompañante",
+      "contact_phone": "Teléfono",
+      "notes": "Observaciones",
+      "host_name": "Anfitrión",
+      "location": "Lugar",
+      "driver_name": "Conductor",
+      "description": "Descripción",
+      "link_or_notes": "Notas"
     }
   }
 }

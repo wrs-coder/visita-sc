@@ -5,6 +5,7 @@
 // Não altera dados da visita — é só um aviso. Para aplicar a atualização,
 // o usuário usa o botão "Aplicar modelo" que já existe em cada aba.
 
+import { reviewVisitUpdate } from "@/components/visit-update/VisitUpdateHost";
 import { setVisibleInterval } from "@/lib/visible-interval";
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -37,7 +38,8 @@ interface Props {
 }
 
 export function TemplateUpdatesBadge({ congregationId }: Props) {
-  const { session } = useAuth();
+  const { session, role } = useAuth();
+  const isSuper = role === "superintendent";
   const countFn = useServerFn(countPendingUpdatesForCongregation);
   const listFn = useServerFn(listPendingUpdatesForCongregation);
   const dismissFn = useServerFn(dismissPendingUpdate);
@@ -162,9 +164,8 @@ export function TemplateUpdatesBadge({ congregationId }: Props) {
               <Bell className="h-5 w-5" /> Modelos atualizados
             </DialogTitle>
             <DialogDescription>
-              O superintendente atualizou modelos que afetam visitas futuras.
-              Para aplicar as mudanças em uma visita, use o botão{" "}
-              <strong>“Aplicar modelo”</strong> na aba correspondente daquela visita.
+              O superintendente alterou modelos usados por visitas agendadas.
+              {isSuper ? " Toque em “Atualizar” para ver o que muda e aplicar na visita." : " As mudanças entram quando ele atualizar a visita."}
             </DialogDescription>
           </DialogHeader>
 
@@ -191,6 +192,18 @@ export function TemplateUpdatesBadge({ congregationId }: Props) {
                           : ""}
                       </p>
                     </div>
+                    {isSuper && (
+                      <Button
+                        size="sm"
+                        className="h-8 text-xs"
+                        onClick={() => {
+                          setOpen(false);
+                          void reviewVisitUpdate({ visitId }).then((o) => { if (o === "applied" || o === "nochange") void refreshCount(); });
+                        }}
+                      >
+                        Atualizar
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"

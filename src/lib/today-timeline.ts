@@ -21,6 +21,8 @@ export type TimelineItem = {
   lines?: string[];
   /** Detalhes somente leitura exibidos ao tocar no evento. */
   details?: Array<{ label: string; value: string; sc?: true }>;
+  /** Falta algo que foi pedido aos anciãos (aviso discreto no cartão). */
+  missing?: boolean;
 };
 
 export type TimelineSource = TimelineItem & { date: string };
