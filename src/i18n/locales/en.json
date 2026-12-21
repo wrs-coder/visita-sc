@@ -1747,6 +1747,8 @@
       "custom": "Custom",
       "apply": "OK",
       "play": "Start",
+      "pauseConfirmTitle": "Pause the timer?",
+      "pauseConfirmDesc": "Time will stop being counted.",
       "pause": "Pause",
       "reset": "Reset",
       "toggleMode": "Toggle countdown/countup",

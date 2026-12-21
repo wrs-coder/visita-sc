@@ -24,6 +24,8 @@ export type ConfirmOptions = {
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
+  /** Keep confirmations initiated in full-screen reading above that surface. */
+  aboveFullscreen?: boolean;
 };
 export type PromptOptions = {
   title: string;
@@ -114,7 +116,7 @@ export function AppDialogsHost() {
 
   return (
     <AlertDialog open={!!cur} onOpenChange={(o) => { if (!o) finish(false); }}>
-      <AlertDialogContent className="max-w-[calc(100vw-32px)] rounded-2xl sm:max-w-sm">
+      <AlertDialogContent className={`max-w-[calc(100vw-32px)] rounded-2xl sm:max-w-sm ${cur?.kind === "confirm" && cur.opts.aboveFullscreen ? "z-[150]" : ""}`}>
         <AlertDialogHeader>
           <AlertDialogTitle className="text-base">
             {isPrompt ? (cur.opts as PromptOptions).title : confirmTitle ?? (confirmDesc && confirmDesc.length <= 70 ? confirmDesc : t("common.confirm", { defaultValue: "Confirmar" }))}

@@ -1724,6 +1724,8 @@
       "custom": "Personalizado",
       "apply": "OK",
       "play": "Iniciar",
+      "pauseConfirmTitle": "¿Pausar el cronómetro?",
+      "pauseConfirmDesc": "El tiempo dejará de contarse.",
       "pause": "Pausar",
       "reset": "Reiniciar",
       "toggleMode": "Alternar cuenta regresiva/creciente",

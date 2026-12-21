@@ -21,6 +21,8 @@ import {
   AlertTriangle,
   ChevronDown,
 } from "lucide-react";
+import { appConfirm } from "@/components/ui/app-dialogs";
+import { activateTimerEnd } from "./timer-end-action";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -437,12 +439,20 @@ export function OutlineTimer({ outlineId, variant, className, extraSettings }: O
       </button>
 
       {endLabel && (
-        <span
-          className={endLabelClass}
+        <button
+          type="button"
+          onClick={() => { void activateTimerEnd(timer.isRunning, timer.start, timer.pause, () => appConfirm({
+            title: t("personalOutlines.timer.pauseConfirmTitle"),
+            description: t("personalOutlines.timer.pauseConfirmDesc"),
+            confirmLabel: t("personalOutlines.timer.pause"),
+            cancelLabel: t("common.cancel"),
+            aboveFullscreen: true,
+          })); }}
+          className={cn(endLabelClass, "rounded focus-visible:outline focus-visible:outline-ring") }
           aria-label={t("personalOutlines.timer.endAt", { defaultValue: "Hora de término estimada" })}
         >
           {t("personalOutlines.timer.endShort", { defaultValue: "Término" })}: {endLabel}
-        </span>
+        </button>
       )}
 
       <Button

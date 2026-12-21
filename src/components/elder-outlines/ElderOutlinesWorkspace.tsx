@@ -2313,32 +2313,14 @@ export function FullscreenOutline({
   const showTimer = (note.type ?? "field_consideration") !== "talk_notes";
   const hasInfo = (note.type ?? "field_consideration") === "field_consideration" || !!note.talk?.kind;
   const [fsSlot, setFsSlot] = useState<HTMLDivElement | null>(null);
-  const [toolsOpen, setToolsOpen] = useState(false);
-  const toolsLabel = t(toolsOpen ? "personalOutlines.fullscreen.hideTools" : "personalOutlines.fullscreen.showTools");
   useImmersiveWhile(true);
-
-  const toolsToggle = (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      onClick={() => setToolsOpen((open) => !open)}
-      className="shrink-0 h-9 w-9"
-      title={toolsLabel}
-      aria-label={toolsLabel}
-      aria-expanded={toolsOpen}
-      aria-controls="outline-fullscreen-tools"
-    >
-      {toolsOpen ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
-    </Button>
-  );
   const closeButton = (
     <Button
       type="button"
       variant="ghost"
       size="icon"
       onClick={onClose}
-      className="shrink-0 h-9 w-9"
+      className="absolute right-2 top-2 z-10 shrink-0 h-9 w-9"
       title={t("personalOutlines.fullscreen.exit")}
       aria-label={t("personalOutlines.fullscreen.exit")}
     >
@@ -2348,25 +2330,11 @@ export function FullscreenOutline({
 
   return (
     <div data-back-closable role="dialog" aria-modal="true" aria-label={t("personalOutlines.fullscreen.enter")} className="webkit-stable-layer fixed inset-0 z-[100] bg-background flex flex-col w-screen max-w-full overflow-x-hidden overscroll-x-none bar-top bar-bottom safe-x-landscape">
-      {showTimer && <OutlineTimer outlineId={note.id} variant="fullscreen" />}
+      {closeButton}
+      {showTimer && <OutlineTimer outlineId={note.id} variant="fullscreen" className="pr-12 sm:pr-12" />}
       {showTimer && <OutlineInactivitySensor outlineId={note.id} />}
-      <div className="border-b px-4 py-2 min-w-0 shrink-0">
-        {!hasInfo && (
-          <div className="flex items-center gap-2 min-w-0">
-            <FileText className="h-4 w-4 text-primary shrink-0" />
-            <h2 className="text-sm font-semibold truncate flex-1 min-w-0">
-              {note.title || t("fieldConsiderations.fields.title")}
-            </h2>
-            {toolsToggle}
-            {closeButton}
-          </div>
-        )}
-
-        {(hasInfo || toolsOpen) && (
-          <div className={`flex items-center gap-1 min-w-0 ${!hasInfo ? "mt-2" : ""}`}>
-            {toolsOpen ? (
-              <div id="outline-fullscreen-tools" className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
-                <div className="flex w-max min-w-full items-center gap-1">
+      <div className={`border-b px-2 py-1 min-w-0 shrink-0 flex items-center gap-1 ${!showTimer ? "pr-12" : ""}`}>
+        {!hasInfo && <h2 className="text-sm font-semibold truncate flex-1 min-w-0">{note.title || t("fieldConsiderations.fields.title")}</h2>}
                   <Button
                     type="button"
                     variant="ghost"
@@ -2390,19 +2358,9 @@ export function FullscreenOutline({
                   >
                     <Plus className="h-4 w-4" />
                   </Button>
-                  <div ref={setFsSlot} className="ml-auto flex shrink-0 items-center gap-1" />
-                  {hasInfo && <FieldNoteInfoButton note={note} />}
-                </div>
-              </div>
-            ) : (
-              <span className="min-w-0 flex-1 px-2 text-xs text-muted-foreground">
-                {t("personalOutlines.fullscreen.tools")}
-              </span>
-            )}
-            {hasInfo && toolsToggle}
-            {hasInfo && closeButton}
-          </div>
-        )}
+
+        {hasInfo && <FieldNoteInfoButton note={note} />}
+        <div ref={setFsSlot} className="min-w-0 flex-1 flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" />
       </div>
 
       {note.attachments && note.attachments.length > 0 && (
