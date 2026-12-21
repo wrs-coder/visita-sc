@@ -20,7 +20,14 @@ export interface AccessDevice {
 const COLS = "id,congregation_id,first_name,last_name,jw_username,jw_username_key,revoked_at,last_seen_at";
 const TOUCH_MS = 60 * 60 * 1000;
 
-export type DeviceCheck = { status: "ok"; device: AccessDevice } | { status: "identify" } | { status: "revoked" };
+export type DeviceCheck = { status: "ok"; device: AccessDevice } | { status: "identify" } | { status: "revoked" } | { status: "blocked" };
+
+/** Usuário do JW Hub desconectado pelo superintendente: fica barrado na congregação até ser liberado. */
+export async function isBlockedUser(congregationId: string, jwUsernameKey: string): Promise<boolean> {
+  const { data } = await supabaseAdmin.from("congregation_access_blocks").select("id")
+    .eq("congregation_id", congregationId).eq("jw_username_key", jwUsernameKey).maybeSingle();
+  return !!data;
+}
 
 /** O aparelho só vale para a congregação em que se identificou e enquanto não foi desconectado. */
 export async function checkGuestDevice(congregationId: string, deviceKey: string | undefined): Promise<DeviceCheck> {
@@ -29,7 +36,7 @@ export async function checkGuestDevice(congregationId: string, deviceKey: string
     .eq("key_hash", await sha256Hex(deviceKey)).maybeSingle();
   const row = data as AccessDevice | null;
   if (!row || row.congregation_id !== congregationId) return { status: "identify" };
-  if (row.revoked_at) return { status: "revoked" };
+  if (row.revoked_at) return { status: (await isBlockedUser(congregationId, row.jw_username_key)) ? "blocked" : "revoked" };
   if (Date.now() - Date.parse(row.last_seen_at) > TOUCH_MS) {
     await supabaseAdmin.from("congregation_access_devices").update({ last_seen_at: new Date().toISOString() }).eq("id", row.id);
   }
@@ -39,6 +46,7 @@ export async function checkGuestDevice(congregationId: string, deviceKey: string
 export const ACCESS_MESSAGES = {
   identify: "Identifique-se para continuar. Se o aplicativo não pedir seus dados, atualize o Visita SC.",
   revoked: "Este aparelho foi desconectado pelo superintendente de circuito.",
+  blocked: "Este acesso foi desconectado pelo superintendente de circuito. Peça a ele que libere o seu usuário.",
 } as const;
 
 export async function elderCongregation(code: string): Promise<{ id: string; name: string; superintendent_id: string } | null> {
@@ -48,7 +56,7 @@ export async function elderCongregation(code: string): Promise<{ id: string; nam
 }
 
 /** Usado pelas funções da Pauta: código + aparelho liberado. Devolve o motivo da recusa. */
-export async function guardInvite(code: string, deviceKey: string | undefined): Promise<null | { ok: false; error: string; reason: "identify" | "revoked" }> {
+export async function guardInvite(code: string, deviceKey: string | undefined): Promise<null | { ok: false; error: string; reason: "identify" | "revoked" | "blocked" }> {
   const cong = await elderCongregation(code);
   if (!cong) return null; // código inválido: a função segue e responde como antes
   const check = await checkGuestDevice(cong.id, deviceKey);

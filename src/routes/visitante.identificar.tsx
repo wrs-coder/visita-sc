@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/Logo";
 import { getGuestSnapshot } from "@/lib/guest.functions";
 import { redeemGuestPairing, registerGuestAccess } from "@/lib/guest-access.functions";
-import { guestLogin } from "@/lib/guest-login";
+import { guestLogin, markGuestBlocked } from "@/lib/guest-login";
 import { describeDevice } from "@/lib/device-identity";
 import {
   PAIRING_CODE_RE, cleanIdentity, cleanPairingCode, identityErrors, isElderCodeShape, newGuestKey, readGuestAccess, saveGuestAccess,
@@ -63,6 +63,7 @@ function Page() {
   const enter = async () => {
     const res = await guestLogin(code, fnSnap as never);
     if (res === "ok") { toast.success(t("guestAccess.identify.welcome")); void nav({ to: "/visitante/painel" }); return; }
+    if (res === "blocked") { void nav({ to: "/visitante/desconectado" }); return; }
     toast.error(res === "invalid" ? t("guestAccess.identify.invalid") : t("guestAccess.identify.network"));
   };
 
@@ -82,6 +83,7 @@ function Page() {
       saveGuestAccess(code, { key, ...id });
       const device = describeDevice();
       const r = await fnRegister({ data: { inviteCode: code, ...id, deviceKey: key, label: device.label, platform: device.platform } });
+      if (!r.ok && r.reason === "blocked") { markGuestBlocked(code, r.congregationName); void nav({ to: "/visitante/desconectado" }); return; }
       if (!r.ok) {
         toast.error(t(`guestAccess.identify.${r.reason}`), { duration: 9000 });
         if (r.reason === "taken") setStep("pair");
@@ -103,6 +105,7 @@ function Page() {
       const key = keyFor();
       const device = describeDevice();
       const r = await fnRedeem({ data: { inviteCode: code, pairingCode: pairCode, deviceKey: key, label: device.label, platform: device.platform } });
+      if (!r.ok && r.reason === "blocked") { markGuestBlocked(code, r.congregationName); void nav({ to: "/visitante/desconectado" }); return; }
       if (!r.ok) { toast.error(t(r.reason === "wrong" ? "guestAccess.identify.wrongCode" : `guestAccess.identify.${r.reason}`), { duration: 9000 }); return; }
       saveGuestAccess(code, { key, firstName: r.firstName, lastName: r.lastName, jwUsername: r.jwUsername });
       await enter();

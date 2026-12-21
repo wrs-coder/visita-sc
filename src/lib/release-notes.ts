@@ -147,9 +147,17 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         ],
       },
       {
+        title: "Informações completas da semana", audience: ["super", "elder", "wife"],
+        items: [
+          "As reuniões de meio de semana, fim de semana e com os pioneiros mostram todos os dados preenchidos: presidente, temas, cânticos, orações, local e as informações adicionais do superintendente, em “Hoje” e no Resumo da Semana.",
+          "Reunião de campo, transporte e companhia também aparecem por completo. A aba “Estudos” agora se chama “Companhia”.",
+        ],
+      },
+      {
         title: "Acessos por código em Congregações", audience: ["super"],
         items: [
-          "Cada congregação mostra quem entrou com o código: nome, usuário do JW Hub, aparelhos e último uso. “Desconectar” tira o acesso daquele aparelho.",
+          "Cada congregação mostra quem entrou com o código: nome, usuário do JW Hub, aparelhos e último uso.",
+          "“Desconectar” tira o ancião de todos os aparelhos e bloqueia o usuário dele. Ele recebe o aviso e pode exportar as próprias anotações e esboços em Word. Para voltar, toque em “Liberar” na lista de bloqueados.",
           "Com esse controle, a senha extra dos assuntos dos anciãos deixou de existir.",
         ],
       },

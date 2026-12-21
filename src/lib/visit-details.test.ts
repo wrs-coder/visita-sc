@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fieldMeetingDetailRows, mealDetailRows, meetingDetailRows, studyDetailRows, toDetails, transportDetailRows } from "./visit-details";
+import { fieldMeetingDetailRows, mealDetailRows, meetingDetailRows, meetingInput, studyDetailRows, toDetails, transportDetailRows } from "./visit-details";
 import pt from "@/i18n/locales/pt.json";
 
 // Mesmo comportamento do t(chave, { defaultValue }): texto do pt.json ou o reserva.
@@ -35,5 +35,22 @@ describe("lista única de detalhes da semana", () => {
     expect(toDetails(meetingDetailRows(L, { kind: "weekend", public_talk_theme: "Tema A", final_talk: "Tema B", opening_song: "10" })).map((d) => d.value)).toEqual(["10", "Tema A", "Tema B"]);
     expect(toDetails(meetingDetailRows(L, { kind: "midweek", chairman: "José", theme: "Serviço" })).map((d) => d.value)).toEqual(["José", "Serviço"]);
     expect(toDetails(meetingDetailRows(L, { kind: "pioneer", theme: "Zelo", opening_prayer: "A" })).map((d) => d.value)).toEqual(["Zelo", "A"]);
+  });
+  it("nenhum campo preenchido das reuniões fica de fora", () => {
+    const ex = {
+      midweek: { final_song: "c-final-meio", observations: "obs-meio" },
+      weekend: { opening_song: "c-abertura", closing_song: "c-final-fim", observations: "obs-fim" },
+      pioneer: { observations: "obs-pioneiros" }, elders: { observations: "obs-anciaos" },
+    };
+    const values = (kind: Parameters<typeof meetingInput>[0], row: Parameters<typeof meetingInput>[1]) => toDetails(meetingDetailRows(L, meetingInput(kind, row, ex))).map((d) => d.value).sort();
+    expect(values("midweek", { chairman: "pres", service_talk_theme: "tema", closing_prayer: "oracao" })).toEqual(["c-final-meio", "obs-meio", "oracao", "pres", "tema"]);
+    expect(values("weekend", { chairman: "pres", public_talk_theme: "publico", talk_theme_title: "final" })).toEqual(["c-abertura", "c-final-fim", "final", "obs-fim", "pres", "publico"]);
+    expect(values("pioneer", { theme: "tema", location: "local", opening_prayer: "o1", closing_prayer: "o2" })).toEqual(["local", "o1", "o2", "obs-pioneiros", "tema"]);
+    expect(values("elders", { theme: "tema", location: "local", opening_prayer: "o1", closing_prayer: "o2" })).toEqual(["local", "o1", "o2", "obs-anciaos", "tema"]);
+    expect(values("midweek", {}).length).toBe(2);
+  });
+  it("reunião de campo mostra a modalidade por extenso, o texto de Outro e as informações do superintendente", () => {
+    expect(text(fieldMeetingDetailRows(L, { modality: "casa_em_casa", observations: "Levar mapas" }))).toEqual(["Modalidade: Casa em casa", "Informações adicionais do superintendente: Levar mapas"]);
+    expect(text(fieldMeetingDetailRows(L, { modality: "outro", modality_other: "Carrinho" }))).toEqual(["Modalidade: Carrinho"]);
   });
 });

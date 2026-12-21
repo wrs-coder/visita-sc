@@ -48,8 +48,8 @@ import { pickFile, saveBlob } from "@/lib/share";
 import { supabase } from "@/integrations/supabase/client";
 import { BigEvents } from "@/components/circuit/BigEvents";
 import { CircuitHeader } from "@/components/circuit/CircuitHeader";
-import { CodeAccessList } from "@/components/congregations/CodeAccessList";
-import { listCodeAccess, revokeCodeAccess, type CodeAccessDevice } from "@/lib/guest-access.functions";
+import { CodeAccessList, type CodeAccessMember } from "@/components/congregations/CodeAccessList";
+import { listCodeAccess, revokeCodeAccess, unblockCodeAccess, type CodeAccessBlock, type CodeAccessDevice } from "@/lib/guest-access.functions";
 import { useCircuits } from "@/hooks/use-circuits";
 import { keepActiveCongs } from "@/lib/circuits";
 import { useTranslation } from "react-i18next";
@@ -100,7 +100,9 @@ function Page() {
   const fnResetPwd = useServerFn(resetElderPasswordBySuper);
   const fnAccess = useServerFn(listCodeAccess);
   const fnRevokeAccess = useServerFn(revokeCodeAccess);
+  const fnUnblockAccess = useServerFn(unblockCodeAccess);
   const [access, setAccess] = useState<CodeAccessDevice[]>([]);
+  const [accessBlocks, setAccessBlocks] = useState<CodeAccessBlock[]>([]);
   const [accessFromCopy, setAccessFromCopy] = useState(false);
   const [accessBusy, setAccessBusy] = useState<string | null>(null);
   const [list, setList] = useState<Congregation[]>([]);
@@ -151,10 +153,40 @@ function Page() {
     if (!user) return;
     setAccessBusy((b) => b ?? "load");
     const { data: r, source } = await readFnWithMirrorSafe(`code-access:${user.id}`, () => fnAccess());
-    if (r?.ok) { setAccess(r.devices); setAccessFromCopy(source === "local"); } else setAccessFromCopy(true);
+    if (r?.ok) { setAccess(r.devices); setAccessBlocks(r.blocks ?? []); setAccessFromCopy(source === "local"); } else setAccessFromCopy(true);
     setAccessBusy((b) => (b === "load" ? null : b));
   }, [user, fnAccess]);
   useEffect(() => { void loadAccess(); }, [loadAccess]);
+
+  // Desconectar o ancião: sai de todos os aparelhos e o usuário do JW Hub fica bloqueado até ser liberado.
+  const disconnectMember = async (m: CodeAccessMember) => {
+    const ok = await appConfirm({ title: t("guestAccess.sc.confirmMember"), description: t("guestAccess.sc.confirmMemberDesc", { name: m.name, user: m.jwUsername }), confirmLabel: t("guestAccess.sc.disconnect"), destructive: true });
+    if (!ok) return;
+    setAccessBusy(`m:${m.key}`);
+    try {
+      const r = await fnRevokeAccess({ data: { deviceIds: m.devices.map((d) => d.id), block: true } });
+      if (!r.ok) { toast.error(r.error); return; }
+      toast.success(t("guestAccess.sc.doneMember"));
+      await loadAccess();
+    } catch {
+      toast.error(t("guestAccess.sc.fail"));
+    } finally {
+      setAccessBusy(null);
+    }
+  };
+  const unblockAccess = async (congregationId: string, jwUsername: string) => {
+    setAccessBusy(`u:${jwUsername.toLowerCase()}`);
+    try {
+      const r = await fnUnblockAccess({ data: { congregationId, jwUsername } });
+      if (!r.ok) { toast.error(r.reason === "notFound" ? t("guestAccess.sc.unblockNotFound") : t("guestAccess.sc.unblockFail")); return; }
+      toast.success(t("guestAccess.sc.unblocked"));
+      await loadAccess();
+    } catch {
+      toast.error(t("guestAccess.sc.unblockFail"));
+    } finally {
+      setAccessBusy(null);
+    }
+  };
 
   const disconnectAccess = async (targets: CodeAccessDevice[], all: boolean) => {
     const first = targets[0];
@@ -452,8 +484,9 @@ function Page() {
               </CardContent>
               <div className="px-4 pb-4">
                 {(() => { const mine = access.filter((d) => d.congregationId === c.id); return (
-                  <CodeAccessList devices={mine} fromCopy={accessFromCopy} busy={accessBusy} onRefresh={() => void loadAccess()}
-                    onDisconnect={(d) => void disconnectAccess([d], false)} onDisconnectAll={() => void disconnectAccess(mine, true)} />
+                  <CodeAccessList devices={mine} blocks={accessBlocks.filter((b) => b.congregationId === c.id)} fromCopy={accessFromCopy} busy={accessBusy} onRefresh={() => void loadAccess()}
+                    onDisconnectMember={(m) => void disconnectMember(m)} onRemoveDevice={(d) => void disconnectAccess([d], false)}
+                    onDisconnectAll={() => void disconnectAccess(mine, true)} onUnblock={(u) => void unblockAccess(c.id, u)} />
                 ); })()}
               </div>
               <div className="px-4 pb-4">

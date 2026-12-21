@@ -12,7 +12,7 @@ const FINAL_SONG = "Cântico final";
 
 export interface MeetingsTalksSnap {
   midweek: Array<{ id: string; meeting_at?: string | null; chairman: string | null; service_talk_theme: string | null; closing_prayer: string | null }>;
-  weekend: Array<{ id: string; meeting_at: string | null; public_talk_theme: string | null; talk_theme_title: string | null }>;
+  weekend: Array<{ id: string; meeting_at: string | null; chairman?: string | null; public_talk_theme: string | null; talk_theme_title: string | null }>;
   pioneer: Array<{ id: string; location: string | null; theme: string | null; opening_prayer: string | null; closing_prayer: string | null }>;
   elders: Array<{ id: string; location?: string | null; theme: string | null; opening_prayer: string | null; closing_prayer: string | null }>;
   templateExtras?: VisitTemplateExtras;
@@ -25,7 +25,7 @@ export function MeetingsTalksPanel({ snap }: { snap: MeetingsTalksSnap }) {
   const eldersWhen = formatWeekdayTime(ex?.elders?.weekday, ex?.elders?.meeting_time);
 
   const Row = ({ label, value }: { label: string; value: string | null | undefined }) =>
-    value ? <div className="text-xs"><span className="text-muted-foreground">{label}: </span>{value}</div> : null;
+    value ? <div className="text-xs whitespace-pre-wrap break-words"><span className="text-muted-foreground">{label}: </span>{value}</div> : null;
 
   const sections = [
     {
@@ -67,6 +67,7 @@ export function MeetingsTalksPanel({ snap }: { snap: MeetingsTalksSnap }) {
           {snap.weekend.map((w) => (
             <Card key={w.id}><CardContent className="p-3 space-y-1">
               <div className="text-xs font-semibold text-primary">{formatAnchorWeekdayTime(w.meeting_at)}</div>
+              <Row label={t("guest.labels.chairman")} value={w.chairman} />
               <Row label={t("guest.labels.publicTalk")} value={w.public_talk_theme} />
               <Row label={t("guest.labels.finalTalk")} value={w.talk_theme_title} />
             </CardContent></Card>

@@ -37,6 +37,7 @@ function Page() {
     setBusy(false);
     if (res === "invalid") { toast.error(t("guest.invalidCode")); return; }
     if (res === "network") { toast.error(t("login.connectionError")); return; }
+    if (res === "blocked") { nav({ to: "/visitante/desconectado" }); return; }
     if (res === "revoked") toast.warning(t("guestAccess.revoked"), { duration: 10000 });
     if (res === "identify" || res === "revoked") { nav({ to: "/visitante/identificar", search: { c } }); return; }
     nav({ to: "/visitante/painel" });

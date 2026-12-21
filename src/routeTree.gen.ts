@@ -53,6 +53,7 @@ import { Route as ConfirmarTokenRouteImport } from './routes/confirmar.$token'
 import { Route as FerramentasFerramentaRouteImport } from './routes/ferramentas.$ferramenta'
 import { Route as RelogioCodeRouteImport } from './routes/relogio.$code'
 import { Route as VisitanteIndexRouteImport } from './routes/visitante.index'
+import { Route as VisitanteDesconectadoRouteImport } from './routes/visitante.desconectado'
 import { Route as VisitanteIdentificarRouteImport } from './routes/visitante.identificar'
 import { Route as VisitantePainelRouteImport } from './routes/visitante.painel'
 import { Route as AppRelatorioVisitIdRouteImport } from './routes/_app.relatorio.$visitId'
@@ -282,6 +283,11 @@ const VisitanteIndexRoute = VisitanteIndexRouteImport.update({
   path: '/',
   getParentRoute: () => VisitanteRoute,
 } as any)
+const VisitanteDesconectadoRoute = VisitanteDesconectadoRouteImport.update({
+  id: '/desconectado',
+  path: '/desconectado',
+  getParentRoute: () => VisitanteRoute,
+} as any)
 const VisitanteIdentificarRoute = VisitanteIdentificarRouteImport.update({
   id: '/identificar',
   path: '/identificar',
@@ -355,6 +361,7 @@ export interface FileRoutesByFullPath {
   '/confirmar/$token': typeof ConfirmarTokenRoute
   '/ferramentas/$ferramenta': typeof FerramentasFerramentaRoute
   '/relogio/$code': typeof RelogioCodeRoute
+  '/visitante/desconectado': typeof VisitanteDesconectadoRoute
   '/visitante/identificar': typeof VisitanteIdentificarRoute
   '/visitante/painel': typeof VisitantePainelRoute
   '/cadastro/': typeof CadastroIndexRoute
@@ -405,6 +412,7 @@ export interface FileRoutesByTo {
   '/confirmar/$token': typeof ConfirmarTokenRoute
   '/ferramentas/$ferramenta': typeof FerramentasFerramentaRoute
   '/relogio/$code': typeof RelogioCodeRoute
+  '/visitante/desconectado': typeof VisitanteDesconectadoRoute
   '/visitante/identificar': typeof VisitanteIdentificarRoute
   '/visitante/painel': typeof VisitantePainelRoute
   '/cadastro': typeof CadastroIndexRoute
@@ -458,6 +466,7 @@ export interface FileRoutesById {
   '/confirmar/$token': typeof ConfirmarTokenRoute
   '/ferramentas/$ferramenta': typeof FerramentasFerramentaRoute
   '/relogio/$code': typeof RelogioCodeRoute
+  '/visitante/desconectado': typeof VisitanteDesconectadoRoute
   '/visitante/identificar': typeof VisitanteIdentificarRoute
   '/visitante/painel': typeof VisitantePainelRoute
   '/cadastro/': typeof CadastroIndexRoute
@@ -511,6 +520,7 @@ export interface FileRouteTypes {
     | '/confirmar/$token'
     | '/ferramentas/$ferramenta'
     | '/relogio/$code'
+    | '/visitante/desconectado'
     | '/visitante/identificar'
     | '/visitante/painel'
     | '/cadastro/'
@@ -561,6 +571,7 @@ export interface FileRouteTypes {
     | '/confirmar/$token'
     | '/ferramentas/$ferramenta'
     | '/relogio/$code'
+    | '/visitante/desconectado'
     | '/visitante/identificar'
     | '/visitante/painel'
     | '/cadastro'
@@ -613,6 +624,7 @@ export interface FileRouteTypes {
     | '/confirmar/$token'
     | '/ferramentas/$ferramenta'
     | '/relogio/$code'
+    | '/visitante/desconectado'
     | '/visitante/identificar'
     | '/visitante/painel'
     | '/cadastro/'
@@ -954,6 +966,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VisitanteIndexRouteImport
       parentRoute: typeof VisitanteRoute
     }
+    '/visitante/desconectado': {
+      id: '/visitante/desconectado'
+      path: '/desconectado'
+      fullPath: '/visitante/desconectado'
+      preLoaderRoute: typeof VisitanteDesconectadoRouteImport
+      parentRoute: typeof VisitanteRoute
+    }
     '/visitante/identificar': {
       id: '/visitante/identificar'
       path: '/identificar'
@@ -1066,12 +1085,14 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface VisitanteRouteChildren {
+  VisitanteDesconectadoRoute: typeof VisitanteDesconectadoRoute
   VisitanteIdentificarRoute: typeof VisitanteIdentificarRoute
   VisitantePainelRoute: typeof VisitantePainelRoute
   VisitanteIndexRoute: typeof VisitanteIndexRoute
 }
 
 const VisitanteRouteChildren: VisitanteRouteChildren = {
+  VisitanteDesconectadoRoute: VisitanteDesconectadoRoute,
   VisitanteIdentificarRoute: VisitanteIdentificarRoute,
   VisitantePainelRoute: VisitantePainelRoute,
   VisitanteIndexRoute: VisitanteIndexRoute,

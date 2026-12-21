@@ -1291,7 +1291,7 @@
     "tabs": {
       "today": "Hoy",
       "schedule": "Programa",
-      "studies": "Estudios",
+      "studies": "Compañía",
       "field": "Campo",
       "meals": "Comidas",
       "transport": "Transporte",
@@ -1303,7 +1303,7 @@
     },
     "sections": {
       "cron": "Programa",
-      "estudos": "Estudios / Revisitas",
+      "estudos": "Compañía (Ministerio)",
       "campo": "Reuniones para el servicio",
       "reunioes": "Reuniones y Discursos",
       "ref": "Comidas",
@@ -1322,7 +1322,7 @@
     },
     "empty": {
       "schedule": "Sin eventos.",
-      "studies": "Sin estudios programados.",
+      "studies": "Sin compañía programada.",
       "field": "Sin reuniones para el servicio.",
       "meals": "Sin comidas programadas.",
       "transport": "Sin transporte programado.",
@@ -1361,7 +1361,7 @@
       "noMeals": "No hay comidas programadas para hoy.",
       "transport": "Transporte del día",
       "noTransport": "No hay transporte programado para hoy.",
-      "studiesField": "Estudios y Campo del día",
+      "studiesField": "Compañía y Campo del día",
       "meetings": "Reuniones y Discursos",
       "noMeetings": "No hay reuniones ni discursos programados para hoy.",
       "midweek": "Reunión de entre semana",
@@ -1369,7 +1369,7 @@
       "pioneer": "Reunión con Precursores",
       "elders": "Reunión del Cuerpo de Ancianos y CS",
       "otherEvents": "Otros eventos de hoy",
-      "studies": "Estudios del día",
+      "studies": "Compañía del día",
       "field": "Reunión de campo del día"
     },
     "meal": {
@@ -2749,7 +2749,8 @@
       "full": "Esta congregación alcanzó el límite de dispositivos. Hable con el superintendente de circuito.",
       "invalid": "Código de la congregación inválido.",
       "network": "Necesita la nube: revise el internet e intente de nuevo.",
-      "welcome": "Acceso concedido en este dispositivo."
+      "welcome": "Acceso concedido en este dispositivo.",
+      "blocked": "Este acceso fue desconectado por el superintendente de circuito. Pídale que libere su usuario."
     },
     "pairing": {
       "title": "Entrar en otro dispositivo",
@@ -2763,24 +2764,47 @@
     },
     "sc": {
       "title": "Accesos por código",
-      "help": "Ancianos que entraron con el código de esta congregación. Revise el nombre y el usuario de JW Hub; desconecte a quien no reconozca.",
+      "help": "Ancianos que entraron con el código de esta congregación. Compruebe el nombre y el usuario de JW Hub. “Desconectar” saca al anciano de todos los dispositivos y bloquea su usuario hasta que usted lo libere.",
       "empty": "Nadie ha entrado con el código todavía.",
       "disconnect": "Desconectar",
       "disconnectAll": "Desconectar todos",
-      "confirmOne": "¿Desconectar este dispositivo?",
-      "confirmOneDesc": "“{{name}}” pierde el acceso en este dispositivo ({{device}}). La programación guardada en él se borra la próxima vez que abra con internet.",
+      "confirmOne": "¿Quitar este dispositivo?",
+      "confirmOneDesc": "“{{name}}” deja de usar este dispositivo ({{device}}), pero sigue liberado en los demás. El programa guardado en él se borra la próxima vez que se abra con internet.",
       "confirmAll": "¿Desconectar todos los accesos?",
-      "confirmAllDesc": "Todos los ancianos de esta congregación tendrán que identificarse de nuevo.",
-      "done": "Dispositivo desconectado",
+      "confirmAllDesc": "Todos los ancianos de esta congregación tendrán que identificarse de nuevo. Nadie queda bloqueado.",
+      "done": "Dispositivo quitado",
       "doneAll": "Todos los accesos fueron desconectados",
       "fail": "No se pudo desconectar. Revise el internet.",
       "offline": "Sin conexión con la nube: mostrando la última lista vista.",
       "lastUsed": "Usado {{when}}",
       "unnamed": "Dispositivo sin nombre",
-      "changeCodeHint": "Quien todavía tiene el código puede identificarse de nuevo. Para impedirlo del todo, cambie el código de la congregación (lápiz arriba) y avise solo a los ancianos.",
+      "changeCodeHint": "La aplicación no comprueba el usuario en JW Hub: quien aún tenga el código puede intentar con otro usuario y aparecerá aquí como persona nueva. Para impedirlo del todo, cambie el código de la congregación (lápiz arriba) y avise solo a los ancianos.",
       "refresh": "Actualizar lista",
       "count_one": "{{count}} dispositivo",
-      "count_other": "{{count}} dispositivos"
+      "count_other": "{{count}} dispositivos",
+      "removeDevice": "Quitar",
+      "confirmMember": "¿Desconectar a este anciano?",
+      "confirmMemberDesc": "“{{name}}” (JW Hub: {{user}}) sale de todos los dispositivos y no entra más con estos datos hasta que usted libere su usuario. Podrá exportar sus propias notas y bosquejos en Word.",
+      "doneMember": "Anciano desconectado y bloqueado",
+      "blockedTitle": "Bloqueados",
+      "unblock": "Liberar",
+      "unblockByUser": "Liberar un usuario",
+      "unblocked": "Usuario liberado. El anciano ya puede identificarse de nuevo.",
+      "unblockNotFound": "Este usuario no está bloqueado en esta congregación.",
+      "unblockFail": "No se pudo liberar. Compruebe la conexión."
+    },
+    "blocked": {
+      "title": "Acceso desconectado",
+      "text": "El superintendente de circuito desconectó este acceso.",
+      "textCong": "El superintendente de circuito desconectó este acceso a la congregación {{name}}.",
+      "keep": "Sus notas y bosquejos siguen en este dispositivo. Puede exportarlos en Word.",
+      "export": "Exportar en Word (.zip)",
+      "exported_one": "{{count}} archivo exportado",
+      "exported_other": "{{count}} archivos exportados",
+      "empty": "No hay notas ni bosquejos en este dispositivo.",
+      "exportFail": "No se pudo exportar. Inténtelo de nuevo.",
+      "howBack": "Exporte o no, no es posible entrar de nuevo con los mismos datos. Para volver, pida al superintendente de circuito que libere su usuario de JW Hub.",
+      "leave": "Salir"
     }
   }
 }

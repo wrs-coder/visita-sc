@@ -1314,7 +1314,7 @@
     "tabs": {
       "today": "Today",
       "schedule": "Schedule",
-      "studies": "Studies",
+      "studies": "Companionship",
       "field": "Field",
       "meals": "Meals",
       "transport": "Transport",
@@ -1326,7 +1326,7 @@
     },
     "sections": {
       "cron": "Schedule",
-      "estudos": "Studies / Return Visits",
+      "estudos": "Companionship (Ministry)",
       "campo": "Field meetings",
       "reunioes": "Meetings and Talks",
       "ref": "Meals",
@@ -1345,7 +1345,7 @@
     },
     "empty": {
       "schedule": "No events.",
-      "studies": "No studies scheduled.",
+      "studies": "No companionship scheduled.",
       "field": "No field meetings.",
       "meals": "No meals scheduled.",
       "transport": "No transport scheduled.",
@@ -1384,7 +1384,7 @@
       "noMeals": "No meals scheduled for today.",
       "transport": "Today's transport",
       "noTransport": "No transport scheduled for today.",
-      "studiesField": "Today's studies and field",
+      "studiesField": "Today's companionship and field",
       "meetings": "Meetings and Talks",
       "noMeetings": "No meeting or talk scheduled for today.",
       "midweek": "Midweek meeting",
@@ -1392,7 +1392,7 @@
       "pioneer": "Meeting with Pioneers",
       "elders": "Body of Elders and Service Committee meeting",
       "otherEvents": "Other events today",
-      "studies": "Today's studies",
+      "studies": "Today's companionship",
       "field": "Today's field service meeting"
     },
     "meal": {
@@ -2749,7 +2749,8 @@
       "full": "This congregation reached the device limit. Talk to the circuit overseer.",
       "invalid": "Invalid congregation code.",
       "network": "Needs the cloud: check your internet and try again.",
-      "welcome": "Access granted on this device."
+      "welcome": "Access granted on this device.",
+      "blocked": "This access was disconnected by the circuit overseer. Ask him to release your username."
     },
     "pairing": {
       "title": "Sign in on another device",
@@ -2763,24 +2764,47 @@
     },
     "sc": {
       "title": "Code accesses",
-      "help": "Elders who entered with this congregation's code. Check the name and JW Hub username; disconnect anyone you do not recognize.",
+      "help": "Elders who entered with this congregation's code. Check the name and the JW Hub username. “Disconnect” removes the elder from every device and blocks his username until you release it.",
       "empty": "Nobody has entered with the code yet.",
       "disconnect": "Disconnect",
       "disconnectAll": "Disconnect all",
-      "confirmOne": "Disconnect this device?",
-      "confirmOneDesc": "“{{name}}” loses access on this device ({{device}}). The schedule stored on it is erased the next time it opens with internet.",
+      "confirmOne": "Remove this device?",
+      "confirmOneDesc": "“{{name}}” stops using this device ({{device}}) but stays released on the others. The schedule saved on it is erased the next time it opens online.",
       "confirmAll": "Disconnect all accesses?",
-      "confirmAllDesc": "All elders of this congregation will have to identify themselves again.",
-      "done": "Device disconnected",
+      "confirmAllDesc": "Every elder in this congregation will have to identify himself again. Nobody is blocked.",
+      "done": "Device removed",
       "doneAll": "All accesses were disconnected",
       "fail": "Could not disconnect. Check your internet.",
       "offline": "No connection to the cloud: showing the last list seen.",
       "lastUsed": "Used {{when}}",
       "unnamed": "Unnamed device",
-      "changeCodeHint": "Anyone who still has the code can identify himself again. To block for good, change the congregation code (pencil above) and tell only the elders.",
+      "changeCodeHint": "The app does not check the username with JW Hub: whoever still has the code can try another username and will show up here as a new person. To stop it for good, change the congregation code (pencil above) and tell only the elders.",
       "refresh": "Refresh list",
       "count_one": "{{count}} device",
-      "count_other": "{{count}} devices"
+      "count_other": "{{count}} devices",
+      "removeDevice": "Remove",
+      "confirmMember": "Disconnect this elder?",
+      "confirmMemberDesc": "“{{name}}” (JW Hub: {{user}}) leaves every device and cannot sign in with these details until you release his username. He will be able to export his own notes and outlines as Word files.",
+      "doneMember": "Elder disconnected and blocked",
+      "blockedTitle": "Blocked",
+      "unblock": "Release",
+      "unblockByUser": "Release a username",
+      "unblocked": "Username released. The elder can identify himself again.",
+      "unblockNotFound": "This username is not blocked in this congregation.",
+      "unblockFail": "Could not release. Check the internet."
+    },
+    "blocked": {
+      "title": "Access disconnected",
+      "text": "The circuit overseer disconnected this access.",
+      "textCong": "The circuit overseer disconnected this access to the {{name}} congregation.",
+      "keep": "Your notes and outlines are still on this device. You can export them as Word files.",
+      "export": "Export as Word (.zip)",
+      "exported_one": "{{count}} file exported",
+      "exported_other": "{{count}} files exported",
+      "empty": "There are no notes or outlines on this device.",
+      "exportFail": "Could not export. Try again.",
+      "howBack": "Whether you export or not, you cannot sign in again with the same details. To come back, ask the circuit overseer to release your JW Hub username.",
+      "leave": "Leave"
     }
   }
 }

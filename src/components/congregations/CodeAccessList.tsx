@@ -1,10 +1,12 @@
 // Congregações → "Acessos por código": quem entrou com o código da congregação
 // (nome, usuário do JW Hub, aparelhos e último uso). Só o superintendente vê e desconecta.
 import { formatDistanceToNow, parseISO } from "date-fns";
-import { Laptop, Loader2, RefreshCw, ShieldCheck, Smartphone } from "lucide-react";
+import { useState } from "react";
+import { Ban, Laptop, Loader2, RefreshCw, ShieldCheck, Smartphone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import type { CodeAccessDevice } from "@/lib/guest-access.functions";
+import { Input } from "@/components/ui/input";
+import type { CodeAccessBlock, CodeAccessDevice } from "@/lib/guest-access.functions";
 import { getDateLocale } from "@/lib/date-locale";
 
 export interface CodeAccessMember { key: string; name: string; jwUsername: string; devices: CodeAccessDevice[] }
@@ -21,15 +23,21 @@ export function groupCodeAccess(devices: CodeAccessDevice[]): CodeAccessMember[]
   return [...map.values()];
 }
 
-export function CodeAccessList({ devices, fromCopy, busy, onRefresh, onDisconnect, onDisconnectAll }: {
+export function CodeAccessList({ devices, blocks, fromCopy, busy, onRefresh, onDisconnectMember, onRemoveDevice, onDisconnectAll, onUnblock }: {
   devices: CodeAccessDevice[];
+  blocks: CodeAccessBlock[];
   fromCopy: boolean;
   busy: string | null;
   onRefresh: () => void;
-  onDisconnect: (d: CodeAccessDevice) => void;
+  /** Desconecta o ancião: sai de todos os aparelhos e o usuário fica bloqueado. */
+  onDisconnectMember: (m: CodeAccessMember) => void;
+  /** Tira só um aparelho de quem tem mais de um (o ancião continua liberado). */
+  onRemoveDevice: (d: CodeAccessDevice) => void;
   onDisconnectAll: () => void;
+  onUnblock: (jwUsername: string) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const [release, setRelease] = useState("");
   const members = groupCodeAccess(devices);
   const when = (iso: string) => {
     try { return t("guestAccess.sc.lastUsed", { when: formatDistanceToNow(parseISO(iso), { addSuffix: true, locale: getDateLocale(i18n.language) }) }); } catch { return ""; }
@@ -51,9 +59,14 @@ export function CodeAccessList({ devices, fromCopy, busy, onRefresh, onDisconnec
         <ul className="space-y-2">
           {members.map((m) => (
             <li key={m.key} className="rounded-lg border bg-card p-2">
-              <div className="min-w-0 px-1">
-                <div className="truncate font-medium">{m.name}</div>
-                <div className="truncate text-xs text-muted-foreground">JW Hub: <span className="font-mono">{m.jwUsername}</span> · {t("guestAccess.sc.count", { count: m.devices.length })}</div>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-1">
+                <div className="min-w-0">
+                  <div className="truncate font-medium">{m.name}</div>
+                  <div className="truncate text-xs text-muted-foreground">JW Hub: <span className="font-mono">{m.jwUsername}</span> · {t("guestAccess.sc.count", { count: m.devices.length })}</div>
+                </div>
+                <Button type="button" variant="outline" size="sm" className="h-9 shrink-0 rounded-full" disabled={busy !== null || fromCopy} onClick={() => onDisconnectMember(m)}>
+                  {busy === `m:${m.key}` ? <Loader2 className="h-4 w-4 animate-spin" /> : t("guestAccess.sc.disconnect")}
+                </Button>
               </div>
               <ul className="mt-1 divide-y">
                 {m.devices.map((d) => (
@@ -63,9 +76,11 @@ export function CodeAccessList({ devices, fromCopy, busy, onRefresh, onDisconnec
                       <div className="truncate text-sm">{d.label || t("guestAccess.sc.unnamed")}</div>
                       <div className="truncate text-xs text-muted-foreground">{when(d.lastSeenAt)}</div>
                     </div>
-                    <Button type="button" variant="outline" size="sm" className="h-9 rounded-full" disabled={busy !== null || fromCopy} onClick={() => onDisconnect(d)}>
-                      {busy === d.id ? <Loader2 className="h-4 w-4 animate-spin" /> : t("guestAccess.sc.disconnect")}
-                    </Button>
+                    {m.devices.length > 1 ? (
+                      <Button type="button" variant="ghost" size="sm" className="h-9 rounded-full text-muted-foreground" disabled={busy !== null || fromCopy} onClick={() => onRemoveDevice(d)}>
+                        {busy === d.id ? <Loader2 className="h-4 w-4 animate-spin" /> : t("guestAccess.sc.removeDevice")}
+                      </Button>
+                    ) : <span />}
                   </li>
                 ))}
               </ul>
@@ -79,6 +94,32 @@ export function CodeAccessList({ devices, fromCopy, busy, onRefresh, onDisconnec
         </Button>
       )}
       {members.length > 0 && <p className="text-xs text-muted-foreground">{t("guestAccess.sc.changeCodeHint")}</p>}
+      {blocks.length > 0 && (
+        <div className="space-y-1 pt-1">
+          <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted-foreground"><Ban className="h-3.5 w-3.5 shrink-0" />{t("guestAccess.sc.blockedTitle")} ({blocks.length})</div>
+          <ul className="divide-y rounded-lg border bg-card">
+            {blocks.map((b) => (
+              <li key={b.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2">
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-medium">{`${b.firstName} ${b.lastName}`.trim() || b.jwUsername}</div>
+                  <div className="truncate text-xs text-muted-foreground">JW Hub: <span className="font-mono">{b.jwUsername}</span></div>
+                </div>
+                <Button type="button" variant="outline" size="sm" className="h-9 rounded-full" disabled={busy !== null || fromCopy} onClick={() => onUnblock(b.jwUsername)}>
+                  {busy === `u:${b.jwUsername.toLowerCase()}` ? <Loader2 className="h-4 w-4 animate-spin" /> : t("guestAccess.sc.unblock")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {blocks.length > 0 && (
+        <form className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2" onSubmit={(e) => { e.preventDefault(); const u = release.trim(); if (u) { onUnblock(u); setRelease(""); } }}>
+          <label className="min-w-0 text-xs text-muted-foreground">{t("guestAccess.sc.unblockByUser")}
+            <Input className="mt-1 h-10" value={release} onChange={(e) => setRelease(e.target.value)} maxLength={80} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={t("guestAccess.identify.jwUsername")} />
+          </label>
+          <Button type="submit" variant="outline" className="h-10 rounded-full" disabled={busy !== null || fromCopy || !release.trim()}>{t("guestAccess.sc.unblock")}</Button>
+        </form>
+      )}
     </section>
   );
 }

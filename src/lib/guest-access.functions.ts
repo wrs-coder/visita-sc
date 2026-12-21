@@ -17,11 +17,13 @@ export const registerGuestAccess = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ inviteCode: codeSchema, firstName: nameSchema, lastName: nameSchema, jwUsername: userSchema, deviceKey: keySchema, ...deviceSchema }).parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { elderCongregation, sha256Hex } = await import("./guest-access.server");
+    const { ACCESS_MESSAGES, elderCongregation, isBlockedUser, sha256Hex } = await import("./guest-access.server");
     const cong = await elderCongregation(data.inviteCode);
     if (!cong) return { ok: false as const, reason: "invalid" as const, error: "Código inválido." };
     const keyHash = await sha256Hex(data.deviceKey);
     const userKey = jwUsernameKey(data.jwUsername);
+    // Desconectado pelo superintendente: não volta com os mesmos dados até ser liberado.
+    if (await isBlockedUser(cong.id, userKey)) return { ok: false as const, reason: "blocked" as const, error: ACCESS_MESSAGES.blocked, congregationName: cong.name };
     const { data: rows } = await supabaseAdmin.from("congregation_access_devices")
       .select("id,key_hash,jw_username_key").eq("congregation_id", cong.id).is("revoked_at", null);
     const active = rows ?? [];
@@ -72,7 +74,7 @@ export const redeemGuestPairing = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ inviteCode: codeSchema, pairingCode: z.string().regex(/^\d{6}$/), deviceKey: keySchema, ...deviceSchema }).parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { elderCongregation, sha256Hex } = await import("./guest-access.server");
+    const { ACCESS_MESSAGES, elderCongregation, isBlockedUser, sha256Hex } = await import("./guest-access.server");
     const cong = await elderCongregation(data.inviteCode);
     if (!cong) return { ok: false as const, reason: "invalid" as const, error: "Código inválido." };
     const now = new Date().toISOString();
@@ -91,6 +93,7 @@ export const redeemGuestPairing = createServerFn({ method: "POST" })
     const { data: source } = await supabaseAdmin.from("congregation_access_devices")
       .select("first_name,last_name,jw_username,jw_username_key,revoked_at").eq("id", hit.device_id).maybeSingle();
     if (!source || source.revoked_at) return { ok: false as const, reason: "wrong" as const, error: "Código temporário incorreto ou vencido." };
+    if (await isBlockedUser(cong.id, source.jw_username_key)) return { ok: false as const, reason: "blocked" as const, error: ACCESS_MESSAGES.blocked, congregationName: cong.name };
     const { count } = await supabaseAdmin.from("congregation_access_devices").select("id", { count: "exact", head: true })
       .eq("congregation_id", cong.id).eq("jw_username_key", source.jw_username_key).is("revoked_at", null);
     if ((count ?? 0) >= MAX_DEVICES_PER_MEMBER) {
@@ -117,6 +120,8 @@ export interface CodeAccessDevice {
   createdAt: string;
 }
 
+export interface CodeAccessBlock { id: string; congregationId: string; firstName: string; lastName: string; jwUsername: string; blockedAt: string }
+
 export const listCodeAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -124,24 +129,46 @@ export const listCodeAccess = createServerFn({ method: "POST" })
     const { data, error } = await context.supabase.from("congregation_access_devices")
       .select("id,congregation_id,first_name,last_name,jw_username,label,platform,last_seen_at,created_at")
       .is("revoked_at", null).order("last_name").order("first_name").order("last_seen_at", { ascending: false }).limit(1000);
-    if (error) return { ok: false as const, error: "Não foi possível carregar os acessos.", devices: [] as CodeAccessDevice[] };
+    if (error) return { ok: false as const, error: "Não foi possível carregar os acessos.", devices: [] as CodeAccessDevice[], blocks: [] as CodeAccessBlock[] };
+    const { data: blockRows } = await context.supabase.from("congregation_access_blocks")
+      .select("id,congregation_id,first_name,last_name,jw_username,created_at").order("last_name").order("first_name").limit(1000);
+    const blocks: CodeAccessBlock[] = (blockRows ?? []).map((b) => ({
+      id: b.id, congregationId: b.congregation_id, firstName: b.first_name, lastName: b.last_name, jwUsername: b.jw_username, blockedAt: b.created_at,
+    }));
     const devices: CodeAccessDevice[] = (data ?? []).map((r) => ({
       id: r.id, congregationId: r.congregation_id, firstName: r.first_name, lastName: r.last_name, jwUsername: r.jw_username,
       label: r.label, kind: r.platform === "web" && !/Android|iPhone|iOS|iPad/.test(r.label) ? "computer" : "phone",
       lastSeenAt: r.last_seen_at, createdAt: r.created_at,
     }));
-    return { ok: true as const, devices };
+    return { ok: true as const, devices, blocks };
   });
 
 export const revokeCodeAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ deviceIds: z.array(z.string().uuid()).min(1).max(200) }).parse(input))
+  .inputValidator((input) => z.object({ deviceIds: z.array(z.string().uuid()).min(1).max(200), block: z.boolean().default(false) }).parse(input))
   .handler(async ({ data, context }) => {
     // Só desconecta o que o superintendente consegue ver (congregações dele).
-    const { data: mine } = await context.supabase.from("congregation_access_devices").select("id,congregation_id").in("id", data.deviceIds);
-    const ids = (mine ?? []).map((r) => r.id);
+    const { data: mine } = await context.supabase.from("congregation_access_devices").select("id,congregation_id,first_name,last_name,jw_username").in("id", data.deviceIds);
+    let ids = (mine ?? []).map((r) => r.id);
     if (!ids.length) return { ok: false as const, error: "Acesso não encontrado." };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (data.block) {
+      // Desconectar o ancião: o usuário entra na lista de bloqueados e todos os aparelhos dele saem.
+      const people = new Map<string, { congregation_id: string; jw_username: string; jw_username_key: string; first_name: string; last_name: string }>();
+      for (const r of mine ?? []) {
+        const key = jwUsernameKey(r.jw_username);
+        people.set(`${r.congregation_id}:${key}`, { congregation_id: r.congregation_id, jw_username: r.jw_username, jw_username_key: key, first_name: r.first_name, last_name: r.last_name });
+      }
+      const { error: blockError } = await supabaseAdmin.from("congregation_access_blocks").upsert([...people.values()], { onConflict: "congregation_id,jw_username_key" });
+      if (blockError) return { ok: false as const, error: "Não foi possível desconectar." };
+      const all = new Set(ids);
+      for (const p of people.values()) {
+        const { data: same } = await supabaseAdmin.from("congregation_access_devices").select("id")
+          .eq("congregation_id", p.congregation_id).eq("jw_username_key", p.jw_username_key).is("revoked_at", null);
+        (same ?? []).forEach((r) => all.add(r.id));
+      }
+      ids = [...all];
+    }
     const { error } = await supabaseAdmin.from("congregation_access_devices").update({ revoked_at: new Date().toISOString() }).in("id", ids);
     if (error) return { ok: false as const, error: "Não foi possível desconectar." };
     await supabaseAdmin.from("congregation_access_pairings").delete().in("device_id", ids);
@@ -150,4 +177,19 @@ export const revokeCodeAccess = createServerFn({ method: "POST" })
     await supabaseAdmin.from("congregation_access_devices").delete().in("congregation_id", congIds)
       .lt("revoked_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString());
     return { ok: true as const, count: ids.length };
+  });
+
+/** Libera de novo um usuário do JW Hub bloqueado: depois disso o ancião se identifica normalmente. */
+export const unblockCodeAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ congregationId: z.string().uuid(), jwUsername: userSchema }).parse(input))
+  .handler(async ({ data, context }) => {
+    // Lido como o próprio superintendente: só acha bloqueios das congregações dele.
+    const { data: row } = await context.supabase.from("congregation_access_blocks").select("id")
+      .eq("congregation_id", data.congregationId).eq("jw_username_key", jwUsernameKey(data.jwUsername)).maybeSingle();
+    if (!row) return { ok: false as const, reason: "notFound" as const, error: "Este usuário não está bloqueado nesta congregação." };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("congregation_access_blocks").delete().eq("id", row.id);
+    if (error) return { ok: false as const, reason: "fail" as const, error: "Não foi possível liberar." };
+    return { ok: true as const };
   });

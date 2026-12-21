@@ -86,7 +86,29 @@ export function clearGuestAccess(code: string): void {
 }
 
 /** Recusa do servidor que pede a identificação (primeira vez ou aparelho desconectado). */
-export function accessRefusal(r: unknown): "identify" | "revoked" | null {
+export function accessRefusal(r: unknown): "identify" | "revoked" | "blocked" | null {
   const reason = (r as { ok?: boolean; reason?: unknown } | null)?.reason;
-  return (r as { ok?: boolean } | null)?.ok === false && (reason === "identify" || reason === "revoked") ? reason : null;
+  return (r as { ok?: boolean } | null)?.ok === false && (reason === "identify" || reason === "revoked" || reason === "blocked") ? reason : null;
+}
+
+// ---- Acesso desconectado pelo superintendente (usuário bloqueado) ----
+const BLOCKED_KEY = "visita-sc:guest-blocked";
+export interface BlockedNotice { code: string; congregationName: string }
+
+/** Guarda neste aparelho que o acesso foi desconectado, para abrir a tela de exportação. */
+export function saveBlockedNotice(code: string, congregationName?: string | null): void {
+  try { localStorage.setItem(BLOCKED_KEY, JSON.stringify({ code, congregationName: (congregationName ?? "").slice(0, 120) })); } catch { /* quota */ }
+}
+export function parseBlockedNotice(raw: string | null): BlockedNotice | null {
+  try {
+    const v = JSON.parse(raw ?? "null") as Partial<BlockedNotice> | null;
+    if (!v || typeof v.code !== "string" || !isElderCodeShape(v.code)) return null;
+    return { code: v.code, congregationName: typeof v.congregationName === "string" ? v.congregationName : "" };
+  } catch { return null; }
+}
+export function readBlockedNotice(): BlockedNotice | null {
+  try { return parseBlockedNotice(localStorage.getItem(BLOCKED_KEY)); } catch { return null; }
+}
+export function clearBlockedNotice(): void {
+  try { localStorage.removeItem(BLOCKED_KEY); } catch { /* noop */ }
 }

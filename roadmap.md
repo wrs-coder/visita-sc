@@ -1,4 +1,8 @@
 # Roadmap
+## Visita SC — dados completos e ancião desconectado (21/12) — segue 7.1.0 (61)
+- [x] Pacote A: lista única de campos das reuniões (meio de semana, fim de semana, pioneiros, anciãos) em "Hoje" do acesso por código/esposa e no Resumo da Semana; presidente do fim de semana; informações do superintendente no Campo e nas Refeições do Resumo; aba "Estudos" → "Companhia" (pt/en/es).
+- [x] Pacote B: "Desconectar" bloqueia o usuário do JW Hub na congregação; tela "Acesso desconectado" com exportação em Word (zip); lista "Bloqueados" e "Liberar" em Congregações; "Remover" só um aparelho.
+- [ ] Não feito: fotos e vídeos anexados aos esboços não entram no zip (só o texto em Word).
 ## Visita SC — versão 7.1.0 (61) em dois pacotes (21/12)
 - [x] Pacote 1 — Play Store: ponta a ponta oficial na abertura, cores das barras fora do tema no Android 15+, otimização nova de recursos (Gradle segue 8.x).
 - [x] Pacote 1 — Título das Anotações: quebra em várias linhas, 18 px, formatável pela barra de ferramentas, seta de recolher/expandir (esposa, anciãos e "Estudo e Anotações").

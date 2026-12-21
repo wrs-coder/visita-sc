@@ -443,6 +443,48 @@ export type Database = {
         }
         Relationships: []
       }
+      congregation_access_blocks: {
+        Row: {
+          congregation_id: string
+          created_at: string
+          first_name: string
+          id: string
+          jw_username: string
+          jw_username_key: string
+          last_name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          congregation_id: string
+          created_at?: string
+          first_name?: string
+          id?: string
+          jw_username: string
+          jw_username_key: string
+          last_name?: string
+          updated_at?: string
+        }
+        Update: {
+          congregation_id?: string
+          created_at?: string
+          first_name?: string
+          id?: string
+          jw_username?: string
+          jw_username_key?: string
+          last_name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "congregation_access_blocks_congregation_id_fkey"
+            columns: ["congregation_id"]
+            isOneToOne: false
+            referencedRelation: "congregations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       congregation_access_devices: {
         Row: {
           congregation_id: string

@@ -176,6 +176,20 @@
       "when": 1797869583847,
       "tag": "0024_congregation_access_devices",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797871811264,
+      "tag": "0025_congregation_access_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797871976650,
+      "tag": "0026_congregation_access_blocks_policy_perf",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,7 @@
 // permite entrar sem internet quando o aparelho já tem os dados daquele código.
 import { saveGuestSession, setSelectedCongregation } from "./guest-session";
 import { loadSnapshot, saveSnapshot } from "./snapshot-cache";
-import { accessRefusal, clearGuestAccess, guestDeviceKey } from "./guest-access";
+import { accessRefusal, clearGuestAccess, guestDeviceKey, saveBlockedNotice } from "./guest-access";
 
 export function hasLocalGuestData(code: string): boolean {
   if (loadSnapshot("guest", code)) return true;
@@ -31,7 +31,13 @@ export function purgeGuestCopies(code: string): void {
   } catch { /* noop */ }
 }
 
-export type GuestLoginResult = "ok" | "invalid" | "network" | "identify" | "revoked";
+/** Acesso desconectado pelo superintendente: some a programação guardada e fica o aviso para a tela de exportação. */
+export function markGuestBlocked(code: string, congregationName?: string | null): void {
+  purgeGuestCopies(code);
+  saveBlockedNotice(code, congregationName);
+}
+
+export type GuestLoginResult = "ok" | "invalid" | "network" | "identify" | "revoked" | "blocked";
 
 /** Retorna "ok", "invalid" (servidor recusou), "network" (sem rede e sem dados locais), "identify" (o ancião precisa se identificar) ou "revoked" (aparelho desconectado). */
 export async function guestLogin(code: string, fetchSnap: Fetch): Promise<GuestLoginResult> {
@@ -40,9 +46,10 @@ export async function guestLogin(code: string, fetchSnap: Fetch): Promise<GuestL
     try {
       const deviceKey = guestDeviceKey(code);
       const r = (await fetchSnap({ data: { inviteCode: code, pickCurrent: true, ...(deviceKey ? { deviceKey } : {}) } })) as {
-        ok: boolean; selectedCongregationId?: string | null;
+        ok: boolean; selectedCongregationId?: string | null; congregationName?: string;
       };
       const refusal = accessRefusal(r);
+      if (refusal === "blocked") { markGuestBlocked(code, r.congregationName); return "blocked"; }
       if (refusal === "revoked") { purgeGuestCopies(code); return "revoked"; }
       if (refusal) return "identify";
       if (!r.ok) return "invalid";

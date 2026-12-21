@@ -59,6 +59,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { saveBlob } from "@/lib/share";
 import { docFileName } from "@/lib/file-names";
 import { fieldMeetingDetailRows, mealDetailRows, studyDetailRows, toDetails } from "@/lib/visit-details";
+import { MeetingLines } from "./MeetingLines";
+import { TemplateExtraBlock } from "@/components/meetings/TemplateExtraBlock";
 import { cn } from "@/lib/utils";
 import { DayDetailsDialog } from "@/components/dashboard/DayDetailsDialog";
 import { MeetingsTalksPanel } from "@/components/visit-summary/MeetingsTalksPanel";
@@ -72,11 +74,11 @@ export interface VisitSnapshot {
   meals: Array<{ id: string; meal_date: string; type: string; host_name: string | null; location: string | null; meal_time: string | null; contact_phone: string | null; notes: string | null }>;
   mealDayNotes: Array<{ meal_date: string; notes: string }>;
   field: Array<{ id: string; event_date: string; period: string; meeting_point: string | null; meeting_time: string | null; acompanhante: string | null; acompanhante_for: string | null; contact_phone: string | null; notes?: string | null; ministry_modality?: string | null }>;
-  fieldMeetings: Array<{ id: string; event_date: string; period: string; modality: string; meeting_time: string | null; meeting_location?: string | null; territory_number: string | null; territory_location: string | null; auxiliary_leaders: string | null; closing_prayer: string | null }>;
+  fieldMeetings: Array<{ id: string; event_date: string; period: string; modality: string; modality_other?: string | null; meeting_time: string | null; meeting_location?: string | null; territory_number: string | null; territory_location: string | null; auxiliary_leaders: string | null; closing_prayer: string | null; observations?: string | null }>;
   transport: Array<{ id: string; event_date: string | null; driver_name: string; contact_phone: string | null; description: string | null; notes: string | null; weekday?: number | null; event_type?: string | null; direction?: string | null; all_day?: boolean | null; departure_time?: string | null; return_time?: string | null }>;
   checklist: Array<{ id: string; title: string; description: string | null; status: string; link_or_notes: string | null; info_text: string | null }>;
   midweek: Array<{ id: string; meeting_at?: string | null; chairman: string | null; service_talk_theme: string | null; closing_prayer: string | null }>;
-  weekend: Array<{ id: string; meeting_at: string | null; public_talk_theme: string | null; talk_theme_title: string | null }>;
+  weekend: Array<{ id: string; meeting_at: string | null; chairman?: string | null; public_talk_theme: string | null; talk_theme_title: string | null }>;
   pioneer: Array<{ id: string; meeting_at: string | null; super_meeting_at: string | null; location: string | null; theme: string | null; opening_prayer: string | null; closing_prayer: string | null }>;
   elders: Array<{ id: string; meeting_at?: string | null; location?: string | null; theme: string | null; opening_prayer: string | null; closing_prayer: string | null }>;
   elderProgram?: ElderProgramData | null;
@@ -526,6 +528,7 @@ export function VisitSummaryView({
             </TabsContent>
 
             <TabsContent value="campo" className="space-y-2 mt-4">
+              <TemplateExtraBlock label={t("meetingsTalks.fromTemplate.fieldObservations")} value={snap.templateExtras?.field?.observations} variant="blue" />
               {snap.fieldMeetings.length === 0 ? (
                 <Empty text={t("guest.empty.field")} />
               ) : (
@@ -542,7 +545,7 @@ export function VisitSummaryView({
                           </span>
                         )}
                       </div>
-                      <InfoList rows={[[t("guest.labels.modality"), f.modality], ...fieldMeetingDetailRows(L, f)]} />
+                      <InfoList rows={fieldMeetingDetailRows(L, f)} />
                     </CardContent>
                   </Card>
                 ))
@@ -551,6 +554,7 @@ export function VisitSummaryView({
 
             <TabsContent value="ref" className="space-y-2 mt-4">
               <div className="flex justify-end empty:hidden"><WaBatchButton items={snap.meals.map(mealWaItem)} /></div>
+              <TemplateExtraBlock label={t("meals.generalObservationsLabel")} value={snap.templateExtras?.program?.general_observations} />
               {snap.meals.length === 0 && snap.mealDayNotes.length === 0 ? (
                 <Empty text={t("guest.empty.meals")} />
               ) : (
@@ -997,24 +1001,7 @@ function TodayDashboard({ snap }: { snap: VisitSnapshot }) {
                 todayMidweek.map((m) => (
                   <div key={m.id} className="text-sm border-l-2 border-primary/30 pl-2 py-1">
                     <div className="font-medium">{t("guest.today.midweek")} • {formatAnchorWeekdayTime(m.meeting_at)}</div>
-                    {m.chairman && (
-                      <div className="text-xs">
-                        <span className="text-muted-foreground">{t("guest.labels.chairman")}: </span>
-                        {m.chairman}
-                      </div>
-                    )}
-                    {m.service_talk_theme && (
-                      <div className="text-xs">
-                        <span className="text-muted-foreground">{t("guest.labels.serviceTalk")}: </span>
-                        {m.service_talk_theme}
-                      </div>
-                    )}
-                    {m.closing_prayer && (
-                      <div className="text-xs">
-                        <span className="text-muted-foreground">{t("guest.labels.closingPrayer")}: </span>
-                        {m.closing_prayer}
-                      </div>
-                    )}
+                    <MeetingLines kind="midweek" row={m} extras={snap.templateExtras} />
                   </div>
                 ))}
               {todayWeekend.map((w) => (
@@ -1022,18 +1009,7 @@ function TodayDashboard({ snap }: { snap: VisitSnapshot }) {
                   <div className="font-medium">
                     {t("guest.today.weekend")} • {formatAnchorWeekdayTime(w.meeting_at)}
                   </div>
-                  {w.public_talk_theme && (
-                    <div className="text-xs">
-                      <span className="text-muted-foreground">{t("guest.labels.publicTalk")}: </span>
-                      {w.public_talk_theme}
-                    </div>
-                  )}
-                  {w.talk_theme_title && (
-                    <div className="text-xs">
-                      <span className="text-muted-foreground">{t("guest.labels.finalTalk")}: </span>
-                      {w.talk_theme_title}
-                    </div>
-                  )}
+                  <MeetingLines kind="weekend" row={w} extras={snap.templateExtras} />
                 </div>
               ))}
               {todayPioneer.map((p) => (
@@ -1041,54 +1017,14 @@ function TodayDashboard({ snap }: { snap: VisitSnapshot }) {
                   <div className="font-medium">
                     {t("guest.today.pioneer")} • {formatWeekdayTime(snap.templateExtras?.pioneer?.weekday, snap.templateExtras?.pioneer?.meeting_time)}
                   </div>
-                  {p.location && (
-                    <div className="text-xs text-muted-foreground flex items-center gap-1">
-                      <MapPin className="h-3 w-3" />
-                      {p.location}
-                    </div>
-                  )}
-                  {p.theme && (
-                    <div className="text-xs">
-                      <span className="text-muted-foreground">{t("guest.labels.theme")}: </span>
-                      {p.theme}
-                    </div>
-                  )}
-                  {p.opening_prayer && (
-                    <div className="text-xs">
-                      <span className="text-muted-foreground">{t("guest.labels.openingPrayer")}: </span>
-                      {p.opening_prayer}
-                    </div>
-                  )}
-                  {p.closing_prayer && (
-                    <div className="text-xs">
-                      <span className="text-muted-foreground">{t("guest.labels.closingPrayer")}: </span>
-                      {p.closing_prayer}
-                    </div>
-                  )}
+                  <MeetingLines kind="pioneer" row={p} extras={snap.templateExtras} />
                 </div>
               ))}
               {showElders &&
                 todayElders.map((e) => (
                   <div key={e.id} className="text-sm border-l-2 border-primary/30 pl-2 py-1">
                     <div className="font-medium">{t("guest.today.elders")} • {formatWeekdayTime(snap.templateExtras?.elders?.weekday, snap.templateExtras?.elders?.meeting_time)}</div>
-                    {e.theme && (
-                      <div className="text-xs">
-                        <span className="text-muted-foreground">{t("guest.labels.theme")}: </span>
-                        {e.theme}
-                      </div>
-                    )}
-                    {e.opening_prayer && (
-                      <div className="text-xs">
-                        <span className="text-muted-foreground">{t("guest.labels.openingPrayer")}: </span>
-                        {e.opening_prayer}
-                      </div>
-                    )}
-                    {e.closing_prayer && (
-                      <div className="text-xs">
-                        <span className="text-muted-foreground">{t("guest.labels.closingPrayer")}: </span>
-                        {e.closing_prayer}
-                      </div>
-                    )}
+                    <MeetingLines kind="elders" row={e} extras={snap.templateExtras} />
                   </div>
                 ))}
             </>
@@ -1213,33 +1149,25 @@ function TodayDashboard({ snap }: { snap: VisitSnapshot }) {
               {showMidweek && todayMidweek.map((m) => (
                 <div key={m.id} className="border-l-2 border-primary/30 pl-3 space-y-0.5">
                   <div className="font-medium">{t("guest.today.midweek")}</div>
-                  {m.chairman && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.chairman")}: </span>{m.chairman}</div>}
-                  {m.service_talk_theme && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.serviceTalk")}: </span>{m.service_talk_theme}</div>}
-                  {m.closing_prayer && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.closingPrayer")}: </span>{m.closing_prayer}</div>}
+                  <MeetingLines kind="midweek" row={m} extras={snap.templateExtras} />
                 </div>
               ))}
               {todayWeekend.map((w) => (
                 <div key={w.id} className="border-l-2 border-primary/30 pl-3 space-y-0.5">
                   <div className="font-medium">{t("guest.today.weekend")} • {formatAnchorWeekdayTime(w.meeting_at)}</div>
-                  {w.public_talk_theme && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.publicTalk")}: </span>{w.public_talk_theme}</div>}
-                  {w.talk_theme_title && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.finalTalk")}: </span>{w.talk_theme_title}</div>}
+                  <MeetingLines kind="weekend" row={w} extras={snap.templateExtras} />
                 </div>
               ))}
               {todayPioneer.map((p) => (
                 <div key={p.id} className="border-l-2 border-primary/30 pl-3 space-y-0.5">
                   <div className="font-medium">{t("guest.today.pioneer")} • {formatWeekdayTime(snap.templateExtras?.pioneer?.weekday, snap.templateExtras?.pioneer?.meeting_time)}</div>
-                  {p.location && <div className="text-xs text-muted-foreground flex items-start gap-1"><MapPin className="h-3 w-3 mt-0.5 shrink-0" /><span className="whitespace-pre-wrap break-words">{p.location}</span></div>}
-                  {p.theme && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.theme")}: </span>{p.theme}</div>}
-                  {p.opening_prayer && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.openingPrayer")}: </span>{p.opening_prayer}</div>}
-                  {p.closing_prayer && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.closingPrayer")}: </span>{p.closing_prayer}</div>}
+                  <MeetingLines kind="pioneer" row={p} extras={snap.templateExtras} />
                 </div>
               ))}
               {showElders && todayElders.map((e) => (
                 <div key={e.id} className="border-l-2 border-primary/30 pl-3 space-y-0.5">
                   <div className="font-medium">{t("guest.today.elders")} • {formatWeekdayTime(snap.templateExtras?.elders?.weekday, snap.templateExtras?.elders?.meeting_time)}</div>
-                  {e.theme && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.theme")}: </span>{e.theme}</div>}
-                  {e.opening_prayer && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.openingPrayer")}: </span>{e.opening_prayer}</div>}
-                  {e.closing_prayer && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.closingPrayer")}: </span>{e.closing_prayer}</div>}
+                  <MeetingLines kind="elders" row={e} extras={snap.templateExtras} />
                 </div>
               ))}
             </div>
@@ -1348,9 +1276,6 @@ function SharePreview({
             <div key={f.id} className="py-1 border-b border-gray-100 last:border-0">
               <div className="font-medium">
                 {fmtDate(f.event_date)} • {f.period} • {fmtTime(f.meeting_time)}
-              </div>
-              <div className="text-xs">
-                {t("guest.labels.modality")}: {f.modality}
               </div>
               {toDetails(fieldMeetingDetailRows(L, f)).map((d) => (
                 <div key={d.label} className="text-xs"><span className="text-gray-600">{d.label}: </span>{d.value}</div>

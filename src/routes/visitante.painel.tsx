@@ -35,6 +35,7 @@ import { toast } from "sonner";
 import { saveBlob } from "@/lib/share";
 import { docFileName } from "@/lib/file-names";
 import { fieldMeetingDetailRows, studyDetailRows, toDetails } from "@/lib/visit-details";
+import { MeetingLines } from "@/components/visit-summary/MeetingLines";
 import { saveSnapshot, loadSnapshot, snapshotSavedAt } from "@/lib/snapshot-cache";
 import { GuestOfflineDialog } from "@/components/GuestOfflineDialog";
 import { TemplateExtraBlock } from "@/components/meetings/TemplateExtraBlock";
@@ -51,7 +52,7 @@ import { SupportInlineButton } from "@/components/SupportDeveloper";
 import { ElderProgramReadOnly } from "@/components/visit-summary/ElderProgramReadOnly";
 import { GuestPairingDialog } from "@/components/guest-access/GuestPairingDialog";
 import { accessRefusal, guestDeviceKey } from "@/lib/guest-access";
-import { purgeGuestCopies } from "@/lib/guest-login";
+import { markGuestBlocked, purgeGuestCopies } from "@/lib/guest-login";
 import { GuestSectionNav, GuestWorkspace, useGuestSection } from "@/components/guest-workspace/GuestWorkspace";
 import { ElderOutlinesHost } from "@/components/elder-outlines/ElderOutlinesHost";
 import { GuestDataDialog } from "@/components/guest-workspace/GuestDataDialog";
@@ -80,7 +81,7 @@ interface Snapshot {
   meals: Array<{ id: string; meal_date: string; type: string; host_name: string | null; location: string | null; meal_time: string | null; contact_phone: string | null; notes: string | null }>;
   mealDayNotes: Array<{ meal_date: string; notes: string }>;
   field: Array<{ id: string; event_date: string; period: string; meeting_point: string | null; meeting_time: string | null; acompanhante: string | null; acompanhante_for: string | null; contact_phone: string | null; notes?: string | null; ministry_modality?: string | null }>;
-  fieldMeetings: Array<{ id: string; event_date: string; period: string; modality: string; meeting_time: string | null; meeting_location?: string | null; territory_number: string | null; territory_location: string | null; auxiliary_leaders: string | null; closing_prayer: string | null; observations: string | null }>;
+  fieldMeetings: Array<{ id: string; event_date: string; period: string; modality: string; modality_other?: string | null; meeting_time: string | null; meeting_location?: string | null; territory_number: string | null; territory_location: string | null; auxiliary_leaders: string | null; closing_prayer: string | null; observations: string | null }>;
   transport: Array<{
     id: string;
     event_date: string | null;
@@ -97,7 +98,7 @@ interface Snapshot {
   }>;
   checklist: Array<{ id: string; title: string; description: string | null; status: string; link_or_notes: string | null; info_text: string | null }>;
   midweek: Array<{ id: string; meeting_at?: string | null; chairman: string | null; service_talk_theme: string | null; closing_prayer: string | null }>;
-  weekend: Array<{ id: string; meeting_at: string | null; public_talk_theme: string | null; talk_theme_title: string | null }>;
+  weekend: Array<{ id: string; meeting_at: string | null; chairman?: string | null; public_talk_theme: string | null; talk_theme_title: string | null }>;
   pioneer: Array<{ id: string; meeting_at: string | null; super_meeting_at: string | null; location: string | null; theme: string | null; opening_prayer: string | null; closing_prayer: string | null }>;
   elders: Array<{ id: string; meeting_at?: string | null; location?: string | null; theme: string | null; opening_prayer: string | null; closing_prayer: string | null }>;
   elderProgram?: {
@@ -202,6 +203,12 @@ function Page() {
       const r = await fn({ data: { inviteCode: c, congregationId: congregationId ?? undefined, pickCurrent: opts?.pickCurrent, ...(deviceKey ? { deviceKey } : {}) } });
       // Corpo de Anciãos: o servidor pede a identificação (primeira vez) ou avisa que o aparelho foi desconectado.
       const refusal = accessRefusal(r);
+      if (refusal === "blocked") {
+        markGuestBlocked(c, (r as { congregationName?: string }).congregationName);
+        clearGuestSession();
+        nav({ to: "/visitante/desconectado" });
+        return;
+      }
       if (refusal) {
         if (refusal === "revoked") { purgeGuestCopies(c); clearGuestSession(); toast.warning(t("guestAccess.revoked"), { duration: 10000 }); }
         nav({ to: "/visitante/identificar", search: { c } });
@@ -602,7 +609,7 @@ function Page() {
                     <FoldAllRow ids={snap.fieldMeetings.map((f) => `${tabFold}:fm:${f.id}`)} />
                     {snap.fieldMeetings.map((f) => (
                       <FoldCard key={f.id} id={`${tabFold}:fm:${f.id}`} title={<span className="font-medium">{fmtDate(f.event_date)} • {f.period}{f.meeting_time ? ` • ${fmtTime(f.meeting_time)}` : ""}</span>}>
-                        <InfoList rows={[[t("guest.labels.modality"), f.modality], ...fieldMeetingDetailRows(DL, f)]} />
+                        <InfoList rows={fieldMeetingDetailRows(DL, { ...f, observations: null })} />
                         {f.observations && f.observations.trim() && (
                           <div className="rounded-md border border-blue-500/30 bg-blue-500/5 px-2 py-1.5 mt-1">
                             <div className="text-[10px] uppercase tracking-wide font-medium text-blue-600 dark:text-blue-400 opacity-80">{t("meetingsTalks.fromTemplate.fieldObservations")}</div>
@@ -1001,53 +1008,25 @@ function TodayDashboard({
               {showMidweek && midweekToRender.map((m) => (
                 <div key={m.id} className="text-sm border-l-2 border-primary/30 pl-2 py-1">
                   <div className="font-medium">{t("guest.today.midweek")}{m.meeting_at ? ` • ${fmtAt(m.meeting_at)}` : ""}</div>
-                  {m.chairman && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.chairman")}: </span>{m.chairman}</div>}
-                  {m.service_talk_theme && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.serviceTalk")}: </span>{m.service_talk_theme}</div>}
-                  {snap.templateExtras?.midweek?.final_song && <div className="text-xs"><span className="text-muted-foreground">{FINAL_SONG}: </span>{snap.templateExtras.midweek.final_song}</div>}
-                  {m.closing_prayer && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.closingPrayer")}: </span>{m.closing_prayer}</div>}
-                  {snap.templateExtras?.midweek?.observations && (
-                    <div className="text-xs text-muted-foreground whitespace-pre-wrap">{snap.templateExtras.midweek.observations}</div>
-                  )}
+                  <MeetingLines kind="midweek" row={m} extras={snap.templateExtras} />
                 </div>
               ))}
               {todayWeekend.map((w) => (
                 <div key={w.id} className="text-sm border-l-2 border-primary/30 pl-2 py-1">
                   <div className="font-medium">{t("guest.today.weekend")} • {fmtAt(w.meeting_at)}</div>
-                  {w.public_talk_theme && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.publicTalk")}: </span>{w.public_talk_theme}</div>}
-                  {w.talk_theme_title && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.finalTalk")}: </span>{w.talk_theme_title}</div>}
-                  {snap.templateExtras?.weekend?.opening_song && (
-                    <div className="text-xs"><span className="text-muted-foreground">{t("meetingsTalks.fromTemplate.weekendOpeningSong", { defaultValue: "Cântico de abertura" })}: </span>{snap.templateExtras.weekend.opening_song}</div>
-                  )}
-                  {snap.templateExtras?.weekend?.closing_song && (
-                    <div className="text-xs"><span className="text-muted-foreground">{t("meetingsTalks.fromTemplate.weekendClosingSong", { defaultValue: "Cântico final" })}: </span>{snap.templateExtras.weekend.closing_song}</div>
-                  )}
-                  {snap.templateExtras?.weekend?.observations && (
-                    <div className="text-xs text-muted-foreground whitespace-pre-wrap">{snap.templateExtras.weekend.observations}</div>
-                  )}
+                  <MeetingLines kind="weekend" row={w} extras={snap.templateExtras} />
                 </div>
               ))}
               {todayPioneer.map((p) => (
                 <div key={p.id} className="text-sm border-l-2 border-primary/30 pl-2 py-1">
                   <div className="font-medium">{t("guest.today.pioneer")} • {pioneerWhen(snap)}</div>
-                  {p.location && <div className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" />{p.location}</div>}
-                  {p.theme && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.theme")}: </span>{p.theme}</div>}
-                  {p.opening_prayer && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.openingPrayer")}: </span>{p.opening_prayer}</div>}
-                  {p.closing_prayer && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.closingPrayer")}: </span>{p.closing_prayer}</div>}
-                  {snap.templateExtras?.pioneer?.observations && (
-                    <div className="text-xs text-muted-foreground whitespace-pre-wrap">{snap.templateExtras.pioneer.observations}</div>
-                  )}
+                  <MeetingLines kind="pioneer" row={p} extras={snap.templateExtras} />
                 </div>
               ))}
               {showElders && eldersToRender.map((e) => (
                 <div key={e.id} className="text-sm border-l-2 border-primary/30 pl-2 py-1">
                   <div className="font-medium">{t("guest.today.elders")} • {eldersWhen(snap)}</div>
-                  {e.location && <div className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" />{e.location}</div>}
-                  {e.theme && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.theme")}: </span>{e.theme}</div>}
-                  {e.opening_prayer && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.openingPrayer")}: </span>{e.opening_prayer}</div>}
-                  {e.closing_prayer && <div className="text-xs"><span className="text-muted-foreground">{t("guest.labels.closingPrayer")}: </span>{e.closing_prayer}</div>}
-                  {snap.templateExtras?.elders?.observations && (
-                    <div className="text-xs text-muted-foreground whitespace-pre-wrap">{snap.templateExtras.elders.observations}</div>
-                  )}
+                  <MeetingLines kind="elders" row={e} extras={snap.templateExtras} />
                 </div>
               ))}
             </>
@@ -1201,7 +1180,6 @@ function SharePreview({ snap, selected, fmtDate, mealLabel }: { snap: Snapshot; 
           {snap.fieldMeetings.map((f) => (
             <div key={f.id} className="py-1 border-b border-gray-100 last:border-0">
               <div className="font-medium">{fmtDate(f.event_date)} • {f.period} • {fmtTime(f.meeting_time)}</div>
-              <div className="text-xs">{t("guest.labels.modality")}: {f.modality}</div>
               {toDetails(fieldMeetingDetailRows(DL, f)).map((d) => (
                 <div key={d.label} className="text-xs"><span className="text-gray-600">{d.label}: </span>{d.value}</div>
               ))}
