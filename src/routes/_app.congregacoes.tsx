@@ -475,6 +475,9 @@ function Page() {
                 <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${isOpen ? "" : "-rotate-90"}`} />
                 <span className="flex-1 truncate font-semibold">{c.name}</span>
                 {!isActive && <span className="text-[10px] uppercase font-bold bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{t("congregations.inactive")}</span>}
+                {(() => { const n = access.filter((d) => d.congregationId === c.id && !d.approvedAt).length; return n > 0 ? (
+                  <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-semibold text-destructive-foreground" aria-label={t("guestAccess.sc.pendingBadge", { count: n, defaultValue: `${n} pedidos de acesso aguardando` })}>{n}</span>
+                ) : null; })()}
                 <span className="text-xs text-muted-foreground">{t("circuit.eldersCount", { count: group.length, defaultValue: "{{count}} anc." })}</span>
               </button>
               <div hidden={!isOpen}>

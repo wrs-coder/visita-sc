@@ -2795,7 +2795,21 @@
       "unblockByUser": "Release a username",
       "unblocked": "Username released. The elder can identify himself again.",
       "unblockNotFound": "This username is not blocked in this congregation.",
-      "unblockFail": "Could not release. Check the internet."
+      "unblockFail": "Could not release. Check the internet.",
+      "waitingTitle": "Waiting for approval",
+      "approve": "Approve",
+      "refuse": "Refuse",
+      "approveAll": "Approve all",
+      "confirmRefuse": "Refuse this request?",
+      "confirmRefuseDesc": "{{name}} (JW Hub: {{user}}) will not get access. He can correct the details and ask again.",
+      "approved_one": "Access approved",
+      "approved_other": "{{count}} accesses approved",
+      "refused": "Request refused",
+      "pendingCard_one": "1 elder is waiting for your approval",
+      "pendingCard_other": "{{count}} elders are waiting for your approval",
+      "pendingSee": "See",
+      "pendingBadge_one": "1 access request waiting",
+      "pendingBadge_other": "{{count}} access requests waiting"
     },
     "blocked": {
       "title": "Access disconnected",
@@ -2809,6 +2823,20 @@
       "exportFail": "Could not export. Try again.",
       "howBack": "Whether you export or not, you cannot sign in again with the same details. To come back, ask the circuit overseer to release your JW Hub username.",
       "leave": "Leave"
+    },
+    "pending": {
+      "title": "Waiting for approval",
+      "refusedTitle": "Request not approved",
+      "subtitle": "Congregation {{name}}",
+      "body": "Your request was sent to the circuit overseer. Let him know and, after he approves, tap “Check now”.",
+      "refusedBody": "The circuit overseer did not approve this request. Check your details and ask again, or talk to him.",
+      "sent": "Sent",
+      "check": "Check now",
+      "fix": "Correct my details",
+      "askAgain": "Correct details and ask again",
+      "noAuto": "This screen does not check by itself: tap the button when the overseer tells you he approved.",
+      "wait": "Wait a few seconds before checking again.",
+      "still": "Still waiting for the overseer’s approval."
     }
   },
   "visitDetails": {

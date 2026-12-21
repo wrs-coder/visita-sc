@@ -29,3 +29,17 @@ describe("identificação do acesso por código", () => {
     expect(accessRefusal({ ok: true })).toBeNull();
   });
 });
+
+import { APPROVAL_CHECK_GAP_MS, accessRefusal as refusalOf, canCheckApproval } from "./guest-access";
+describe("aprovação do superintendente", () => {
+  it("pedido aguardando é uma recusa de leitura: nada da congregação é entregue", () => {
+    expect(refusalOf({ ok: false, reason: "pending" })).toBe("pending");
+    expect(refusalOf({ ok: true, reason: "pending" })).toBeNull();
+  });
+  it("a tela de espera só consulta de novo depois do intervalo mínimo entre toques", () => {
+    expect(canCheckApproval(null, 1_000)).toBe(true);
+    expect(canCheckApproval(1_000, 1_000 + APPROVAL_CHECK_GAP_MS - 1)).toBe(false);
+    expect(canCheckApproval(1_000, 1_000 + APPROVAL_CHECK_GAP_MS)).toBe(true);
+    expect(APPROVAL_CHECK_GAP_MS).toBe(10_000);
+  });
+});

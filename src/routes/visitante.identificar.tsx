@@ -23,7 +23,7 @@ import {
 
 export const Route = createFileRoute("/visitante/identificar")({
   validateSearch: (search: Record<string, unknown>): { c?: string; par?: string } => {
-    const c = typeof search["c"] === "string" ? search["c"].toUpperCase() : "";
+    const c = typeof search["c"] === "string" || typeof search["c"] === "number" ? String(search["c"]).toUpperCase() : ""; // código só de números chega como número
     const par = typeof search["par"] === "string" || typeof search["par"] === "number" ? cleanPairingCode(String(search["par"])) : "";
     return { ...(c ? { c } : {}), ...(par ? { par } : {}) };
   },
@@ -41,7 +41,7 @@ function Page() {
   const { t } = useTranslation();
   const nav = useNavigate();
   const { c, par } = Route.useSearch();
-  const code = c && isElderCodeShape(c) ? c : "";
+  const code = c != null && isElderCodeShape(String(c)) ? String(c) : "";
   const fnSnap = useServerFn(getGuestSnapshot);
   const fnRegister = useServerFn(registerGuestAccess);
   const fnRedeem = useServerFn(redeemGuestPairing);

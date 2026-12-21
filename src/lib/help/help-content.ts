@@ -157,6 +157,7 @@ const RAW_TOPICS: HelpTopic[] = [
       { before: "O número da congregação, entre parênteses, pode ser mantido no nome ou retirado com a chave “Manter número da congregação”." },
       { before: "Toque em “Exportar” para gerar um Word com todas as congregações e seus códigos de acesso." },
       { before: "Abra uma congregação para ver ", labelKey: "guestAccess.sc.title", after: ": cada ancião que entrou com o código aparece com nome, último nome, usuário do JW Hub, aparelhos e último uso. Só você vê essa lista." },
+      { before: "Um ancião novo só entra depois da sua aprovação: o pedido aparece em “Aguardando aprovação”. Confira o nome e o usuário do JW Hub e toque em ", labelKey: "guestAccess.sc.approve", after: " ou “Recusar”. O Início mostra um aviso quando há pedido, e a tela só verifica isso ao ser aberta." },
       { before: "Não reconheceu alguém? Toque em ", labelKey: "guestAccess.sc.disconnect", after: ": o ancião sai de todos os aparelhos, a programação guardada é apagada e o usuário dele fica bloqueado. Ele vê o aviso e pode exportar as próprias anotações e esboços em Word." },
       { before: "Para deixar o ancião voltar, toque em ", labelKey: "guestAccess.sc.unblock", after: " na lista de bloqueados, ou digite o usuário dele em “Liberar um usuário”. “Remover” tira só um aparelho de quem tem mais de um. O aplicativo não confere o usuário no JW Hub: para impedir de vez quem tem o código, troque o código no lápis da congregação e avise só os anciãos." },
       { before: "A senha extra dos assuntos dos anciãos não existe mais: a identificação e a lista de aparelhos fazem esse controle." },
@@ -173,6 +174,7 @@ const RAW_TOPICS: HelpTopic[] = [
     steps: [
       { before: "No menu lateral, abra ", labelKey: "sidebar.visitTemplates", after: ": é a sua programação pessoal, usada para preencher cada visita." },
       { before: "Escolha um modelo numerado no topo ou toque em ", labelKey: "templates.newTemplate", after: ". Você pode renomear, duplicar e exportar." },
+      { before: "Ao salvar um modelo usado por visitas agendadas, o app pergunta se deve aplicá-lo nelas. Com “Sim”, mostra o que muda, o que fica e o que será descartado; antes de aplicar você pode tocar em ", labelKey: "visitUpdate.export.button", after: ". Se responder “Não”, a visita mostra o aviso “Modelo alterado — Atualizar” para aplicar depois." },
       { before: "Preencha as partes ", labelKey: "templates.program.studiesTitle", after: ", “Refeições” e “Transporte”, dia por dia." },
       { before: "Toque em ", labelKey: "templates.program.saveTemplate", after: " para guardar." },
       { before: "Em ", labelKey: "sidebar.baseTemplates", after: " ficam os outros modelos: checklist, reuniões de campo e reunião e discurso." },
@@ -504,6 +506,7 @@ export const ELDER_HELP_TOPICS: HelpTopic[] = [
       { before: "E se a nuvem estiver fora do ar? O app continua mostrando o que já está no aparelho e avisa no topo com ", labelKey: "cloudStatus.title", after: "." },
       { before: "Vejo outras congregações? Não. O acesso mostra só a visita da sua congregação." },
       { before: "Entrando pelo código da congregação, o app pede uma vez ", labelKey: "guestAccess.identify.firstName", after: ", “Último nome” e “Nome de usuário do JW Hub”. Os três são obrigatórios e só o superintendente de circuito vê. Nunca digite a senha do JW Hub." },
+      { before: "Depois de confirmar os dados aparece a tela “Aguardando aprovação”. Avise o superintendente de circuito e, quando ele aprovar, toque em ", labelKey: "guestAccess.pending.check", after: ". A tela não verifica sozinha." },
       { before: "Não lembra o usuário do JW Hub? Peça ajuda ao coordenador do corpo de anciãos ou ao superintendente de circuito; sem ele não é possível entrar." },
       { before: "Para usar um segundo aparelho, abra o menu ⋮ no aparelho que já entra e toque em ", labelKey: "guestAccess.otherDevice", after: ". Aparece um código de 6 dígitos (vale 5 minutos, uma vez só) e um QR Code. No outro aparelho, digite o código da congregação e toque em “Já tenho acesso em outro aparelho”. Cada ancião usa até 3 aparelhos." },
       { before: "Se o superintendente de circuito desconectar o seu acesso, aparece a tela ", labelKey: "guestAccess.blocked.title", after: ": nela você exporta as suas anotações e esboços em Word. Para voltar a entrar, peça a ele que libere o seu usuário." },

@@ -88,3 +88,15 @@ describe("regra: tudo o que foi preenchido aparece nas telas de consulta", () =>
   });
 });
 
+import { elderInfoMissing, fieldMeetingInfoMissing } from "./visit-details";
+describe("aviso discreto de informações não fornecidas", () => {
+  it("campo pedido vazio conta; campo não pedido não conta", () => {
+    expect(elderInfoMissing("studies", { acompanhante: "Maria", meeting_point: "", contact_phone: "" }, { studies: ["acompanhante"] })).toBe(false);
+    expect(elderInfoMissing("studies", { acompanhante: "Maria", meeting_point: "", contact_phone: "9" }, {})).toBe(true);
+    expect(elderInfoMissing("meals", { host_name: "—", location: "x", contact_phone: "9" })).toBe(true);
+  });
+  it("reunião de campo: local e campos pedidos da linha", () => {
+    expect(fieldMeetingInfoMissing({ meeting_location: "Salão", closing_prayer: "João", requested_fields: ["closing_prayer"] })).toBe(false);
+    expect(fieldMeetingInfoMissing({ meeting_location: "Salão", closing_prayer: "João", requested_fields: null })).toBe(true);
+  });
+});

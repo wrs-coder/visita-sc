@@ -2762,7 +2762,21 @@
       "unblockByUser": "Liberar um usuário",
       "unblocked": "Usuário liberado. O ancião já pode se identificar de novo.",
       "unblockNotFound": "Este usuário não está bloqueado nesta congregação.",
-      "unblockFail": "Não foi possível liberar. Confira a internet."
+      "unblockFail": "Não foi possível liberar. Confira a internet.",
+      "waitingTitle": "Aguardando aprovação",
+      "approve": "Aprovar",
+      "refuse": "Recusar",
+      "approveAll": "Aprovar todos",
+      "confirmRefuse": "Recusar este pedido?",
+      "confirmRefuseDesc": "{{name}} (JW Hub: {{user}}) não terá acesso. Ele poderá corrigir os dados e pedir de novo.",
+      "approved_one": "Acesso aprovado",
+      "approved_other": "{{count}} acessos aprovados",
+      "refused": "Pedido recusado",
+      "pendingCard_one": "1 ancião aguarda a sua aprovação",
+      "pendingCard_other": "{{count}} anciãos aguardam a sua aprovação",
+      "pendingSee": "Ver",
+      "pendingBadge_one": "1 pedido de acesso aguardando",
+      "pendingBadge_other": "{{count}} pedidos de acesso aguardando"
     },
     "blocked": {
       "title": "Acesso desconectado",
@@ -2776,6 +2790,20 @@
       "exportFail": "Não foi possível exportar. Tente de novo.",
       "howBack": "Exportando ou não, não é possível entrar de novo com os mesmos dados. Para voltar, peça ao superintendente de circuito que libere o seu usuário do JW Hub.",
       "leave": "Sair"
+    },
+    "pending": {
+      "title": "Aguardando aprovação",
+      "refusedTitle": "Pedido não aprovado",
+      "subtitle": "Congregação {{name}}",
+      "body": "Seu pedido foi enviado ao superintendente de circuito. Avise-o e, depois que ele aprovar, toque em “Verificar agora”.",
+      "refusedBody": "O superintendente de circuito não aprovou este pedido. Confira os seus dados e peça de novo, ou fale com ele.",
+      "sent": "Enviado",
+      "check": "Verificar agora",
+      "fix": "Corrigir meus dados",
+      "askAgain": "Corrigir os dados e pedir de novo",
+      "noAuto": "Esta tela não verifica sozinha: toque no botão quando o superintendente avisar que aprovou.",
+      "wait": "Aguarde alguns segundos antes de verificar de novo.",
+      "still": "Ainda aguardando a aprovação do superintendente."
     }
   },
   "visitDetails": {

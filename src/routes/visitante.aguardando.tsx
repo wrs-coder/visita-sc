@@ -19,7 +19,7 @@ import {
 
 export const Route = createFileRoute("/visitante/aguardando")({
   validateSearch: (search: Record<string, unknown>): { c?: string } => {
-    const c = typeof search["c"] === "string" ? search["c"].toUpperCase() : "";
+    const c = typeof search["c"] === "string" || typeof search["c"] === "number" ? String(search["c"]).toUpperCase() : ""; // código só de números chega como número
     return c ? { c } : {};
   },
   head: () => ({ meta: [{ title: "Aguardando aprovação — Visita SC" }, { name: "robots", content: "noindex" }] }),
@@ -34,7 +34,7 @@ function Page() {
   const { t, i18n } = useTranslation();
   const nav = useNavigate();
   const { c } = Route.useSearch();
-  const code = c && isElderCodeShape(c) ? c : "";
+  const code = c != null && isElderCodeShape(String(c)) ? String(c) : "";
   const fnCheck = useServerFn(checkGuestApproval);
   const fnSnap = useServerFn(getGuestSnapshot);
   const [access, setAccess] = useState<GuestAccess | null>(null);

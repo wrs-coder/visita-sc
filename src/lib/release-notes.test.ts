@@ -54,7 +54,7 @@ describe("release notes por versão", () => {
     expect(releaseSectionsFor(RELEASE_NOTES, "wife").map((s) => s.title)).toEqual(["Confirmação por WhatsApp", "Mensagens com a sua assinatura", "Informações completas da semana", "Título das Anotações"]);
     expect(releaseSectionsFor(RELEASE_NOTES, "elder").map((s) => s.title)).toEqual(["Confirmação por WhatsApp", "Acesso pelo código com identificação", "Informações completas da semana", "Título das Anotações"]);
     expect(releaseSectionsFor(RELEASE_NOTES, "super").map((s) => s.title)).toEqual([
-      "Confirmação por WhatsApp", "Mensagens com a sua assinatura", "Seu telefone nas confirmações", "Informações completas da semana", "Acessos por código em Congregações", "Título das Anotações",
+      "Confirmação por WhatsApp", "Mensagens com a sua assinatura", "Seu telefone nas confirmações", "Informações completas da semana", "Acessos por código em Congregações", "Modelos atualizados chegam às visitas", "Título das Anotações",
     ]);
     expect(hasReleaseForAudience(RELEASE_NOTES, null)).toBe(false);
   });

@@ -143,6 +143,7 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         items: [
           "Ao entrar com o código da congregação, informe uma vez nome, último nome e nome de usuário do JW Hub. Os três são obrigatórios e só o superintendente de circuito vê. Nunca digite a senha do JW Hub.",
           "Segundo aparelho: no aparelho que já entra, menu ⋮ → “Entrar em outro aparelho” mostra um código de 6 dígitos e um QR Code. Cada ancião usa até 3 aparelhos.",
+          "Depois de confirmar os dados, o pedido aguarda a aprovação do superintendente de circuito. Avise-o e toque em “Verificar agora” quando ele aprovar. Quem já tinha acesso continua entrando.",
           "A senha extra de Pastoreios, Assuntos locais e Pauta não é mais pedida.",
         ],
       },
@@ -153,6 +154,7 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
           "Reunião de campo, transporte e companhia também aparecem por completo. A aba “Estudos” agora se chama “Companhia”.",
           "No Início (Agenda, Hoje e aba Visita) cada compromisso já aparece aberto, com telefone, acompanhante, local e observações, sem precisar tocar em “Mais detalhes”.",
           "As “Informações adicionais do superintendente” começam recolhidas em todas as telas: toque no título para abrir.",
+          "Quando falta algo que foi pedido aos anciãos, o cartão mostra só um aviso discreto: “Algumas informações ainda não foram fornecidas pelos anciãos”.",
           "WhatsApp no aplicativo: se a conversa não abrir, toque em “Não abriu? Tentar de outro modo”.",
         ],
       },
@@ -160,8 +162,18 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         title: "Acessos por código em Congregações", audience: ["super"],
         items: [
           "Cada congregação mostra quem entrou com o código: nome, usuário do JW Hub, aparelhos e último uso.",
+          "Novo ancião só entra depois da sua aprovação: o pedido aparece em “Aguardando aprovação”, com “Aprovar”, “Recusar” e “Aprovar todos”. Um aviso no Início e um número na pílula Congregações mostram quando há pedido.",
           "“Desconectar” tira o ancião de todos os aparelhos e bloqueia o usuário dele. Ele recebe o aviso e pode exportar as próprias anotações e esboços em Word. Para voltar, toque em “Liberar” na lista de bloqueados.",
           "Com esse controle, a senha extra dos assuntos dos anciãos deixou de existir.",
+        ],
+      },
+      {
+        title: "Modelos atualizados chegam às visitas", audience: ["super"],
+        items: [
+          "Ao salvar um modelo usado por visitas agendadas, o app pergunta se deve aplicá-lo nelas. Com “Sim”, mostra os dados afetados antes de aplicar e, depois, a confirmação do que mudou.",
+          "A visita passa a seguir o modelo novo. O que já foi preenchido em campos que continuam no modelo é mantido; o que saiu do modelo é descartado. Antes, você pode exportar em Word o que os anciãos já preencheram.",
+          "Trocar a data ou os modelos de uma visita no Itinerário mostra o mesmo alerta, e tudo o que está marcado acompanha a nova semana.",
+          "Respondeu “Não”? A visita mostra o aviso “Modelo alterado — Atualizar” no Itinerário e em Programa da visita.",
         ],
       },
       {

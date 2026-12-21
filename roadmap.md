@@ -1,4 +1,13 @@
 # Roadmap
+## Visita SC — modelos nas visitas, aviso discreto e aprovação dos anciãos (21/12) — segue 7.1.0 (61)
+- [x] Pacote 1: atualização da visita pelos modelos (salvar modelo, trocar modelo/pacote, trocar data) com pergunta, alerta dos dados afetados, exportação em Word e confirmação; aviso "Modelo alterado — Atualizar" no Itinerário, Programa da visita e Início; vale para os cinco modelos.
+- [x] Pacote 1: aviso discreto "Algumas informações ainda não foram fornecidas pelos anciãos" nas telas de consulta (campos vazios continuam ocultos).
+- [x] Pacote 2: pedido do ancião aguarda aprovação do superintendente; tela "Aguardando aprovação" só consulta no toque; "Aprovar/Recusar/Aprovar todos" em Congregações; cartão no Início e número na pílula.
+- [x] Corrigido: link/QR com código da congregação só de números não era aceito na identificação.
+- [x] Conferido a 393 px com dados de teste (apagados): troca de data, alerta, exportação, confirmação, pergunta ao salvar modelo de checklist, aviso no Itinerário, pedido/aprovação/entrada do ancião. Prévia da visita real de Rio Seco vista e cancelada (nada aplicado).
+- [ ] Wanderson: tocar em "Modelo alterado — Atualizar" em Rio Seco (e nas outras 4 visitas marcadas) e confirmar.
+- [ ] Não feito: aviso de alterações não enviadas no cartão de Sincronização (o cartão já mostra "pendente(s)"); reprodução da falha relatada pelo ancião (falta saber campo e mensagem).
+- [ ] Não conferido na tela: salvar os modelos de Programa, Campo, Reuniões e Anciãos (só Checklist), "Recusar" pedido, aviso em Programa da visita, tela de computador e aplicativo instalado.
 ## Visita SC — dados completos e ancião desconectado (21/12) — segue 7.1.0 (61)
 - [x] Pacote A: lista única de campos das reuniões (meio de semana, fim de semana, pioneiros, anciãos) em "Hoje" do acesso por código/esposa e no Resumo da Semana; presidente do fim de semana; informações do superintendente no Campo e nas Refeições do Resumo; aba "Estudos" → "Companhia" (pt/en/es).
 - [x] Pacote B: "Desconectar" bloqueia o usuário do JW Hub na congregação; tela "Acesso desconectado" com exportação em Word (zip); lista "Bloqueados" e "Liberar" em Congregações; "Remover" só um aparelho.
