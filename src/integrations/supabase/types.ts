@@ -443,6 +443,48 @@ export type Database = {
         }
         Relationships: []
       }
+      congregation_access_allowed: {
+        Row: {
+          congregation_id: string
+          created_at: string
+          full_name: string
+          id: string
+          jw_username: string
+          jw_username_key: string
+          name_keys: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          congregation_id: string
+          created_at?: string
+          full_name: string
+          id?: string
+          jw_username: string
+          jw_username_key: string
+          name_keys?: string[]
+          updated_at?: string
+        }
+        Update: {
+          congregation_id?: string
+          created_at?: string
+          full_name?: string
+          id?: string
+          jw_username?: string
+          jw_username_key?: string
+          name_keys?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "congregation_access_allowed_congregation_id_fkey"
+            columns: ["congregation_id"]
+            isOneToOne: false
+            referencedRelation: "congregations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       congregation_access_blocks: {
         Row: {
           congregation_id: string
@@ -488,6 +530,7 @@ export type Database = {
       congregation_access_devices: {
         Row: {
           approved_at: string | null
+          approved_by_list: boolean
           congregation_id: string
           created_at: string
           first_name: string
@@ -505,6 +548,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           approved_at?: string | null
+          approved_by_list?: boolean
           congregation_id: string
           created_at?: string
           first_name: string
@@ -521,6 +565,7 @@ export type Database = {
         }
         Update: {
           approved_at?: string | null
+          approved_by_list?: boolean
           congregation_id?: string
           created_at?: string
           first_name?: string
@@ -599,6 +644,7 @@ export type Database = {
       }
       congregations: {
         Row: {
+          access_list_needs_approval: boolean
           circuit_id: string | null
           created_at: string
           elder_tab_password_created_by: string | null
@@ -614,6 +660,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access_list_needs_approval?: boolean
           circuit_id?: string | null
           created_at?: string
           elder_tab_password_created_by?: string | null
@@ -628,6 +675,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          access_list_needs_approval?: boolean
           circuit_id?: string | null
           created_at?: string
           elder_tab_password_created_by?: string | null

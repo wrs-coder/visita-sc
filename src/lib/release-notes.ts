@@ -163,6 +163,8 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         items: [
           "Cada congregação mostra quem entrou com o código: nome, usuário do JW Hub, aparelhos e último uso.",
           "Novo ancião só entra depois da sua aprovação: o pedido aparece em “Aguardando aprovação”, com “Aprovar”, “Recusar” e “Aprovar todos”. Um aviso no Início e um número na pílula Congregações mostram quando há pedido.",
+          "Lista de anciãos: importe o arquivo de contatos do JW Hub (ou digite à mão) e quem estiver na lista entra aprovado na hora, mesmo com você sem internet. Só nome e usuário são guardados. Se preferir, ligue “Exigir minha aprovação mesmo para quem está na lista” na congregação.",
+          "Pedido diferente da lista mostra “Parece ser…” com o botão “Vincular”, para a pessoa não ficar duplicada.",
           "“Desconectar” tira o ancião de todos os aparelhos e bloqueia o usuário dele. Ele recebe o aviso e pode exportar as próprias anotações e esboços em Word. Para voltar, toque em “Liberar” na lista de bloqueados.",
           "Com esse controle, a senha extra dos assuntos dos anciãos deixou de existir.",
         ],

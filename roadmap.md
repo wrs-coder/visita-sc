@@ -1,4 +1,12 @@
 # Roadmap
+## Visita SC — lista prévia de anciãos (21/12) — segue 7.1.0 (61)
+- [x] Lista de anciãos por congregação: importar .csv de contatos do JW Hub ou digitar à mão; só nome completo e usuário guardados; quem está na lista entra aprovado na hora.
+- [x] Interruptor por congregação "Exigir minha aprovação mesmo para quem está na lista" (escolha do superintendente, começa desligado).
+- [x] "Parece ser…" + "Vincular" (usuário da lista ou digitado), sem duplicado; reimportação mostra novos, iguais e ausentes, com opção de remover e desconectar os ausentes.
+- [x] Conferido a 393 px em Cabiri com dados de teste (apagados): importar, entrar na hora, aguardar, vincular, interruptor, adicionar à mão, reimportar.
+- [ ] Não feito: contar no aviso do Início quem entrou pela lista (a marca "pela lista" aparece em Acessos por código).
+- [ ] Não conferido na tela: "E desconectar os aparelhos deles", usuário bloqueado na lista, "Vincular" com o usuário digitado, o arquivo real salvo nas 16 congregações (só lido: 119 anciãos, 16 congregações), computador e aplicativo instalado.
+- [ ] Wanderson: importar o arquivo real em Congregações > Lista de anciãos > Importar arquivo.
 ## Visita SC — modelos nas visitas, aviso discreto e aprovação dos anciãos (21/12) — segue 7.1.0 (61)
 - [x] Pacote 1: atualização da visita pelos modelos (salvar modelo, trocar modelo/pacote, trocar data) com pergunta, alerta dos dados afetados, exportação em Word e confirmação; aviso "Modelo alterado — Atualizar" no Itinerário, Programa da visita e Início; vale para os cinco modelos.
 - [x] Pacote 1: aviso discreto "Algumas informações ainda não foram fornecidas pelos anciãos" nas telas de consulta (campos vazios continuam ocultos).

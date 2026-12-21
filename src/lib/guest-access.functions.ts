@@ -3,6 +3,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { MAX_ALLOWED_PER_CONGREGATION, nameKeys, namesMatch } from "@/lib/elder-list";
 import { MAX_DEVICES_PER_MEMBER, PAIRING_MINUTES, cleanJwUsername, cleanName, jwUsernameKey } from "@/lib/guest-access";
 
 const codeSchema = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{4,12}$/);
@@ -43,13 +44,25 @@ export const registerGuestAccess = createServerFn({ method: "POST" })
       return { ok: false as const, reason: "full" as const, error: "Há muitos pedidos aguardando nesta congregação. Fale com o superintendente de circuito." };
     }
     if (stale.length) await supabaseAdmin.from("congregation_access_devices").delete().in("id", stale).is("approved_at", null);
+    // Lista prévia: usuário e nomes conferem com a lista do superintendente → entra aprovado na hora,
+    // a menos que ele exija aprovar todos nesta congregação. Fora disso, o pedido aguarda.
+    let byList = false;
+    if (!own?.approved_at) {
+      const [{ data: listed }, { data: setting }] = await Promise.all([
+        supabaseAdmin.from("congregation_access_allowed").select("name_keys").eq("congregation_id", cong.id).eq("jw_username_key", userKey).maybeSingle(),
+        supabaseAdmin.from("congregations").select("access_list_needs_approval").eq("id", cong.id).maybeSingle(),
+      ]);
+      byList = !!listed && !setting?.access_list_needs_approval && namesMatch(listed.name_keys ?? [], data.firstName, data.lastName);
+    }
+    const now = new Date().toISOString();
     const { error } = await supabaseAdmin.from("congregation_access_devices").upsert({
       congregation_id: cong.id, first_name: data.firstName, last_name: data.lastName, jw_username: data.jwUsername, jw_username_key: userKey,
-      key_hash: keyHash, label: data.label, platform: data.platform, last_seen_at: new Date().toISOString(), revoked_at: null,
+      key_hash: keyHash, label: data.label, platform: data.platform, last_seen_at: now, revoked_at: null,
+      ...(byList ? { approved_at: now, approved_by_list: true } : {}),
     }, { onConflict: "key_hash" });
     if (error) throw new Error("Não foi possível registrar o acesso.");
-    // A aprovação nunca é gravada aqui: aparelho novo fica aguardando; aparelho já aprovado continua aprovado.
-    return { ok: true as const, congregationName: cong.name, pending: !own?.approved_at };
+    // Sem a lista, a aprovação nunca é gravada aqui: aparelho novo fica aguardando; aparelho já aprovado continua aprovado.
+    return { ok: true as const, congregationName: cong.name, pending: !own?.approved_at && !byList };
   });
 
 /** Aparelho já liberado gera o código de 6 dígitos (5 minutos, uso único) para outro aparelho do mesmo ancião. */
@@ -131,7 +144,11 @@ export interface CodeAccessDevice {
   createdAt: string;
   /** Nulo = pedido aguardando a aprovação do superintendente. */
   approvedAt: string | null;
+  /** Entrou sozinho por estar na lista prévia. */
+  byList: boolean;
 }
+
+export interface CodeAccessAllowed { id: string; congregationId: string; fullName: string; jwUsername: string }
 
 export interface CodeAccessBlock { id: string; congregationId: string; firstName: string; lastName: string; jwUsername: string; blockedAt: string }
 
@@ -140,9 +157,9 @@ export const listCodeAccess = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     // Lido como o próprio superintendente: a regra do banco só entrega as congregações dele.
     const { data, error } = await context.supabase.from("congregation_access_devices")
-      .select("id,congregation_id,first_name,last_name,jw_username,label,platform,last_seen_at,created_at,approved_at")
+      .select("id,congregation_id,first_name,last_name,jw_username,label,platform,last_seen_at,created_at,approved_at,approved_by_list")
       .is("revoked_at", null).order("last_name").order("first_name").order("last_seen_at", { ascending: false }).limit(1000);
-    if (error) return { ok: false as const, error: "Não foi possível carregar os acessos.", devices: [] as CodeAccessDevice[], blocks: [] as CodeAccessBlock[] };
+    if (error) return { ok: false as const, error: "Não foi possível carregar os acessos.", devices: [] as CodeAccessDevice[], blocks: [] as CodeAccessBlock[], allowed: [] as CodeAccessAllowed[], needsApproval: [] as string[] };
     const { data: blockRows } = await context.supabase.from("congregation_access_blocks")
       .select("id,congregation_id,first_name,last_name,jw_username,created_at").order("last_name").order("first_name").limit(1000);
     const blocks: CodeAccessBlock[] = (blockRows ?? []).map((b) => ({
@@ -151,9 +168,13 @@ export const listCodeAccess = createServerFn({ method: "POST" })
     const devices: CodeAccessDevice[] = (data ?? []).map((r) => ({
       id: r.id, congregationId: r.congregation_id, firstName: r.first_name, lastName: r.last_name, jwUsername: r.jw_username,
       label: r.label, kind: r.platform === "web" && !/Android|iPhone|iOS|iPad/.test(r.label) ? "computer" : "phone",
-      lastSeenAt: r.last_seen_at, createdAt: r.created_at, approvedAt: r.approved_at,
+      lastSeenAt: r.last_seen_at, createdAt: r.created_at, approvedAt: r.approved_at, byList: !!r.approved_by_list,
     }));
-    return { ok: true as const, devices, blocks };
+    const { data: allowRows } = await context.supabase.from("congregation_access_allowed")
+      .select("id,congregation_id,full_name,jw_username").order("full_name").limit(2000);
+    const allowed: CodeAccessAllowed[] = (allowRows ?? []).map((a) => ({ id: a.id, congregationId: a.congregation_id, fullName: a.full_name, jwUsername: a.jw_username }));
+    const { data: strict } = await context.supabase.from("congregations").select("id").eq("superintendent_id", context.userId).eq("access_list_needs_approval", true);
+    return { ok: true as const, devices, blocks, allowed, needsApproval: (strict ?? []).map((c) => c.id) };
   });
 
 /** O ancião toca em "Verificar agora": responde só o estado do pedido deste aparelho. */
@@ -234,5 +255,115 @@ export const unblockCodeAccess = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("congregation_access_blocks").delete().eq("id", row.id);
     if (error) return { ok: false as const, reason: "fail" as const, error: "Não foi possível liberar." };
+    return { ok: true as const };
+  });
+
+// ---- Lista prévia de anciãos ----
+const listedSchema = z.object({ fullName: z.string().transform((v) => v.replace(/\s+/g, " ").trim().slice(0, 120)).pipe(z.string().min(2)), jwUsername: userSchema });
+
+async function ownCongregations(userId: string, ids: string[]) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin.from("congregations").select("id,access_list_needs_approval").eq("superintendent_id", userId).in("id", ids);
+  return data ?? [];
+}
+
+/** Salva a lista (importada ou digitada), remove quem o superintendente tirou e aprova os pedidos que conferem. */
+export const saveAccessList = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({
+    groups: z.array(z.object({
+      congregationId: z.string().uuid(),
+      elders: z.array(listedSchema).max(MAX_ALLOWED_PER_CONGREGATION).default([]),
+      removeIds: z.array(z.string().uuid()).max(200).default([]),
+      disconnectRemoved: z.boolean().default(false),
+    })).min(1).max(100),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const mine = new Map((await ownCongregations(context.userId, data.groups.map((g) => g.congregationId))).map((c) => [c.id, c]));
+    let saved = 0, removed = 0, approved = 0, disconnected = 0;
+    const now = new Date().toISOString();
+    for (const g of data.groups) {
+      const cong = mine.get(g.congregationId);
+      if (!cong) continue;
+      if (g.removeIds.length) {
+        const { data: gone } = await supabaseAdmin.from("congregation_access_allowed").delete().eq("congregation_id", cong.id).in("id", g.removeIds).select("jw_username_key");
+        removed += gone?.length ?? 0;
+        const keys = (gone ?? []).map((r) => r.jw_username_key);
+        if (g.disconnectRemoved && keys.length) {
+          const { data: off } = await supabaseAdmin.from("congregation_access_devices").update({ revoked_at: now })
+            .eq("congregation_id", cong.id).in("jw_username_key", keys).is("revoked_at", null).select("id");
+          disconnected += off?.length ?? 0;
+          if (off?.length) await supabaseAdmin.from("congregation_access_pairings").delete().in("device_id", off.map((r) => r.id));
+        }
+      }
+      const rows = new Map<string, { congregation_id: string; full_name: string; name_keys: string[]; jw_username: string; jw_username_key: string }>();
+      for (const e of g.elders) {
+        const key = jwUsernameKey(e.jwUsername);
+        rows.set(key, { congregation_id: cong.id, full_name: e.fullName, name_keys: nameKeys(e.fullName), jw_username: e.jwUsername, jw_username_key: key });
+      }
+      if (!rows.size) continue;
+      const { data: current } = await supabaseAdmin.from("congregation_access_allowed").select("jw_username_key").eq("congregation_id", cong.id);
+      const total = new Set([...(current ?? []).map((r) => r.jw_username_key), ...rows.keys()]).size;
+      if (total > MAX_ALLOWED_PER_CONGREGATION) return { ok: false as const, error: `A lista de uma congregação pode ter no máximo ${MAX_ALLOWED_PER_CONGREGATION} nomes.` };
+      const { error } = await supabaseAdmin.from("congregation_access_allowed").upsert([...rows.values()], { onConflict: "congregation_id,jw_username_key" });
+      if (error) return { ok: false as const, error: "Não foi possível salvar a lista." };
+      saved += rows.size;
+      if (cong.access_list_needs_approval) continue;
+      // Pedidos que já aguardavam e conferem com a lista entram aprovados (nunca um usuário bloqueado).
+      const { data: waiting } = await supabaseAdmin.from("congregation_access_devices").select("id,first_name,last_name,jw_username_key")
+        .eq("congregation_id", cong.id).is("approved_at", null).is("revoked_at", null).in("jw_username_key", [...rows.keys()]);
+      const { data: blocked } = await supabaseAdmin.from("congregation_access_blocks").select("jw_username_key").eq("congregation_id", cong.id);
+      const barred = new Set((blocked ?? []).map((b) => b.jw_username_key));
+      const ids = (waiting ?? []).filter((w) => !barred.has(w.jw_username_key) && namesMatch(rows.get(w.jw_username_key)?.name_keys ?? [], w.first_name, w.last_name)).map((w) => w.id);
+      if (ids.length) {
+        const { data: done } = await supabaseAdmin.from("congregation_access_devices").update({ approved_at: now, approved_by_list: true }).in("id", ids).is("approved_at", null).select("id");
+        approved += done?.length ?? 0;
+      }
+    }
+    return { ok: true as const, saved, removed, approved, disconnected };
+  });
+
+/** Liga ou desliga "exigir minha aprovação mesmo para quem está na lista" em uma congregação. Não desconecta ninguém. */
+export const setAccessListApproval = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ congregationId: z.string().uuid(), needsApproval: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: done, error } = await supabaseAdmin.from("congregations").update({ access_list_needs_approval: data.needsApproval })
+      .eq("id", data.congregationId).eq("superintendent_id", context.userId).select("id");
+    if (error || !done?.length) return { ok: false as const, error: "Não foi possível salvar a opção." };
+    return { ok: true as const };
+  });
+
+/** "Vincular": o pedido passa a ser da pessoa da lista e fica aprovado, sem criar duplicado. */
+export const linkCodeAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ deviceId: z.string().uuid(), allowedId: z.string().uuid(), keep: z.enum(["list", "typed"]) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Lidos como o próprio superintendente: só acha pedido e lista das congregações dele.
+    const [{ data: dev }, { data: entry }] = await Promise.all([
+      context.supabase.from("congregation_access_devices").select("id,congregation_id,jw_username,approved_at,revoked_at").eq("id", data.deviceId).maybeSingle(),
+      context.supabase.from("congregation_access_allowed").select("id,congregation_id,jw_username").eq("id", data.allowedId).maybeSingle(),
+    ]);
+    if (!dev || !entry || dev.congregation_id !== entry.congregation_id || dev.approved_at || dev.revoked_at) return { ok: false as const, error: "Pedido não encontrado. Atualize a lista." };
+    const username = data.keep === "list" ? entry.jw_username : dev.jw_username;
+    const key = jwUsernameKey(username);
+    const { isBlockedUser } = await import("./guest-access.server");
+    if (await isBlockedUser(dev.congregation_id, key)) return { ok: false as const, error: "Este usuário está bloqueado. Libere-o antes de vincular." };
+    const { data: same } = await supabaseAdmin.from("congregation_access_devices").select("id,approved_at")
+      .eq("congregation_id", dev.congregation_id).eq("jw_username_key", key).is("revoked_at", null).neq("id", dev.id);
+    if ((same ?? []).filter((r) => r.approved_at).length >= MAX_DEVICES_PER_MEMBER) return { ok: false as const, error: `Este ancião já usa ${MAX_DEVICES_PER_MEMBER} aparelhos.` };
+    if (data.keep === "typed" && jwUsernameKey(entry.jw_username) !== key) {
+      const { error: listError } = await supabaseAdmin.from("congregation_access_allowed").update({ jw_username: username, jw_username_key: key }).eq("id", entry.id);
+      if (listError) return { ok: false as const, error: "Outro nome da lista já usa este usuário." };
+    }
+    // Outros pedidos pendentes do mesmo usuário dão lugar a este.
+    const stale = (same ?? []).filter((r) => !r.approved_at).map((r) => r.id);
+    if (stale.length) await supabaseAdmin.from("congregation_access_devices").delete().in("id", stale).is("approved_at", null);
+    const { data: done, error } = await supabaseAdmin.from("congregation_access_devices")
+      .update({ jw_username: username, jw_username_key: key, approved_at: new Date().toISOString() }).eq("id", dev.id).is("approved_at", null).select("id");
+    if (error || !done?.length) return { ok: false as const, error: "Não foi possível vincular." };
     return { ok: true as const };
   });

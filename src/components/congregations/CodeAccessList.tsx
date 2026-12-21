@@ -2,11 +2,13 @@
 // (nome, usuário do JW Hub, aparelhos e último uso). Só o superintendente vê e desconecta.
 import { formatDistanceToNow, parseISO } from "date-fns";
 import { useState } from "react";
-import { Ban, Hourglass, Laptop, Loader2, RefreshCw, ShieldCheck, Smartphone } from "lucide-react";
+import { Ban, Hourglass, Laptop, Link2, Loader2, RefreshCw, ShieldCheck, Smartphone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { CodeAccessBlock, CodeAccessDevice } from "@/lib/guest-access.functions";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import type { CodeAccessAllowed, CodeAccessBlock, CodeAccessDevice } from "@/lib/guest-access.functions";
+import { matchRequest } from "@/lib/elder-list";
 import { getDateLocale } from "@/lib/date-locale";
 
 export interface CodeAccessMember { key: string; name: string; jwUsername: string; devices: CodeAccessDevice[] }
@@ -23,7 +25,11 @@ export function groupCodeAccess(devices: CodeAccessDevice[]): CodeAccessMember[]
   return [...map.values()];
 }
 
-export function CodeAccessList({ devices: allDevices, blocks, fromCopy, busy, onRefresh, onDisconnectMember, onRemoveDevice, onDisconnectAll, onUnblock, onDecide }: {
+export function CodeAccessList({ devices: allDevices, blocks, fromCopy, busy, onRefresh, onDisconnectMember, onRemoveDevice, onDisconnectAll, onUnblock, onDecide, allowed = [], onLink }: {
+  /** Lista prévia desta congregação: serve para sugerir a quem o pedido pertence. */
+  allowed?: CodeAccessAllowed[];
+  /** "Vincular": o pedido passa a ser da pessoa da lista, valendo o usuário escolhido. */
+  onLink?: (d: CodeAccessDevice, entry: CodeAccessAllowed, keep: "list" | "typed") => void;
   /** Todos os aparelhos da congregação; os que ainda não foram aprovados aparecem em "Aguardando aprovação". */
   devices: CodeAccessDevice[];
   /** Aprova (true) ou recusa (false) pedidos que aguardam. */
@@ -41,6 +47,7 @@ export function CodeAccessList({ devices: allDevices, blocks, fromCopy, busy, on
 }) {
   const { t, i18n } = useTranslation();
   const [release, setRelease] = useState("");
+  const [link, setLink] = useState<{ d: CodeAccessDevice; entry: CodeAccessAllowed; keep: "list" | "typed" } | null>(null);
   const waiting = allDevices.filter((d) => !d.approvedAt);
   const devices = allDevices.filter((d) => d.approvedAt);
   const members = groupCodeAccess(devices);
@@ -73,6 +80,21 @@ export function CodeAccessList({ devices: allDevices, blocks, fromCopy, busy, on
                   <div className="truncate font-medium">{`${d.firstName} ${d.lastName}`.trim()}</div>
                   <div className="truncate text-xs text-muted-foreground">JW Hub: <span className="font-mono">{d.jwUsername}</span> · {askedWhen(d.createdAt)}</div>
                   {d.label && <div className="truncate text-xs text-muted-foreground">{d.label}</div>}
+                  {(() => {
+                    const m = matchRequest(d, allowed);
+                    if (!m) return null;
+                    if (m.kind === "listed") return <div className="mt-1 text-xs font-medium text-primary">{t("guestAccess.list.inList")}</div>;
+                    return (
+                      <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-muted px-2 py-1.5 text-xs">
+                        <span className="min-w-0">{t("guestAccess.list.looksLike", { name: m.entry.fullName, user: m.entry.jwUsername })}</span>
+                        {onLink && (
+                          <Button type="button" variant="outline" size="sm" className="h-9 shrink-0 rounded-full" disabled={busy !== null || fromCopy} onClick={() => setLink({ d, entry: m.entry, keep: "list" })}>
+                            <Link2 className="mr-1 h-3.5 w-3.5" />{t("guestAccess.list.link")}
+                          </Button>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <Button type="button" variant="outline" className="h-10 rounded-full" disabled={busy !== null || fromCopy} onClick={() => onDecide([d], false)}>
@@ -99,7 +121,7 @@ export function CodeAccessList({ devices: allDevices, blocks, fromCopy, busy, on
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-1">
                 <div className="min-w-0">
                   <div className="truncate font-medium">{m.name}</div>
-                  <div className="truncate text-xs text-muted-foreground">JW Hub: <span className="font-mono">{m.jwUsername}</span> · {t("guestAccess.sc.count", { count: m.devices.length })}</div>
+                  <div className="truncate text-xs text-muted-foreground">JW Hub: <span className="font-mono">{m.jwUsername}</span> · {t("guestAccess.sc.count", { count: m.devices.length })}{m.devices.some((d) => d.byList) ? ` · ${t("guestAccess.list.byList")}` : ""}</div>
                 </div>
                 <Button type="button" variant="outline" size="sm" className="h-9 shrink-0 rounded-full" disabled={busy !== null || fromCopy} onClick={() => onDisconnectMember(m)}>
                   {busy === `m:${m.key}` ? <Loader2 className="h-4 w-4 animate-spin" /> : t("guestAccess.sc.disconnect")}
@@ -156,6 +178,28 @@ export function CodeAccessList({ devices: allDevices, blocks, fromCopy, busy, on
           </label>
           <Button type="submit" variant="outline" className="h-10 rounded-full" disabled={busy !== null || fromCopy || !release.trim()}>{t("guestAccess.sc.unblock")}</Button>
         </form>
+      )}
+      {link && (
+        <Dialog open onOpenChange={(v) => { if (!v) setLink(null); }}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader><DialogTitle>{t("guestAccess.list.linkTitle", { name: link.entry.fullName })}</DialogTitle></DialogHeader>
+            <p className="text-sm text-muted-foreground">{t("guestAccess.list.linkDesc", { name: `${link.d.firstName} ${link.d.lastName}`.trim() })}</p>
+            <div className="space-y-2" role="radiogroup" aria-label={t("guestAccess.list.linkWhich")}>
+              <div className="text-xs uppercase tracking-wider text-muted-foreground">{t("guestAccess.list.linkWhich")}</div>
+              {(["list", "typed"] as const).map((k) => (
+                <button key={k} type="button" role="radio" aria-checked={link.keep === k} onClick={() => setLink({ ...link, keep: k })}
+                  className={`grid min-h-11 w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm ${link.keep === k ? "border-primary bg-primary/5" : ""}`}>
+                  <span className={`h-4 w-4 rounded-full border-2 ${link.keep === k ? "border-primary bg-primary" : "border-muted-foreground"}`} />
+                  <span className="min-w-0"><span className="font-mono">{k === "list" ? link.entry.jwUsername : link.d.jwUsername}</span> <span className="text-muted-foreground">({k === "list" ? t("guestAccess.list.fromList") : t("guestAccess.list.typed")})</span></span>
+                </button>
+              ))}
+            </div>
+            <DialogFooter className="grid grid-cols-2 gap-2">
+              <Button type="button" variant="outline" className="h-11 rounded-full" onClick={() => setLink(null)}>{t("common.cancel")}</Button>
+              <Button type="button" className="h-11 rounded-full" onClick={() => { onLink?.(link.d, link.entry, link.keep); setLink(null); }}>{t("guestAccess.list.link")}</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
     </section>
   );
