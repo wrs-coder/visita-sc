@@ -4,6 +4,7 @@
 
 - Nos Esboços, a segunda linha do topo reúne diminuir/aumentar o texto, desvio do tempo, ajustes da pílula de tempo e recolher os tópicos. Ela fica sempre visível.
 - A mesma linha aparece nos Esboços dos anciãos e na nota aberta em tela cheia pelo Início. Nas Anotações, o zoom divide a primeira linha com o título e o botão de fechar.
+- Nos discursos e nas considerações de campo, o título aparece no topo e novamente dentro do botão (i), causando a repetição observada.
 - O cronômetro principal já tem seu próprio comando para recolher os botões. Ele é separado dessa linha e não precisa mudar.
 
 ## Prévia visual
