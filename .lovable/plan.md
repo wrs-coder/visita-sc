@@ -1,4 +1,9 @@
-# Aprovação do superintendente para o acesso dos anciãos por código
+# Ordem de entrega (dois pacotes)
+
+- Pacote 1 (urgente, a visita de Rio Seco começa amanhã): Parte 3 (modelos atualizados não chegam à visita) e Parte 2 (Companhia e Reunião de campo nas telas de consulta).
+- Pacote 2: Parte 1 (aprovação do superintendente para o acesso dos anciãos por código).
+
+# Parte 1 — Aprovação do superintendente para o acesso dos anciãos por código
 
 ## O que eu acho da ideia
 
@@ -163,3 +168,66 @@ O que não consegui confirmar daqui: se você digitou esses dados em algum apare
 
 - `visit-details.ts`: opção para manter linhas vazias (`keepEmpty`) nas listas de Companhia e Reunião de campo, respeitando `requested_fields` (campo não pedido continua oculto); `InfoList` mostra o marcador; texto de Compartilhar, PDF e mensagens de WhatsApp continuam sem linhas vazias.
 - Sem mudança no banco para esta parte.
+
+# Parte 3 — Modelos atualizados não chegam à visita (Rio Seco)
+
+## O que encontrei (conferido no banco de dados e no código)
+
+Sim, há uma falha, e ela explica também a Parte 2.
+
+- A visita guarda uma cópia do modelo, feita quando ele foi aplicado. A cópia de Rio Seco é de 28/10. Você alterou os modelos "RioSeco" em 20/12 (Campo às 18:17, Programa às 18:30, Reuniões às 18:19) e a visita não recebeu nada.
+- Exemplo real: no modelo, sexta à tarde agora é "Estudos e revisitas"; na visita continua "Telefone". Os "campos pedidos aos anciãos" do modelo novo também não chegaram às linhas da visita, por isso Programa da visita mostra os campos antigos.
+- O aviso "há modelo alterado para esta visita" nunca foi criado: ele só funciona para modelos presos a uma congregação, e os seus modelos não são presos a nenhuma. Por isso você não viu aviso algum.
+- Mesmo salvando a visita de novo no Itinerário, a reaplicação só acrescenta o que falta: um dia e turno que já existe fica com modalidade e horário antigos.
+- Em 21/12 às 16:04 foi criada à mão uma segunda Reunião de campo para quarta 23/12 de manhã, sem horário, duplicando a que já existia.
+
+O que não consegui confirmar: qual foi a falha que o ancião viu ao preencher. Não há erro registrado no servidor. Preciso saber o campo e a mensagem, ou reproduzo no passo 1.
+
+## Como vai funcionar
+
+```text
+┌───────────────────────────────┐
+│ Modelo "RioSeco" salvo ✓      │
+├───────────────────────────────┤
+│ 1 visita usa este modelo:     │
+│ ☑ Rio Seco · 22–27/12         │
+│                               │
+│ O que muda na visita:         │
+│ • Sex tarde: Telefone →       │
+│   Estudos e revisitas         │
+│ • Campos pedidos aos anciãos  │
+│ • Informações do superintend. │
+│                               │
+│ O que nunca muda:             │
+│ • O que já foi preenchido     │
+│                               │
+│ [ Agora não ] [ Atualizar ]   │
+└───────────────────────────────┘
+```
+
+- Ao salvar um modelo, o aplicativo mostra as visitas não encerradas que usam aquele modelo e oferece atualizá-las.
+- "Agora não" deixa um aviso na visita ("Modelo alterado — Atualizar"), em Programa da visita e no Itinerário.
+- Regra da atualização: o que é do modelo (modalidade, horário, campos pedidos, informações do superintendente, dias e turnos) passa a seguir o modelo novo; o que foi preenchido na visita (local, território, dirigentes, oração, nomes, telefones, observações) nunca é apagado nem trocado.
+- Dia ou turno que saiu do modelo: se está vazio na visita, é removido; se tem algo preenchido, fica e aparece marcado "fora do modelo" para você decidir.
+- Vale para os cinco modelos: Programa, Campo, Reuniões e discursos, Checklist e Programa dos anciãos.
+
+## Passos
+
+1. Reproduzir na prévia, em Rio Seco, o preenchimento de um ancião em cada aba e ler o erro; corrigir a causa encontrada.
+2. Fazer a lista de visitas afetadas olhar o modelo que cada visita usa, e não a congregação do modelo.
+3. Atualização da visita pela regra acima, com a prévia do que muda, para os cinco modelos.
+4. Aviso "Modelo alterado — Atualizar" em Programa da visita e no Itinerário.
+5. Remover a Reunião de campo duplicada de 23/12 (vazia) de Rio Seco, com a sua confirmação.
+6. Testes da regra: preenchido nunca muda; estrutura segue o modelo; linha vazia fora do modelo sai; linha preenchida fora do modelo fica.
+7. Conferir no celular e no computador; Ajuda, novidades e texto da Play Store.
+
+## Para a visita de amanhã, antes do pacote
+
+Abra a visita de Rio Seco no Itinerário e salve de novo: os campos pedidos aos anciãos passam a seguir o modelo novo. A modalidade de sexta à tarde precisa ser trocada à mão em Programa da visita.
+
+## Detalhes técnicos
+
+- `template-propagation.server.ts`: `recordTemplateChanged` sai cedo quando o modelo não tem `congregation_id` e busca visitas por congregação; passa a buscar por `visits.template_id`, `field_meeting_template_id`, `meeting_talk_template_id`, `checklist_template_id` e `elder_program_template_id`, com `end_date >= hoje` (hoje usa `start_date > hoje`, o que exclui a visita em andamento).
+- `applyFieldMeetingTemplateForVisit` e `applyTemplateToVisit` são só de inclusão por dia e turno; ganham um modo "atualizar" que separa colunas do modelo das colunas preenchidas. O modo atual continua para a criação da visita.
+- Nova função de prévia (somente leitura) que devolve as diferenças por visita; reutilizada pelo diálogo e pelo aviso.
+- Sem tabela nova: `visit_pending_updates` já existe.
