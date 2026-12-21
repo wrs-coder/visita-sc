@@ -1,4 +1,12 @@
 # Roadmap
+## Analisador — versão 41 (21/12)
+- [x] Importação de .json (Hourglass / Circuit Manager) e .xml: botão "Confirmar" voltou a funcionar (o aviso atrasado de janela fechada cancelava a etapa seguinte).
+- [x] Novo modelo de planilhas Excel (S-21-TPO e S-88-TPO compactos): cartões por ano, totais "TOTAL GERAL DE …" e assistência; arquivo "g1.xlsx" sugere a pasta "Grupo 1".
+- [x] Proteção contra versão antiga: conferência de versão ao abrir, limpeza automática da cópia do programa, faixa "Nova versão disponível", "Buscar atualização" e número da versão em Ferramentas.
+- [x] Conferido no navegador (393 px e computador): arquivo real do Hourglass (34 cartões), as cinco planilhas reais (40 cartões, totais e assistência), faixas de atualização, Conversor abrindo.
+- [ ] Não conferido: instalação antiga (versão 40) subindo para a 41 num navegador real e depois sem internet; botões da pergunta "Vincular cartões de anos diferentes?" após importar; conversão de um arquivo no Conversor.
+- [ ] Não feito: sugerir o grupo pelo nome da aba da planilha (só pelo nome do arquivo).
+- [ ] Wanderson: publicar o site para o Analisador 41 chegar aos usuários (lembrando que o site leva junto a 7.1.0 do Visita SC).
 ## Visita SC — lista prévia de anciãos (21/12) — segue 7.1.0 (61)
 - [x] Lista de anciãos por congregação: importar .csv de contatos do JW Hub ou digitar à mão; só nome completo e usuário guardados; quem está na lista entra aprovado na hora.
 - [x] Interruptor por congregação "Exigir minha aprovação mesmo para quem está na lista" (escolha do superintendente, começa desligado).

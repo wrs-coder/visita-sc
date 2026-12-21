@@ -178,7 +178,7 @@
       var vd = xml(await vf.async('string'));
       elements(vd, 'ClientData').filter(function (c) { return c.getAttribute('ObjectType') === 'Checkbox'; }).forEach(function (c) {
         var anchor = localText(c, 'Anchor').split(',').map(Number); if (anchor.length !== 8) return;
-        controls[sh.getAttribute('name')].push({ c: anchor[0], r: anchor[2], checked: localText(c, 'Checked') === '1' });
+        controls[sh.getAttribute('name')].push({ c: anchor[0], r: anchor[2], co: anchor[1], ro: anchor[3], checked: localText(c, 'Checked') === '1' });
       });
     }
     return { wb: wb, controls: controls };

@@ -1,4 +1,5 @@
 (function () {
+  window.ANALISADOR_BUILD = 41;
   var A = window.Analisador, S = window.S21;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -105,6 +106,7 @@
   }
   // ---------- importação com conferência: tudo é lido para uma área temporária; a análise só muda ao confirmar ----------
   function badWhy(e) { return e && e.message ? String(e.message) : "Arquivo não reconhecido"; }
+  var STALE_IMPORT = "Esta importação não está mais aberta. Importe o arquivo de novo.";
   var BAD_DATA = "não é .json do Circuit Manager/Hourglass nem .xml do TSWin";
   function newStage() { return { cards: [], specials: [], bad: [] }; }
   async function stageFiles(files, area, inactive, st) {
@@ -177,7 +179,7 @@
   function noteIssues(bad) { var had = !!state.importIssues; state.importIssues = bad && bad.length ? cleanIssues({ at: today(), items: bad }) : null; if (had || state.importIssues) touch(); }
   /** Confirma a importação: só aqui a análise muda, depois da cópia de recuperação. */
   function applyImport() {
-    var job = staged; if (!job) return; staged = null;
+    var job = staged; if (!job) { if ($("sheet").open) $("sheet").close(); say(STALE_IMPORT); return; } staged = null;
     if ($("sheet").open) $("sheet").close();
     protect("importação"); importWarns = []; importInfo = [];
     job.st.specials.forEach(placeSpecial);
@@ -1261,8 +1263,13 @@
   function dropAutoEmpty() { state.groups = state.groups.filter(function (g) { return !A.autoEmptyGroup(g, state.cards, state.done); }); }
   function defaultArea() { return state.active === "all" || state.active === "rp" || state.active === "docs" ? (A.sortGroups(state.groups)[0] && A.sortGroups(state.groups)[0].id) : state.active; }
   var importArea = null;
+  /** Planilha solta chamada "g1.xlsx", "Grupo 02.xlsx"… já chega sugerindo a pasta "Grupo N" (editável na conferência). */
+  function namedByFile(i) {
+    var s = String(i.path || "").split("/").filter(Boolean), m = s.length === 1 ? /^(?:g|gr|grupo)[\s_.-]*0*(\d{1,2})\.xlsx$/i.exec(s[0]) : null;
+    return m ? { path: "Grupo " + (+m[1]) + "/" + s[0], file: i.file } : i;
+  }
   async function previewImport(items, area) {
-    var groups = A.folderGroups(items), bad = [], extras = [];
+    var groups = A.folderGroups(area ? items : items.map(namedByFile)), bad = [], extras = [];
     var data = items.filter(function (i) { return isData(i.path); });
     for (var d = 0; d < data.length; d++) {
       try {
@@ -1337,7 +1344,7 @@
     showSheet();
   }
   function concludeLink(merge) {
-    var job = pendingLink; if (!job) return;
+    var job = pendingLink; if (!job) { if ($("sheet").open) $("sheet").close(); say("Esta conferência não está mais aberta. Use Ferramentas › Unir publicadores."); return; }
     var picked = [];
     if (merge) $("sheetBody").querySelectorAll("[data-linkcheck]:checked").forEach(function (box) { picked.push(Number(box.dataset.linkcheck)); });
     pendingLink = null;
@@ -1896,6 +1903,14 @@
     $("saveState").classList.toggle("bad", st === "failed");
     $("saveWarn").hidden = st !== "failed";
   }
+  /** Grava já o que estiver pendente (usado antes de recarregar para atualizar). Nunca apaga nada. */
+  function flushSave() {
+    if (!saveT) return Promise.resolve();
+    clearTimeout(saveT); saveT = null;
+    var d = JSON.parse(JSON.stringify(snapshot()));
+    return store.put(d).then(function () { setSave("saved"); }, function () { try { localStorage.setItem(LS_KEY, JSON.stringify(d)); setSave("saved"); } catch (e) { setSave("failed"); } });
+  }
+  window.AnalisadorApp = { empty: function () { return noData(); }, flush: flushSave, say: function (t) { say(t); } };
   function scheduleSave() {
     clearTimeout(saveT); setSave("saving");
     saveT = setTimeout(function () {
@@ -2319,7 +2334,8 @@
     catch (e) { throw new Error("O pacote recebido está danificado."); }
   }
   function sheetOpen(title, html) { clearInterval(dropTimer); $("sheetTitle").textContent = title; $("sheetBody").innerHTML = html; showSheet(); }
-  $("sheet").addEventListener("close", function () { clearInterval(dropTimer); dropStopCam(); finishClosedLink(); cancelStaged(); });
+  // O "close" do <dialog> chega atrasado: se a janela já reabriu para a etapa seguinte, a etapa nova não pode ser cancelada por ele.
+  $("sheet").addEventListener("close", function () { if ($("sheet").open) return; clearInterval(dropTimer); dropStopCam(); finishClosedLink(); cancelStaged(); });
   $("dropOut").addEventListener("click", function () {
     if (!state.cards.length) { say("Adicione cartões antes de enviar."); return; }
     sheetOpen("📡 Enviar sem fio", '<p class="muted small">O pacote é criptografado neste aparelho; o servidor não consegue ler. Vale 10 minutos e uma única leitura.</p>' +
