@@ -238,7 +238,42 @@ Depois de aplicar, a confirmação do que foi alterado:
 └───────────────────────────────┘
 ```
 
-- Ao salvar um modelo usado por várias visitas, o mesmo alerta lista cada visita, com caixa de seleção.
+- Ao salvar um modelo usado por visitas agendadas, o aplicativo pergunta primeiro e só mostra os detalhes se a resposta for "Sim":
+
+```text
+┌───────────────────────────────┐
+│ Modelo "RioSeco" salvo ✓      │
+├───────────────────────────────┤
+│ Aplicar este modelo nas       │
+│ próximas visitas que o usam?  │
+│                               │
+│ ☑ Rio Seco · 22–27/12         │
+│ ☑ Funda 01 · 26–31/01         │
+│                               │
+│ [ Não ]            [ Sim ]    │
+└───────────────────────────────┘
+        │ Sim
+        ▼
+┌───────────────────────────────┐
+│ ⚠ Dados afetados              │
+├───────────────────────────────┤
+│ Rio Seco · 22–27/12           │
+│  Muda: Sex tarde → Estudos    │
+│  Descarta: "Dirigentes" de    │
+│  Sex tarde (João Silva)       │
+│ Funda 01 · 26–31/01           │
+│  Nada preenchido é afetado    │
+│                               │
+│ [ ⬇ Exportar o que os anciãos │
+│     já preencheram ]          │
+│                               │
+│ [ Cancelar ]   [ Aplicar ]    │
+└───────────────────────────────┘
+```
+
+- "Não" não muda nenhuma visita; o modelo novo só vale para visitas criadas depois.
+- "Exportar" gera um arquivo Word com tudo o que os anciãos já preencheram nas visitas marcadas, por visita e por aba, antes de qualquer descarte. Na troca de data ou de modelo de uma única visita o mesmo botão aparece no alerta.
+- A exportação é opcional: "Aplicar" funciona com ou sem ela.
 - Se você fechar sem atualizar, a visita mostra o aviso "Modelo alterado — Atualizar" em Programa da visita e no Itinerário. Nada é aplicado sem a sua confirmação.
 - Vale para os cinco modelos: Programa, Campo, Reuniões e discursos, Checklist e Programa dos anciãos.
 - Sem internet, a troca fica guardada e o alerta aparece quando a conexão voltar, antes de aplicar.
@@ -248,7 +283,7 @@ Depois de aplicar, a confirmação do que foi alterado:
 1. Reproduzir na prévia, em Rio Seco, o preenchimento de um ancião em cada aba e ler o erro; corrigir a causa encontrada.
 2. Fazer a lista de visitas afetadas olhar o modelo que cada visita usa, e não a congregação do modelo, incluindo a visita em andamento.
 3. Regra única de atualização (manter o que é igual, descartar o que saiu do modelo) para os cinco modelos e para a troca de data.
-4. Alerta antes de aplicar e confirmação depois, com o resumo do que mudou.
+4. Pergunta ao salvar o modelo, alerta com os dados afetados, exportação em Word do que os anciãos preencheram e confirmação depois, com o resumo do que mudou.
 5. Aviso "Modelo alterado — Atualizar" em Programa da visita e no Itinerário.
 6. Testes da regra: campo igual mantém o preenchido; campo fora do modelo novo é descartado; estrutura segue o modelo; troca de data mantém o preenchido no mesmo dia da semana; nada é aplicado sem confirmação.
 7. Conferir no celular e no computador; Ajuda, novidades e texto da Play Store.
@@ -264,4 +299,5 @@ Abra a visita de Rio Seco no Itinerário e salve de novo: os campos pedidos aos 
 - A troca de data em `_app.configuracoes.tsx` passa pelo mesmo caminho, deslocando as linhas pela diferença de dias.
 - O resumo aplicado é devolvido pelo servidor (alterados, mantidos, descartados) e mostrado na confirmação; o descartado sai pelo caminho normal de exclusão, que já registra em `sync_tombstones` para os outros aparelhos.
 - Nova função de prévia (somente leitura) que devolve as diferenças por visita; reutilizada pelo diálogo e pelo aviso.
+- Exportação montada no aparelho com o gerador de Word que o aplicativo já usa (`docx-export.ts`), a partir dos dados da prévia; nenhum arquivo é guardado no servidor.
 - Sem tabela nova: `visit_pending_updates` já existe.
