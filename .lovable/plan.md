@@ -121,3 +121,45 @@ Onde o aviso aparece e onde nunca aparece:
 
 - Lista prévia: o superintendente digita antes os usuários do JW Hub dos anciãos de uma congregação, e quem estiver na lista entra aprovado na hora. Resolve o caso do superintendente sem internet.
 - "Recusar e bloquear" em um toque, para pedidos repetidos de um mesmo usuário.
+
+# Parte 2 — Companhia e Reunião de campo "sem aparecer" nas telas de consulta
+
+## O que encontrei (conferido agora no banco de dados)
+
+- As telas de consulta (Início, Agenda, Hoje, Resumo da Semana e painel por código) já leem e mostram todos os campos de Companhia e de Reunião de campo.
+- Nas suas 8 próximas visitas (Rio Seco, Sequele 05, 02 Mayé-Mayé, Funda 01, Sequele 04, Kilunda, Sequele 06 e 07) esses campos estão vazios no servidor: nenhuma Companhia tem nome, telefone ou local de encontro, e nenhuma Reunião de campo tem local, território, dirigentes ou oração. Só existem horário, modalidade, "Acompanhante para: esposa" e, em dois dias de Rio Seco, as informações do superintendente (que agora começam recolhidas).
+- A gravação funciona: em outros circuitos há 99 reuniões de campo e 80 companhias preenchidas, a última em 15/12.
+- Como hoje uma linha vazia some da tela, o resultado parece defeito: sobra só "Acompanhante para: esposa".
+
+O que não consegui confirmar daqui: se você digitou esses dados em algum aparelho e eles ficaram presos nele sem chegar ao servidor.
+
+## Passos
+
+1. Conferir a gravação de ponta a ponta na prévia: preencher uma Companhia e uma Reunião de campo de teste em Programa da visita, confirmar que chegam ao servidor e aparecem no Início, Agenda, Hoje, Resumo da Semana e painel por código, e apagar o teste. Se algo se perder no caminho, corrigir a causa antes de seguir.
+2. Nas telas de consulta, mostrar também os campos pedidos que ainda estão vazios, com o texto "não preenchido" em cinza, para ficar claro que o campo existe e falta preencher (em vez de sumir).
+3. No cartão de Sincronização, avisar quando houver alterações deste aparelho ainda não enviadas, com o número delas.
+
+```text
+┌───────────────────────────────┐
+│ 🚶 Companhia · Estudos        │
+│ Qua 23/12 · Manhã · 10:15     │
+│ Acompanhante para   Esposa    │
+│ Acompanhante     não preenchido│
+│ Telefone         não preenchido│
+│ Local de encontro não preenchido│
+└───────────────────────────────┘
+┌───────────────────────────────┐
+│ 📍 Reunião de campo · Casa    │
+│ Qua 23/12 · Manhã · 09:00     │
+│ Local            não preenchido│
+│ Território S-13  não preenchido│
+│ Dirigentes       não preenchido│
+│ Oração final     não preenchido│
+│ Informações do superintendente ▸│
+└───────────────────────────────┘
+```
+
+## Detalhes técnicos
+
+- `visit-details.ts`: opção para manter linhas vazias (`keepEmpty`) nas listas de Companhia e Reunião de campo, respeitando `requested_fields` (campo não pedido continua oculto); `InfoList` mostra o marcador; texto de Compartilhar, PDF e mensagens de WhatsApp continuam sem linhas vazias.
+- Sem mudança no banco para esta parte.
