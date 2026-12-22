@@ -9,7 +9,7 @@
  * localStorage + sincronizado entre superfícies via BroadcastChannel).
  * Tema visual configurável (semafórico ou alto contraste) via useTimerTheme.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Pause,
@@ -51,6 +51,11 @@ import {
 import { useTimerSize } from "@/lib/timer-size";
 import { TIMER_THEMES, useTimerTheme } from "@/lib/timer-theme";
 import { isSensorDismissed, resetSensorDismiss } from "@/components/notes/OutlineInactivitySensor";
+import {
+  nextTimerControlsLevel,
+  timerControlsLevelFromStorage,
+  type TimerControlsLevel,
+} from "@/lib/timer-controls";
 
 const SOUND_KEY = "visita-sc:timer-sound";
 
@@ -83,6 +88,8 @@ interface OutlineTimerProps {
   className?: string;
   /** Opções extras no fim do painel de configurações (ex.: Tempo por tópico da pauta). */
   extraSettings?: ReactNode;
+  /** Faixa do esboço exibida no primeiro nível da gaveta da tela cheia. */
+  outlineControls?: ReactNode;
 }
 
 const PRESETS_MIN = [5, 10, 15, 30, 45];
@@ -113,27 +120,37 @@ function alertColorClass(level: AlertLevel): string {
 }
 
 const CONTROLS_KEY = "visita-sc:timer-controls-collapsed";
+const CONTROLS_LEVEL_KEY = "visita-sc:timer-controls-level";
 
-export function OutlineTimer({ outlineId, variant, className, extraSettings }: OutlineTimerProps) {
+export function OutlineTimer({ outlineId, variant, className, extraSettings, outlineControls }: OutlineTimerProps) {
   const { t } = useTranslation();
   const timer = useOutlineTimer(outlineId);
   const { themeId, preset, setThemeId } = useTimerTheme();
   const size = useTimerSize();
+  const isFullscreen = variant === "fullscreen";
+  const hasOutlineControls = isFullscreen && outlineControls != null;
+  const outlineControlsId = useId();
+  const timerControlsId = useId();
   const [targetOpen, setTargetOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [customMin, setCustomMin] = useState<string>(
     String(Math.round(timer.targetSec / 60)),
   );
   const lastTapRef = useRef<number>(0);
-  const [controlsCollapsed, setControlsCollapsed] = useState(false);
+  const [controlLevel, setControlLevel] = useState<TimerControlsLevel>(isFullscreen ? 0 : 2);
   const [soundOn, setSoundOn] = useState(false);
   const [sensorOff, setSensorOff] = useState(false);
   useEffect(() => {
     try {
-      setControlsCollapsed(window.localStorage.getItem(CONTROLS_KEY) === "1");
+      setControlLevel(timerControlsLevelFromStorage(
+        window.localStorage.getItem(CONTROLS_LEVEL_KEY),
+        window.localStorage.getItem(CONTROLS_KEY),
+        hasOutlineControls,
+        isFullscreen ? 0 : 2,
+      ));
       setSoundOn(window.localStorage.getItem(SOUND_KEY) === "1");
     } catch { /* noop */ }
-  }, []);
+  }, [hasOutlineControls, isFullscreen]);
   useEffect(() => {
     if (targetOpen) setSensorOff(isSensorDismissed(outlineId));
   }, [targetOpen, outlineId]);
@@ -144,9 +161,9 @@ export function OutlineTimer({ outlineId, variant, className, extraSettings }: O
     if (next) playBeep(false);
   };
   const toggleControls = () => {
-    setControlsCollapsed((prev) => {
-      const next = !prev;
-      try { window.localStorage.setItem(CONTROLS_KEY, next ? "1" : "0"); } catch { /* noop */ }
+    setControlLevel((prev) => {
+      const next = nextTimerControlsLevel(prev, hasOutlineControls);
+      try { window.localStorage.setItem(CONTROLS_LEVEL_KEY, String(next)); } catch { /* noop */ }
       return next;
     });
   };
@@ -158,7 +175,6 @@ export function OutlineTimer({ outlineId, variant, className, extraSettings }: O
         ? `+${formatMMSS(overtimeSec)}`
         : formatMMSS(timer.remainingSec)
       : formatMMSS(timer.elapsedSec);
-  const isFullscreen = variant === "fullscreen";
   const isAuto = themeId === "auto";
 
   // Marco de aviso aberto no momento (null = nenhum).
@@ -260,15 +276,19 @@ export function OutlineTimer({ outlineId, variant, className, extraSettings }: O
     setTargetOpen(false);
   };
 
-  const controlsLabel = controlsCollapsed
-    ? t("personalOutlines.timer.showControls", { defaultValue: "Mostrar botões" })
-    : t("personalOutlines.timer.hideControls", { defaultValue: "Recolher botões" });
+  const controlsLabel = hasOutlineControls && controlLevel === 0
+    ? t("personalOutlines.timer.showOutlineControls", { defaultValue: "Mostrar controles do esboço" })
+    : hasOutlineControls && controlLevel === 1
+      ? t("personalOutlines.timer.showTimerControls", { defaultValue: "Mostrar também os controles do cronômetro" })
+      : controlLevel === 0
+        ? t("personalOutlines.timer.showControls", { defaultValue: "Mostrar botões" })
+        : t("personalOutlines.timer.hideControls", { defaultValue: "Recolher botões" });
 
   const wrapClass = cn(
-    "flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5 sm:gap-x-1.5 select-none border",
+    "select-none border border-border",
     isFullscreen
-      ? "w-full shrink-0 border-b bg-background/85 backdrop-blur px-2 sm:px-3 py-1 sm:py-1.5 justify-center min-h-8 sm:min-h-9"
-      : "min-h-7 px-1.5 rounded-md",
+      ? "flex w-full shrink-0 flex-col justify-center border-b bg-background/85 backdrop-blur"
+      : "flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5 sm:gap-x-1.5 min-h-7 px-1.5 rounded-md",
     isAuto && !isFullscreen && "bg-muted/40",
     !isAuto && preset.chipBg,
     className,
@@ -297,7 +317,10 @@ export function OutlineTimer({ outlineId, variant, className, extraSettings }: O
       role="group"
       aria-label={t("personalOutlines.timer.label", { defaultValue: "Cronômetro do esboço" })}
     >
-      <div className="flex flex-wrap items-center justify-center gap-1 min-w-0 max-w-full">
+      <div className={cn(
+        "flex flex-wrap items-center justify-center gap-1 min-w-0 max-w-full",
+        isFullscreen && "w-full px-2 sm:px-3 py-1 sm:py-1.5 pr-12 sm:pr-12 min-h-8 sm:min-h-9",
+      )}>
       <Popover open={targetOpen} onOpenChange={setTargetOpen}>
         <PopoverTrigger asChild>
           <Button
@@ -459,21 +482,58 @@ export function OutlineTimer({ outlineId, variant, className, extraSettings }: O
         type="button"
         variant="ghost"
         size="sm"
-        className={cn(iconBtnClass, "h-6 w-6")}
+        className={cn(iconBtnClass, hasOutlineControls ? "h-7 w-10 px-1" : "h-6 w-6")}
         onMouseDown={(e) => e.preventDefault()}
         onClick={toggleControls}
-        aria-expanded={!controlsCollapsed}
+        aria-expanded={controlLevel > 0}
+        aria-controls={hasOutlineControls ? `${outlineControlsId} ${timerControlsId}` : timerControlsId}
         title={controlsLabel}
         aria-label={controlsLabel}
       >
         <ChevronDown
-          className={cn("h-3.5 w-3.5 transition-transform", controlsCollapsed && "-rotate-90")}
+          className={cn(
+            "h-3.5 w-3.5 shrink-0 transition-transform",
+            controlLevel === 0 && "-rotate-90",
+            controlLevel === 2 && "rotate-180",
+          )}
         />
+        {hasOutlineControls && (
+          <span
+            className="inline-flex shrink-0 gap-0.5"
+            aria-hidden="true"
+            data-testid="timer-controls-level"
+            data-level={controlLevel}
+          >
+            {[1, 2].map((level) => (
+              <span
+                key={level}
+                className={cn(
+                  "h-1 w-1 rounded-full border border-current",
+                  controlLevel >= level ? "bg-current" : "bg-transparent opacity-40",
+                )}
+              />
+            ))}
+          </span>
+        )}
       </Button>
       </div>
 
+      {hasOutlineControls && (
+        <div
+          id={outlineControlsId}
+          className={cn("w-full min-w-0 border-t border-border", controlLevel < 1 && "hidden")}
+        >
+          {outlineControls}
+        </div>
+      )}
+
       <div
-        className={cn("flex items-center justify-center gap-1 shrink-0", controlsCollapsed && "hidden")}
+        id={timerControlsId}
+        className={cn(
+          "flex items-center justify-center gap-1 shrink-0",
+          isFullscreen && "w-full border-t border-border px-2 py-0.5",
+          controlLevel !== 2 && "hidden",
+        )}
       >
       <Button
         type="button"

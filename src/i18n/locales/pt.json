@@ -1768,7 +1768,9 @@
       "overtimeTitle_other": "Você passou {{count}} minutos",
       "overtimeDesc": "Você já ultrapassou o tempo escolhido.",
       "showControls": "Mostrar botões",
-      "hideControls": "Recolher botões"
+      "hideControls": "Recolher botões",
+      "showOutlineControls": "Mostrar controles do esboço",
+      "showTimerControls": "Mostrar também os controles do cronômetro"
     },
     "editor": {
       "collapseMeta": "Minimizar cabeçalho",

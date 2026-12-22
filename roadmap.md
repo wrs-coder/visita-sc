@@ -1,8 +1,9 @@
 # Roadmap
-## Visita SC — faixa única e Término (21/12) — segue 7.1.0 (61)
-- [x] Remover faixa vazia e setas; zoom e (i) diretos, único fechar superior, título sem repetição.
+## Visita SC — gaveta em duas etapas e Término (22/12) — segue 7.1.0 (61)
+- [x] A seta abre primeiro os controles do esboço, depois os do cronômetro e então recolhe tudo; dois pontinhos indicam os níveis sem cobrir o texto.
+- [x] Faixas recolhidas não ocupam altura; (i) após aumentar a letra, único fechar superior, título sem repetição e escolha lembrada no aparelho.
 - [x] Término inicia/retoma e pede confirmação antes de pausar; Ajuda e traduções.
-- [x] Navegador sem imagens: 393 px e 1280 px; zoom/(i) diretos, fechar único, Término inicia/cancela/confirma pausa, Anotações e Início. 1.405 testes aprovados; tipos OK.
+- [x] Navegador sem imagens: 393 px e 1280 px, três toques, indicadores, zoom/(i) sem rolagem, faixas recolhidas, fechar único, Término e nota do Início. 1.408 testes aprovados.
 - [ ] Não conferido no acesso real dos anciãos por código; ajuste aplicado na mesma tela de leitura.
 - [ ] Aparelho físico: teste pelo Wanderson após gerar novo pacote.
 

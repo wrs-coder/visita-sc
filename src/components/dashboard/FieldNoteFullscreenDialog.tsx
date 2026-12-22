@@ -183,39 +183,8 @@ export function FieldNoteFullscreenDialog({
   const hasInfo = !!note && ((note.type ?? "field_consideration") === "field_consideration" || !!note.talk?.kind);
   const noteTitle = note?.title || t("fieldConsiderations.fields.title", { defaultValue: "Nota" });
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="p-0 gap-0 max-w-[100vw] sm:max-w-[100vw] w-screen h-[100dvh] sm:h-[100dvh] flex flex-col rounded-none overflow-hidden bar-top bar-bottom safe-x-landscape"
-        onPointerDownOutside={(e) => {
-          // Não fechar o diálogo quando o usuário interage com o
-          // popover de versículos bíblicos (Radix portala para fora
-          // do DialogContent, então a interação é vista como "outside").
-          const target = e.target as HTMLElement | null;
-          if (target?.closest("[data-radix-popper-content-wrapper]")) {
-            e.preventDefault();
-          }
-        }}
-        onInteractOutside={(e) => {
-          const target = e.target as HTMLElement | null;
-          if (target?.closest("[data-radix-popper-content-wrapper]")) {
-            e.preventDefault();
-          }
-        }}
-        onFocusOutside={(e) => {
-          const target = e.target as HTMLElement | null;
-          if (target?.closest("[data-radix-popper-content-wrapper]")) {
-            e.preventDefault();
-          }
-        }}
-      >
-        {showTimer && note && (
-          <>
-            <OutlineTimer outlineId={note.id} variant="fullscreen" className="pr-12 sm:pr-12" />
-            <OutlineInactivitySensor outlineId={note.id} />
-          </>
-        )}
-      <div className={`border-b px-2 py-1 min-w-0 shrink-0 flex items-center gap-1 ${!showTimer ? "pr-12" : ""}`}>
+  const outlineControls = (
+      <div className={`px-2 py-1 min-w-0 shrink-0 flex items-center gap-1 ${!showTimer ? "border-b pr-12" : ""}`}>
         {hasInfo && <DialogTitle className="sr-only">{noteTitle}</DialogTitle>}
         {!hasInfo && <DialogTitle className="text-sm font-semibold truncate flex-1 min-w-0 m-0">{noteTitle}</DialogTitle>}
                     <Button
@@ -245,6 +214,40 @@ export function FieldNoteFullscreenDialog({
         {note && hasInfo && <FieldNoteInfoButton note={note} onSync={onSync} syncing={syncing} />}
         <div ref={setFsSlot} className="min-w-0 flex-1 flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" />
       </div>
+  );
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className="p-0 gap-0 max-w-[100vw] sm:max-w-[100vw] w-screen h-[100dvh] sm:h-[100dvh] flex flex-col rounded-none overflow-hidden bar-top bar-bottom safe-x-landscape"
+        onPointerDownOutside={(e) => {
+          // Não fechar o diálogo quando o usuário interage com o
+          // popover de versículos bíblicos (Radix portala para fora
+          // do DialogContent, então a interação é vista como "outside").
+          const target = e.target as HTMLElement | null;
+          if (target?.closest("[data-radix-popper-content-wrapper]")) {
+            e.preventDefault();
+          }
+        }}
+        onInteractOutside={(e) => {
+          const target = e.target as HTMLElement | null;
+          if (target?.closest("[data-radix-popper-content-wrapper]")) {
+            e.preventDefault();
+          }
+        }}
+        onFocusOutside={(e) => {
+          const target = e.target as HTMLElement | null;
+          if (target?.closest("[data-radix-popper-content-wrapper]")) {
+            e.preventDefault();
+          }
+        }}
+      >
+        {showTimer && note ? (
+          <>
+            <OutlineTimer outlineId={note.id} variant="fullscreen" outlineControls={outlineControls} />
+            <OutlineInactivitySensor outlineId={note.id} />
+          </>
+        ) : outlineControls}
 
         {note?.attachments && note.attachments.length > 0 && (
           <OutlineAttachmentsBar attachments={note.attachments} readOnly strip />

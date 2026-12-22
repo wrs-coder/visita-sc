@@ -2965,12 +2965,8 @@ export function FullscreenOutline({
     </Button>
   );
 
-  return (
-    <div data-back-closable role="dialog" aria-modal="true" aria-label={t("personalOutlines.fullscreen.enter")} className="webkit-stable-layer fixed inset-0 z-[100] bg-background flex flex-col w-screen max-w-full overflow-x-hidden overscroll-x-none bar-top bar-bottom safe-x-landscape">
-      {closeButton}
-      {showTimer && <OutlineTimer outlineId={note.id} variant="fullscreen" className="pr-12 sm:pr-12" />}
-      {showTimer && <OutlineInactivitySensor outlineId={note.id} />}
-      <div className={`border-b px-2 py-1 min-w-0 shrink-0 flex items-center gap-1 ${!showTimer ? "pr-12" : ""}`}>
+  const outlineControls = (
+      <div className={`px-2 py-1 min-w-0 shrink-0 flex items-center gap-1 ${!showTimer ? "border-b pr-12" : ""}`}>
         {!hasInfo && <h2 className="text-sm font-semibold truncate flex-1 min-w-0">{note.title || t("fieldConsiderations.fields.title")}</h2>}
                   <Button
                     type="button"
@@ -2999,6 +2995,15 @@ export function FullscreenOutline({
         {hasInfo && <FieldNoteInfoButton note={note} onSync={syncInfo?.run} syncing={syncInfo?.syncing} />}
         <div ref={setFsSlot} className="min-w-0 flex-1 flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" />
       </div>
+  );
+
+  return (
+    <div data-back-closable role="dialog" aria-modal="true" aria-label={t("personalOutlines.fullscreen.enter")} className="webkit-stable-layer fixed inset-0 z-[100] bg-background flex flex-col w-screen max-w-full overflow-x-hidden overscroll-x-none bar-top bar-bottom safe-x-landscape">
+      {closeButton}
+      {showTimer ? (
+        <OutlineTimer outlineId={note.id} variant="fullscreen" outlineControls={outlineControls} />
+      ) : outlineControls}
+      {showTimer && <OutlineInactivitySensor outlineId={note.id} />}
 
       {note.attachments && note.attachments.length > 0 && (
         <OutlineAttachmentsBar attachments={note.attachments} readOnly strip />

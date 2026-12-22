@@ -1779,6 +1779,8 @@
       "overtimeDesc": "You have gone past the chosen time.",
       "showControls": "Show buttons",
       "hideControls": "Hide buttons",
+      "showOutlineControls": "Show outline controls",
+      "showTimerControls": "Also show timer controls",
       "sensorStartChosen": "Start {{min}} min",
       "sensorHowStart": "{{min}} min timer. How to start?",
       "sensorFromZero": "Start from zero",

@@ -1756,6 +1756,8 @@
       "overtimeDesc": "Ya superaste el tiempo elegido.",
       "showControls": "Mostrar botones",
       "hideControls": "Ocultar botones",
+      "showOutlineControls": "Mostrar controles del esbozo",
+      "showTimerControls": "Mostrar también los controles del cronómetro",
       "sensorStartChosen": "Iniciar {{min}} min",
       "sensorHowStart": "Cronómetro de {{min}} min. ¿Cómo empezar?",
       "sensorFromZero": "Empezar de cero",
