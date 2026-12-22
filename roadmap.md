@@ -1,4 +1,12 @@
 # Roadmap
+## Visita SC — gaveta em duas etapas e Término (22/12) — segue 7.1.0 (61)
+- [x] A seta abre primeiro os controles do esboço, depois os do cronômetro e então recolhe tudo; dois pontinhos indicam os níveis sem cobrir o texto.
+- [x] Faixas recolhidas não ocupam altura; (i) após aumentar a letra, único fechar superior, título sem repetição e escolha lembrada no aparelho.
+- [x] Término inicia/retoma e pede confirmação antes de pausar; Ajuda e traduções.
+- [x] Navegador sem imagens: 393 px e 1280 px, três toques, indicadores, zoom/(i) sem rolagem, faixas recolhidas, fechar único, Término e nota do Início. 1.408 testes aprovados.
+- [ ] Não conferido no acesso real dos anciãos por código; ajuste aplicado na mesma tela de leitura.
+- [ ] Aparelho físico: teste pelo Wanderson após gerar novo pacote.
+
 ## Visita SC — controles recolhíveis na tela cheia (21/12) — segue 7.1.0 (61)
 - [x] Reunir zoom, desvio, ajustes da pílula, tópicos e botão (i) em uma faixa que começa recolhida; não repetir o tema quando o (i) já o mostra.
 - [x] Aplicar nos Esboços do SC e dos anciãos, na nota do Início e nas Anotações, preservando cronômetro, tempos, textos e sincronização.

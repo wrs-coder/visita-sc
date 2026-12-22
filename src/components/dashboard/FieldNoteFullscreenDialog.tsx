@@ -1,7 +1,7 @@
 import { FieldNoteInfoButton } from "@/components/notes/FieldNoteInfoButton";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FileText, Plus, Minus, Loader2, X, ChevronDown, ChevronUp } from "lucide-react";
+import { FileText, Plus, Minus, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -64,7 +64,6 @@ export function FieldNoteFullscreenDialog({
   const [loading, setLoading] = useState(false);
 
   const [fsSlot, setFsSlot] = useState<HTMLDivElement | null>(null);
-  const [toolsOpen, setToolsOpen] = useState(false);
   const [scale, setScale] = useState<number>(() => {
     if (typeof window === "undefined") return 1;
     try {
@@ -87,7 +86,6 @@ export function FieldNoteFullscreenDialog({
 
   // Carrega nota + biblioteca ativa quando o id muda.
   useEffect(() => {
-    setToolsOpen(false);
     if (!noteId) {
       setNote(null);
       setLibrary(null);
@@ -184,34 +182,38 @@ export function FieldNoteFullscreenDialog({
 
   const hasInfo = !!note && ((note.type ?? "field_consideration") === "field_consideration" || !!note.talk?.kind);
   const noteTitle = note?.title || t("fieldConsiderations.fields.title", { defaultValue: "Nota" });
-  const toolsLabel = t(toolsOpen ? "personalOutlines.fullscreen.hideTools" : "personalOutlines.fullscreen.showTools");
-  const toolsToggle = (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      onClick={() => setToolsOpen((open) => !open)}
-      className="shrink-0 h-9 w-9"
-      title={toolsLabel}
-      aria-label={toolsLabel}
-      aria-expanded={toolsOpen}
-      aria-controls="dashboard-fullscreen-tools"
-    >
-      {toolsOpen ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
-    </Button>
-  );
-  const closeButton = (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      onClick={() => onOpenChange(false)}
-      className="shrink-0 h-9 w-9"
-      title={t("personalOutlines.fullscreen.exit", { defaultValue: "Sair da tela cheia" })}
-      aria-label={t("personalOutlines.fullscreen.exit", { defaultValue: "Sair da tela cheia" })}
-    >
-      <X className="h-5 w-5" />
-    </Button>
+
+  const outlineControls = (
+      <div className={`px-2 py-1 min-w-0 shrink-0 flex items-center gap-1 ${!showTimer ? "border-b pr-12" : ""}`}>
+        {hasInfo && <DialogTitle className="sr-only">{noteTitle}</DialogTitle>}
+        {!hasInfo && <DialogTitle className="text-sm font-semibold truncate flex-1 min-w-0 m-0">{noteTitle}</DialogTitle>}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 shrink-0 px-2"
+                      onClick={() => setScale((s) => Math.max(FS_MIN, +(s - FS_STEP).toFixed(2)))}
+                      title={t("personalOutlines.fullscreen.fontDown", { defaultValue: "Diminuir fonte" })}
+                      aria-label={t("personalOutlines.fullscreen.fontDown", { defaultValue: "Diminuir fonte" })}
+                    >
+                      <Minus className="h-4 w-4" />
+                    </Button>
+                    <span className="w-10 shrink-0 text-center text-xs tabular-nums">{Math.round(scale * 100)}%</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 shrink-0 px-2"
+                      onClick={() => setScale((s) => Math.min(FS_MAX, +(s + FS_STEP).toFixed(2)))}
+                      title={t("personalOutlines.fullscreen.fontUp", { defaultValue: "Aumentar fonte" })}
+                      aria-label={t("personalOutlines.fullscreen.fontUp", { defaultValue: "Aumentar fonte" })}
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+
+        {note && hasInfo && <FieldNoteInfoButton note={note} onSync={onSync} syncing={syncing} />}
+        <div ref={setFsSlot} className="min-w-0 flex-1 flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" />
+      </div>
   );
 
   return (
@@ -240,68 +242,12 @@ export function FieldNoteFullscreenDialog({
           }
         }}
       >
-        {showTimer && note && (
+        {showTimer && note ? (
           <>
-            <OutlineTimer outlineId={note.id} variant="fullscreen" />
+            <OutlineTimer outlineId={note.id} variant="fullscreen" outlineControls={outlineControls} />
             <OutlineInactivitySensor outlineId={note.id} />
           </>
-        )}
-        <div className="border-b px-3 sm:px-4 py-2 shrink-0 min-w-0">
-          {hasInfo && <DialogTitle className="sr-only">{noteTitle}</DialogTitle>}
-          {!hasInfo && (
-            <div className="flex items-center gap-2 min-w-0">
-              <FileText className="h-4 w-4 text-primary shrink-0" />
-              <DialogTitle className="text-sm font-semibold truncate flex-1 min-w-0 m-0">
-                {noteTitle}
-              </DialogTitle>
-              {toolsToggle}
-              {closeButton}
-            </div>
-          )}
-
-          {(hasInfo || toolsOpen) && (
-            <div className={`flex items-center gap-1 min-w-0 ${!hasInfo ? "mt-2" : ""}`}>
-              {toolsOpen ? (
-                <div id="dashboard-fullscreen-tools" className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
-                  <div className="flex w-max min-w-full items-center gap-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 shrink-0 px-2"
-                      onClick={() => setScale((s) => Math.max(FS_MIN, +(s - FS_STEP).toFixed(2)))}
-                      title={t("personalOutlines.fullscreen.fontDown", { defaultValue: "Diminuir fonte" })}
-                      aria-label={t("personalOutlines.fullscreen.fontDown", { defaultValue: "Diminuir fonte" })}
-                    >
-                      <Minus className="h-4 w-4" />
-                    </Button>
-                    <span className="w-10 shrink-0 text-center text-xs tabular-nums">{Math.round(scale * 100)}%</span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 shrink-0 px-2"
-                      onClick={() => setScale((s) => Math.min(FS_MAX, +(s + FS_STEP).toFixed(2)))}
-                      title={t("personalOutlines.fullscreen.fontUp", { defaultValue: "Aumentar fonte" })}
-                      aria-label={t("personalOutlines.fullscreen.fontUp", { defaultValue: "Aumentar fonte" })}
-                    >
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                    <div ref={setFsSlot} className="ml-auto flex shrink-0 items-center gap-1" />
-                    {note && hasInfo && <FieldNoteInfoButton note={note} onSync={onSync} syncing={syncing} />}
-                  </div>
-                </div>
-              ) : (
-                <span className="min-w-0 flex-1 px-2 text-xs text-muted-foreground">
-                  {t("personalOutlines.fullscreen.tools")}
-                </span>
-              )}
-              {hasInfo && toolsToggle}
-              {hasInfo && closeButton}
-            </div>
-          )}
-        </div>
-
+        ) : outlineControls}
 
         {note?.attachments && note.attachments.length > 0 && (
           <OutlineAttachmentsBar attachments={note.attachments} readOnly strip />
