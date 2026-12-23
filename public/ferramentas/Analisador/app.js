@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 41;
+  window.ANALISADOR_BUILD = 42;
   var A = window.Analisador, S = window.S21;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -2336,15 +2336,21 @@
   function sheetOpen(title, html) { clearInterval(dropTimer); $("sheetTitle").textContent = title; $("sheetBody").innerHTML = html; showSheet(); }
   // O "close" do <dialog> chega atrasado: se a janela já reabriu para a etapa seguinte, a etapa nova não pode ser cancelada por ele.
   $("sheet").addEventListener("close", function () { if ($("sheet").open) return; clearInterval(dropTimer); dropStopCam(); finishClosedLink(); cancelStaged(); });
-  $("dropOut").addEventListener("click", function () {
+  function openDropSend(kind) {
     if (!state.cards.length) { say("Adicione cartões antes de enviar."); return; }
-    sheetOpen("📡 Enviar sem fio", '<p class="muted small">O pacote é criptografado neste aparelho; o servidor não consegue ler. Vale 10 minutos e uma única leitura.</p>' +
-      '<div class="sheetlist"><button class="mitem" type="button" data-dropk="visitasc">Para a Pauta (Visita SC)<small>Seções e recomendações escolhidas em “Enviar para a Pauta”</small></button>' +
-      '<button class="mitem" type="button" data-dropk="analise">Análise completa<small>Abrir no Analisador de outro aparelho</small></button></div>');
-  });
+    sheetOpen(kind === "analise" ? "📡 Enviar cópia sem fio" : "📡 Enviar sem fio", '<p class="muted small">O pacote é criptografado neste aparelho; o servidor não consegue ler. Vale 10 minutos e uma única leitura.</p>' +
+      (kind ? "" : '<div class="sheetlist"><button class="mitem" type="button" data-dropk="visitasc">Para a Pauta (Visita SC)<small>Seções e recomendações escolhidas em “Enviar para a Pauta”</small></button>' +
+      '<button class="mitem" type="button" data-dropk="analise">Análise completa<small>Abrir no Analisador de outro aparelho</small></button></div>'));
+    if (kind) startDropSend(kind);
+  }
+  $("dropOut").addEventListener("click", function () { openDropSend(); });
+  $("backupDropOut").addEventListener("click", function () { openDropSend("analise"); });
   $("sheetBody").addEventListener("click", async function (e) {
     var b = e.target.closest("[data-dropk]"); if (!b) return;
-    var kind = b.dataset.dropk; $("sheetBody").innerHTML = '<p class="muted">Criptografando e enviando…</p>';
+    await startDropSend(b.dataset.dropk);
+  });
+  async function startDropSend(kind) {
+    $("sheetBody").innerHTML = '<p class="muted">Criptografando e enviando…</p>';
     try {
       var code = await sendDrop(kind), shown = code.slice(0, 3) + " " + code.slice(3);
       var url = kind === "visitasc" ? "https://visitasc.com.br/pauta-ancioes?receber=" + code : location.origin + "/ferramentas/Analisador/?receber=" + code;
@@ -2355,7 +2361,7 @@
       var tick = function () { var s = Math.max(0, Math.round((end - Date.now()) / 1000)); var el = $("dropLeft"); if (!el) return clearInterval(dropTimer); el.textContent = s ? "Válido por " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + " · uma única leitura" : "Expirado. Feche e gere outro."; if (!s) clearInterval(dropTimer); };
       tick(); dropTimer = setInterval(tick, 1000);
     } catch (err) { $("sheetBody").innerHTML = '<p class="muted">' + esc(err.message || "Não foi possível enviar.") + '</p>'; }
-  });
+  }
   $("shareOut").addEventListener("click", function () {
     if (!state.cards.length) { say("Adicione cartões antes de compartilhar."); return; }
     sheetOpen("📲 Compartilhar neste aparelho", '<div class="sheetlist"><button class="mitem" type="button" data-sharek="visitasc">Para a Pauta (Visita SC)<small>Arquivo .visitasc</small></button><button class="mitem" type="button" data-sharek="analise">Análise completa<small>Arquivo .json</small></button></div>');
@@ -2373,7 +2379,7 @@
   function dropStopCam() { camStop = true; if (camStream) camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; }
   function openReceive(pre) {
     var canScan = "BarcodeDetector" in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
-    sheetOpen("📡 Receber sem fio", '<p class="muted small">No outro aparelho: Enviar para a Pauta › Enviar sem fio › Análise completa. Precisa de internet.</p>' +
+    sheetOpen("📡 Receber sem fio", '<p class="muted small">No outro aparelho: Back-up › Enviar cópia sem fio. Precisa de internet.</p>' +
       '<video id="dropCam" playsinline muted hidden class="dropcam"></video>' +
       '<div class="droprow"><input id="dropInCode" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" aria-label="Código de 6 números" value="' + esc(pre || "") + '"><button class="btn" id="dropGo" type="button">Receber</button></div>' +
       (canScan ? '<button class="btn ghost" id="dropScan" type="button">📷 Ler QR Code</button>' : "") + '<p class="muted small" id="dropErr" role="alert"></p>');

@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=41">
-<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=41">
+<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=42">
+<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=42">
 <link rel="stylesheet" href="/ferramentas/S21_Export/document-review.css?v=7">
 </head>
 <body>
@@ -144,6 +144,7 @@
   <div class="menuhead">📤 Back-up</div>
   <p class="savestate" id="saveState" role="status">Tudo o que você faz fica guardado neste aparelho.</p>
   <button class="mitem" id="save" type="button">💾 Salvar análise (.json)<small>Cópia para outro aparelho. Neste aparelho tudo já fica guardado.</small></button>
+  <button class="mitem" id="backupDropOut" type="button">📡 Enviar cópia sem fio<small>Análise completa para abrir no Analisador de outro aparelho (precisa de internet)</small></button>
   <button class="mitem" id="circuitJson" type="button">⬇ Arquivo Circuit Manager<small>.json com publicadores, relatórios e grupos</small></button>
   <button class="mitem" id="recover" type="button" hidden>↩ Recuperação local<small id="recoverSub"></small></button>
   <p class="recnote" id="recNote">Antes de importar, trocar cartão ou abrir outra análise, o Analisador guarda aqui uma cópia de recuperação.</p>
@@ -159,7 +160,7 @@
   <div class="menuhead">🛠 Ferramentas</div>
   <button class="mitem" id="recalc" type="button">⟳ Recalcular dados<small>Também acontece sozinho ao atualizar a página (F5)</small></button>
   <button class="mitem" id="mergePeople" type="button">🔗 Unir publicadores<small>Vincule anos com nomes parecidos e a mesma data de nascimento</small></button>
-  <button class="mitem" id="updCheck" type="button">⬇ Buscar atualização<small id="buildInfo">Versão 41</small></button>
+  <button class="mitem" id="updCheck" type="button">⬇ Buscar atualização<small id="buildInfo">Versão 42</small></button>
   <button class="mitem danger" id="clear" type="button">🗑 Limpar tudo<small>Apaga grupos, cartões e anotações deste aparelho</small></button>
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
 </dialog>
@@ -195,18 +196,18 @@
 </dialog>
 
 <script src="/ferramentas/S21_Export/pdf-lib.min.js"></script>
-<script src="/ferramentas/S21_Export/converter.js?v=41"></script>
-<script src="/ferramentas/Analisador/qrcode.min.js?v=41"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=41"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=42"></script>
+<script src="/ferramentas/Analisador/qrcode.min.js?v=42"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=42"></script>
 <script src="/ferramentas/S21_Export/document-reader.js?v=8"></script>
 <script src="/ferramentas/S21_Export/document-review.js?v=7"></script>
-<script src="/ferramentas/Analisador/excel-special-reader.js?v=41"></script>
-<script src="/ferramentas/Analisador/s1-reader.js?v=41"></script>
-<script src="/ferramentas/Analisador/a2-reader.js?v=41"></script>
-<script src="/ferramentas/Analisador/app.js?v=41"></script>
+<script src="/ferramentas/Analisador/excel-special-reader.js?v=42"></script>
+<script src="/ferramentas/Analisador/s1-reader.js?v=42"></script>
+<script src="/ferramentas/Analisador/a2-reader.js?v=42"></script>
+<script src="/ferramentas/Analisador/app.js?v=42"></script>
 <script>
 (function(){ // guarda de versão: a página e os arquivos dela precisam ter o mesmo número; nunca apaga análises, só a cópia do programa
-  var BUILD=41, FLAG="analisador.fixTried", bar=document.getElementById("updBar"), txt=document.getElementById("updText"), go=document.getElementById("updGo"), info=document.getElementById("buildInfo");
+  var BUILD=42, FLAG="analisador.fixTried", bar=document.getElementById("updBar"), txt=document.getElementById("updText"), go=document.getElementById("updGo"), info=document.getElementById("buildInfo");
   function cssBuild(){ try{ return parseInt(getComputedStyle(document.documentElement).getPropertyValue("--an-build"),10)||0; }catch(e){ return 0; } }
   function mixed(){ return window.ANALISADOR_BUILD!==BUILD || !window.Analisador || window.Analisador.BUILD!==BUILD || cssBuild()!==BUILD; }
   function remote(){ // número publicado; espera no máximo 3 s e nunca trava nada
