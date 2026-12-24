@@ -431,10 +431,13 @@ dialog.menu .savestate{font-weight:600;color:var(--ok);text-align:center}dialog.
 @media (min-width:640px){.docsbox{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.docsbox>h2,.docsbox>p,.docsbox>.sheetbtns,.docsbox>.docpend{grid-column:1/-1}.dtable input{max-width:140px}}
 
 /* versão dos arquivos (conferida pela página) e faixa de atualização */
-:root{--an-build:42}
+:root{--an-build:43}
 .updbar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:8px 12px 0;padding:8px 12px;border-radius:12px;background:var(--card);border-left:4px solid var(--accent);font-size:14px}
 .updbar[hidden]{display:none}
 .updbar span{min-width:0;flex:1}
 .updbar button{flex:none;border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;background:var(--accent);color:var(--card);cursor:pointer}
 .updbar.danger{border-left-color:var(--bad,#b91c1c);position:sticky;top:0;z-index:50}
 .updbar.danger button{background:var(--bad,#b91c1c);color:#fff}
+
+/* Preferência visual do aparelho; nenhum relatório é alterado. */
+.s21modes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}.s21modes .seg button{min-height:44px}.s21years{display:flex;gap:6px;flex-wrap:wrap}.s21years [aria-pressed=true],.consideration.on{color:var(--accent);border-color:var(--accent);background:var(--bg)}.s21year .sheetbtns{flex-wrap:wrap}.consideration{min-height:44px}

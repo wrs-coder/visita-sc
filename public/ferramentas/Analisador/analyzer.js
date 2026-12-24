@@ -314,6 +314,8 @@
     var s = mine.filter(function (k) { var m = h.months[k].m; return (m.hours || 0) > 0 && !m.auxiliary && !NOT_RP.test(m.comments || ""); })[0];
     return s || mine[0];
   }
+  /** A decisão pertence ao ano do cartão; mudar o ano nunca transfere a exceção. */
+  function specialConsideration(p) { return !!p && !!cardYear(p) && statusOf(p) === "Regular Pioneer" && p.considerationYear === cardYear(p); }
   function pioneerYear(cards, year, upTo, noPrev) {
     var from = (year - 1) + "-09", to = year + "-08", all = monthsBetween(from, to);
     var rep = reportedMonths(cards).filter(function (k) { return k >= from && k <= to; });
@@ -324,6 +326,7 @@
       var mine = all.filter(function (k) { return h.months[k] && statusOf(h.months[k].p) === "Regular Pioneer"; });
       if (!mine.length) return;
       var at = function (k) { return h.months[k].m; };
+      var consideration = mine.some(function (k) { return specialConsideration(h.months[k].p); });
       var start = prStart(h, mine);
       var span = monthsBetween(start, to), elapsed = last && last >= start ? monthsBetween(start, last) : [];
       var done = elapsed.reduce(function (s, k) { return s + ((h.months[k] && at(k).hours) || 0); }, 0);
@@ -337,14 +340,14 @@
         months: elapsed.length, done: done, goalYear: goalYear, goalNow: goalNow, diff: done - goalNow,
         avg: elapsed.length ? Math.round(done / elapsed.length * 10) / 10 : 0,
         need: left > 0 ? Math.max(0, Math.ceil((goalYear - done) / left)) : 0, left: left, low: low,
-        fullYear: fullYear, shortYear: shortYear, missing: shortYear ? Math.round((600 - done) * 10) / 10 : 0,
+        consideration: consideration, fullYear: fullYear, shortYear: shortYear, missing: shortYear ? Math.round((600 - done) * 10) / 10 : 0,
         prevMissing: 0, prevLow: []
       });
     });
     if (!noPrev) {
       // Alerta do ano anterior aparece também no card do ano selecionado.
       var prev = {};
-      pioneerYear(cards, year - 1, null, true).list.forEach(function (x) { if (x.shortYear) prev[normName(x.name)] = x; });
+      pioneerYear(cards, year - 1, null, true).list.forEach(function (x) { if (x.shortYear && !x.consideration) prev[normName(x.name)] = x; });
       out.forEach(function (x) { var p = prev[normName(x.name)]; if (p) { x.prevMissing = p.missing; x.prevLow = p.low; } });
     }
     out.sort(function (a, b) { return a.diff - b.diff || a.name.localeCompare(b.name, "pt"); });
@@ -558,16 +561,17 @@
   function analyzeRp(cards, opts, year) {
     var r = analyze(cards, Object.assign({}, opts, { area: "rp" }));
     var goals = year ? pioneerYear(cards, year).list : [];
-    var short600 = goals.filter(function (x) { return x.area === "rp" && (x.shortYear || x.prevMissing); }).map(function (x) {
-      return { id: x.id, name: x.name, area: x.area, detail: "Faltou " + String(x.shortYear ? x.missing : x.prevMissing).replace(".", ",") + " h" };
+    var short600 = goals.filter(function (x) { return x.area === "rp" && ((!x.consideration && x.shortYear) || x.prevMissing); }).map(function (x) {
+      return { id: x.id, name: x.name, area: x.area, detail: "Faltou " + String(!x.consideration && x.shortYear ? x.missing : x.prevMissing).replace(".", ",") + " h" };
     });
     short600.sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); });
     r.lists.short600 = short600; r.counts.short600 = short600.length;
-    var below = year ? goals.filter(function (x) { return x.area === "rp" && x.diff < 0; }).map(function (x) {
+    var below = year ? goals.filter(function (x) { return x.area === "rp" && !x.consideration && x.diff < 0; }).map(function (x) {
       return { id: x.id, name: x.name, area: x.area, detail: "Faltam " + (Math.round(-x.diff * 10) / 10) + " h · média " + x.avg + " h/mês" };
     }) : [];
     people(cards).filter(function (h) { return h.area === "rp"; }).forEach(function (h) {
       var cf = confirmOf(h);
+      if (goals.some(function (x) { return x.id === h.main.id && x.consideration; })) { below = below.filter(function (x) { return x.id !== h.main.id; }); return; }
       if (cf.rpLow === false) below = below.filter(function (x) { return x.id !== h.main.id; });
       else if (cf.rpLow === true && !below.some(function (x) { return x.id === h.main.id; })) below.push({ id: h.main.id, name: h.name, area: h.area, detail: "Confirmado pelo superintendente" });
     });
@@ -1147,8 +1151,8 @@
     return { count: items.length, elder: c.elder, ms: c.ms, rp: c.rp, sub: roleSub(c, true), list: items, unmatched: !area || area === "all" ? lk.unmatched : [], total: a2Clean(a2).list.length, ids: ids };
   }
   var api = { searchPeople: searchPeople, reviewKey: reviewKey, reviewSig: reviewSig, isReviewed: isReviewed, backupDue: backupDue, alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, inPeriod: inPeriod, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, suggestVisits: suggestVisits, checkVisitPeriod: checkVisitPeriod, missingMonths: missingMonths, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
-  api.outOfTotals = outOfTotals; api.isDoc = isDoc; api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
-  api.BUILD = 42; api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
+  api.specialConsideration = specialConsideration; api.outOfTotals = outOfTotals; api.isDoc = isDoc; api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
+  api.BUILD = 43; api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
   api.countFromObs = countFromObs; api.obsPending = obsPending; api.obsKey = obsKey; api.totalOf = totalOf; api.TOTAL_NOTE = TOTAL_NOTE; api.groupKey = groupKey; api.sameGroupName = sameGroupName; api.nextGroupName = nextGroupName; api.autoEmptyGroup = autoEmptyGroup; api.numIn = numIn; api.serviceMonths = serviceMonths; api.pruneTotals = pruneTotals; api.pruneS88 = pruneS88; api.pruneS1 = pruneS1; api.s88Sides = s88Sides; api.s88TitleSide = s88TitleSide;
   api.rpSummary = rpSummary; api.a2Key = a2Key; api.a2Clean = a2Clean; api.a2Link = a2Link; api.a2Summary = a2Summary; api.roleSub = roleSub; api.apptSub = apptSub; api.apptRole = apptRole;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;

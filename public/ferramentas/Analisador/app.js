@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 42;
+  window.ANALISADOR_BUILD = 43;
   var A = window.Analisador, S = window.S21;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -63,7 +63,7 @@
   var importWarns = [], importInfo = [];
   function placeCard(p, area) {
     var old = state.cards.filter(function (q) { return cardKey(q) === cardKey(p); })[0];
-    if (old) { var rw = A.replaceWarning(old, p); if (rw) importWarns.push(A.fullName(p) + ": " + rw); p.id = old.id; p.area = old.area; state.cards[state.cards.indexOf(old)] = p; return "upd"; }
+    if (old) { var rw = A.replaceWarning(old, p); if (rw) importWarns.push(A.fullName(p) + ": " + rw); p.id = old.id; p.area = old.area; if (A.cardYear(old) === A.cardYear(p) && A.specialConsideration(old)) p.considerationYear = old.considerationYear; state.cards[state.cards.indexOf(old)] = p; return "upd"; }
     p.id = uid("c"); p.area = area; state.cards.push(p); return "ok";
   }
   /** S-88 e S-21 de totais não viram pessoas: ficam guardados à parte, mês a mês (reimportar atualiza). */
@@ -235,7 +235,7 @@
       if (candidates.length > 1 && matching.length !== 1) { say("O arquivo contém vários cartões. Importe com conferência e escolha qual atualizar."); return; }
       var p = matching.length === 1 ? matching[0] : candidates[0];
       if (!p || A.isDoc(p)) { say("Esse arquivo não é o S-21 de uma pessoa. Use “Importar S-21” para S-88 ou cartões de totais."); return; }
-      p.id = old.id; p.area = old.area;
+      p.id = old.id; p.area = old.area; if (A.cardYear(old) === A.cardYear(p) && A.specialConsideration(old)) p.considerationYear = old.considerationYear;
       state.cards[state.cards.indexOf(old)] = p; touch(); say("Cartão atualizado: " + A.fullName(p));
     } catch (e) { console.warn("[Analisador] Troca de cartão:", e); say(e.name === "AbortError" ? e.message : "Não lido: " + file.name + ": " + e.message); }
     fixPeriod(); recalc(); render();
@@ -647,11 +647,11 @@
   function hrs(n) { return (Math.round(n * 10) / 10).toString().replace(".", ",") + " h"; }
   function rpRows(r) {
     return r.list.map(function (x) {
-      var cls = x.diff < 0 ? "warn" : "ok", sign = x.diff < 0 ? "⚠ −" + hrs(-x.diff) : "✓ +" + hrs(x.diff);
+      var cls = x.consideration ? "" : x.diff < 0 ? "warn" : "ok", sign = x.consideration ? "Consideração especial" : x.diff < 0 ? "⚠ −" + hrs(-x.diff) : "✓ +" + hrs(x.diff);
       return '<div class="item tap goal" role="button" tabindex="0" data-person="' + esc(x.id) + '"><div class="gtop"><strong>' + esc(x.name) + (x.late ? ' <small>(iniciou em ' + esc(A.label(x.start)) + ")</small>" : "") + '</strong><span class="badge ' + cls + '">' + sign + "</span></div>" +
         "<p>Feitas " + hrs(x.done) + " · Meta até agora " + hrs(x.goalNow) + (x.late ? " · Meta do ano " + hrs(x.goalYear) + " (" + (x.goalYear / 50) + " meses × 50)" : "") + "</p>" +
         "<p>Média " + hrs(x.avg) + "/mês" + (x.left ? " · precisa " + hrs(x.need) + "/mês até agosto" : "") + "</p>" +
-        ((x.shortYear || x.prevMissing) ? '<details class="lowm shortd" onclick="event.stopPropagation()"><summary><b>⚠ (Ano anterior faltou: ' + hrs(x.shortYear ? x.missing : x.prevMissing) + ")</b></summary>" + (x.shortYear ? x.low : x.prevLow).map(function (l) { return "<p><b>" + esc(A.label(l.month)) + "</b> " + (l.hours == null ? "sem horas" : hrs(l.hours)) + "</p>"; }).join("") + "</details>" : "") +
+        (((!x.consideration && x.shortYear) || x.prevMissing) ? '<details class="lowm shortd" onclick="event.stopPropagation()"><summary><b>⚠ (Ano anterior faltou: ' + hrs(!x.consideration && x.shortYear ? x.missing : x.prevMissing) + ")</b></summary>" + (!x.consideration && x.shortYear ? x.low : x.prevLow).map(function (l) { return "<p><b>" + esc(A.label(l.month)) + "</b> " + (l.hours == null ? "sem horas" : hrs(l.hours)) + "</p>"; }).join("") + "</details>" : "") +
         (x.low && x.low.length && !x.shortYear ? '<div class="lowm"><small>Abaixo de 50 h:</small>' + x.low.map(function (l) { return "<p><b>" + esc(A.label(l.month)) + "</b> " + (l.hours == null ? "sem horas" : hrs(l.hours)) + (l.comments ? " · “" + esc(l.comments) + "”" : "") + "</p>"; }).join("") + "</div>" : "") + "</div>";
     }).join("");
   }
@@ -663,8 +663,8 @@
     r.list = r.list.filter(function (x) { return x.area === "rp"; });
     box.hidden = false;
     $("rpHead").textContent = "Ano de serviço " + y + " (set/" + (y - 1) + " a ago/" + y + ")" + (r.upTo ? " · até " + A.label(r.upTo) + ": meta " + hrs(50 * A.monthsBetween((y - 1) + "-09", r.upTo).length) : "");
-    var low = r.list.filter(function (x) { return x.diff < 0; }).length;
-    var short = r.list.filter(function (x) { return x.shortYear || x.prevMissing; }).length;
+    var low = r.list.filter(function (x) { return !x.consideration && x.diff < 0; }).length;
+    var short = r.list.filter(function (x) { return (!x.consideration && x.shortYear) || x.prevMissing; }).length;
     $("rpLow").textContent = (low ? low + " ⚠" : "") + (short ? (low ? " · " : "") + "⚠ " + short + " não completaram as 600 h" : "");
     $("rpList").innerHTML = r.list.length ? rpRows(r) : '<p class="muted">Nenhum pioneiro regular com cartão deste ano.</p>';
   }
@@ -859,7 +859,7 @@
     var y = rpYear();
     if (y) {
       var pr = A.pioneerYear(view, y).list.filter(function (x) { return x.area === "rp"; });
-      if (pr.length) secs.push({ key: "pr", title: "Pioneiros regulares · meta 600 h", pages: [{ label: "Ano " + y, blocks: [{ t: "list", title: "Ano de serviço " + y, items: pr.map(function (x) { return { name: x.name, detail: "Feitas " + num1(x.done) + " h · meta até agora " + num1(x.goalNow) + " h · " + (x.diff < 0 ? "⚠ faltam " + num1(-x.diff) : "✓ +" + num1(x.diff)) + " h" + (x.shortYear || x.prevMissing ? " · ⚠ ano anterior faltou " + num1(x.shortYear ? x.missing : x.prevMissing) + " h" : "") }; }) }] }] });
+      if (pr.length) secs.push({ key: "pr", title: "Pioneiros regulares · meta 600 h", pages: [{ label: "Ano " + y, blocks: [{ t: "list", title: "Ano de serviço " + y, items: pr.map(function (x) { return { name: x.name, detail: "Feitas " + num1(x.done) + " h · meta até agora " + num1(x.goalNow) + " h · " + (x.consideration ? "Consideração especial · diferença " + num1(x.diff) : x.diff < 0 ? "⚠ faltam " + num1(-x.diff) : "✓ +" + num1(x.diff)) + " h" + ((!x.consideration && x.shortYear) || x.prevMissing ? " · ⚠ ano anterior faltou " + num1(!x.consideration && x.shortYear ? x.missing : x.prevMissing) + " h" : "") }; }) }] }] });
     }
     var d = desigData(), dp = A.DESIG_TYPES.map(function (t) { return { label: t.label, blocks: d[t.key].length ? [{ t: "list", title: DESIG_NAMES[t.key], items: d[t.key].map(function (x) { return { name: x.name, detail: areaName(x.area) + " · " + x.why + (x.flags.length ? " · " + x.flags.join(", ") : "") }; }) }] : [{ t: "text", text: "Ninguém encontrado com essas regras." }] }; });
     secs.push({ key: "desig", title: "Potenciais designações", pages: dp });
@@ -1024,6 +1024,8 @@
     state.progress = (state.progress || []).filter(function (x) { return x.from !== k[0] || x.to !== k[1]; });
     progMsg = ""; touch(); refreshProgress(); render();
   });
+  var cardView = "page";
+  try { if (localStorage.getItem("analisador.cardView") === "continuous") cardView = "continuous"; } catch (err) { console.warn("[Analisador] Visualização:", err); }
   function openPerson(id, year) {
     curPerson = { id: id, year: year };
     var h = A.people(state.cards).filter(function (x) { return x.main.id === id || (x.months && Object.keys(x.months).some(function (k) { return x.months[k].p.id === id; })); })[0];
@@ -1055,12 +1057,14 @@
         var tx = function (k, lbl, mode) { return '<input data-sk="' + k + '"' + (mode ? ' inputmode="' + mode + '"' : "") + ' value="' + esc(m[k] != null ? m[k] : "") + '" aria-label="' + lbl + " — " + S.MONTHS[jx] + '">'; };
         return '<tr class="' + (inP(m.month) ? "inp" : "out") + '" data-cid="' + esc(q.id) + '" data-m="' + jx + '"><td>' + S.MONTHS[jx] + (miss ? ' <span class="warnc" title="Sem pregar">⚠</span>' : "") + "</td><td>" + ck("participated", "Participou") + "</td><td>" + tx("studies", "Estudos", "numeric") + "</td><td>" + ck("auxiliary", "Pioneiro auxiliar") + "</td><td>" + tx("hours", "Horas", "decimal") + "</td><td>" + tx("comments", "Observações") + "</td></tr>";
       }).join("");
-      blocks.push('<details class="s21year"' + (q === c ? " open" : "") + "><summary>Ano de serviço " + (y || "?") + "</summary>" +
+      blocks.push('<details class="s21year"' + (cardView === "continuous" || q === c ? " open" : "") + (cardView === "page" && q !== c ? " hidden" : "") + "><summary>Ano de serviço " + (y || "?") + "</summary>" +
+        (A.statusOf(q) === "Regular Pioneer" && y ? '<button class="soft consideration' + (A.specialConsideration(q) ? ' on' : '') + '" type="button" data-consideration="' + esc(q.id) + '" aria-pressed="' + (A.specialConsideration(q) ? 'true' : 'false') + '" aria-label="Consideração especial — ' + y + '">' + (A.specialConsideration(q) ? '★' : '☆') + ' Consideração especial</button>' : '') +
         '<div class="s21wrap"><table class="s21"><thead><tr><th>Ano ' + (y || "?") + "</th><th>Part.</th><th>Est.</th><th>P. aux.</th><th>Horas</th><th>Observações</th></tr></thead><tbody>" + rows +
         '<tr class="s21tot"><td colspan="4">Total</td><td data-tot>' + (tot || "") + "</td><td></td></tr></tbody></table></div>" +
         '<div class="sheetbtns"><button class="soft" data-editcard="' + esc(q.id) + '">Nome, grupo e PDF do cartão ' + (y || "") + "</button></div></details>");
     });
     $("sheetTitle").textContent = h.name;
+    curPerson.year = A.cardYear(c);
     curPerson.name = h.name; curPerson.area = cards[0].area;
     curPerson.mainId = h.main.id; curPerson.cid = c.id; curPerson.cardIds = cards.map(function (q) { return q.id; });
     $("saveBar").hidden = true;
@@ -1068,8 +1072,9 @@
     $("navPos").textContent = curPerson.nav ? curPerson.nav.pos + " de " + curPerson.nav.total : "";
     $("navPrev").hidden = $("navNext").hidden = $("navPos").hidden = !curPerson.nav;
     $("navPrev").disabled = !curPerson.nav || !curPerson.nav.prev; $("navNext").disabled = !curPerson.nav || !curPerson.nav.next;
-    var nav = (lastList ? '<button class="back" data-back>‹ Voltar</button>' : "") + (cards.length > 1 ? '<span class="sp"></span><button class="back" data-yall="1">Expandir todos</button><button class="back" data-yall="0">Recolher todos</button>' : "");
-    $("sheetBody").innerHTML = (nav ? '<div class="sheetnav">' + nav + "</div>" : "") + head + periodMark(true) + reviewBar(h) + recBox(h) + inactBox(id) + blocks.join("");
+    var modes = '<div class="s21modes"><div class="seg" role="group" aria-label="Visualização dos cartões">' + [["continuous", "Contínua"], ["page", "Por página"]].map(function (o) { return '<button type="button" data-cardview="' + o[0] + '" aria-pressed="' + (cardView === o[0]) + '"' + (cardView === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join("") + '</div>' + (cardView === "page" && cards.length > 1 ? '<div class="s21years" role="group" aria-label="Ano do cartão">' + cards.map(function (q) { var y = A.cardYear(q); return '<button class="soft" type="button" data-pyear="' + y + '" data-pid="' + esc(id) + '" aria-pressed="' + (q === c) + '">' + y + '</button>'; }).join("") + '</div>' : '') + '</div>';
+    var nav = (lastList ? '<button class="back" data-back>‹ Voltar</button>' : "") + (cardView === "continuous" && cards.length > 1 ? '<span class="sp"></span><button class="back" data-yall="1">Expandir todos</button><button class="back" data-yall="0">Recolher todos</button>' : "");
+    $("sheetBody").innerHTML = (nav ? '<div class="sheetnav">' + nav + "</div>" : "") + modes + head + periodMark(true) + reviewBar(h) + recBox(h) + inactBox(id) + blocks.join("");
     showSheet();
   }
   var curPerson = null, navIds = [];
@@ -1226,6 +1231,19 @@
   });
   $("sheetBody").addEventListener("click", function (e) {
     var el = e.target;
+    var mode = el.closest("[data-cardview]");
+    if (mode && curPerson) {
+      cardView = mode.dataset.cardview === "continuous" ? "continuous" : "page";
+      try { localStorage.setItem("analisador.cardView", cardView); } catch (err) { console.warn("[Analisador] Visualização não guardada:", err); toast("Visualização alterada; não foi possível lembrar neste aparelho."); }
+      var changed = editDirty; openPerson(curPerson.id, curPerson.year); if (changed) $("saveBar").hidden = false; return;
+    }
+    var special = el.closest("[data-consideration]");
+    if (special) {
+      var c = cardById(special.dataset.consideration); if (!c || A.statusOf(c) !== "Regular Pioneer" || !A.cardYear(c)) return;
+      if (A.specialConsideration(c)) delete c.considerationYear; else c.considerationYear = A.cardYear(c);
+      special.setAttribute("aria-pressed", A.specialConsideration(c) ? "true" : "false"); special.classList.toggle("on", A.specialConsideration(c));
+      special.textContent = (A.specialConsideration(c) ? "★" : "☆") + " Consideração especial"; markDirty(); return;
+    }
     var rp = el.closest("[data-recp]");
     if (rp) {
       state.recs = state.recs || {}; var rk = rp.dataset.reck;
@@ -1237,7 +1255,7 @@
     var per = el.closest("[data-person]"); if (per) { if (!$("sheetBody").querySelector("[data-pcard]")) navFrom(per, $("sheetBody")); openPerson(per.dataset.person); return; }
     if (el.closest("[data-back]")) { openList(lastList); return; }
     var ya = el.closest("[data-yall]"); if (ya) { $("sheetBody").querySelectorAll("details.s21year").forEach(function (d) { d.open = ya.dataset.yall === "1"; }); return; }
-    var py = el.closest("[data-pyear]"); if (py) { openPerson(py.dataset.pid, Number(py.dataset.pyear)); return; }
+    var py = el.closest("[data-pyear]"); if (py) { var changed = editDirty; openPerson(py.dataset.pid, Number(py.dataset.pyear)); if (changed) $("saveBar").hidden = false; return; }
     var ed = el.closest("[data-editcard]");
     if (ed) {
       var c = state.cards.filter(function (p) { return p.id === ed.dataset.editcard; })[0]; if (!c) return;
@@ -2081,8 +2099,8 @@
       heading("Pioneiros regulares - meta anual " + gy + " (600 h)");
       goals.list.forEach(function (x) {
         need(40);
-        text(x.name + (x.late ? " (iniciou em " + A.label(x.start) + ")" : "") + ": " + (x.diff < 0 ? "atrasado " + hrs(-x.diff) : "em dia +" + hrs(x.diff)), { bold: true, gap: 1, color: x.diff < 0 ? red : ink });
-        if (x.shortYear || x.prevMissing) text("(Ano anterior faltou: " + hrs(x.shortYear ? x.missing : x.prevMissing) + ")", { indent: 10, color: red, gap: 2 });
+        text(x.name + (x.late ? " (iniciou em " + A.label(x.start) + ")" : "") + ": " + (x.consideration ? "Consideração especial" : x.diff < 0 ? "atrasado " + hrs(-x.diff) : "em dia +" + hrs(x.diff)), { bold: true, gap: 1, color: !x.consideration && x.diff < 0 ? red : ink });
+        if ((!x.consideration && x.shortYear) || x.prevMissing) text("(Ano anterior faltou: " + hrs(!x.consideration && x.shortYear ? x.missing : x.prevMissing) + ")", { indent: 10, color: red, gap: 2 });
         text("Feitas " + hrs(x.done) + " - meta até agora " + hrs(x.goalNow) + " - meta do ano " + hrs(x.goalYear) + " - média " + hrs(x.avg) + "/mês" + (x.left ? " - precisa " + hrs(x.need) + "/mês" : ""), { indent: 10, color: grey, gap: 2 });
         (x.low || []).forEach(function (l) { text("Abaixo de 50 h em " + A.label(l.month) + ": " + (l.hours == null ? "sem horas" : hrs(l.hours)) + (l.comments ? ' - "' + l.comments + '"' : ""), { indent: 20, size: 9, color: grey, gap: 2 }); });
         y -= 6;

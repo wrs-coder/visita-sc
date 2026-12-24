@@ -1,4 +1,8 @@
 # Roadmap
+## Analisador — consideração especial e modos S-21 (24/12)
+- [ ] Marcação por ano para pioneiros regulares, sem alterar horas ou totais; resumos, PDF e Pauta coerentes.
+- [ ] Visualização Contínua e Por página, preservando edição e preferência local.
+- [ ] Testes das ferramentas, celular/computador e reabertura sem internet; versão própria atualizada.
 ## Visita SC — gaveta em duas etapas e Término (22/12) — segue 7.1.0 (61)
 - [x] A seta abre primeiro os controles do esboço, depois os do cronômetro e então recolhe tudo; dois pontinhos indicam os níveis sem cobrir o texto.
 - [x] Faixas recolhidas não ocupam altura; (i) após aumentar a letra, único fechar superior, título sem repetição e escolha lembrada no aparelho.
