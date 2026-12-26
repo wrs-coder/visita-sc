@@ -1,4 +1,8 @@
 # Roadmap
+## Analisador — cartão compacto (26/12)
+- [ ] Topo, meses/anos, notas e decisões compactos, sem alterar dados existentes.
+- [ ] Conferir celular/computador, edição, notas, consideração por ano e reabertura offline; sem imagens.
+- [ ] Registrar versão própria e regras; informar as pendências da consideração especial.
 ## Analisador — consideração especial e modos S-21 (24/12)
 - [ ] Marcação por ano para pioneiros regulares, sem alterar horas ou totais; resumos, PDF e Pauta coerentes.
 - [ ] Visualização Contínua e Por página, preservando edição e preferência local.

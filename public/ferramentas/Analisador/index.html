@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=43">
-<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=43">
+<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=44">
+<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=44">
 <link rel="stylesheet" href="/ferramentas/S21_Export/document-review.css?v=7">
 </head>
 <body>
@@ -176,14 +176,21 @@
 </dialog>
 
 <dialog id="sheet" aria-labelledby="sheetTitle">
-  <div class="sheethead"><button class="x" id="sheetClose" aria-label="Fechar">✕</button><h3 id="sheetTitle"></h3>
+  <div class="sheethead"><button class="x" id="sheetClose" aria-label="Fechar">✕</button><h3 id="sheetTitle"></h3><span id="sheetModes"></span>
     <span class="sheettools" id="sheetTools" hidden><button class="navb" id="navPrev" type="button" aria-label="Cartão anterior">‹</button><span id="navPos" class="navpos"></span><button class="navb" id="navNext" type="button" aria-label="Próximo cartão">›</button><button class="navb alertb" id="alertBtn" type="button" aria-label="Adicionar alerta">⚠️</button></span></div>
   <div class="sheettoast" id="sheetToast" role="status" hidden></div>
   <dialog class="alertdlg" id="alertDlg" aria-labelledby="alertTitle">
-    <h4 id="alertTitle">⚠️ Adicionar alerta</h4>
+    <h4 id="alertTitle">🗣 Para os anciãos</h4>
     <p class="alertwho" id="alertWho"></p>
     <textarea id="alertText" aria-label="Texto do alerta" placeholder="Ex.: 3 meses sem pregar; pastorear na visita"></textarea>
     <div class="alertbtns"><button class="soft" id="alertCancel" type="button">Cancelar</button><button class="soft alertsave" id="alertSave" type="button">Salvar</button></div>
+  </dialog>
+  <dialog class="alertdlg" id="personalDlg" aria-labelledby="personalTitle">
+    <h4 id="personalTitle">📝 Pessoal</h4>
+    <p class="muted small">Só seu. Fica no roteiro da visita e no Back-up, não vai para a Pauta.</p>
+    <label>Situação<select id="personalStatus"></select></label>
+    <textarea id="personalText" aria-label="Nota pessoal" maxlength="500" placeholder="Sua observação sobre esta pessoa"></textarea>
+    <div class="alertbtns"><button class="soft" id="personalCancel" type="button">Cancelar</button><button class="primary" id="personalSave" type="button">Salvar nota pessoal</button></div>
   </dialog>
   <button class="edgetab" id="edgeBtn" type="button" aria-label="Abrir Raio-X e ajustes" hidden>‹</button>
   <div id="sheetBody" class="sheetbody"></div>
@@ -196,18 +203,18 @@
 </dialog>
 
 <script src="/ferramentas/S21_Export/pdf-lib.min.js"></script>
-<script src="/ferramentas/S21_Export/converter.js?v=43"></script>
-<script src="/ferramentas/Analisador/qrcode.min.js?v=43"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=43"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=44"></script>
+<script src="/ferramentas/Analisador/qrcode.min.js?v=44"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=44"></script>
 <script src="/ferramentas/S21_Export/document-reader.js?v=8"></script>
 <script src="/ferramentas/S21_Export/document-review.js?v=7"></script>
-<script src="/ferramentas/Analisador/excel-special-reader.js?v=43"></script>
-<script src="/ferramentas/Analisador/s1-reader.js?v=43"></script>
-<script src="/ferramentas/Analisador/a2-reader.js?v=43"></script>
-<script src="/ferramentas/Analisador/app.js?v=43"></script>
+<script src="/ferramentas/Analisador/excel-special-reader.js?v=44"></script>
+<script src="/ferramentas/Analisador/s1-reader.js?v=44"></script>
+<script src="/ferramentas/Analisador/a2-reader.js?v=44"></script>
+<script src="/ferramentas/Analisador/app.js?v=44"></script>
 <script>
 (function(){ // guarda de versão: a página e os arquivos dela precisam ter o mesmo número; nunca apaga análises, só a cópia do programa
-  var BUILD=43, FLAG="analisador.fixTried", bar=document.getElementById("updBar"), txt=document.getElementById("updText"), go=document.getElementById("updGo"), info=document.getElementById("buildInfo");
+  var BUILD=44, FLAG="analisador.fixTried", bar=document.getElementById("updBar"), txt=document.getElementById("updText"), go=document.getElementById("updGo"), info=document.getElementById("buildInfo");
   function cssBuild(){ try{ return parseInt(getComputedStyle(document.documentElement).getPropertyValue("--an-build"),10)||0; }catch(e){ return 0; } }
   function mixed(){ return window.ANALISADOR_BUILD!==BUILD || !window.Analisador || window.Analisador.BUILD!==BUILD || cssBuild()!==BUILD; }
   function remote(){ // número publicado; espera no máximo 3 s e nunca trava nada

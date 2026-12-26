@@ -431,7 +431,7 @@ dialog.menu .savestate{font-weight:600;color:var(--ok);text-align:center}dialog.
 @media (min-width:640px){.docsbox{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.docsbox>h2,.docsbox>p,.docsbox>.sheetbtns,.docsbox>.docpend{grid-column:1/-1}.dtable input{max-width:140px}}
 
 /* versão dos arquivos (conferida pela página) e faixa de atualização */
-:root{--an-build:43}
+:root{--an-build:44}
 .updbar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:8px 12px 0;padding:8px 12px;border-radius:12px;background:var(--card);border-left:4px solid var(--accent);font-size:14px}
 .updbar[hidden]{display:none}
 .updbar span{min-width:0;flex:1}
@@ -441,3 +441,23 @@ dialog.menu .savestate{font-weight:600;color:var(--ok);text-align:center}dialog.
 
 /* Preferência visual do aparelho; nenhum relatório é alterado. */
 .s21modes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}.s21modes .seg button{min-height:44px}.s21years{display:flex;gap:6px;flex-wrap:wrap}.s21years [aria-pressed=true],.consideration.on{color:var(--accent);border-color:var(--accent);background:var(--bg)}.s21year .sheetbtns{flex-wrap:wrap}.consideration{min-height:44px}
+
+/* Cartão compacto: os comandos continuam usando os mesmos dados locais. */
+.personsheet .sheethead h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#sheetModes:empty{display:none}.personsheet .sheethead{gap:8px}.personsheet .sheethead .seg button{min-height:44px}
+.personsheet .sheetbody{padding:8px 12px 16px}.s21top:empty{display:none}
+.personsheet .s21head{padding:0;margin:0 0 6px;border:0}.personsheet .s21head p{margin:3px 0;font-size:12px}
+.s21navigation{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:6px 0}
+.s21navigation .s21years{gap:3px;flex-wrap:nowrap;overflow-x:auto;min-width:0;max-width:100%}
+.s21years .soft{min-height:40px;padding:6px 9px;font-size:12px;flex:none;border-radius:16px}
+.s21navigation .revbar{background:transparent;padding:0;margin:0;flex:1;justify-content:center;font-size:12px}
+.s21navigation .revbar button{min-height:40px;padding:4px;font-size:12px;white-space:nowrap}
+.personsheet .alertb{display:none}.personsheet .navb{min-width:32px;min-height:40px}.personsheet .navpos{font-size:11px;padding:0}
+.personnotes{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px;margin:0 0 4px}.personnotes b{color:var(--accent)}.personnotes button{min-height:40px;padding:4px;font-size:12px;font-weight:600}
+.personsheet .s21year{margin-top:4px}.personsheet .s21year>summary{font-size:12px;min-height:32px;padding:6px 8px}
+.s21decisions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}.s21decisions>div{min-width:0}
+.s21decisions .risk{margin:0 0 6px;padding:8px;font-size:12px}.s21decisions .risk strong{font-size:12px}.s21decisions .pillrow{margin:4px 0;gap:4px}.s21decisions .pill{min-height:40px;padding:6px 10px;font-size:12px}
+.s21decisions .consideration{display:block;width:100%;text-align:left;font-size:12px;margin:4px 0;padding:8px}
+.personconfirm{align-self:start;padding:0 8px}.personconfirm>summary{font-size:12px}.personconfirm .cfrow{gap:4px}.personconfirm .cfname{font-size:11px}.personconfirm .seg button{min-width:36px;padding:0 5px;min-height:44px;font-size:11px}
+@media(min-width:520px){.s21decisions{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+@media(max-width:420px){.s21navigation .sheettools{margin-left:auto}.s21navigation .revbar{flex:none;margin-left:auto}.s21years .soft{padding:6px 7px}.s21navigation{gap:2px}.personsheet .sheetbody{padding-inline:10px}}
