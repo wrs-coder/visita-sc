@@ -1,4 +1,4 @@
-# Pauta — um único cronômetro por tópicos, com tempo total e sincronia
+# Pauta — relógio único por tópicos, prévia fiel e acesso guiado
 
 ## Parecer sobre a ideia
 
@@ -8,11 +8,7 @@
 - Já existe base pronta: o relógio dos tópicos, os minutos de cada tópico, o controle de atraso dos esboços e o "espelho do relógio" dos Grandes Eventos (que já envia o tempo ao vivo para outros aparelhos sem gravar nada no banco).
 - Não mexe no conteúdo da Pauta: nada muda no que é salvo, enviado aos anciãos ou importado do Analisador.
 
-Pontos de atenção, já tratados no plano:
-
-- Sem internet ou com sinal fraco, o relógio do superintendente continua funcionando normalmente; o dos anciãos continua contando sozinho a partir do último sinal recebido e mostra "sem sinal".
-- Só o superintendente comanda. Os anciãos apenas acompanham.
-- O som em iPhone só toca depois que a pessoa liga a opção com um toque naquele aparelho (regra do sistema).
+Cuidados já previstos: sem internet ou com sinal fraco cada aparelho segue contando sozinho; só o superintendente comanda; em iPhone o som só toca depois de ligado com um toque naquele aparelho.
 
 ## Como vai ficar
 
@@ -67,6 +63,34 @@ Pontos de atenção, já tratados no plano:
    - em tela cheia, aviso "Esqueceu de iniciar o tempo?" depois de 1 minuto parado, com "Iniciar agora" ou descontar o tempo já passado; pode ser desligado no ⚙.
 8. Resumo da semana › Pauta. Hoje essa aba abre travada como "sem internet", por isso os botões dos anciãos (como "Inserir informações sobre o assunto") somem. Ela passará a mostrar a tela como o corpo de anciãos vê pelo código, com todos os botões e avisos de prazo visíveis. Ao tocar em um botão de preencher, aparece "Demonstração — só os anciãos preenchem aqui", porque o superintendente nunca grava como ancião.
 
+9. Acesso guiado da Pauta. É possível, reutilizando o cartão de passos que já existe no primeiro acesso (fica no rodapé, não trava a tela). Sugiro dois roteiros curtos, cada um aparecendo uma vez por aparelho e podendo ser refeito pelo "?" da Pauta e pela Ajuda:
+   - Anciãos (conta ou código), 3 passos: abrir um anexo; tocar nos dados vindos do Analisador para ver os detalhes; "Inserir informações sobre o assunto" (com o prazo).
+   - Superintendente, 3 passos: anexar arquivo a um cartão; "Importar do Analisador"; "Enviar pauta para os anciãos".
+   - O passo destaca o item real com um contorno e rola a tela até ele; se a pauta daquela semana não tiver anexo ou dados do Analisador, o passo é pulado. Nada é gravado na nuvem.
+
+```text
+┌──────────────────────────────────┐
+│ 3. Assunto local                 │
+│ ╔══════════════════════════════╗ │
+│ ║ + Inserir informações sobre  ║ │ ← contorno de destaque
+│ ║   o assunto                  ║ │
+│ ╚══════════════════════════════╝ │
+│ ┌──────────────────────────────┐ │
+│ │ PASSO 3 DE 3                 │ │
+│ │ Sua contribuição             │ │
+│ │ Toque aqui para escrever o   │ │
+│ │ que deseja tratar. Vale até  │ │
+│ │ o prazo indicado no topo.    │ │
+│ │ Pular       [Voltar][Concluir]│ │
+│ └──────────────────────────────┘ │
+└──────────────────────────────────┘
+```
+
+## Entrega em dois pacotes
+
+- Pacote 1: relógio único (itens 1 a 7).
+- Pacote 2: prévia fiel no Resumo da semana e acesso guiado (itens 8 e 9).
+
 ## Sugestões opcionais — não incluídas
 
 - Relatório do tempo ao encerrar: planejado × usado por tópico, para copiar ou gerar PDF.
@@ -89,6 +113,7 @@ Pontos de atenção, já tratados no plano:
 - `AgendaTopicPill.tsx` também recebe o modo regressiva/cronômetro, as cores `text-timer-ok/warn/over` e um aviso de inatividade próprio (não reutiliza a fila do `OutlineInactivitySensor`).
 - `ElderAgendaView.tsx`: separar `preview` de `offline` — a prévia calcula permissões como o papel de ancião por código e troca as ações de escrita por um aviso; `ScElderAgendaPreview` continua com `noSave`.
 - `ElderAgendaFullscreen.tsx`: remover o `OutlineTimer` da Pauta e o interruptor `AgendaTopicSetting`; `ElderAgendaView.tsx`: mostrar a faixa também para os anciãos quando houver sinal.
+- Acesso guiado: novo `src/lib/elder-agenda/agenda-guide.ts` (passos por papel, estado em localStorage) reutilizando `GuideCard`/`GUIDE_RING`; alvos marcados por atributo nos cartões existentes; entrada na Ajuda coberta por `help-content.test.ts`.
 - Textos novos em pt/en/es; Ajuda e Novidades atualizadas; regra registrada em `src/components/elder-agenda/AGENTS.md`.
 - Testes: cálculo do total, atraso, tópicos desmarcados, leitura de dados antigos e validação do retrato recebido. Conferência em tela de celular com dois aparelhos simulados (superintendente e ancião), incluindo queda de sinal.
 - Exige nova versão do aplicativo na Play Store (número conforme o `instructions.md`).
