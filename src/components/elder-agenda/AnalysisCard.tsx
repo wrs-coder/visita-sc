@@ -73,7 +73,7 @@ export function AnalysisCard({ id, section }: { id: string; section: AnalysisSec
   useEffect(() => { setTile(null); setPerson(null); }, [open]);
   const s21 = person ? section.s21?.[person.ref] : undefined;
   return (
-    <div className="rounded-2xl border bg-card">
+    <div className="rounded-2xl border bg-card" data-guide="analysis">
       <button type="button" onClick={toggle} aria-expanded={!closed} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 text-left">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10"><BarChart3 className="h-4 w-4 text-primary" /></span>
         <span className="min-w-0">

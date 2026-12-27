@@ -372,3 +372,8 @@
 - [x] Ordem das faixas, resumo com pessoas, barra dos grupos, período/cobertura e roteiro abaixo das notas.
 - [x] Revisão 45 coordenada; 273 testes das ferramentas e 1.441 do projeto; celular/computador, atualização 44→45 e offline sem imagens. Rede com 7 s de atraso: abriu em 3,08 s.
 - [ ] Publicar o site para disponibilizar esta revisão (ação do Wanderson).
+
+## Pauta — relógio único, prévia fiel e acesso guiado (27/12, aprovado)
+- [x] Pacote 1: relógio único por tópicos (tempo total, atraso, três linhas, regressiva/cronômetro, cores, aviso de início, fixo/flutuante, avançar ao tratar, tela acesa, configurações, sincronia com os anciãos).
+- [x] Pacote 2: Resumo da semana › Pauta como os anciãos veem (demonstração) e acesso guiado da Pauta.
+- [ ] Conferir no aparelho, numa visita com pauta enviada: relógio fixo e flutuante, som, tela acesa e o acompanhamento em um segundo aparelho (ação do Wanderson).

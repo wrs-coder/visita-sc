@@ -35,6 +35,12 @@ import { readPdfStyle, writePdfStyle } from "@/lib/elder-agenda/agenda-cache";
 import { openAllLinks } from "./open-all-links";
 import { AgendaTemplatesDialog } from "./AgendaTemplatesDialog";
 import { AgendaTopicRow, AgendaTopicToggle } from "./AgendaTopicPill";
+import { AgendaTopicFloat } from "./AgendaTopicFloat";
+import { AgendaClockHost } from "./AgendaClockHost";
+import { AgendaGuide } from "./AgendaGuide";
+import { restartAgendaGuide } from "@/lib/elder-agenda/agenda-guide";
+import { advanceIfCurrent, applyClock } from "@/lib/elder-agenda/topic-clock";
+import { readClockPrefs, useClockPrefs } from "@/lib/elder-agenda/topic-clock-prefs";
 import { AgendaTopicStrip, useAgendaDone, type RoadmapItem } from "./AgendaRoadmap";
 import { Check, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { AttachmentViewerHost } from "./AttachmentViewer";
@@ -42,7 +48,7 @@ import { AgendaAttachments, type AgendaAttachmentApi } from "./AgendaAttachments
 import { AnalysisCard, S21Thumbs } from "./AnalysisCard";
 import { groupAnalysisCards } from "@/lib/elder-agenda/analysis-group";
 import { AnalysisImportDialog } from "./AnalysisImportDialog";
-import { BarChart3, FileUp } from "lucide-react";
+import { BarChart3, CircleHelp, FileUp } from "lucide-react";
 import { EditorResizeHandle } from "@/components/outlines/EditorResizeHandle";
 import { ElderInfoQuestionsEditor, ElderInfoResponses } from "./ElderInfoResponses";
 import { authorHash } from "./agenda-author";
@@ -168,8 +174,10 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
   const [syncing, setSyncing] = useState<string | null>(null);
   const setHeight = (k: string, px: number) => setHeights((cur) => { const next = { ...cur, [k]: px }; try { localStorage.setItem(H_KEY, JSON.stringify(next)); } catch { /* cheio */ } return next; });
   const isSc = data.role === "sc";
-  // Prévia do superintendente usa o mesmo caminho somente leitura do "sem internet".
-  const offline = !!data.offline || !!data.preview;
+  // Prévia do superintendente: nada é gravado (mesmo caminho do "sem internet"), mas os botões e
+  // avisos dos anciãos aparecem como demonstração.
+  const demo = !!data.preview;
+  const offline = !!data.offline || demo;
   /** Leitura do SC: tudo visível, sem caixas abertas; campos só do SC editam um por vez. */
   const reading = isSc && mode === "read";
   const preparing = isSc && mode === "prepare" && !offline;
@@ -184,7 +192,8 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
   }, []);
   const [myHash, setMyHash] = useState("");
   // Só apresentação, guardado no aparelho: tópicos tratados, onde a rolagem está e a última vez que a pauta foi aberta.
-  const [done, flipDone] = useAgendaDone(data.visitId);
+  const [done, flipDoneRaw] = useAgendaDone(data.visitId);
+  const [clockPrefs] = useClockPrefs();
   const [activeId, setActiveId] = useState("");
   const [seenAt, setSeenAt] = useState("");
   useEffect(() => {
@@ -533,7 +542,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
         {c.type === "links" ? linksEditor(c, editable) : null}
         {c.type === "analysis" ? (c.analysis ? <AnalysisCard id={c.id} section={c.analysis} /> : <p className="text-sm text-muted-foreground">Sem dados. Importe de novo do Analisador.</p>) : null}
         {c.type === "eldersInfo" ? (
-          <ElderInfoResponses card={c} isSc={isSc} canWrite={editable} myHash={myHash} onCommit={(list) => commitResponses(c.id, list)} />
+          <ElderInfoResponses card={c} isSc={isSc} canWrite={editable || (demo && !locked && canEditCard(data.role, c))} myHash={myHash} onCommit={(list) => commitResponses(c.id, list)} {...(demo ? { demo } : {})} />
         ) : null}
         {c.type === "recs" || c.type === "local" || c.type === "eldersInfo" || c.type === "analysis" || (c.type === "links" && !editable && !c.html) ? null : (
           <div className="space-y-1">
@@ -722,6 +731,14 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
     </div>
   );
 
+  // Relógio da reunião: uma lista só para a faixa fixa, o flutuante e o envio aos anciãos.
+  const clockList = useMemo(() => numberedBlocks(p.blocks, data.auto), [p.blocks, data.auto]);
+  const clockSends = isSc && !data.preview;
+  /** Marcar o tópico atual como tratado passa o relógio ao próximo (se a opção estiver ligada). */
+  const flipDone = (id: string) => {
+    if (!done[id] && readClockPrefs().autoNext) applyClock(data.visitId, clockList.map((x) => x.block.id), (c, ids, now) => advanceIfCurrent(c, ids, now, id));
+    flipDoneRaw(id);
+  };
   /** Índice lateral: abre o tópico (se recolhido) e rola até ele. */
   const goTopic = (id: string) => {
     if (closed[id]) toggle(id);
@@ -811,11 +828,11 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
               {mode === "read" ? "Pauta pronta. Use o lápis para escrever nos campos só seus." : mode === "prepare" ? "Escreva, cole links e anexe. Ao salvar, a pauta vai para a Leitura." : "Tópicos, cartões, ordem e quem vê cada parte."}
             </p>
             {mode !== "read" ? (
-              <Button type="button" variant="outline" className="w-full" onClick={() => setImportOpen(true)}><FileUp className="h-4 w-4" />Importar do Analisador</Button>
+              <Button type="button" variant="outline" className="w-full" onClick={() => setImportOpen(true)} data-guide="analysis-import"><FileUp className="h-4 w-4" />Importar do Analisador</Button>
             ) : null}
             {onPublish && !preparing ? (
         <div className="space-y-1 text-center">
-          <Button className="w-full" variant={data.unsent || dirty || !data.publishedAt ? "default" : "outline"} onClick={() => setPublishOpen(true)} disabled={offline || publishing}>
+          <Button className="w-full" variant={data.unsent || dirty || !data.publishedAt ? "default" : "outline"} onClick={() => setPublishOpen(true)} disabled={offline || publishing} data-guide="publish">
             {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Enviar pauta para os anciãos
           </Button>
           <p className="text-[11px] text-muted-foreground">{offline ? "Conecte-se para enviar." : data.publishedAt ? `Último envio: ${fmtSent(data.publishedAt)}` : "Ainda não enviada."}</p>
@@ -856,8 +873,11 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
               );
             })() : null}
             {!preparing && !building ? <AgendaTopicToggle /> : null}
+            {!demo ? (
+              <Button type="button" variant="outline" size="icon" className="shrink-0 rounded-full" onClick={restartAgendaGuide} aria-label={i18n.t("agendaGuide.redo")} title={i18n.t("agendaGuide.redo")}><CircleHelp className="h-4 w-4" /></Button>
+            ) : null}
           </div>
-          {!full && !preparing && !building ? <AgendaTopicRow visitId={data.visitId} list={numberedBlocks(p.blocks, data.auto)} onGoTopic={goTopic} /> : null}
+          {!full && !preparing && !building && clockPrefs.pos === "fixed" ? <AgendaTopicRow visitId={data.visitId} list={clockList} onGoTopic={goTopic} {...(clockSends ? { canSend: true } : {})} /> : null}
           {onRefresh ? (
             <div className="flex items-center gap-2 pt-1">
               <span className="flex-1 min-w-0 truncate text-[11px] text-muted-foreground">
@@ -894,7 +914,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
       {data.pendingSave ? (
         <div role="status" className="flex items-center gap-2 rounded-xl border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"><Hourglass className="h-4 w-4 shrink-0" aria-hidden="true" />Guardado neste aparelho. Sobe sozinho quando a nuvem voltar.</div>
       ) : null}
-      {data.preview ? null : offline ? (
+      {offline && !demo ? (
         <div className="flex items-center gap-2 rounded-xl border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"><WifiOff className="h-4 w-4 shrink-0" />Sem internet: mostrando a pauta guardada neste aparelho (somente leitura).</div>
       ) : locked && !isSc ? (
         <div className="flex items-center gap-2 rounded-xl border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"><Lock className="h-4 w-4 shrink-0" />O prazo para preencher terminou. A pauta fica guardada neste aparelho para a reunião.</div>
@@ -903,6 +923,9 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
       ) : null}
 
 
+      {!demo && !full ? <AgendaGuide role={isSc ? "sc" : "elder"} /> : null}
+      <AgendaClockHost visitId={data.visitId} list={clockList} role={data.preview ? "off" : isSc ? "sender" : "receiver"} />
+      {!full && !preparing && !building && clockPrefs.pos === "float" ? <AgendaTopicFloat visitId={data.visitId} list={clockList} onGoTopic={goTopic} {...(clockSends ? { canSend: true } : {})} /> : null}
       {!preparing && !building ? (
         <AgendaTopicStrip items={roadmap} activeId={activeId} done={done} onFlipDone={flipDone} onGo={goTopic} totalMinutes={view.totalMinutes} sticky={!!stickyNav} />
       ) : null}
@@ -1031,7 +1054,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
       </div>
       {isSc && onPublish && !preparing && offline ? (
         <div className="space-y-1 text-center">
-          <Button className="w-full" variant={data.unsent || dirty || !data.publishedAt ? "default" : "outline"} onClick={() => setPublishOpen(true)} disabled={offline || publishing}>
+          <Button className="w-full" variant={data.unsent || dirty || !data.publishedAt ? "default" : "outline"} onClick={() => setPublishOpen(true)} disabled={offline || publishing} data-guide="publish">
             {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Enviar pauta para os anciãos
           </Button>
           <p className="text-[11px] text-muted-foreground">{offline ? "Conecte-se para enviar." : data.publishedAt ? `Último envio: ${fmtSent(data.publishedAt)}` : "Ainda não enviada."}</p>

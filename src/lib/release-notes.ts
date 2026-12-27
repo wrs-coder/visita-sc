@@ -208,6 +208,29 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         ],
       },
       {
+        title: "Relógio único na Pauta", audience: ["super", "elder"],
+        items: [
+          "A Pauta agora tem um só relógio, guiado pelos tópicos. No topo, a faixa “Reunião” mostra o tempo total, a hora de início, o fim previsto e o atraso ou adiantamento.",
+          "O tempo total começa no primeiro play e soma só os tópicos marcados em “Tempos dos tópicos”.",
+          "Toque no tempo para alternar entre regressiva (“faltam”) e cronômetro. A cor muda no último minuto e ao passar do tempo.",
+          "Na engrenagem do relógio, escolha Fixo ou Flutuante, as cores, o tamanho e o som ao fim de cada tópico. As escolhas ficam só no aparelho.",
+        ],
+      },
+      {
+        title: "Relógio da reunião para todos", audience: ["super"],
+        items: [
+          "Com “Enviar aos anciãos” ligado, quem estiver com a Pauta aberta e com internet acompanha o seu relógio. Só você comanda; sem sinal, cada aparelho continua contando sozinho.",
+          "Marcar o tópico atual como tratado passa o relógio para o próximo, e a tela fica acesa enquanto o tempo conta. Na tela cheia, o aplicativo lembra se você esquecer de iniciar.",
+          "No Resumo da Semana, a aba Pauta mostra os botões dos anciãos, como “Inserir informações sobre o assunto”, em demonstração.",
+        ],
+      },
+      {
+        title: "Acesso guiado da Pauta", audience: ["super", "elder"],
+        items: [
+          "Na primeira vez que abrir a Pauta, o aplicativo mostra em poucos passos os anexos, os dados vindos do Analisador e onde inserir informações. Toque no “?” da Pauta para ver de novo.",
+        ],
+      },
+      {
         title: "Convite para importar a Bíblia", audience: ["super", "elder"],
         items: [
           "Ao abrir Esboços sem Bíblia no aparelho, um aviso explica como baixar a Tradução do Novo Mundo em EPUB (não é o arquivo JWPUB) e abre a importação de sempre.",
