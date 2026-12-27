@@ -1,5 +1,6 @@
 // Ponte Rápida: receber do Analisador pelo código de 6 dígitos (digitado ou lido do QR Code).
 // A câmera só é usada quando o aparelho tem leitor de QR (BarcodeDetector); senão, digita-se o código.
+import { describeError } from "@/lib/error-messages";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Loader2, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ export function DropReceiver({ onText, initialCode = "" }: { onText: (text: stri
       const r = await receiveDrop(raw, isNativeApp() ? getApiOrigin() : "");
       if (r.kind !== "visitasc") throw new Error("Este código é de uma análise completa. No Analisador, escolha “Para a Pauta”.");
       onText(r.text);
-    } catch (e) { setErr(e instanceof Error ? e.message : "Não foi possível receber."); }
+    } catch (e) { setErr(describeError(e, "Não foi possível receber.")); }
     finally { setBusy(false); }
   };
 

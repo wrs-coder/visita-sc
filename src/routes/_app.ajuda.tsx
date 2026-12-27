@@ -1,3 +1,4 @@
+import { startGuide } from "@/lib/first-run";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -190,6 +191,17 @@ function HelpPage() {
         </span>
         <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
       </a>
+      )}
+
+      {role === "elder" && (
+        <button type="button" onClick={() => { startGuide(); void router.navigate({ to: "/perfil" }); }}
+          className="flex w-full items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-left shadow-card active:scale-[0.99] transition">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><PlayCircle className="h-5 w-5" /></span>
+          <span className="flex-1">
+            <span className="block text-sm font-semibold">{t("guide.redo")}</span>
+            <span className="block text-xs text-muted-foreground">{t("guide.redoHelp")}</span>
+          </span>
+        </button>
       )}
 
       <label className="flex items-center gap-2 rounded-xl bg-muted/50 px-3 py-2.5">

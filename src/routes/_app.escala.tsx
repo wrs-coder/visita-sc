@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { WaBatchButton, WaConfirmButton } from "@/components/whatsapp/WaConfirm";
 import { fieldWaItem } from "@/lib/whatsapp-confirm";
 import { cn } from "@/lib/utils";
@@ -94,7 +95,7 @@ function Page() {
     pending.set(id, patch);
     const { error, queued } = await offlineUpdate("field_assignments", patch, { id });
     setSavingId(null);
-    if (error) { pending.drop(id); toast.error(error.message); return; }
+    if (error) { pending.drop(id); toast.error(describeError(error)); return; }
     void patchMirrorRow("field_assignments", id, patch);
     if (queued) toast.success(t("common.savedOffline"));
   }, [t, pending]);
@@ -102,12 +103,12 @@ function Page() {
   const add = async (date: string, period: string) => {
     if (!visit) return;
     const { error } = await offlineInsert("field_assignments", { visit_id: visit.id, event_date: date, period });
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
   };
 
   const remove = async (id: string) => {
     const { error } = await offlineDelete("field_assignments", { id });
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
   };
 
   const dayKeys = visit ? eachDayOfInterval({ start: parseISO(visit.start_date), end: parseISO(visit.end_date) }).map((d) => format(d, "yyyy-MM-dd")) : [];

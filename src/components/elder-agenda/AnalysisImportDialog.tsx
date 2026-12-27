@@ -1,5 +1,6 @@
 // Importar do Analisador: o SC escolhe as seções e o tópico de cada uma, e vincula os S-21 dos
 // recomendados aos nomes da pauta. Tudo é lido no aparelho; só a pauta e as recomendações novas vão à nuvem.
+import { describeError } from "@/lib/error-messages";
 import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -46,7 +47,7 @@ export function AnalysisImportDialog({ initialCode = "", open, onOpenChange, vis
       setLayout(defaultLayout(parsed)); setOff(new Set()); setWide({});
       setLinks(parsed.recs.map((r) => bestMatch(r.name, cands) ?? NEW));
       setStep("pick");
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível ler o arquivo."); }
+    } catch (e) { toast.error(describeError(e, "Não foi possível ler o arquivo.")); }
   };
 
   const apply = async () => {

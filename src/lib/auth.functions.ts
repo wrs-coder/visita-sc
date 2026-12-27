@@ -538,6 +538,19 @@ export const registerElderByUsername = createServerFn({ method: "POST" })
     return { ok: true as const, email: syntheticEmail };
   });
 
+/** E-mail real da conta na autenticação (já confirmado), quando o cadastro ainda guarda o endereço interno. */
+async function confirmedAuthEmail(userId: string): Promise<string | null> {
+  try {
+    const { data } = await supabaseAdmin.auth.admin.getUserById(userId);
+    const email = (data.user?.email ?? "").trim().toLowerCase();
+    if (!email || !data.user?.email_confirmed_at || SYNTHETIC_EMAIL_REGEX.test(email)) return null;
+    return email;
+  } catch (err) {
+    console.error("[confirmedAuthEmail] Erro ao consultar a conta:", err);
+    return null;
+  }
+}
+
 // Unified login resolver: accepts username, email, or circuit identifier.
 // Returns the (real or synthetic) auth email to pass to signInWithPassword.
 export const resolveLoginIdentifier = createServerFn({ method: "POST" })
@@ -572,6 +585,8 @@ export const resolveLoginIdentifier = createServerFn({ method: "POST" })
         if (byPhone.email && !SYNTHETIC_EMAIL_REGEX.test(byPhone.email)) {
           return { ok: true as const, email: byPhone.email };
         }
+        const actual = await confirmedAuthEmail(byPhone.id);
+        if (actual) return { ok: true as const, email: actual };
         if (byPhone.username) return { ok: true as const, email: syntheticEmailFromUsername(byPhone.username) };
         if (byPhone.email) return { ok: true as const, email: byPhone.email };
       }
@@ -585,6 +600,8 @@ export const resolveLoginIdentifier = createServerFn({ method: "POST" })
       .maybeSingle();
     if (byUser) {
       if (byUser.email && !SYNTHETIC_EMAIL_REGEX.test(byUser.email)) return { ok: true as const, email: byUser.email };
+      const actual = await confirmedAuthEmail(byUser.id);
+      if (actual) return { ok: true as const, email: actual };
       if (byUser.username) return { ok: true as const, email: syntheticEmailFromUsername(byUser.username) };
       if (byUser.email) return { ok: true as const, email: byUser.email };
     }
@@ -629,8 +646,9 @@ export const lookupRecoverableEmail = createServerFn({ method: "POST" })
         .maybeSingle();
       email = row?.email ?? null;
     } else {
-      const { data: row } = await supabaseAdmin.from("profiles").select("email").ilike("username", id).maybeSingle();
+      const { data: row } = await supabaseAdmin.from("profiles").select("id,email").ilike("username", id).maybeSingle();
       email = row?.email ?? null;
+      if (row && (!email || SYNTHETIC_EMAIL_REGEX.test(email))) email = (await confirmedAuthEmail(row.id)) ?? email;
       if (!email) {
         const { data: row2 } = await supabaseAdmin.from("profiles").select("email").ilike("circuit", id).maybeSingle();
         email = row2?.email ?? null;

@@ -113,7 +113,7 @@
     "circuitUpdated": "Circuito atualizado",
     "email": "E-mail (opcional, para recuperação de senha)",
     "emailLabel": "E-mail",
-    "emailHelp": "Adicione um e-mail real para poder usar \"Esqueci minha senha\". Você receberá um link de confirmação no novo endereço.",
+    "emailHelp": "Serve para recuperar a senha em “Esqueci minha senha”. Use um e-mail pessoal, não o da organização nem o do trabalho. Você receberá um link de confirmação no novo endereço.",
     "updateEmail": "Atualizar e-mail",
     "emailConfirm": "Confirme o novo e-mail na sua caixa de entrada para concluir a alteração.",
     "changePassword": "Alterar senha",
@@ -188,7 +188,11 @@
     "immersiveLabel": "Tela cheia na leitura e no esboço",
     "immersiveHelp": "Esconde a barra de hora e bateria na Bíblia, no esboço em tela cheia e no editor. Puxe do topo para ver.",
     "phoneWhatsapp": "Telefone (WhatsApp)",
-    "phoneWhatsappHelp": "Aparece nas confirmações por WhatsApp que os anciãos enviam a anfitriões, motoristas e companhias, como contato do superintendente."
+    "phoneWhatsappHelp": "Aparece nas confirmações por WhatsApp que os anciãos enviam a anfitriões, motoristas e companhias, como contato do superintendente.",
+    "emailTryLater": "Não foi possível concluir a troca do e-mail agora. Se chegou um link na sua caixa de entrada, desconsidere-o e tente de novo mais tarde.",
+    "personalBackupTitle": "Backup e Dados das anotações",
+    "personalBackupHelp": "Suas anotações ficam só neste aparelho. Gere uma cópia para guardar ou levar para outro aparelho.",
+    "personalBackupOpen": "Abrir Backup e Dados"
   },
   "commandPalette": {
     "open": "Abrir busca rápida",
@@ -2963,5 +2967,63 @@
       "description": "Descrição",
       "link_or_notes": "Anotações"
     }
+  },
+  "errors": {
+    "generic": "Não foi possível concluir. Tente de novo.",
+    "network": "Sem internet ou sinal fraco. Tente de novo quando a conexão voltar.",
+    "timeout": "A conexão demorou demais. Tente de novo.",
+    "session": "Sua entrada expirou. Saia e entre de novo.",
+    "permission": "Você não tem permissão para fazer isso.",
+    "rateLimit": "Muitas tentativas seguidas. Aguarde um pouco e tente de novo.",
+    "duplicate": "Já existe um registro igual a este.",
+    "inUse": "Este item está em uso em outro lugar e não pode ser alterado agora.",
+    "emailInvalid": "Este e-mail não foi aceito. Confira o endereço e tente de novo.",
+    "emailTaken": "Este e-mail já está em uso em outra conta.",
+    "passwordWeak": "Senha fraca. Use uma senha mais longa e difícil de adivinhar.",
+    "passwordSame": "A nova senha precisa ser diferente da atual.",
+    "credentials": "Usuário ou senha incorretos.",
+    "codeInvalid": "Código inválido ou vencido. Peça um novo.",
+    "deviceFull": "Espaço do aparelho cheio. Libere espaço e toque em Salvar de novo — seu texto continua aqui.",
+    "deviceSave": "Não foi possível salvar no aparelho. Tente de novo — seu texto continua aqui."
+  },
+  "guide": {
+    "step": "Passo {{n}} de 3",
+    "skip": "Pular",
+    "next": "Próximo",
+    "back": "Anterior",
+    "finish": "Concluir",
+    "nameTitle": "Seu nome completo",
+    "nameText": "Digite seu nome como os irmãos o conhecem. Ele aparece para o superintendente de circuito.",
+    "nameRequired": "Digite seu nome completo para continuar.",
+    "emailTitle": "E-mail pessoal",
+    "emailText": "Serve só para recuperar a senha se você a esquecer. Use um e-mail pessoal: não use o da organização (@jwpub, @bethel) nem o do trabalho, porque eles não recebem o link. Pode deixar em branco e preencher depois.",
+    "programTitle": "Programa da visita",
+    "programIntro": "Aqui fica tudo o que a comissão prepara para a semana da visita. Veja para que serve cada aba:",
+    "noTabs": "As abas aparecem quando houver uma visita marcada para a sua congregação.",
+    "redo": "Refazer o acesso guiado",
+    "redoHelp": "Nome, e-mail e as abas do Programa da visita",
+    "tabs": {
+      "elders": "Anciãos: as perguntas do superintendente, os pastoreios e os assuntos da reunião com os anciãos.",
+      "agenda": "Pauta: os assuntos que serão tratados na reunião com o superintendente.",
+      "studies": "Companhia: quem acompanha o superintendente e a esposa no ministério em cada dia.",
+      "meetings": "Reuniões: as saídas de campo, as reuniões e os discursos da semana.",
+      "meals": "Refeições: quem recebe o casal em cada refeição.",
+      "transport": "Transporte: quem leva o casal em cada dia."
+    }
+  },
+  "bibleInvite": {
+    "title": "Importar a Bíblia",
+    "intro": "Com a Bíblia no aparelho, os textos citados nos esboços abrem com um toque, mesmo sem internet.",
+    "s1": "Abra o site jw.org pelo botão “Farei o download da Bíblia”.",
+    "s2": "Em opções de download, baixe a Tradução do Novo Mundo no formato EPUB. Não é o arquivo JWPUB.",
+    "s3": "Volte aqui e toque em “Importar Bíblia agora” para escolher o arquivo baixado.",
+    "importNow": "Importar Bíblia agora",
+    "willDownload": "Farei o download da Bíblia",
+    "without": "Usarei sem a Bíblia",
+    "closeTomorrow": "Fechar e lembrar amanhã",
+    "laterTitle": "Tudo bem",
+    "laterAccount": "Este aviso não aparece mais. Quando quiser importar, abra Meu Perfil, aba “Recursos do aplicativo”, e toque em “Gerenciar Bíblias”.",
+    "laterCode": "Este aviso não aparece mais. Quando quiser importar, abra o menu ⋮ no topo e toque em “Importar Bíblia (EPUB)”.",
+    "ok": "Entendi"
   }
 }

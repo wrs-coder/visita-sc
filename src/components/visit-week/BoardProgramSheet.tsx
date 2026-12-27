@@ -1,5 +1,6 @@
 // Painel (estilo One UI) antes de gerar o Quadro de anúncios: liga/desliga as duas frases opcionais.
 // A escolha fica só no aparelho; o PDF é gerado sob demanda.
+import { describeError } from "@/lib/error-messages";
 import { useState } from "react";
 import { toast } from "sonner";
 import { LayoutPanelTop, Loader2 } from "lucide-react";
@@ -49,7 +50,7 @@ export default function BoardProgramSheet({ open, onOpenChange, visitId, userId 
       else toast.success("Quadro de anúncios pronto.");
       onOpenChange(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível gerar o quadro.");
+      toast.error(describeError(e, "Não foi possível gerar o quadro."));
     } finally { setBusy(false); }
   };
 

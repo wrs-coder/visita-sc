@@ -10,6 +10,7 @@ import { wsUserKey } from "@/lib/guest-workspace-store";
 import { ElderOutlinesHost } from "@/components/elder-outlines/ElderOutlinesHost";
 import { elderSpaceForUser } from "@/lib/elder-outlines-store";
 import { cn } from "@/lib/utils";
+import { BibleImportInvite } from "@/components/bible/BibleImportInvite";
 
 type Tab = "notes" | "outlines";
 const TAB_KEY = "elderNotebook.tab";
@@ -58,8 +59,8 @@ function NotebookPage() {
         ))}
       </div>
       {!user ? null : tab === "outlines"
-        ? <ElderOutlinesHost space={elderSpaceForUser(user.id)} wsKey={wsUserKey(user.id)} />
-        : <GuestWorkspace key={tab} section={tab} storageKey={wsUserKey(user.id)} />}
+        ? <><BibleImportInvite variant="account" /><ElderOutlinesHost space={elderSpaceForUser(user.id)} wsKey={wsUserKey(user.id)} /></>
+        : <GuestWorkspace key={tab} section={tab} storageKey={wsUserKey(user.id)} hideSettings />}
     </div>
   );
 }

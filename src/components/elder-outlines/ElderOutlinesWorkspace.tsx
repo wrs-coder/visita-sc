@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { appConfirm, appPrompt } from "@/components/ui/app-dialogs";
 import { htmlToDocx, folderToDocxZip, safeFileName, DOCX_MIME, type DocxFolderEntry } from "@/lib/docx-export";
 import { saveBlob } from "@/lib/share";
@@ -610,7 +611,7 @@ export function ElderOutlinesWorkspace({ space, lockedType, search: rawSearch = 
         const payload = await exportNoteJSON(id);
         await downloadJSON(`nota-${slugify(note.title)}.json`, payload);
       } catch (e) {
-        toast.error(String(e instanceof Error ? e.message : e));
+        toast.error(describeError(e));
       }
     }
   }
@@ -839,7 +840,7 @@ export function ElderOutlinesWorkspace({ space, lockedType, search: rawSearch = 
       const blob = await folderToDocxZip(entries);
       await saveBlob(blob, { filename: `${safeFileName(folder.name, "pasta")}.zip`, mimeType: "application/zip" });
     } catch (e) {
-      toast.error(String(e instanceof Error ? e.message : e));
+      toast.error(describeError(e));
     }
   }
 
@@ -849,7 +850,7 @@ export function ElderOutlinesWorkspace({ space, lockedType, search: rawSearch = 
       const blob = await htmlToDocx(draft.title, draft.content ?? "");
       await saveBlob(blob, { filename: `${safeFileName(draft.title)}.docx`, mimeType: DOCX_MIME });
     } catch (e) {
-      toast.error(String(e instanceof Error ? e.message : e));
+      toast.error(describeError(e));
     }
   }
 
@@ -859,7 +860,7 @@ export function ElderOutlinesWorkspace({ space, lockedType, search: rawSearch = 
       await downloadJSON(`pasta-${slugify(folder.name)}.json`, payload);
       toast.success(t("personalOutlines.folders.exportedFolder"));
     } catch (e) {
-      toast.error(String(e instanceof Error ? e.message : e));
+      toast.error(describeError(e));
     }
   }
 
@@ -870,7 +871,7 @@ export function ElderOutlinesWorkspace({ space, lockedType, search: rawSearch = 
       await downloadJSON(`nota-${slugify(draft.title)}.json`, payload);
       toast.success(t("personalOutlines.folders.exportedNote"));
     } catch (e) {
-      toast.error(String(e instanceof Error ? e.message : e));
+      toast.error(describeError(e));
     }
   }
 
@@ -895,7 +896,7 @@ export function ElderOutlinesWorkspace({ space, lockedType, search: rawSearch = 
       setNotes(ns.filter((n) => (n.type ?? "field_consideration") === activeType).sort((a, b) => b.updated_at - a.updated_at));
       toast.success(t("personalOutlines.folders.imported", res));
     } catch (e) {
-      toast.error("JSON inválido: " + String(e instanceof Error ? e.message : e));
+      toast.error("JSON inválido: " + describeError(e));
     }
   }
 

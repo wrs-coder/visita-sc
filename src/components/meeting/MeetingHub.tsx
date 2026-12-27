@@ -1,5 +1,6 @@
 // Reuniões de meio de semana: lista de semanas → programa de uma semana → controle de tempo.
 // Tela por cima (z-40: acima do topo do app, abaixo das janelas z-50). Tudo no aparelho.
+import { describeError } from "@/lib/error-messages";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -105,7 +106,7 @@ export default function MeetingHub({ userId, onClose, onMinimize, initialOpenId,
       const have = new Set(list.map((p) => p.monday));
       setReview({ weeks, pick: new Set(weeks.filter((w) => !have.has(w.monday)).map((w) => w.monday)) });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t("meeting.importFail", { defaultValue: "Não foi possível ler o arquivo." }));
+      toast.error(describeError(e, t("meeting.importFail", { defaultValue: "Não foi possível ler o arquivo." })));
     }
   };
   const exportWeeks = async (weeks: MeetingProgram[]) => {
@@ -123,7 +124,7 @@ export default function MeetingHub({ userId, onClose, onMinimize, initialOpenId,
       const have = new Set(list.map((p) => p.monday));
       setReview({ weeks, pick: new Set(weeks.filter((w) => !have.has(w.monday)).map((w) => w.monday)), shared: true });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t("meeting.importFail", { defaultValue: "Não foi possível ler o arquivo." }));
+      toast.error(describeError(e, t("meeting.importFail", { defaultValue: "Não foi possível ler o arquivo." })));
     }
   };
   const applyImport = () => {

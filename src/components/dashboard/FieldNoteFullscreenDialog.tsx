@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { FieldNoteInfoButton } from "@/components/notes/FieldNoteInfoButton";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -150,7 +151,7 @@ export function FieldNoteFullscreenDialog({
       toast.success(t("fieldConsiderations.syncFromField.success"));
     } catch (err) {
       console.error("[FieldNoteFullscreenDialog] Erro ao sincronizar:", err);
-      toast.error(err instanceof Error ? err.message : String(err));
+      toast.error(describeError(err));
     } finally {
       setFieldSyncing(false);
     }

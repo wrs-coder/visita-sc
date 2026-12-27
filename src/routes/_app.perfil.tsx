@@ -1,9 +1,14 @@
+import { classifyError, describeError } from "@/lib/error-messages";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isOrgEmail } from "@/lib/email-rules";
 import { syncConfirmedEmail } from "@/lib/auth.functions";
 import { isOfflineMode } from "@/lib/connection-mode";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { isFirstRunPending, finishFirstRun } from "@/lib/first-run";
+import { isFirstRunPending, finishFirstRun, setGuideStep, finishGuide } from "@/lib/first-run";
+import { useGuideStep, GuideCard, GUIDE_RING } from "@/components/guide/GuidedAccess";
+import { GuestDataDialog } from "@/components/guest-workspace/GuestDataDialog";
+import { LAST_BACKUP_KEY } from "@/components/guest-workspace/GuestWorkspace";
+import { wsUserKey } from "@/lib/guest-workspace-store";
 import { CheckCircle2, Circle, ArrowRight } from "lucide-react";
 import { ReminderSettingsCard } from "@/components/reminders/EventReminders";
 import { useEffect, useState } from "react";
@@ -79,7 +84,12 @@ function WelcomeCard({ circuitOk, nameOk, onGoFeatures }: { circuitOk: boolean; 
 }
 
 
+const INTERNAL_EMAIL = /@visita-sc\.local$/i;
+
 function Page() {
+  const nav = useNavigate();
+  const guide = useGuideStep();
+  const [dataOpen, setDataOpen] = useState(false);
   const { user, profile, refresh, role } = useAuth();
   const { t } = useTranslation();
   const autoBackup = useAutoBackup();
@@ -97,7 +107,8 @@ function Page() {
   const [fullName, setFullName] = useState(profile?.full_name ?? "");
   // Telefone do superintendente: vai nas confirmações por WhatsApp enviadas pelos anciãos.
   const [scPhone, setScPhone] = useState("");
-  const [email, setEmail] = useState(user?.email ?? profile?.email ?? "");
+  // O endereço interno das contas por nome de usuário (@visita-sc.local) nunca aparece no campo.
+  const [email, setEmail] = useState(() => [user?.email, profile?.email].find((e) => !!e && !INTERNAL_EMAIL.test(e)) ?? "");
   const emailBlocked = isOrgEmail(email);
   // E-mail pessoal já confirmado → gravado no cadastro, para "Esqueci minha senha" e a entrada pelo usuário o encontrarem.
   // A chave inclui o e-mail da conta: ao voltar do link de confirmação, a conferência roda de novo.
@@ -183,7 +194,7 @@ function Page() {
     setBusyUsername(false);
     if (error) {
       if (error.code === "23505") { toast.error(t("profile.usernameSection.taken")); return; }
-      toast.error(t("profile.saveError"), { description: error.message });
+      toast.error(t("profile.saveError"), { description: describeError(error) });
       return;
     }
     setUsername(value);
@@ -214,7 +225,7 @@ function Page() {
     setBusyWife(false);
     if (error) {
       if (error.code === "23505") toast.error(t("profile.wifeAccess.errorTaken"));
-      else toast.error(t("profile.saveError"), { description: error.message });
+      else toast.error(t("profile.saveError"), { description: describeError(error) });
       return;
     }
     toast.success(value ? t("profile.wifeAccess.saved") : t("profile.wifeAccess.removed"));
@@ -258,7 +269,7 @@ function Page() {
       });
       toast.success(res === "shared" ? t("profile.shareOpened") : t("profile.backupDownloaded"));
     } catch (e) {
-      toast.error(t("profile.failGeneric"), { description: (e as Error).message });
+      toast.error(t("profile.failGeneric"), { description: describeError(e) });
     } finally {
       setBackupPhase("");
       setBusyBackup(null);
@@ -275,7 +286,7 @@ function Page() {
         setPendingRestore({ kind: "v1", payload: json });
       }
     } catch (e) {
-      toast.error(t("profile.invalidFile"), { description: (e as Error).message });
+      toast.error(t("profile.invalidFile"), { description: describeError(e) });
     }
   };
 
@@ -295,7 +306,7 @@ function Page() {
           serverCount = r.restored ?? 0;
           if (!r.ok) toast.warning(t("profile.restoreFail"), { description: r.error });
         } catch (e) {
-          toast.warning(t("profile.restoreFail"), { description: (e as Error).message });
+          toast.warning(t("profile.restoreFail"), { description: describeError(e) });
         }
         toast.success(t("profile.backup.restoredFull", {
           server: serverCount, notes: c.notes, libraries: c.libraries,
@@ -306,7 +317,7 @@ function Page() {
         toast.success(t("profile.restoredCount", { count: r.restored }));
       }
     } catch (e) {
-      toast.error(t("profile.restoreFail"), { description: (e as Error).message });
+      toast.error(t("profile.restoreFail"), { description: describeError(e) });
     } finally {
       setPendingRestore(null);
       setBackupPhase("");
@@ -314,30 +325,58 @@ function Page() {
     }
   };
 
-  const saveName = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
+  const saveName = (e: React.FormEvent) => { e.preventDefault(); void persistName(); };
+  const persistName = async (): Promise<boolean> => {
+    if (!user) return false;
     setBusyName(true);
     const { error } = await supabase.from("profiles")
       .update({ full_name: fullName.trim(), ...(role === "superintendent" ? { phone: scPhone.trim().slice(0, 30) || null } : {}) })
       .eq("id", user.id);
     setBusyName(false);
-    if (error) { toast.error(t("profile.saveError"), { description: error.message }); return; }
+    if (error) { toast.error(t("profile.saveError"), { description: describeError(error) }); return false; }
     // A assinatura das confirmações por WhatsApp usa estes dados: descarta a cópia antiga.
     try { localStorage.removeItem(`visita-sc:wa-sender:${user.id}`); } catch (err) { console.error("[Perfil] cópia da assinatura:", err); }
     void queryClient.invalidateQueries({ queryKey: ["wa-sender"] });
     toast.success(t("profile.nameUpdated"));
     refresh();
+    return true;
   };
 
-  const saveEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isOrgEmail(email)) { toast.error(t("profile.emailOrgBlocked")); return; }
+  const saveEmail = (e: React.FormEvent) => { e.preventDefault(); void sendEmailChange(); };
+  const sendEmailChange = async (): Promise<boolean> => {
+    if (isOrgEmail(email)) { toast.error(t("profile.emailOrgBlocked")); return false; }
     setBusyEmail(true);
-    const { error } = await supabase.auth.updateUser({ email: email.trim() });
+    const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: `${window.location.origin}/perfil` });
     setBusyEmail(false);
-    if (error) { toast.error(t("profile.emailUpdateFail"), { description: error.message }); return; }
+    if (error) {
+      // Conta por nome de usuário: o serviço recusa o endereço interno antigo e o link enviado não vale.
+      const internal = INTERNAL_EMAIL.test(user?.email ?? "") && classifyError(error) === "emailInvalid";
+      toast.error(t("profile.emailUpdateFail"), { description: internal ? t("profile.emailTryLater") : describeError(error) });
+      return false;
+    }
     toast.success(t("profile.emailConfirm"));
+    return true;
+  };
+
+  // Acesso guiado (primeiro acesso da comissão): 1 nome, 2 e-mail, 3 Programa da visita.
+  useEffect(() => {
+    if (guide !== 1 && guide !== 2) return;
+    setTab("personal");
+    const id = window.setTimeout(() => document.getElementById(guide === 1 ? "name" : "email")?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+    return () => window.clearTimeout(id);
+  }, [guide]);
+  const guideNext = async () => {
+    if (guide === 1) {
+      if (!fullName.trim()) { toast.error(t("guide.nameRequired")); document.getElementById("name")?.focus(); return; }
+      if (fullName.trim() !== (profile?.full_name ?? "").trim() && !(await persistName())) return;
+      setGuideStep(2);
+    } else if (guide === 2) {
+      const typed = email.trim();
+      if (typed && emailBlocked) { toast.error(t("profile.emailOrgBlocked")); return; }
+      if (typed && typed.toLowerCase() !== (user?.email ?? "").toLowerCase()) await sendEmailChange();
+      setGuideStep(3);
+      void nav({ to: "/programa-visita" });
+    }
   };
 
   const savePwd = async (e: React.FormEvent) => {
@@ -347,7 +386,7 @@ function Page() {
     setBusyPwd(true);
     const { error } = await supabase.auth.updateUser({ password: pwd });
     setBusyPwd(false);
-    if (error) { toast.error(t("profile.passwordUpdateFail"), { description: error.message }); return; }
+    if (error) { toast.error(t("profile.passwordUpdateFail"), { description: describeError(error) }); return; }
     toast.success(t("profile.passwordUpdated"));
     setPwd(""); setPwd2("");
   };
@@ -420,7 +459,7 @@ function Page() {
           <form onSubmit={saveName} className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="name">{t("profile.fullName")}</Label>
-              <Input id="name" value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120} placeholder={t("profile.fullNamePlaceholder")} />
+              <Input id="name" value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120} placeholder={t("profile.fullNamePlaceholder")} className={guide === 1 ? GUIDE_RING : undefined} />
               <p className="text-xs text-muted-foreground">{t("profile.fullNameHelp")}</p>
             </div>
             {role === "superintendent" && (
@@ -469,7 +508,7 @@ function Page() {
           <form onSubmit={saveEmail} className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="email">{t("profile.emailLabel")}</Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("profile.emailPlaceholder")} />
+              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("profile.emailPlaceholder")} className={guide === 2 ? GUIDE_RING : undefined} />
               {emailBlocked
                 ? <p role="alert" className="text-xs text-destructive">{t("profile.emailOrgBlocked")}</p>
                 : <p className="text-xs text-muted-foreground">{t("profile.emailHelp")}</p>}
@@ -497,7 +536,7 @@ function Page() {
         </TabsContent>
         <TabsContent value="features" forceMount className="space-y-4 mt-0 data-[state=inactive]:hidden">
       <VisitFeaturesCard />
-      {role === "superintendent" && (
+      {(role === "superintendent" || role === "elder") && (
         <>
           <Card className="shadow-card border-primary/30">
             <CardHeader>
@@ -543,6 +582,22 @@ function Page() {
       </Card>
       <ImmersiveSettingsCard />
       <ConnectedDevicesCard />
+      {role === "elder" && user && (
+        <Card className="shadow-card border-primary/30">
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-primary" /> {t("profile.personalBackupTitle")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-xs text-muted-foreground">{t("profile.personalBackupHelp")}</p>
+            <Button variant="outline" size="sm" onClick={() => setDataOpen(true)}>
+              <Download className="h-4 w-4 mr-1.5" />{t("profile.personalBackupOpen")}
+            </Button>
+            <GuestDataDialog open={dataOpen} onOpenChange={setDataOpen} storageKey={wsUserKey(user.id)} backupKey={`${LAST_BACKUP_KEY}.${wsUserKey(user.id)}`} outlinesHint />
+          </CardContent>
+        </Card>
+      )}
       {role === "superintendent" && (
         <Card className="shadow-card border-primary/30">
           <CardHeader>
@@ -583,6 +638,15 @@ function Page() {
       {role === "superintendent" && <DangerZoneCard onBackup={doExportBackup} backupBusy={busyBackup !== null} />}
         </TabsContent>
       </Tabs>
+      {guide === 1 || guide === 2 ? (
+        <>
+          <div aria-hidden className="h-48" />
+          <GuideCard n={guide} title={t(guide === 1 ? "guide.nameTitle" : "guide.emailTitle")} busy={busyName || busyEmail}
+            onSkip={finishGuide} onBack={guide === 2 ? () => setGuideStep(1) : undefined} onNext={() => { void guideNext(); }}>
+            {t(guide === 1 ? "guide.nameText" : "guide.emailText")}
+          </GuideCard>
+        </>
+      ) : null}
 
 
 

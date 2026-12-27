@@ -198,6 +198,33 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
           "Ao escolher o modelo “Reuniões e discursos” numa visita ainda sem reuniões, os temas e horários são criados e aparecem no aviso antes de aplicar.",
         ],
       },
+      {
+        title: "Primeiro acesso guiado", audience: ["elder"],
+        items: [
+          "Ao criar a conta, o aplicativo abre Meu Perfil e conduz em 3 passos: nome completo, e-mail pessoal para recuperar a senha e as abas do Programa da visita, cada uma explicada em uma frase.",
+          "Dá para pular a qualquer momento e repetir depois em Ajuda → “Refazer o acesso guiado”.",
+        ],
+      },
+      {
+        title: "Convite para importar a Bíblia", audience: ["super", "elder"],
+        items: [
+          "Ao abrir Esboços sem Bíblia no aparelho, um aviso explica como baixar a Tradução do Novo Mundo em EPUB (não é o arquivo JWPUB) e abre a importação de sempre.",
+          "“Farei o download da Bíblia” abre o site e o aviso volta na próxima vez; “Usarei sem a Bíblia” não avisa mais; o ✕ lembra só no dia seguinte.",
+        ],
+      },
+      {
+        title: "Anotações mais limpas", audience: ["elder"],
+        items: [
+          "O botão de configurações saiu das Anotações da conta: as pastas continuam na própria linha, com + e ⋯.",
+          "A Bíblia e o “Backup e Dados das anotações” agora ficam em Meu Perfil.",
+        ],
+      },
+      {
+        title: "Avisos no seu idioma", audience: ["super", "elder", "wife"],
+        items: [
+          "Os avisos de erro aparecem no idioma escolhido no aplicativo, em frases simples, sem textos técnicos em inglês.",
+        ],
+      },
     ],
   },
   {

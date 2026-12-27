@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { AskField } from "@/components/visit-week/AskField";
 import { useEffect, useState } from "react";
 import { infoSavePatch } from "@/lib/checklist/info-autodone";
@@ -64,23 +65,23 @@ export function ChecklistPanel() {
     setItems((s) => s.map((x) => x.id === id ? { ...x, ...patch } : x));
     const { error, queued } = await offlineUpdate("checklist_items", patch, { id });
     setSavingId(null);
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
     else if (queued) toast.success(t("checklistPage.savedOfflineHint"));
   };
 
   const addItem = async () => {
     if (!newTitle.trim()) return;
     const { error, queued } = await offlineInsert("checklist_items", { visit_id: visit.id, title: newTitle.trim(), description: newDesc.trim() || null, sort_order: items.length });
-    if (error) toast.error(error.message); else { setNewOpen(false); setNewTitle(""); setNewDesc(""); toast.success(queued ? t("common.savedOffline") : t("checklistPage.added")); }
+    if (error) toast.error(describeError(error)); else { setNewOpen(false); setNewTitle(""); setNewDesc(""); toast.success(queued ? t("common.savedOffline") : t("checklistPage.added")); }
   };
 
-  const remove = async (id: string) => { const { error } = await offlineDelete("checklist_items", { id }); if (error) toast.error(error.message); };
+  const remove = async (id: string) => { const { error } = await offlineDelete("checklist_items", { id }); if (error) toast.error(describeError(error)); };
 
   const saveEdit = async () => {
     if (!editItem) return;
     if (!editItem.title.trim()) { toast.error(t("checklistPage.titleRequired")); return; }
     const { error, queued } = await offlineUpdate("checklist_items", { title: editItem.title.trim(), description: editItem.description?.trim() || null }, { id: editItem.id });
-    if (error) toast.error(error.message); else { toast.success(queued ? t("common.savedOffline") : t("checklistPage.updated")); setEditItem(null); }
+    if (error) toast.error(describeError(error)); else { toast.success(queued ? t("common.savedOffline") : t("checklistPage.updated")); setEditItem(null); }
   };
 
   const done = items.filter((i) => i.status === "done").length;

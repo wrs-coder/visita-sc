@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { appConfirm } from "@/components/ui/app-dialogs";
 import { createFileRoute } from "@tanstack/react-router";
 import { readFnWithMirrorSafe } from "@/lib/local-first";
@@ -241,7 +242,7 @@ function Page() {
       if (!parsed.total) { toast.error(t("guestAccess.list.nothingFound")); return; }
       setElderImport(parsed);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t("guestAccess.list.fail"));
+      toast.error(describeError(e, t("guestAccess.list.fail")));
     }
   };
   const removeAllowed = async (e: CodeAccessAllowed) => {
@@ -411,7 +412,7 @@ function Page() {
       setImportCircuit(parsed.circuit);
       setImportRows(buildRows(parsed.items, list));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível ler o arquivo.");
+      toast.error(describeError(e, "Não foi possível ler o arquivo."));
     }
   };
 

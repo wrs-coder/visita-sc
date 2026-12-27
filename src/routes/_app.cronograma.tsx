@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { appConfirm } from "@/components/ui/app-dialogs";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -411,7 +412,7 @@ function Page() {
       : await offlineInsert("circuit_schedule_events", { ...payload, ...circuitForInsert() });
     setSaving(false);
     if (res.error) {
-      toast.error(res.error.message);
+      toast.error(describeError(res.error));
       return;
     }
     toast.success(res.queued ? t("common.savedOffline") : t("common.saved"));
@@ -422,7 +423,7 @@ function Page() {
   const complete = async (id: string) => {
     if (!await appConfirm(t("schedule.confirmComplete"))) return;
     const { error } = await offlineDelete("circuit_schedule_events", { id });
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
     else toast.success(t("schedule.completedToast"));
   };
 
@@ -432,7 +433,7 @@ function Page() {
       { event_date: newDate, status: "postponed" },
       { id },
     );
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
     else {
       toast.success(t("schedule.postponedToast"));
       setPostponeFor(null);
@@ -444,7 +445,7 @@ function Page() {
     const { error, queued } = await offlineDelete("circuit_schedule_events", { id });
     setDeleting(false);
     if (error) {
-      toast.error(error.message);
+      toast.error(describeError(error));
       return;
     }
     toast.success(queued ? t("common.savedOffline") : t("schedule.deletedToast"));

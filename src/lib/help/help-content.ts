@@ -251,6 +251,7 @@ const RAW_TOPICS: HelpTopic[] = [
       { before: "Ao colar do Word, os recuos (inclusive o deslocado), o negrito e o marca-texto são mantidos. Você também pode importar e exportar em Word, uma nota ou a pasta inteira. Ao importar um Word, a primeira linha com texto vira o Tema." },
       { before: "O botão “Salvar” grava no aparelho na hora. Com internet, o esboço vai para a ", labelKey: "personalOutlines.cloud.button", after: "." },
       { before: "Para usar o mesmo esboço em outro aparelho: nos três pontinhos do esboço ou da pasta, toque em “Enviar para a nuvem” no primeiro aparelho e em “Receber da nuvem” no outro. Receber da pasta também traz esboços e subpastas que ainda não existem no aparelho. No celular, arraste o esboço para a esquerda (enviar) ou para a direita (receber)." },
+      { before: "Ao abrir os Esboços sem Bíblia no aparelho, aparece o aviso ", labelKey: "bibleInvite.title", after: ": baixe a Tradução do Novo Mundo em EPUB (não é o arquivo JWPUB) e toque em “Importar Bíblia agora”. “Usarei sem a Bíblia” não avisa mais; o ✕ lembra só no dia seguinte." },
     ],
   },
   {
@@ -481,7 +482,10 @@ export const ELDER_HELP_TOPICS: HelpTopic[] = [
       { before: "Um esboço excluído fica 30 dias em ", labelKey: "elderOutlines.trash", after: ", dentro de “Novo”, e pode ser restaurado." },
       { before: "A formatação escolhida na barra fica ligada, como no Word: vale para o que for escrito depois, inclusive depois do Enter, até você desligar." },
       { before: "Em “Anotações”, o título quebra em quantas linhas precisar. Com o cursor no título, a barra de ferramentas age nele (tamanho, negrito, cor). A seta ao lado serve para ", labelKey: "guestWs.titleCollapse", after: " em uma linha ou expandir de novo." },
-      { before: "Antes de desinstalar o aplicativo ou limpar os dados, exporte os esboços ou faça o Back-up nas configurações (engrenagem): sem isso, o que está só neste aparelho se perde." },
+      { before: "Na conta de ancião, as pastas das “Anotações” ficam na própria linha: toque em + para criar e em ⋯ para renomear ou apagar a pasta aberta. Não há mais botão de configurações ali." },
+      { before: "Ao abrir “Esboços” sem Bíblia no aparelho, aparece o aviso ", labelKey: "bibleInvite.title", after: ". Baixe a Tradução do Novo Mundo em EPUB (não é o arquivo JWPUB) e toque em “Importar Bíblia agora”. “Farei o download da Bíblia” abre o site e o aviso volta na próxima vez; “Usarei sem a Bíblia” não avisa mais; o ✕ lembra só no dia seguinte." },
+      { before: "Para importar a Bíblia depois, abra Meu Perfil, aba ", labelKey: "profile.tabFeatures", after: ", e toque em “Gerenciar Bíblias”. No acesso pelo código, use o menu ⋮ do topo." },
+      { before: "Antes de desinstalar o aplicativo ou limpar os dados, exporte os esboços e faça a cópia das anotações: em Meu Perfil, aba “Configurações”, toque em ", labelKey: "profile.personalBackupOpen", after: " (no acesso pelo código, menu ⋮ do topo). Sem isso, o que está só neste aparelho se perde." },
     ],
   },
   {
@@ -494,6 +498,8 @@ export const ELDER_HELP_TOPICS: HelpTopic[] = [
       { before: "Abra o menu lateral e toque em ", labelKey: "sidebar.myProfile", after: "." },
       { before: "No cartão ", labelKey: "offlinePin.manageTitle", after: ", crie um PIN (com internet na primeira vez)." },
       { before: "Sem internet, entre com o PIN ou a digital, por exemplo no Salão do Reino." },
+      { before: "No primeiro acesso da conta, o aplicativo abre Meu Perfil com o acesso guiado: nome completo, e-mail pessoal e as abas do Programa da visita. Para repetir, toque em ", labelKey: "guide.redo", after: " no topo desta Ajuda." },
+      { before: "O campo ", labelKey: "profile.emailLabel", after: " serve só para recuperar a senha. Use um e-mail pessoal: os da organização (@jwpub, @bethel) não são aceitos e o do trabalho não é recomendado. A troca só vale depois de abrir o link recebido." },
       { before: "Na aba ", labelKey: "profile.tabSettings", after: ", o cartão “Aparelhos conectados” mostra onde a sua conta está aberta. “Desconectar” encerra a conta só naquele aparelho, e o botão Sair encerra apenas no aparelho em uso." },
     ],
   },

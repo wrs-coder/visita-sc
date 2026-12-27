@@ -1,5 +1,6 @@
 // Acesso do Corpo de Anciãos desconectado pelo superintendente: avisa o ancião e deixa
 // exportar em Word (zip) as anotações e os esboços guardados neste aparelho.
+import { describeError } from "@/lib/error-messages";
 import { createFileRoute, useNavigate, type ErrorComponentProps } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -42,7 +43,7 @@ function Page() {
       await saveBlob(await folderToDocxZip(entries), { filename: "visita-sc-anotacoes-e-esbocos.zip", mimeType: "application/zip" });
       toast.success(t("guestAccess.blocked.exported", { count: entries.length }));
     } catch (e) {
-      toast.error(e instanceof Error && e.message ? e.message : t("guestAccess.blocked.exportFail"));
+      toast.error(describeError(e, t("guestAccess.blocked.exportFail")));
     } finally {
       setBusy(false);
     }

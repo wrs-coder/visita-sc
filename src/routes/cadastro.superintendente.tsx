@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { afterSuperSignupRoute } from "@/lib/first-run";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { TermsAcceptance } from "@/components/auth/TermsAcceptance";
@@ -52,7 +53,7 @@ function Page() {
       }
       const { error } = await supabase.auth.signInWithPassword({ email: form.email.trim(), password: form.password });
       if (error) {
-        toast.error(error.message);
+        toast.error(describeError(error));
         setBusy(false);
         return;
       }
@@ -60,7 +61,7 @@ function Page() {
       nav({ to: afterSuperSignupRoute() });
     } catch (err: unknown) {
       toast.error(t("registerSuper.unexpectedError"), {
-        description: err instanceof Error ? err.message : String(err),
+        description: describeError(err),
       });
       setBusy(false);
     }

@@ -1,6 +1,7 @@
 // Controle de tempo do evento: tela cheia escura no estilo do programa.
 // Cada parte tem seu temporizador; tocar em qualquer parte inicia a dela (encerra a anterior).
 // Tudo fica no aparelho (event-timer.ts). Fora do app, a bolinha flutuante continua contando.
+import { describeError } from "@/lib/error-messages";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -165,7 +166,7 @@ export function EventTimerFocus({ ev, parts, onClose, speakerCong, onEditPart, o
     try {
       const bytes = await (await import("@/lib/big-events/timer-report-pdf")).timerReportPdf(ev, parts, summarize(parts, s, Date.now()), { ...(reportName ? { title: reportName } : {}), byLabel: t("meeting.byParticipants") });
       await saveBlob(new Blob([bytes as BlobPart], { type: "application/pdf" }), { filename: reportName ? docFileName([reportName], "pdf") : docFileName([t("files.timerReport"), ev.name], "pdf"), mimeType: "application/pdf" });
-    } catch (e) { toast.error(String(e instanceof Error ? e.message : e)); }
+    } catch (e) { toast.error(describeError(e)); }
   };
 
   const pd = sum.programDiff;

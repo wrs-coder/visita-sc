@@ -357,3 +357,12 @@
 - [x] Reforço de permissões no banco e verificação de segurança sem alertas.
 - [ ] Testar no aparelho com a 7.1.0 instalada: abrir o WhatsApp pelo botão (ação do Wanderson).
 
+
+## E-mail, avisos no idioma, acesso guiado, Bíblia e Perfil da comissão — 27/12
+- [x] Avisos de erro pelo tradutor único (pt/en/es) em todas as telas.
+- [x] Convite para importar a Bíblia ao abrir Esboços (superintendente, comissão e corpo de anciãos).
+- [x] Anotações da comissão sem o botão de configurações; Bíblia e Backup das anotações em Meu Perfil.
+- [x] Acesso guiado no primeiro acesso da comissão (nome, e-mail, abas do Programa da visita) e “Refazer” na Ajuda.
+- [x] Entrada pelo usuário e “Esqueci minha senha” encontram o e-mail já confirmado.
+- [ ] Troca de e-mail das contas por nome de usuário: desligar “Secure email change” nas configurações de entrada (ação do Wanderson) e testar de novo.
+- [ ] Conferir no aparelho, com conta de ancião: Anotações sem ⚙, cartões novos do Meu Perfil e acesso guiado numa conta recém-criada.

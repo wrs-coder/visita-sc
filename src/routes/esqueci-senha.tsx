@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -47,7 +48,7 @@ function ForgotPasswordPage() {
         redirectTo: `${window.location.origin}/redefinir-senha`,
       });
       if (error) {
-        toast.error(t("forgotPassword.errSend"), { description: error.message });
+        toast.error(t("forgotPassword.errSend"), { description: describeError(error) });
         return;
       }
       setResolvedEmail(r.email);
@@ -69,12 +70,12 @@ function ForgotPasswordPage() {
     });
     if (vErr) {
       setBusy(false);
-      toast.error(t("forgotPassword.errCodeInvalid"), { description: vErr.message });
+      toast.error(t("forgotPassword.errCodeInvalid"), { description: describeError(vErr) });
       return;
     }
     const { error: uErr } = await supabase.auth.updateUser({ password: pwd });
     setBusy(false);
-    if (uErr) { toast.error(t("forgotPassword.errReset"), { description: uErr.message }); return; }
+    if (uErr) { toast.error(t("forgotPassword.errReset"), { description: describeError(uErr) }); return; }
     toast.success(t("forgotPassword.successReset"));
     nav({ to: "/dashboard" });
   };

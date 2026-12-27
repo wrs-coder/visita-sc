@@ -7,6 +7,7 @@
 // O componente cuida apenas da UI do diálogo (checkboxes, mensagens,
 // botão "Gerar PDF") e da chamada para `generateVisitWeekPdf` + `saveBlob`.
 
+import { describeError } from "@/lib/error-messages";
 import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -96,7 +97,7 @@ export function VisitWeekReportDialog({
       toast.success("Relatório gerado");
       onOpenChange(false);
     } catch (e) {
-      toast.error("Falha ao gerar PDF", { description: (e as Error).message });
+      toast.error("Falha ao gerar PDF", { description: describeError(e) });
     } finally {
       setBusy(false);
     }

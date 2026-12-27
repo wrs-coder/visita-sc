@@ -2,6 +2,7 @@ import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { isSuperintendentLocally } from "@/lib/local-role-guard";
 import { OutlinesWorkspace } from "@/components/outlines/OutlinesWorkspace";
+import { BibleImportInvite } from "@/components/bible/BibleImportInvite";
 
 export const Route = createFileRoute("/_app/consideracoes-campo")({
   validateSearch: (search: Record<string, unknown>): {
@@ -32,10 +33,13 @@ function Page() {
   const navigate = useNavigate();
   const consumed = useCallback(() => { void navigate({ to: "/consideracoes-campo", search: {}, replace: true }); }, [navigate]);
   return (
+    <>
+    <BibleImportInvite variant="account" />
     <OutlinesWorkspace
       search={search}
       onSearchConsumed={consumed}
       onForeignNote={(n) => { void navigate({ to: "/estudo-pessoal", search: { tab: "notes", noteId: n.id, mode: search.mode } }); }}
     />
+    </>
   );
 }

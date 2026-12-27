@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { ChevronRight } from "lucide-react";
 import { appConfirm } from "@/components/ui/app-dialogs";
 // Tela da "Pauta – Reunião com Anciãos", montada em blocos.
@@ -359,7 +360,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
     try {
       const r = await upsertDeclineNote({ congregationId: data.congregationId, rec, commentHtml: prev.comment, family: ri.family, fieldGroup: ri.fieldGroup, info: ri.info });
       toast.success(r === "updated" ? "Nota em Recomendados atualizada." : r === "queued" ? "Nota guardada no aparelho; envia ao sincronizar." : "Nota criada em Notas privadas › Recomendados.");
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível criar a nota."); }
+    } catch (e) { toast.error(describeError(e, "Não foi possível criar a nota.")); }
   };
 
   const syncS303 = async (c: AgendaCard) => {

@@ -58,6 +58,7 @@ import { GuestSectionNav, GuestWorkspace, useGuestSection } from "@/components/g
 import { ElderOutlinesHost } from "@/components/elder-outlines/ElderOutlinesHost";
 import { GuestDataDialog } from "@/components/guest-workspace/GuestDataDialog";
 import { BibleManagerDialog } from "@/components/bible/BibleManagerDialog";
+import { BibleImportInvite } from "@/components/bible/BibleImportInvite";
 import { elderSpaceForCode } from "@/lib/elder-outlines-store";
 import { wsSessionKey } from "@/lib/guest-workspace-store";
 import { TodayStudyFieldCards } from "@/components/visit-summary/TodayStudyFieldCards";
@@ -539,7 +540,7 @@ function Page() {
         {/* Esposa: Semana · Anotações · Estudo Pessoal. Corpo de anciãos: Semana · Anotações · Esboços (tela própria dos anciãos; tudo só no aparelho). */}
         {!(section === "outlines" && outlineFocus) && <GuestSectionNav value={section} onChange={setGuestSection} elders={!snap.wifeMode} />}
         {section === "outlines" ? (
-          <ElderOutlinesHost space={elderSpaceForCode(wsSessionKey(code))} wsKey={wsSessionKey(code)} onFocusChange={setOutlineFocus} />
+          <><BibleImportInvite variant="code" /><ElderOutlinesHost space={elderSpaceForCode(wsSessionKey(code))} wsKey={wsSessionKey(code)} onFocusChange={setOutlineFocus} /></>
         ) : section !== "week" ? (
           <GuestWorkspace key={section} section={section} hideDataTools />
         ) : !snap.visit ? (

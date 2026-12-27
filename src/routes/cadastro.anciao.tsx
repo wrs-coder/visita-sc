@@ -1,3 +1,5 @@
+import { startGuide } from "@/lib/first-run";
+import { describeError } from "@/lib/error-messages";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { TermsAcceptance } from "@/components/auth/TermsAcceptance";
 import { useEffect, useState } from "react";
@@ -81,15 +83,17 @@ function Page() {
       }
       const { error } = await supabase.auth.signInWithPassword({ email: res.email, password: form.password });
       if (error) {
-        toast.error(error.message);
+        toast.error(describeError(error));
         setBusy(false);
         return;
       }
       toast.success(t("registerElder.successTitle"), { description: t("registerElder.successDesc") });
-      nav({ to: "/dashboard" });
+      // Primeiro acesso da comissão: abre Meu Perfil com o acesso guiado.
+      startGuide();
+      nav({ to: "/perfil" });
     } catch (err: unknown) {
       toast.error(t("registerElder.unexpectedError"), {
-        description: err instanceof Error ? err.message : String(err),
+        description: describeError(err),
       });
       setBusy(false);
     }

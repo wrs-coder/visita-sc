@@ -3,6 +3,7 @@
  * celular, menu ⋮ de ações, linha recolhível e barra fixa no rodapé.
  * Somente apresentação: os handlers recebidos continuam os mesmos de antes.
  */
+import { describeError } from "@/lib/error-messages";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronRight, Copy, Plus, Download, Loader2, MoreHorizontal, Pencil, Trash2, Upload } from "lucide-react";
@@ -37,7 +38,7 @@ export function useTemplateIO(io?: TemplateIO) {
       const result = await shareJsonFile(fname, r.file);
       toast.success(result === "shared" ? t("templateIO.shared") : t("templateIO.downloaded"));
     } catch (e) {
-      toast.error(t("templateIO.shareFail"), { description: (e as Error).message });
+      toast.error(t("templateIO.shareFail"), { description: describeError(e) });
     }
   };
   const doImport = async () => {
@@ -51,7 +52,7 @@ export function useTemplateIO(io?: TemplateIO) {
       if (!r.ok) toast.error(r.error ?? t("templateIO.importFail"));
       else toast.success(t("templateIO.imported"));
     } catch (e) {
-      toast.error(t("templateIO.invalidFile"), { description: (e as Error).message });
+      toast.error(t("templateIO.invalidFile"), { description: describeError(e) });
     } finally {
       setBusy(null);
     }

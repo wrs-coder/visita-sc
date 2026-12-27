@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshCw } from "lucide-react";
@@ -58,7 +59,7 @@ export function useTalkSync(visitId: string | null | undefined, talk: TalkInfo |
       onChange({ ...(talk ?? {}), ...patch });
       toast.success(t("talkOutline.sync.success", { defaultValue: "Informações sincronizadas." }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      toast.error(describeError(err));
     } finally {
       setSyncing(false);
     }

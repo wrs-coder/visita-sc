@@ -113,7 +113,7 @@
     "circuitUpdated": "Circuit updated",
     "email": "E-mail (optional, for password recovery)",
     "emailLabel": "E-mail",
-    "emailHelp": "Add a real e-mail so you can use \"Forgot my password\". You'll receive a confirmation link at the new address.",
+    "emailHelp": "Used to recover your password in “Forgot my password”. Use a personal email, not the organization's or a work one. You will receive a confirmation link at the new address.",
     "updateEmail": "Update e-mail",
     "emailConfirm": "Confirm the new e-mail in your inbox to complete the change.",
     "changePassword": "Change password",
@@ -188,7 +188,11 @@
     "immersiveLabel": "Full screen while reading and in outlines",
     "immersiveHelp": "Hides the clock and battery bar in the Bible, full-screen outline and editor. Swipe down from the top to see it.",
     "phoneWhatsapp": "Phone (WhatsApp)",
-    "phoneWhatsappHelp": "Shown in the WhatsApp confirmations the elders send to hosts, drivers and companions, as the overseer's contact."
+    "phoneWhatsappHelp": "Shown in the WhatsApp confirmations the elders send to hosts, drivers and companions, as the overseer's contact.",
+    "emailTryLater": "The email change could not be completed now. If a link arrived in your inbox, ignore it and try again later.",
+    "personalBackupTitle": "Notes backup and data",
+    "personalBackupHelp": "Your notes stay only on this device. Create a copy to keep or take to another device.",
+    "personalBackupOpen": "Open Backup and data"
   },
   "commandPalette": {
     "open": "Open quick search",
@@ -2996,5 +3000,63 @@
       "description": "Description",
       "link_or_notes": "Notes"
     }
+  },
+  "errors": {
+    "generic": "Could not complete. Please try again.",
+    "network": "No internet or weak signal. Try again when the connection is back.",
+    "timeout": "The connection took too long. Please try again.",
+    "session": "Your sign-in has expired. Sign out and sign in again.",
+    "permission": "You do not have permission to do this.",
+    "rateLimit": "Too many attempts in a row. Wait a moment and try again.",
+    "duplicate": "A record like this already exists.",
+    "inUse": "This item is in use elsewhere and cannot be changed now.",
+    "emailInvalid": "This email was not accepted. Check the address and try again.",
+    "emailTaken": "This email is already used by another account.",
+    "passwordWeak": "Weak password. Use a longer password that is hard to guess.",
+    "passwordSame": "The new password must be different from the current one.",
+    "credentials": "Incorrect username or password.",
+    "codeInvalid": "Invalid or expired code. Request a new one.",
+    "deviceFull": "Device storage is full. Free up space and tap Save again — your text is still here.",
+    "deviceSave": "Could not save on the device. Try again — your text is still here."
+  },
+  "guide": {
+    "step": "Step {{n}} of 3",
+    "skip": "Skip",
+    "next": "Next",
+    "back": "Back",
+    "finish": "Finish",
+    "nameTitle": "Your full name",
+    "nameText": "Type your name as the brothers know you. The circuit overseer sees it.",
+    "nameRequired": "Type your full name to continue.",
+    "emailTitle": "Personal email",
+    "emailText": "It is only used to recover your password if you forget it. Use a personal email: not the organization's (@jwpub, @bethel) nor a work one, because they do not receive the link. You can leave it blank and fill it in later.",
+    "programTitle": "Visit program",
+    "programIntro": "Everything the committee prepares for the visit week is here. See what each tab is for:",
+    "noTabs": "The tabs appear when a visit is scheduled for your congregation.",
+    "redo": "Redo the guided setup",
+    "redoHelp": "Name, email and the Visit program tabs",
+    "tabs": {
+      "elders": "Elders: the overseer's questions, shepherding visits and matters for the meeting with the elders.",
+      "agenda": "Agenda: the matters to be discussed in the meeting with the overseer.",
+      "studies": "Company: who accompanies the overseer and his wife in the ministry each day.",
+      "meetings": "Meetings: field service meetings, meetings and talks of the week.",
+      "meals": "Meals: who hosts the couple for each meal.",
+      "transport": "Transport: who drives the couple each day."
+    }
+  },
+  "bibleInvite": {
+    "title": "Import the Bible",
+    "intro": "With the Bible on the device, the scriptures cited in outlines open with one tap, even offline.",
+    "s1": "Open jw.org with the “I will download the Bible” button.",
+    "s2": "In the download options, download the New World Translation in EPUB format. It is not the JWPUB file.",
+    "s3": "Come back here and tap “Import Bible now” to choose the downloaded file.",
+    "importNow": "Import Bible now",
+    "willDownload": "I will download the Bible",
+    "without": "I will use it without the Bible",
+    "closeTomorrow": "Close and remind me tomorrow",
+    "laterTitle": "All right",
+    "laterAccount": "This notice will not appear again. When you want to import, open My Profile, “App features” tab, and tap “Manage Bibles”.",
+    "laterCode": "This notice will not appear again. When you want to import, open the ⋮ menu at the top and tap “Import Bible (EPUB)”.",
+    "ok": "Got it"
   }
 }

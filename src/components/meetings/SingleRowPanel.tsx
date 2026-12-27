@@ -6,6 +6,7 @@
 // - O `row` retornado já inclui o patch em rascunho aplicado, para que a UI
 //   reflita o que o utilizador está digitando.
 
+import { describeError } from "@/lib/error-messages";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
@@ -85,7 +86,7 @@ export function useSingleRow<T extends { id: string }>(
     }
     setRow((r) => (r ? { ...r, ...patch } : r));
     const { error, queued } = await offlineUpdate(table, patch as Record<string, unknown>, { id: row.id });
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
     else if (queued) toast.success(t("common.savedOffline"));
   }, [row, table, draftCtx, t]);
 
