@@ -28,6 +28,15 @@ Pausado:                Encerrado:
 ```
 
 - **⏸ Pausar** (confirma: "Pausar a reunião?"): congela o tempo total e o tópico atual. **Retomar** continua de onde parou; o intervalo pausado não conta como atraso.
+- **Fim previsto recalculado:** ao dar o play de novo, o fim previsto passa a ser a hora atual mais o que ainda falta nos tópicos marcados. O horário anterior fica riscado e o novo ao lado, até Zerar:
+
+```text
+│ Reunião  0:42:10 / 1:30     [⏸][■]│
+│ Início 19:02 · Fim prev. 2̶0̶:̶3̶9̶ 20:50│
+│ Pausa 11 min · Atraso +7 min      │
+```
+
+  O riscado guarda sempre o primeiro fim previsto (o da hora do início), mesmo com várias pausas; a linha mostra a soma das pausas. Os anciãos veem igual.
 - **■ Encerrar** (confirma: "Encerrar a reunião? O tempo para de contar."): para tudo e deixa o resumo fixo (duração, início, fim e atraso final). **Zerar** (já existente, com confirmação) libera para uma nova contagem.
 - Os anciãos que acompanham veem "Pausada" ou "Encerrada" no mesmo instante; continuam sem comandos.
 - A tela acesa e o som deixam de atuar enquanto pausado ou encerrado.
@@ -84,7 +93,7 @@ No acesso da esposa:
 
 ## Detalhes técnicos
 
-- `topic-clock.ts`: campos opcionais `pausedAt` e `endedAt` em `TopicClock` (ausentes = como hoje); funções puras `pauseMeeting`, `resumeMeeting` (desloca `meetingStartedAt` pelo tempo pausado) e `endMeeting`; `meetingTotals` congela em `pausedAt`/`endedAt`. `topic-clock-sync.ts`: o retrato leva os dois campos, validados em `parseClockSnap`.
+- `topic-clock.ts`: campos opcionais `pausedAt` e `endedAt` em `TopicClock` (ausentes = como hoje); funções puras `pauseMeeting`, `resumeMeeting` (desloca `meetingStartedAt` pelo tempo pausado) e `endMeeting`; `meetingTotals` congela em `pausedAt`/`endedAt`. Novos campos opcionais `pausedMs` (soma das pausas) e `firstEndAt` (fim previsto no primeiro play); `MeetingTotals` devolve `firstEndAt` quando difere do atual em 1 min ou mais por pausa. `topic-clock-sync.ts`: o retrato leva os dois campos, validados em `parseClockSnap`.
 - `AgendaTopicPill.tsx` / `AgendaTopicFloat.tsx` / `AgendaClockHost.tsx`: botões ⏸ ■, estados pausado/encerrado, `appConfirm`, wake lock e som condicionados.
 - Tópico do esboço: `AgendaBlock` comum com id reservado `esboco` e um cartão `notes` (sem tipo novo, sem campo novo no payload, sem migração). Helper `isOutlineBlock`. A lista do relógio (`TopicPlan[]`) exclui esse bloco; `numberedBlocks`, `totalMinutes` e `agenda-pdf.ts` ficam como estão, portanto somam.
 - Conteúdo: tema de `AgendaAuto.theme`; observações lidas no aparelho do SC pela função já usada na aba Reunião (`elders_observations` dos extras da visita), com a cópia local primeiro.
@@ -93,7 +102,7 @@ No acesso da esposa:
 
 ## Testes
 
-- Relógio: pausar/retomar não gera atraso; encerrar congela total e atraso; retrato pausado/encerrado chega ao ancião; relógios antigos sem os campos carregam igual.
+- Relógio: pausar 11 min com fim previsto 20:39 mostra 20:39 riscado e 20:50 ao retomar; duas pausas mantêm o primeiro horário riscado; pausar/retomar não gera atraso; encerrar congela total e atraso; retrato pausado/encerrado chega ao ancião; relógios antigos sem os campos carregam igual.
 - Esboço: fora do total e da fila do relógio; somado em `totalMinutes` e nos horários; só um por pauta; puxar não sobrescreve sem confirmação.
 - Lembretes: SC com chave desligada não recebe companhia da esposa e vice-versa; ligada recebe; sem indicação avisa os dois; demais tipos inalterados.
 - Suíte completa e conferência em 393×770, sem gerar imagens.
