@@ -10,7 +10,7 @@ import type { NumberedBlock, AgendaCard } from "@/lib/elder-agenda/agenda";
 import { setFollow } from "@/lib/elder-agenda/topic-clock";
 import { buildSnap, followFromSnap } from "@/lib/elder-agenda/topic-clock-sync";
 import { emptyClock, toggle } from "@/lib/elder-agenda/topic-clock";
-import { AgendaTopicRow } from "./AgendaTopicPill";
+import { AgendaTopicRow, timeLevel, warnAtSec } from "./AgendaTopicPill";
 import { ElderInfoResponses } from "./ElderInfoResponses";
 
 const confirmAnswer = vi.hoisted(() => ({ ok: true, asked: [] as string[] }));
@@ -184,5 +184,80 @@ describe("pausar e encerrar a reunião na tela", () => {
     await click(reset); await flush();
     expect(q('[data-testid="agenda-clock-ended"]')).toBeNull();
     expect(host.textContent).toContain("Começa a contar no primeiro play");
+  });
+});
+
+describe("alerta de cor do tópico", () => {
+  it("âmbar faltando 2 min nos tópicos longos e na metade do tempo nos curtos; vermelho só ao estourar", () => {
+    expect(warnAtSec(15 * 60)).toBe(120); expect(warnAtSec(4 * 60)).toBe(120);
+    expect(warnAtSec(3 * 60)).toBe(90); expect(warnAtSec(2 * 60)).toBe(60);
+    expect(timeLevel(300, 179, true)).toBe("text-timer-ok");
+    expect(timeLevel(300, 180, true)).toBe("text-timer-warn");
+    expect(timeLevel(180, 89, true)).toBe("text-timer-ok");
+    expect(timeLevel(180, 90, true)).toBe("text-timer-warn");
+    expect(timeLevel(300, 300, true)).toBe("text-timer-warn");
+    expect(timeLevel(300, 301, true)).toBe("text-timer-over");
+    expect(timeLevel(0, 500, true)).toBe("");
+  });
+});
+
+describe("tela cheia: recolher só a parte dos tópicos", () => {
+  const compact = () => q('[data-testid="agenda-clock-compact"]');
+  const full = () => q('[data-testid="agenda-clock-topic"]')!.closest("div[hidden]");
+  it("fora da tela cheia não há recolher", async () => {
+    await render(<AgendaTopicRow visitId="v1" list={list} force />);
+    await click(byLabel("Iniciar tempo do tópico"));
+    expect(compact()).toBeNull(); expect(byLabel("Recolher o tópico")).toBeNull();
+  });
+  it("recolhe no play, mantém o tempo geral, abre nos últimos 30 s e fica aberto ao estourar", async () => {
+    await render(<AgendaTopicRow visitId="v1" list={list} force fullscreen />);
+    expect(compact()).toBeNull(); expect(byLabel("Recolher o tópico")).not.toBeNull();
+    await click(byLabel("Próximo tópico")); // Cartas, 5 min
+    await click(byLabel("Iniciar tempo do tópico"));
+    expect(compact()).not.toBeNull(); expect(full()).not.toBeNull();
+    expect(compact()!.textContent).toContain("2. Cartas");
+    expect(q('[data-testid="agenda-clock-total"]')!.closest("[hidden]")).toBeNull();
+    expect(host.textContent).toContain("Fim previsto");
+    expect(compact()!.querySelector('[aria-label="Tópico anterior"]')).toBeNull();
+    await act(async () => { vi.advanceTimersByTime(200_000); }); // faltam 1:40
+    expect(q('[data-testid="agenda-clock-compact-time"]')!.textContent).toBe("1:40");
+    expect(q('[data-testid="agenda-clock-compact-time"]')!.className).toContain("text-timer-warn");
+    await act(async () => { vi.advanceTimersByTime(71_000); }); // faltam 0:29
+    expect(compact()).toBeNull();
+    await act(async () => { vi.advanceTimersByTime(120_000); }); // estourado
+    expect(compact()).toBeNull();
+    expect(q('[data-testid="agenda-clock-time"]')!.className).toContain("text-timer-over");
+  });
+  it("aberto à mão recolhe sozinho depois de 10 s; › na linha recolhida passa ao próximo", async () => {
+    await render(<AgendaTopicRow visitId="v1" list={list} force fullscreen />);
+    await click(byLabel("Iniciar tempo do tópico"));
+    await click(byLabel("Expandir o tópico"));
+    expect(compact()).toBeNull();
+    await act(async () => { vi.advanceTimersByTime(9_999); });
+    expect(compact()).toBeNull();
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(compact()).not.toBeNull();
+    await click(compact()!.querySelector<HTMLElement>('[aria-label="Próximo tópico"]'));
+    expect(compact()!.textContent).toContain("2. Cartas");
+  });
+  it("recolhido à mão nos últimos 30 s fica recolhido até trocar de tópico", async () => {
+    await render(<AgendaTopicRow visitId="v1" list={list} force fullscreen />);
+    await click(byLabel("Próximo tópico")); await click(byLabel("Próximo tópico")); // Oração final, 2 min
+    await click(byLabel("Iniciar tempo do tópico"));
+    await act(async () => { vi.advanceTimersByTime(95_000); });
+    expect(compact()).toBeNull();
+    await click(byLabel("Recolher o tópico"));
+    await act(async () => { vi.advanceTimersByTime(60_000); });
+    expect(compact()).not.toBeNull();
+  });
+  it("ancião acompanhando vê a linha recolhida sem comandos", async () => {
+    await render(<AgendaTopicRow visitId="v1" list={list} force fullscreen />);
+    const sc = toggle(emptyClock(), ["a", "b", "c"], Date.now() - 120_000);
+    await act(async () => { setFollow("v1", followFromSnap(buildSnap(sc, list.map((x) => ({ id: x.block.id, minutes: x.block.minutes })), Date.now()), Date.now())); });
+    expect(compact()).not.toBeNull();
+    expect(compact()!.textContent).toContain("1. Encorajamento");
+    expect(compact()!.querySelector('[aria-label="Pausar tempo do tópico"]')).toBeNull();
+    expect(compact()!.querySelector('[aria-label="Próximo tópico"]')).toBeNull();
+    expect(byLabel("Expandir o tópico")).not.toBeNull();
   });
 });

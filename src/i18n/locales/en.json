@@ -3138,7 +3138,9 @@
     "reset": "Reset",
     "pausedShort": "Paused",
     "endedShort": "Ended",
-    "outlineOff": "Not counted by the clock"
+    "outlineOff": "Not counted by the clock",
+    "collapseTopic": "Collapse topic",
+    "expandTopic": "Expand topic"
   },
   "agendaGuide": {
     "title": "Agenda guided tour",
@@ -3182,6 +3184,27 @@
     "notesVerseTitle": "Verses with one tap",
     "notesVerseText": "With the Bible imported, tap a cited scripture (for example, John 3:16) and it opens in a bubble, without leaving the screen and without internet.",
     "notesOutlineTitle": "Outlines and full screen",
-    "notesOutlineText": "In outlines, tap a topic title to collapse or expand it. The full-screen reading mode includes the time control."
+    "notesOutlineText": "In outlines, tap a topic title to collapse or expand it. The full-screen reading mode includes the time control.",
+    "redoItinerary": "Itinerary",
+    "redoCongregations": "Congregations",
+    "redoBigEvents": "Large Events",
+    "itinImportTitle": "Import the itinerary",
+    "itinImportText": "Tap here to create a visit or choose “Importar de arquivo” (.ics or .csv). You review everything before saving, and importing again does not duplicate.",
+    "itinCodeTitle": "Access code",
+    "itinCodeText": "This is the code elders type to enter without an account. Tap Copy to send it to them.",
+    "itinPillsTitle": "Circuit shortcuts",
+    "itinPillsText": "These pills open the Itinerary and the Circuit; the calendar beside them opens the month. Circuit holds the congregations, access requests and the elders’ devices.",
+    "congNewTitle": "Congregations and code",
+    "congNewText": "Tap here to create a congregation or import from a file. Each one has its own access code: open the congregation card to see, copy or edit it.",
+    "congWaitingTitle": "Pending requests",
+    "congWaitingText": "A red number on a congregation means access requests. Open the card and tap Approve or Decline. Declining only discards the request; the person can ask again.",
+    "congDevicesTitle": "Connected devices",
+    "congDevicesText": "The same card lists the elders and each one’s devices. You can remove one device or disconnect the elder; in that case the user stays blocked until you release it.",
+    "bigImportTitle": "Import the program",
+    "bigImportText": "Tap “Importar programa” to bring in the program file with parts and times, or create the event from scratch with “Novo”.",
+    "bigLinkTitle": "How speakers confirm",
+    "bigLinkText": "Open the event and choose: “Link único + PIN” (one link for everyone, protected by a PIN) or “Link pessoal” (one link per speaker, no PIN, showing only his part).",
+    "bigTimerTitle": "Time control",
+    "bigTimerText": "Inside the event, “Controle de tempo” opens the timer for the parts. There, “Espelhar relógio” shows the same time on a tablet or TV through a QR code."
   }
 }

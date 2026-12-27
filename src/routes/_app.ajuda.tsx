@@ -202,6 +202,14 @@ function HelpPage() {
             onClick={() => { restartScreenGuide("home"); void router.navigate({ to: "/dashboard" }); }}>{t("screenGuide.redoHome")}</button>
           <button type="button" className="min-h-11 rounded-full border px-4 text-sm font-medium active:scale-[0.99] transition"
             onClick={() => { restartScreenGuide("notes"); void router.navigate(role === "elder" ? { to: "/caderno" } : { to: "/estudo-pessoal", search: {} }); }}>{t("screenGuide.redoNotes")}</button>
+          {role === "superintendent" ? (<>
+            <button type="button" className="min-h-11 rounded-full border px-4 text-sm font-medium active:scale-[0.99] transition"
+              onClick={() => { restartScreenGuide("itinerary"); void router.navigate({ to: "/configuracoes" }); }}>{t("screenGuide.redoItinerary")}</button>
+            <button type="button" className="min-h-11 rounded-full border px-4 text-sm font-medium active:scale-[0.99] transition"
+              onClick={() => { restartScreenGuide("congregations"); void router.navigate({ to: "/congregacoes" }); }}>{t("screenGuide.redoCongregations")}</button>
+            <button type="button" className="min-h-11 rounded-full border px-4 text-sm font-medium active:scale-[0.99] transition"
+              onClick={() => { restartScreenGuide("bigEvents"); void router.navigate({ to: "/congregacoes" }); }}>{t("screenGuide.redoBigEvents")}</button>
+          </>) : null}
         </div>
       </div>
 

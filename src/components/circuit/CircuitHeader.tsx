@@ -43,7 +43,7 @@ export function CircuitHeader() {
           <CalendarDays className="h-6 w-6" />
         </Link>
       </div>
-      <div className="flex gap-2 overflow-x-auto no-scrollbar">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar" data-guide="circuit-pills">
         {pills.map((p) => {
           const active = pathname.startsWith(p.to);
           return (
