@@ -48,6 +48,8 @@ import { AttachmentViewerHost } from "./AttachmentViewer";
 import { AgendaAttachments, type AgendaAttachmentApi } from "./AgendaAttachments";
 import { AnalysisCard, S21Thumbs } from "./AnalysisCard";
 import { groupAnalysisCards } from "@/lib/elder-agenda/analysis-group";
+import { AnalysisTitleDialog } from "./AnalysisTitleDialog";
+import { renameAnalysis } from "@/lib/elder-agenda/analysis-import";
 import { AnalysisImportDialog } from "./AnalysisImportDialog";
 import { BarChart3, CircleHelp, FileUp } from "lucide-react";
 import { EditorResizeHandle } from "@/components/outlines/EditorResizeHandle";
@@ -163,6 +165,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
   const building = data.role === "sc" && mode === "build";
   const setBuilding = (v: boolean | ((x: boolean) => boolean)) => setMode((m) => ((typeof v === "function" ? v(m === "build") : v) ? "build" : "prepare"));
   const [tplOpen, setTplOpen] = useState(false);
+  const [titleEdit, setTitleEdit] = useState<{ id: string; title: string } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   // QR da Ponte Rápida lido pela câmera do sistema: /pauta-ancioes?receber=123456 abre a importação já com o código.
   const [dropCode] = useState(() => (typeof window === "undefined" ? "" : /[?&]receber=(\d{6})/.exec(window.location.search)?.[1] ?? ""));
@@ -303,8 +306,9 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
     setP(next); setDirty(true);
     try {
       const r = await save(next);
-      if (r.ok) { setDirty(false); toast.success(ok); } else toast.error(r.error ?? "Não foi possível salvar.");
-    } catch { toast.error("Sem conexão. Toque em Salvar depois."); }
+      if (r.ok) { setDirty(false); toast.success(r.queued ? i18n.t("agendaAnalysis.savedOnDevice") : ok); return true; }
+      toast.error(r.error ?? "Não foi possível salvar."); return false;
+    } catch (e) { console.error("[Pauta] falha ao salvar", e); toast.error("Sem conexão. Toque em Salvar depois."); return false; }
   };
   // Na Leitura, Designar/Não designar e outros toques rápidos gravam sozinhos.
   useEffect(() => {
@@ -560,7 +564,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
           </>
         ) : null}
         {c.type === "links" ? linksEditor(c, editable) : null}
-        {c.type === "analysis" ? (c.analysis ? <AnalysisCard id={c.id} section={c.analysis} /> : <p className="text-sm text-muted-foreground">Sem dados. Importe de novo do Analisador.</p>) : null}
+        {c.type === "analysis" ? (c.analysis ? <AnalysisCard id={c.id} section={c.analysis} {...(isSc && !demo && mode !== "read" ? { onEditTitle: () => editAnalysisTitle(c) } : {})} /> : <p className="text-sm text-muted-foreground">Sem dados. Importe de novo do Analisador.</p>) : null}
         {c.type === "eldersInfo" ? (
           <ElderInfoResponses card={c} isSc={isSc} canWrite={editable || (demo && !locked && canEditCard(data.role, c))} myHash={myHash} onCommit={(list) => commitResponses(c.id, list)} {...(demo ? { demo } : {})} />
         ) : null}
@@ -592,9 +596,11 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
     return bits.join(" · ");
   };
 
+  const titleEditable = isSc && !demo && mode !== "read";
+  const editAnalysisTitle = (c: AgendaCard) => { if (titleEditable && c.analysis) setTitleEdit({ id: c.id, title: c.analysis.title }); };
   /** Cartões do Analisador: sozinho no tópico leva o próprio nome; 2+ ficam sob "Análise da congregação". */
   const analysisView = (c: AgendaCard) => (
-    c.analysis ? <AnalysisCard key={c.id} id={c.id} section={c.analysis} />
+    c.analysis ? <AnalysisCard key={c.id} id={c.id} section={c.analysis} {...(titleEditable ? { onEditTitle: () => editAnalysisTitle(c) } : {})} />
       : <p key={c.id} className="text-sm text-muted-foreground">Sem dados. Importe de novo do Analisador.</p>
   );
   const cardsView = (cards: AgendaCard[], n: number) => groupAnalysisCards(cards).map((g) => {
@@ -673,12 +679,16 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
         <div className="flex w-full items-center gap-2 min-w-0">
           <Icon className="h-4 w-4 text-primary shrink-0" />
           <span className="flex-1 min-w-0 text-sm font-medium break-words">
-            {CARD_TYPE_LABEL[c.type]}
+            <span className="block">{c.type === "analysis" ? c.analysis?.title || CARD_TYPE_LABEL.analysis : CARD_TYPE_LABEL[c.type]}</span>
+            {c.type === "analysis" ? <span className="block text-[11px] font-normal text-muted-foreground">{i18n.t("agendaAnalysis.source")}</span> : null}
             {isItemCard(b, c, data.auto) ? (() => {
               const k = data.auto.local.findIndex((l) => l.id === c.forItem);
               return <span className="block text-[11px] font-normal text-primary break-words">↳ {numbered.get(b.id) ?? ""}.{k + 1} — {data.auto.local[k]?.subject || i18n.t("agendaLocal.untitled")}</span>;
             })() : null}
           </span>
+          {c.type === "analysis" && c.analysis && titleEditable ? <button type="button" onClick={() => editAnalysisTitle(c)}
+            aria-label={i18n.t("agendaAnalysis.editFor", { title: c.analysis.title })}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary active:bg-primary/10"><Pencil className="h-4 w-4" /></button> : null}
         </div>
         {c.type === "private" ? <span className="text-[11px] text-muted-foreground">Só você</span>
           : accessBadge(c.perm, (perm) => patchCard(c.id, { perm }), CARD_TYPE_LABEL[c.type], true)}
@@ -1125,6 +1135,12 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
         </DialogContent>
       </Dialog>
 
+      {titleEdit ? <AnalysisTitleDialog title={titleEdit.title} onClose={() => setTitleEdit(null)} onSave={async (value) => {
+        const c = p.blocks.flatMap((b) => b.cards).find((c) => c.id === titleEdit.id);
+        if (!titleEditable || !c?.analysis) return false;
+        const analysis = renameAnalysis(c.analysis, value);
+        return analysis ? persist(withCard(p, c.id, { analysis }), i18n.t("agendaAnalysis.saved")) : false;
+      }} /> : null}
       {isSc && importOpen ? (
         <AnalysisImportDialog initialCode={dropCode} open={importOpen} onOpenChange={setImportOpen} visitId={data.visitId} payload={p} recommendations={data.auto.recommendations}
           onApply={async (next, reload) => { await persist(next, "Análise importada para a pauta."); if (reload && onRefresh) await onRefresh(); }} />

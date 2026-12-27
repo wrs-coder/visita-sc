@@ -86,6 +86,8 @@ const RAW_TOPICS: HelpTopic[] = [
     steps: [
       { before: "Abra pelo Início, aba “Anciãos”, ou pela pílula “Pauta” do Programa da visita." },
       { before: "No topo da pauta há três modos: “Montar” cria tópicos e cartões, “Preparar” é onde você escreve, cola links e anexa, e “Leitura” mostra a pauta pronta. Use “Atualizar pauta” para trazer o que os anciãos enviaram." },
+      { before: "Os cartões importados do Analisador mostram o nome de cada seção em Montar. Em Importar do Analisador, o campo ", labelKey: "agendaAnalysis.importTitle", after: " permite escolher o nome antes de importar; ao reimportar a mesma seção, o nome salvo vem preenchido. Isso não muda os dados nem cria outra seção por causa do nome." },
+      { before: "Em Preparar e Montar, toque no lápis do cartão para ", labelKey: "agendaAnalysis.editTitle", after: ". Salvar altera só o nome e mantém páginas, números e S-21. Sem conexão, fica guardado no aparelho. O título também aparece no PDF; os anciãos recebem a alteração depois de Enviar pauta para os anciãos." },
       { before: "Em cada cartão, toque no selo para escolher quem edita (Todos ou C.Serviço) ou deixe oculto, só para você." },
       { before: "Defina o “Prazo para os anciãos preencherem” no cartão das orações." },
       { before: "Em “Fontes de matéria”, cada publicação ou vídeo tem seu nome e seu link." },

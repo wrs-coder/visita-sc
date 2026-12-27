@@ -1,4 +1,17 @@
 {
+  "agendaAnalysis": {
+    "editTitle": "Editar título",
+    "title": "Título",
+    "editFor": "Editar título: {{title}}",
+    "hint": "Solo cambiará el nombre. Los datos permanecen iguales.",
+    "invalidTitle": "Introduzca un título de 1 a 120 caracteres.",
+    "importTitle": "Título en la agenda",
+    "importTitleFor": "Título en la agenda: {{title}}",
+    "source": "Analizador",
+    "saved": "Título guardado.",
+    "savedOnDevice": "Agenda guardada en este dispositivo. Se sincronizará cuando vuelva la nube.",
+    "saveError": "No se pudo guardar el título. Inténtelo de nuevo."
+  },
   "agendaPresentation": {
     "attachments": "Adjuntos ({{count}})",
     "prayerOpen": "Oración inicial",

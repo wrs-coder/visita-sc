@@ -6,9 +6,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { ChevronDown, ChevronUp, FileUp, Loader2 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import i18n from "@/i18n";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { MAX_CARDS, newCard, type AgendaAutoRec, type AgendaBlock, type AgendaPayload } from "@/lib/elder-agenda/agenda";
-import { bestMatch, composeSections, defaultLayout, moveSub, parseAnalysisFile, type AnalysisFile, type ImportLayout } from "@/lib/elder-agenda/analysis-import";
+import { analysisTitle, importTitles, MAX_ANALYSIS_TITLE, renameAnalysis, bestMatch, composeSections, defaultLayout, moveSub, parseAnalysisFile, type AnalysisFile, type ImportLayout } from "@/lib/elder-agenda/analysis-import";
 import { DropReceiver } from "./DropReceiver";
 import type { ElderVisitEventDTO } from "@/lib/elder-program.functions";
 import { runOrQueue } from "@/lib/action-queue";
@@ -30,6 +32,7 @@ export function AnalysisImportDialog({ initialCode = "", open, onOpenChange, vis
   const [file, setFile] = useState<AnalysisFile | null>(null);
   const [pick, setPick] = useState<Record<string, string>>({});
   const [withRecs, setWithRecs] = useState(true);
+  const [titles, setTitles] = useState<Record<string, string>>({});
   const [layout, setLayout] = useState<ImportLayout>({});
   const [off, setOff] = useState<Set<string>>(new Set());
   const [wide, setWide] = useState<Record<string, boolean>>({});
@@ -43,6 +46,7 @@ export function AnalysisImportDialog({ initialCode = "", open, onOpenChange, vis
     try {
       const parsed = parseAnalysisFile(text);
       setFile(parsed);
+      setTitles(importTitles(parsed, payload.blocks.flatMap((b) => b.cards.flatMap((c) => c.type === "analysis" && c.analysis ? [c.analysis] : []))));
       setPick(Object.fromEntries(parsed.sections.map((s) => [s.key, defaultBlock(payload.blocks, s.key)])));
       setLayout(defaultLayout(parsed)); setOff(new Set()); setWide({});
       setLinks(parsed.recs.map((r) => bestMatch(r.name, cands) ?? NEW));
@@ -52,10 +56,14 @@ export function AnalysisImportDialog({ initialCode = "", open, onOpenChange, vis
 
   const apply = async () => {
     if (!file) return;
+    const composed = composeSections(file, layout, off).filter((s) => pick[s.key]);
+    if (composed.some((s) => !analysisTitle(titles[s.key] ?? s.title))) {
+      toast.error(i18n.t("agendaAnalysis.invalidTitle")); return;
+    }
     setBusy(true);
     try {
       let blocks = payload.blocks.map((b) => ({ ...b, cards: b.cards.slice() }));
-      const chosen = composeSections(file, layout, off).filter((s) => pick[s.key]);
+      const chosen = composed.map((s) => renameAnalysis(s, titles[s.key] ?? s.title)!);
       // Importar de novo troca a seção antiga, não duplica.
       blocks = blocks.map((b) => ({ ...b, cards: b.cards.filter((c) => !(c.type === "analysis" && chosen.some((s) => s.key === c.analysis?.key))) }));
       let skipped = 0;
@@ -128,6 +136,12 @@ export function AnalysisImportDialog({ initialCode = "", open, onOpenChange, vis
                   </label>
                   {pick[s.key] ? (
                     <>
+                    <label className="block space-y-1 text-xs text-muted-foreground">
+                      <span>{i18n.t("agendaAnalysis.importTitle")}</span>
+                      <Input value={titles[s.key] ?? s.title} maxLength={MAX_ANALYSIS_TITLE}
+                        aria-label={i18n.t("agendaAnalysis.importTitleFor", { title: s.title })}
+                        onChange={(e) => setTitles((m) => ({ ...m, [s.key]: e.target.value }))} />
+                    </label>
                     <select aria-label={`Tópico para ${s.title}`} className={sel} value={pick[s.key]} onChange={(e) => setPick((m) => ({ ...m, [s.key]: e.target.value }))}>
                       {payload.blocks.map((b, i) => <option key={b.id} value={b.id}>{i + 1}. {b.title}</option>)}
                     </select>

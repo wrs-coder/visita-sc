@@ -483,3 +483,37 @@ describe("tópico Esboço da reunião", () => {
     expect(again.blocks[0]!.cards[0]!.subject).toBe("Pastoreiem o rebanho");
   });
 });
+
+import { renameAnalysis } from "./analysis-import";
+describe("Pauta: título do Analisador sem perda de dados", () => {
+  it("salva, normaliza e reabre o nome sem mudar cartão, ordem ou permissões", () => {
+    const p = emptyAgenda();
+    const analysis = { key: "summary", title: "Resumo dos grupos", congregation: "Central", period: "6 meses", createdAt: "2026-12-27", pages: [{ label: "Geral", blocks: [{ t: "text" as const, title: "Publicadores", text: "42" }] }] };
+    const c = newCard("analysis", { id: "analise", analysis, perm: "coordinator", hidden: true });
+    p.blocks[0]!.cards.push(c);
+    const before = normalizeAgenda(p);
+    const next = withCard(before, c.id, { analysis: renameAnalysis(analysis, "Revisão do circuito")! });
+    const reopened = normalizeAgenda(JSON.parse(JSON.stringify(next)));
+    expect(reopened).toEqual(withCard(before, c.id, { analysis: { ...analysis, title: "Revisão do circuito" } }));
+  });
+  it("renomear não altera as respostas dos anciãos no salvamento do SC", () => {
+    const p = emptyAgenda();
+    const analysis = { key: "summary", title: "Resumo", congregation: "", period: "", createdAt: "", pages: [{ label: "Geral", blocks: [{ t: "text" as const, title: "", text: "42" }] }] };
+    p.blocks[0]!.cards.push(newCard("analysis", { id: "analise", analysis }));
+    const next = withCard(p, "analise", { analysis: renameAnalysis(analysis, "Novo título")! });
+    const merged = mergeAgenda(p, next, "sc");
+    expect(card(merged, "analise").analysis?.title).toBe("Novo título");
+    expect(merged.blocks[0]!.cards.filter((c) => c.id !== "analise")).toEqual(p.blocks[0]!.cards.filter((c) => c.id !== "analise"));
+  });
+});
+
+import { elderView, hasUnsentChanges } from "./agenda";
+it("nome do Analisador só chega aos anciãos após enviar a pauta", () => {
+  const sent = emptyAgenda();
+  const analysis = { key: "summary", title: "Resumo dos grupos", congregation: "", period: "", createdAt: "", pages: [{ label: "Geral", blocks: [{ t: "text" as const, title: "", text: "42" }] }] };
+  sent.blocks[0]!.cards.push(newCard("analysis", { id: "analise", analysis }));
+  const live = withCard(sent, "analise", { analysis: renameAnalysis(analysis, "Resumo revisado")! });
+  expect(hasUnsentChanges(live, sent)).toBe(true);
+  expect(card(elderView(sent, live, "elder"), "analise").analysis?.title).toBe("Resumo dos grupos");
+  expect(card(elderView(live, live, "elder"), "analise").analysis).toEqual({ ...analysis, title: "Resumo revisado" });
+});

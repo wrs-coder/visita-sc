@@ -1,4 +1,17 @@
 {
+  "agendaAnalysis": {
+    "editTitle": "Editar título",
+    "title": "Título",
+    "editFor": "Editar título: {{title}}",
+    "hint": "Apenas o nome será alterado. Os dados permanecem iguais.",
+    "invalidTitle": "Informe um título de 1 a 120 caracteres.",
+    "importTitle": "Título na pauta",
+    "importTitleFor": "Título na pauta: {{title}}",
+    "source": "Analisador",
+    "saved": "Título salvo.",
+    "savedOnDevice": "Pauta guardada neste aparelho. Sobe sozinha quando a nuvem voltar.",
+    "saveError": "Não foi possível salvar o título. Tente novamente."
+  },
   "agendaPresentation": {
     "attachments": "Anexos ({{count}})",
     "prayerOpen": "Oração inicial",

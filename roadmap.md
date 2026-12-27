@@ -1,4 +1,8 @@
 # Roadmap
+## Pauta — títulos do Analisador (27/12)
+- [x] Mostrar nomes específicos em Montar e editar na importação/Preparar/Montar, preservando dados e envio explícito.
+- [x] Conferido com dados fictícios: celular 393 px/computador 1280 px, cancelar, vazio, erro de gravação, reimportação por chave, reabertura local e leitura do ancião; fila real sem rede/nuvem, títulos nos três PDFs e envio explícito testados. 1.502 testes passaram; sem imagens.
+- [ ] Aparelho físico e pauta real: conferência pelo Wanderson; disponibilização depende da publicação do site e do próximo pacote Android.
 ## Visita SC — tela cheia única, e-mail de recuperação e modelo de Reuniões (27/12) — segue 7.1.0 (61)
 - [x] Tela cheia do Início usa a mesma camada da aba Esboços (base única); conferido a 393 px: abre sem janela modal, balão de fora rola, texto rola, zoom, um ✕ e Esc.
 - [x] E-mail: regra única @jwpub/@bethel no Meu Perfil, Esqueci minha senha, cadastro do superintendente e servidor; e-mail confirmado passa para o cadastro ao abrir Meu Perfil. Conferido a 393 px o bloqueio nas duas telas.
