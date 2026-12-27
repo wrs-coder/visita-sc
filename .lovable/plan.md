@@ -17,25 +17,34 @@ Pontos de atenção, já tratados no plano:
 ## Como vai ficar
 
 ```text
- LEITURA / TELA CHEIA (superintendente)     ANCIÃO (acompanha)
-┌────────────────────────────────────┐    ┌──────────────────────────────┐
-│ REUNIÃO   00:27:40 / 60 min     ⚙  │    │ REUNIÃO  00:27:40 / 60 min ⚙ │
-│ Início 19:30 · Fim previsto 20:33  │    │ Fim previsto 20:33           │
-│ ▓▓▓▓▓▓▓▓▓░░░░░░░░░░   Atraso +3:10 │    │ ▓▓▓▓▓▓▓▓░░░░░   Atraso +3:10 │
-├────────────────────────────────────┤    ├──────────────────────────────┤
-│ ‹  ▶  2. Cartas          faltam 1:20│   │ 2. Cartas       faltam 1:20  │
-│       Próximo: Recomendações  ↺  › │    │ Próximo: Recomendações       │
-│ ▾ Tempos dos tópicos (6)           │    │ ● Ao vivo com o superintend. │
-│  ☑ 1. Encorajamento   15:40 / 15:00│    │ ▾ Tempos dos tópicos (6)     │
-│  ☑ 2. Cartas           3:40 /  5:00│    └──────────────────────────────┘
-│  ☑ 3. Recomendações      -- / 20:00│
-│  ☐ 4. Oração final       -- /  2:00│     ⚙ CONFIGURAÇÕES DO RELÓGIO
-│  Zerar reunião                     │    ┌──────────────────────────────┐
-└────────────────────────────────────┘    │ Cores    [Auto][Amarelo]...  │
-                                          │ Tamanho  [ A− ] 100% [ A+ ]  │
- ☑ = tópico entra no tempo total          │ Som ao fim do tópico   ( ●)  │
-                                          │ Enviar aos anciãos     ( ●)  │
-                                          └──────────────────────────────┘
+ SUPERINTENDENTE (leitura / tela cheia)   ANCIÃO (só acompanha)
+┌──────────────────────────────────┐    ┌──────────────────────────────┐
+│ REUNIÃO  00:27:40 / 60 min    ⚙  │    │ REUNIÃO  00:27:40 / 60 min ⚙ │
+│ Início 19:30 · Fim prev. 20:33   │    │ Fim previsto 20:33           │
+│ ▓▓▓▓▓▓▓▓░░░░░░░░   Atraso +3:10  │    │ ▓▓▓▓▓▓▓░░░░░░   Atraso +3:10 │
+├──────────────────────────────────┤    ├──────────────────────────────┤
+│ 2. Cartas                        │    │ 2. Cartas                    │
+│ ‹ │ ▶ │   faltam 1:20   │ ↺ │ ›  │    │        faltam 1:20           │
+│ Próximo: Recomendações           │    │ Próximo: Recomendações       │
+├──────────────────────────────────┤    │ ● Ao vivo com o superintend. │
+│ ▾ Tempos dos tópicos (6)         │    └──────────────────────────────┘
+│  ☑ 1. Encorajamento 15:40 / 15:00│
+│  ☑ 2. Cartas         3:40 /  5:00│     ⚙ CONFIGURAÇÕES DO RELÓGIO
+│  ☐ 4. Oração final     -- /  2:00│    ┌──────────────────────────────┐
+│  Zerar reunião                   │    │ Cores    [Auto][Amarelo]...  │
+└──────────────────────────────────┘    │ Tamanho  [ A− ] 100% [ A+ ]  │
+                                        │ Som ao fim do tópico   ( ●)  │
+ Toque no tempo: "faltam 1:20" ⇄ "3:40" │ Lembrar de iniciar     (● )  │
+ Cor: verde → âmbar (perto do fim)      │ Enviar aos anciãos     ( ●)  │
+      → vermelho (passou do tempo)      └──────────────────────────────┘
+
+ TELA CHEIA SEM INICIAR (após 1 min)     RESUMO DA SEMANA › PAUTA
+┌──────────────────────────────────┐    ┌──────────────────────────────┐
+│ ⏱ Esqueceu de iniciar o tempo? ✕ │    │ 👁 Como os anciãos veem      │
+│ [ Iniciar agora ] [ Descontar 1m]│    │ 3. Assunto local             │
+└──────────────────────────────────┘    │ [+ Inserir informações sobre │
+                                        │    o assunto]   (demonstração)│
+                                        └──────────────────────────────┘
 ```
 
 ## O que muda
@@ -51,6 +60,20 @@ Pontos de atenção, já tratados no plano:
    - Nada é gravado no banco; nenhum texto da Pauta trafega nesse canal.
    - Sem sinal: cada aparelho segue contando sozinho e se acerta quando o sinal volta.
 
+6. Linha do tópico reorganizada em três linhas: título; comandos (‹, ▶, tempo, ↺, ›); "Próximo". O "‹" (tópico anterior) fica no início da linha de comandos — se preferir sem ele, é só dizer.
+7. Recursos trazidos do relógio do esboço, sem mexer nele:
+   - tocar no tempo alterna entre regressiva ("faltam") e cronômetro (tempo usado); a escolha fica no aparelho;
+   - mudança de cor ao se aproximar do fim (âmbar no último minuto, vermelho ao passar), valendo também para a faixa da Reunião;
+   - em tela cheia, aviso "Esqueceu de iniciar o tempo?" depois de 1 minuto parado, com "Iniciar agora" ou descontar o tempo já passado; pode ser desligado no ⚙.
+8. Resumo da semana › Pauta. Hoje essa aba abre travada como "sem internet", por isso os botões dos anciãos (como "Inserir informações sobre o assunto") somem. Ela passará a mostrar a tela como o corpo de anciãos vê pelo código, com todos os botões e avisos de prazo visíveis. Ao tocar em um botão de preencher, aparece "Demonstração — só os anciãos preenchem aqui", porque o superintendente nunca grava como ancião.
+
+## Sugestões opcionais — não incluídas
+
+- Relatório do tempo ao encerrar: planejado × usado por tópico, para copiar ou gerar PDF.
+- Passar para o próximo tópico ao marcar o atual como "tratado" (os dois já existem, hoje separados).
+- Contador discreto "3 anciãos acompanhando" ao lado de "Enviar aos anciãos".
+- Manter a tela acesa enquanto o relógio da reunião estiver contando.
+
 ## O que não muda
 
 - Conteúdo, envio e respostas da Pauta; PDF; importação do Analisador; modos Montar/Preparar.
@@ -63,6 +86,8 @@ Pontos de atenção, já tratados no plano:
 - Novo `src/lib/elder-agenda/topic-clock-sync.ts`: canal Realtime só de mensagens (mesmo padrão de `big-events/timer-mirror-link.ts`), nome derivado do id da visita; retrato com tempos decorridos (não horários absolutos, para não depender do relógio de cada aparelho); validação e limites no recebimento; envio apenas pelo superintendente; respeita o modo off-line e `navigator.onLine`.
 - Novo `src/lib/elder-agenda/topic-clock-prefs.ts`: cor, tamanho, som e envio (localStorage), reutilizando as paletas de `timer-theme.ts`.
 - `AgendaTopicPill.tsx`: faixa "Reunião", caixas ☑, modo somente acompanhar para anciãos, ⚙.
+- `AgendaTopicPill.tsx` também recebe o modo regressiva/cronômetro, as cores `text-timer-ok/warn/over` e um aviso de inatividade próprio (não reutiliza a fila do `OutlineInactivitySensor`).
+- `ElderAgendaView.tsx`: separar `preview` de `offline` — a prévia calcula permissões como o papel de ancião por código e troca as ações de escrita por um aviso; `ScElderAgendaPreview` continua com `noSave`.
 - `ElderAgendaFullscreen.tsx`: remover o `OutlineTimer` da Pauta e o interruptor `AgendaTopicSetting`; `ElderAgendaView.tsx`: mostrar a faixa também para os anciãos quando houver sinal.
 - Textos novos em pt/en/es; Ajuda e Novidades atualizadas; regra registrada em `src/components/elder-agenda/AGENTS.md`.
 - Testes: cálculo do total, atraso, tópicos desmarcados, leitura de dados antigos e validação do retrato recebido. Conferência em tela de celular com dois aparelhos simulados (superintendente e ancião), incluindo queda de sinal.
