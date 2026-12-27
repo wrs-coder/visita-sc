@@ -26,13 +26,20 @@ Organizar Geral, grupos e Pioneiros em áreas compactas, com referências iOS/On
 - Manter períodos e anos numa linha própria, para não afastar a verificação das setas.
 - Preservar Contínua/Por página, notas, edição e navegação entre pessoas.
 
+### Retorno à lista
+- Recolocar **‹ Voltar** na barra compacta, somente quando o cartão foi aberto a partir de uma lista interna de detalhes.
+- Usar a origem existente `lastList` para retornar à mesma lista; não mostrar um botão sem destino quando o cartão for aberto diretamente pela busca, pendências ou roteiro.
+- Preservar o retorno depois de navegar pelas setas entre pessoas, trocar o ano ou o modo de visualização.
+- Antes de retornar, concluir os registros locais de edição pendentes pelo fluxo existente. Não alterar dados, notas ou cálculos por causa da navegação.
+- Não fechar e reabrir o diálogo desnecessariamente, evitando o problema conhecido dos eventos de fechamento assíncronos.
+
 ### Prévia de celular
 ```text
 ┌─────────────────────────────────────┐
 │ Nome da pessoa                    ✕ │
 │        [Contínua] [Por página]       │
 │ [6 meses] [2026] [2027]              │
-│ [○ Verificar]   [‹] 1 de 19 [›]     │
+│ [‹ Voltar] [Verificar] [‹] 1/19 [›]  │
 │ Notas: [Para os anciãos] [Pessoal]   │
 ├─────────────────────────────────────┤
 │          Tabela S-21 existente       │
@@ -55,7 +62,7 @@ Organizar Geral, grupos e Pioneiros em áreas compactas, com referências iOS/On
 │          [Cancelar] [Aplicar]       │
 └─────────────────────────────────────┘
 ```
-Os anos e números desta prévia são exemplos; a tela usará os cartões carregados.
+Os anos e números desta prévia são exemplos; a tela usará os cartões carregados. ‹ Voltar aparece apenas com uma lista interna de origem. A barra pode distribuir controles em duas linhas compactas se necessário para preservar a leitura e o toque.
 
 ## 2. Navegação dos grupos
 - Exibir uma barra horizontal abaixo das pílulas dos grupos.
@@ -64,7 +71,7 @@ Os anos e números desta prévia são exemplos; a tela usará os cartões carreg
 - Não mudar ordem, nomes, cartões ou dados dos grupos.
 
 ## 3. Geral
-- Reunir Todos, Com alertas, Não conferidos, Pendências, Potenciais e Ver cartões numa mesma faixa de pílulas.
+- Reunir numa mesma faixa, exatamente nesta ordem: **[Ver cartões] [✦ Potenciais (12)] [Pendências] [Todos] [Com alertas] [Não conferidos]**. O número de Potenciais é o real da análise.
 - Pendências e Potenciais abrem/recolhem seus conteúdos abaixo da faixa, sem duplicar títulos grandes soltos.
 - Manter as contagens, critérios e alcance atuais de busca, pendências e potenciais; este ajuste não muda filtros nem classificações.
 - Reunir Período avaliado e Cobertura do período num único bloco recolhível: intervalo e quantidade de meses no cabeçalho; detalhes da cobertura abaixo ao abrir.
@@ -81,11 +88,11 @@ Os anos e números desta prévia são exemplos; a tela usará os cartões carreg
 │ Jun 2026 a Nov 2026 · Cobertura 6/6 │
 ├─────────────────────────────────────┤
 │ Buscar publicador…                  │
-│ [Todos][Com alertas][Não conferidos]→│
+│ [Ver cartões][✦ Potenciais (12)]   →│
 │ ━━━━━━━━────────────────────────── │
 │ Na mesma faixa, ao deslizar:         │
-│ [Pendências][✦ Potenciais (12)]     │
-│ [Ver cartões]                       │
+│ [Pendências][Todos][Com alertas]     │
+│ [Não conferidos]                    │
 ├─────────────────────────────────────┤
 │ Resumo — Geral                      │
 │         Cards existentes            │
@@ -99,7 +106,7 @@ Os anos e números desta prévia são exemplos; a tela usará os cartões carreg
 A faixa é uma única linha horizontal; a prévia separa sua continuação apenas para mostrar todos os nomes.
 
 ## 4. Grupos e Pioneiros
-- Reunir Todos, Com alertas, Não conferidos, Pendências e Potenciais numa mesma faixa.
+- Reunir numa mesma faixa, exatamente nesta ordem: **[✦ Potenciais (12)] [Pendências] [Todos] [Com alertas] [Não conferidos]**. Aplicar também aos Pioneiros, usando sua contagem real.
 - Reunir Ver cartões, Importar S-21 e Encerrar análise numa segunda faixa horizontal.
 - Manter os nomes completos dos controles. No celular, usar deslocamento horizontal visível quando não couberem, sem diminuir excessivamente os botões ou cortar ações.
 - Mostrar a quantidade de pessoas no título: **Resumo — Grupo 1 · 14 pessoas**. Contar pessoas, não cartões de anos diferentes.
@@ -119,8 +126,9 @@ A faixa é uma única linha horizontal; a prévia separa sua continuação apena
 │ Superintendente: [                 ]│
 ├─────────────────────────────────────┤
 │ Buscar publicador…                  │
-│ [Todos][Com alertas][Não conferidos]→│
-│   Continuação: Pendências/Potenciais │
+│ [✦ Potenciais (12)][Pendências]    →│
+│   Continuação: Todos, Com alertas,   │
+│   Não conferidos                    │
 │ [Ver cartões][Importar S-21]        →│
 │   Continuação: Encerrar análise     │
 ├─────────────────────────────────────┤
@@ -138,7 +146,7 @@ A faixa é uma única linha horizontal; a prévia separa sua continuação apena
 ## 5. Ordem de execução e detalhes técnicos
 1. Ajustar a apresentação Sim/Não preservando `state.confirm`, o cálculo de `autoFlags` e os consumidores existentes das confirmações.
 2. Criar a escolha de anos usando o campo existente `considerationYear`; manter a gravação e as exclusões atuais por ano.
-3. Aproximar Verificar das setas e organizar as faixas de ações, navegação, resumo, cobertura e notas.
+3. Recolocar ‹ Voltar quando existir lista de origem, aproximar Verificar das setas e organizar as faixas na ordem indicada, resumo, cobertura e notas.
 4. Atualizar conjuntamente a revisão própria do Analisador e todas as referências necessárias para distribuir uma cópia coerente, sem apagar análises.
 5. Executar testes e conferência por interação no navegador, sem imagens.
 
@@ -159,6 +167,8 @@ Sem novas dependências, alterações de banco ou mudanças em `src/`, Conversor
 - Caixa de Consideração especial: um ano, ambos, desmarcar, cancelar, um único ano disponível e reabertura com marcas antigas.
 - Horas e totais permanecem iguais; somente as listas afetadas pela consideração mudam.
 - Navegação por pessoa, Verificar, modos S-21, edição e notas continuam funcionando.
+- ‹ Voltar aparece com lista de origem e retorna à mesma lista após usar setas, trocar ano e editar; não aparece nas aberturas diretas e não perde registros pendentes.
+- Ordem das pílulas corresponde exatamente ao pedido no Geral, grupos e Pioneiros.
 - Barras e controles acessíveis em 393×687 e no computador, sem encobrir botões pelas barras inferiores.
 - Geral, grupos e pioneiros mantêm contagens e ações; a quantidade de pessoas não duplica quem tem dois cartões.
 - Conteúdos recolhíveis preservam rascunhos, filtros e estado aberto.
@@ -166,5 +176,14 @@ Sem novas dependências, alterações de banco ou mudanças em `src/`, Conversor
 - Rodar `bunx vitest run ferramentas-testes`, incluindo isolamento; conferir a checagem de tipos registrada pelo projeto.
 - Informar na entrega qualquer cenário não exercitado.
 
+## Sugestões opcionais — não incluídas na execução
+- Distinguir ações dos filtros com variações discretas de contorno e um pequeno espaço entre os conjuntos, sem mudar sua ordem.
+- Destacar o grupo selecionado com contorno e peso do texto, sem depender somente da cor.
+- Oferecer áreas de toque confortáveis, referência de 44 px, sem ampliar desnecessariamente os cartões.
+- Acrescentar orientação curta nas listas vazias: o que está vazio e qual ação permite continuar.
+- Mostrar contagem de resultados filtrados perto da busca, sem substituir o total de pessoas no título do grupo.
+
+Recomendação: priorizar as três primeiras sugestões numa futura revisão visual; deixar novos recursos para depois de testar esta organização. Reusar os tokens semânticos da própria ferramenta, sem cores avulsas ou mudanças em `src/styles.css`, mantendo o isolamento do Visita SC.
+
 ## Fora do escopo
-Não corrigir o botão ‹ Voltar, alterar envio para a Pauta, mudar regras de classificação, modificar cadastros/e-mails nem reorganizar funções adjacentes.
+Não alterar envio para a Pauta, mudar regras de classificação, modificar cadastros/e-mails nem reorganizar funções adjacentes. A inclusão de ‹ Voltar é somente navegação. As regras já aprovadas de confirmação e consideração permanecem, sem criar novas classificações.
