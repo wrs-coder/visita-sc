@@ -61,6 +61,7 @@ import { OfflineStatusTile, useOfflineAttention } from "@/components/OfflineStat
 import { VisitTemplateReminder } from "@/components/VisitTemplateReminder";
 import { CircuitSwitcher } from "@/components/account/CircuitSwitcher";
 import { DeviceHeartbeat } from "@/components/account/DeviceHeartbeat";
+import { EmailConfirmSync } from "@/components/auth/EmailConfirmSync";
 import { useCircuits } from "@/hooks/use-circuits";
 import { useFocusChrome } from "@/lib/focus-chrome";
 import { pageTitleKey } from "@/lib/page-titles";
@@ -518,6 +519,7 @@ function AppLayout() {
       <VisitTemplateReminder userId={user?.id ?? null} enabled={role === "superintendent"} />
       {role === "superintendent" && <VisitUpdateHost />}
       <DeviceHeartbeat />
+      <EmailConfirmSync />
     </div>
   );
 }

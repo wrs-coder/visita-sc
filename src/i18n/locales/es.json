@@ -50,6 +50,12 @@
     "es": "Español"
   },
   "login": {
+    "emailConfirmed": "¡Correo confirmado!",
+    "emailConfirmedDesc": "Entra en tu cuenta para terminar.",
+    "emailConfirmedDone": "¡Correo confirmado! Ya sirve para recuperar la contraseña.",
+    "emailLinkExpired": "Este enlace venció o ya fue usado.",
+    "emailLinkExpiredDesc": "Entra en tu cuenta y pide uno nuevo en Mi Perfil.",
+    "emailNoticeClose": "Cerrar aviso",
     "appTitle": "Visita SC",
     "appSubtitle": "Visita del Superintendente",
     "signIn": "Entrar",
@@ -1231,6 +1237,10 @@
     "username": "Nombre de usuario (inicio de sesión)",
     "usernamePlaceholder": "ej.: juan_perez",
     "usernameHelp": "Letras, números, _ . o -. Será tu inicio de sesión.",
+    "email": "Correo personal (opcional)",
+    "emailPlaceholder": "ej.: juan@gmail.com",
+    "emailHelp": "Sirve para recuperar la contraseña por tu cuenta. Sin correo, el superintendente la restablece por ti.",
+    "emailInvalid": "Revisa el correo escrito.",
     "passwordLabel": "Define una contraseña (mín. 6)",
     "showPassword": "Mostrar contraseña",
     "hidePassword": "Ocultar contraseña",

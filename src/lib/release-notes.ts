@@ -189,6 +189,8 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         items: [
           "Em Meu Perfil, use um e-mail pessoal: endereços @jwpub e @bethel não são aceitos, porque não recebem e-mails externos.",
           "Depois de confirmar o e-mail pelo link recebido, “Esqueci minha senha” passa a encontrá-lo e envia o código de 6 dígitos.",
+          "No cadastro do ancião há o campo “E-mail pessoal (opcional)”: quem preenche já pode recuperar a senha sozinho; quem deixa em branco entra como antes.",
+          "O link de confirmação abre a tela de entrada com o aviso “E-mail confirmado!”; ao entrar, o e-mail é gravado sozinho.",
         ],
       },
       {

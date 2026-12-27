@@ -454,6 +454,14 @@ export const registerElderByUsername = createServerFn({ method: "POST" })
       .object({
         username: z.string().trim().regex(USERNAME_REGEX, "Use 3–30 letras, números, _ . ou -"),
         phone: z.string().trim().min(8).max(20),
+        // Opcional: com e-mail pessoal a conta nasce pronta para "Esqueci minha senha"; sem ele, usa o endereço interno.
+        email: z
+          .string()
+          .trim()
+          .max(200)
+          .refine((v) => !v || z.string().email().safeParse(v).success, { message: "E-mail inválido." })
+          .refine((v) => !isOrgEmail(v), { message: ORG_EMAIL_MESSAGE })
+          .optional(),
         password: z.string().min(6).max(100),
         inviteCode: z.string().trim().min(4).max(20),
         position: z.enum(ELDER_REGISTERABLE_POSITIONS),
@@ -496,14 +504,24 @@ export const registerElderByUsername = createServerFn({ method: "POST" })
     const { data: existingPhone } = await supabaseAdmin.from("profiles").select("id").eq("phone", digits).maybeSingle();
     if (existingPhone) return { ok: false as const, error: "Já existe um cadastro com este telefone." };
 
-    const syntheticEmail = syntheticEmailFromUsername(username);
+    const realEmail = data.email ? data.email.toLowerCase() : null;
+    if (realEmail) {
+      const { data: existingEmail } = await supabaseAdmin
+        .from("profiles")
+        .select("id")
+        .ilike("email", realEmail.replace(/[\\%_]/g, "\\$&"))
+        .limit(1);
+      if (existingEmail && existingEmail.length > 0) return { ok: false as const, error: "Já existe um cadastro com este e-mail." };
+    }
+    const accountEmail = realEmail ?? syntheticEmailFromUsername(username);
     const { data: created, error: signErr } = await supabaseAdmin.auth.admin.createUser({
-      email: syntheticEmail,
+      email: accountEmail,
       password: data.password,
       email_confirm: true,
       user_metadata: { username, phone: digits },
     });
     if (signErr || !created.user) {
+      if (realEmail && /already|registered|exists/i.test(signErr?.message ?? "")) return { ok: false as const, error: "Já existe um cadastro com este e-mail." };
       return { ok: false as const, error: signErr?.message ?? "Falha ao criar conta." };
     }
     const userId = created.user.id;
@@ -513,7 +531,7 @@ export const registerElderByUsername = createServerFn({ method: "POST" })
         id: userId,
         username,
         phone: digits,
-        email: null,
+        email: realEmail,
         full_name: null,
         congregation_id: cong.id,
       },
@@ -535,7 +553,7 @@ export const registerElderByUsername = createServerFn({ method: "POST" })
       return { ok: false as const, error: rErr.message };
     }
 
-    return { ok: true as const, email: syntheticEmail };
+    return { ok: true as const, email: accountEmail };
   });
 
 /** E-mail real da conta na autenticação (já confirmado), quando o cadastro ainda guarda o endereço interno. */

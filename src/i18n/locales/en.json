@@ -50,6 +50,12 @@
     "es": "Spanish"
   },
   "login": {
+    "emailConfirmed": "E-mail confirmed!",
+    "emailConfirmedDesc": "Sign in to your account to finish.",
+    "emailConfirmedDone": "E-mail confirmed! It now works for password recovery.",
+    "emailLinkExpired": "This link has expired or was already used.",
+    "emailLinkExpiredDesc": "Sign in and request a new one in My Profile.",
+    "emailNoticeClose": "Close notice",
     "appTitle": "Visita SC",
     "appSubtitle": "Circuit Overseer's Visit",
     "signIn": "Sign in",
@@ -1254,6 +1260,10 @@
     "username": "Username (login)",
     "usernamePlaceholder": "e.g. john_smith",
     "usernameHelp": "Letters, numbers, _ . or -. This will be your login.",
+    "email": "Personal e-mail (optional)",
+    "emailPlaceholder": "e.g. john@gmail.com",
+    "emailHelp": "Lets you recover your password by yourself. Without an e-mail, the circuit overseer resets it for you.",
+    "emailInvalid": "Check the e-mail you typed.",
     "passwordLabel": "Set a password (min. 6)",
     "showPassword": "Show password",
     "hidePassword": "Hide password",

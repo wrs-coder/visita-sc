@@ -1,6 +1,8 @@
 import { classifyError, describeError } from "@/lib/error-messages";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isOrgEmail } from "@/lib/email-rules";
+import { emailConfirmRedirect } from "@/lib/email-confirm";
+import { isNativeApp } from "@/lib/api-origin";
 import { syncConfirmedEmail } from "@/lib/auth.functions";
 import { isOfflineMode } from "@/lib/connection-mode";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -346,7 +348,7 @@ function Page() {
   const sendEmailChange = async (): Promise<boolean> => {
     if (isOrgEmail(email)) { toast.error(t("profile.emailOrgBlocked")); return false; }
     setBusyEmail(true);
-    const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: `${window.location.origin}/perfil` });
+    const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: emailConfirmRedirect(window.location.origin, isNativeApp()) });
     setBusyEmail(false);
     if (error) {
       // Conta por nome de usuário: o serviço recusa o endereço interno antigo e o link enviado não vale.
