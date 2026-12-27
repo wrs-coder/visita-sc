@@ -8,7 +8,7 @@ import { BibleRefText } from "@/components/bible/BibleRefText";
 import { AgendaTopicRow } from "./AgendaTopicPill";
 import { useFocusChromeWhile } from "@/lib/focus-chrome";
 import {
-  CARD_TYPE_LABEL, agendaView, itemCards, topCards, htmlToPlain, itemUrls, shownParts, numberedBlocks, prayerRecShown, recInfoView,
+  CARD_TYPE_LABEL, agendaView, itemCards, topCards, htmlToPlain, itemUrls, shownParts, numberedBlocks, clockBlocks, prayerRecShown, recInfoView,
   type AgendaCard, type AgendaPayload,
 } from "@/lib/elder-agenda/agenda";
 import { AgendaAttachments } from "./AgendaAttachments";
@@ -121,7 +121,7 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose, closed = {
           </div>
         </div>
       ) : null}
-      <AgendaTopicRow visitId={data.visitId} list={list} className="mx-3 mt-2" force fullscreen onGoTopic={(id) => { const j = list.findIndex((x) => x.block.id === id); if (j >= 0) go(j); }} {...(isSc && !data.preview ? { canSend: true } : {})} />
+      <AgendaTopicRow visitId={data.visitId} list={clockBlocks(list)} className="mx-3 mt-2" force fullscreen onGoTopic={(id) => { const j = list.findIndex((x) => x.block.id === id); if (j >= 0) go(j); }} {...(isSc && !data.preview ? { canSend: true } : {})} />
       <div ref={scroller} className="flex-1 overflow-y-auto px-4 py-4 space-y-6"
         onTouchStart={(e) => { const p0 = e.touches[0]; touch.current = p0 ? { x: p0.clientX, y: p0.clientY } : null; }} onTouchEnd={onTouchEnd}>
         <div className={one && idx > 0 ? "hidden" : "space-y-3"}>

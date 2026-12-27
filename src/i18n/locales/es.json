@@ -3111,7 +3111,21 @@
     "discount": "Descontar {{time}}",
     "dismiss": "Cerrar aviso",
     "drag": "Arrastrar el reloj",
-    "expand": "Abrir el reloj completo"
+    "expand": "Abrir el reloj completo",
+    "pauseMeeting": "Pausar la reunión",
+    "endMeeting": "Terminar la reunión",
+    "pauseConfirm": "¿Pausar la reunión? El tiempo total y el tema actual se detienen hasta reanudar.",
+    "endConfirm": "¿Terminar la reunión? El tiempo deja de contar.",
+    "resume": "Reanudar",
+    "pausedAt": "En pausa desde las {{time}}",
+    "ended": "Reunión terminada",
+    "endLabel": "Fin previsto",
+    "pauseTotal": "Pausa {{time}}",
+    "minutes": "{{count}} min",
+    "reset": "Reiniciar",
+    "pausedShort": "En pausa",
+    "endedShort": "Terminada",
+    "outlineOff": "Fuera del tiempo del reloj"
   },
   "agendaGuide": {
     "title": "Acceso guiado de la Pauta",

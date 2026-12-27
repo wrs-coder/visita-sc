@@ -458,3 +458,28 @@ describe("pauta: Tema/Assunto formatado, título das anotações e leitura limpa
     expect(newResponseCount(c, "")).toBe(0);
   });
 });
+
+import { OUTLINE_BLOCK_ID, agendaView as _view, clockBlocks, isOutlineBlock, newOutlineBlock, numberedBlocks as _numbered, outlineCardContent, normalizeAgenda as _normA } from "./agenda";
+describe("tópico Esboço da reunião", () => {
+  const base = () => { const p = _empty(); return { ...p, blocks: [newOutlineBlock("Pastoreiem o rebanho", "Linha 1\n<b>Linha 2</b>"), ...p.blocks] }; };
+  it("puxa o tema e as observações da aba Reunião, sem aceitar marcação", () => {
+    const c = newOutlineBlock("Pastoreiem o rebanho", "Linha 1\n<b>Linha 2</b>").cards[0]!;
+    expect(c.type).toBe("notes"); expect(c.showSubject).toBe(true); expect(c.subject).toBe("Pastoreiem o rebanho");
+    expect(c.html).toBe("<p>Linha 1</p><p>&lt;b&gt;Linha 2&lt;/b&gt;</p>");
+    expect(outlineCardContent(null, null)).toMatchObject({ subject: "", html: "" });
+  });
+  it("fica fora do relógio, mas soma no total e nos horários da pauta", () => {
+    const p = base(); const without = _empty();
+    const list = _numbered(p.blocks);
+    expect(list[0]!.block.id).toBe(OUTLINE_BLOCK_ID);
+    expect(list[1]!.startMin).toBe(60);
+    expect(clockBlocks(list).some((x) => isOutlineBlock(x.block))).toBe(false);
+    expect(clockBlocks(list)).toHaveLength(list.length - 1);
+    expect(_view(p, _auto()).totalMinutes).toBe(_view(without, _auto()).totalMinutes + 60);
+  });
+  it("continua reconhecido depois de salvar e reabrir", () => {
+    const again = _normA(JSON.parse(JSON.stringify(base())));
+    expect(again.blocks.filter(isOutlineBlock)).toHaveLength(1);
+    expect(again.blocks[0]!.cards[0]!.subject).toBe("Pastoreiem o rebanho");
+  });
+});

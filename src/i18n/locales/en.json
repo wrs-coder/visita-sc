@@ -3111,7 +3111,21 @@
     "discount": "Deduct {{time}}",
     "dismiss": "Close notice",
     "drag": "Drag the clock",
-    "expand": "Open the full clock"
+    "expand": "Open the full clock",
+    "pauseMeeting": "Pause the meeting",
+    "endMeeting": "End the meeting",
+    "pauseConfirm": "Pause the meeting? The total time and the current topic stop until you resume.",
+    "endConfirm": "End the meeting? The time stops counting.",
+    "resume": "Resume",
+    "pausedAt": "Paused at {{time}}",
+    "ended": "Meeting ended",
+    "endLabel": "Estimated end",
+    "pauseTotal": "Pause {{time}}",
+    "minutes": "{{count}} min",
+    "reset": "Reset",
+    "pausedShort": "Paused",
+    "endedShort": "Ended",
+    "outlineOff": "Not counted by the clock"
   },
   "agendaGuide": {
     "title": "Agenda guided tour",

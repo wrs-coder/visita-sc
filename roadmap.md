@@ -377,3 +377,8 @@
 - [x] Pacote 1: relógio único por tópicos (tempo total, atraso, três linhas, regressiva/cronômetro, cores, aviso de início, fixo/flutuante, avançar ao tratar, tela acesa, configurações, sincronia com os anciãos).
 - [x] Pacote 2: Resumo da semana › Pauta como os anciãos veem (demonstração) e acesso guiado da Pauta.
 - [ ] Conferir no aparelho, numa visita com pauta enviada: relógio fixo e flutuante, som, tela acesa e o acompanhamento em um segundo aparelho (ação do Wanderson).
+
+## Pauta — pausar/encerrar, Esboço da reunião e lembretes do casal (27/12, aprovado)
+- [x] Pacote 1: Pausar/Encerrar o tempo total (fim previsto riscado e recalculado ao retomar) e tópico "Esboço da reunião".
+- [x] Pacote 2: lembretes de companhia do casal, Ajuda/Novidades e testes finais.
+- [ ] Conferir no aparelho, numa visita com pauta: pausar/retomar/encerrar, tópico Esboço da reunião no PDF e os lembretes de companhia (ação do Wanderson).

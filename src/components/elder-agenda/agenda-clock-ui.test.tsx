@@ -13,6 +13,8 @@ import { emptyClock, toggle } from "@/lib/elder-agenda/topic-clock";
 import { AgendaTopicRow } from "./AgendaTopicPill";
 import { ElderInfoResponses } from "./ElderInfoResponses";
 
+const confirmAnswer = vi.hoisted(() => ({ ok: true, asked: [] as string[] }));
+vi.mock("@/components/ui/app-dialogs", () => ({ appConfirm: async (o: { description?: string } | string) => { confirmAnswer.asked.push(typeof o === "string" ? o : o.description ?? ""); return confirmAnswer.ok; } }));
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const blk = (id: string, title: string, minutes: number, n: number): NumberedBlock => ({ block: { id, title, minutes, hidden: false, cards: [] }, n, startMin: 0 });
 const list = [blk("a", "Encorajamento", 15, 1), blk("b", "Cartas", 5, 2), blk("c", "Oração final", 2, 3)];
@@ -134,5 +136,53 @@ describe("Pauta no Resumo da semana (demonstração)", () => {
   it("sem permissão de escrita o botão não aparece", async () => {
     await render(<ElderInfoResponses card={card} isSc={false} canWrite={false} myHash="" onCommit={async () => true} />);
     expect(host.textContent).not.toContain("Inserir informações sobre o assunto");
+  });
+});
+
+describe("pausar e encerrar a reunião na tela", () => {
+  const flush = async () => { await act(async () => { await Promise.resolve(); await Promise.resolve(); }); };
+  beforeEach(() => { confirmAnswer.ok = true; confirmAnswer.asked = []; });
+  it("antes do primeiro play não há botões de pausar nem encerrar", async () => {
+    await render(<AgendaTopicRow visitId="v1" list={list} force />);
+    expect(byLabel("Pausar a reunião")).toBeNull(); expect(byLabel("Encerrar a reunião")).toBeNull();
+  });
+  it("pausar pede confirmação, congela o total e ao retomar risca o fim previsto antigo", async () => {
+    await render(<AgendaTopicRow visitId="v1" list={list} force />);
+    await click(byLabel("Iniciar tempo do tópico"));
+    await act(async () => { vi.advanceTimersByTime(60_000); });
+    confirmAnswer.ok = false;
+    await click(byLabel("Pausar a reunião")); await flush();
+    expect(q('[data-testid="agenda-clock-paused"]')).toBeNull();
+    confirmAnswer.ok = true;
+    await click(byLabel("Pausar a reunião")); await flush();
+    expect(confirmAnswer.asked[0]).toContain("Pausar a reunião?");
+    expect(q('[data-testid="agenda-clock-paused"]')!.textContent).toContain("Pausada às 19:31");
+    await act(async () => { vi.advanceTimersByTime(11 * 60_000); });
+    expect(q('[data-testid="agenda-clock-total"]')!.textContent).toBe("00:01:00");
+    expect(q('[data-testid="agenda-clock-time"]')!.textContent).toBe("faltam 14:00");
+    const resume = Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Retomar")!;
+    await click(resume);
+    await act(async () => { vi.advanceTimersByTime(1000); });
+    expect(q('[data-testid="agenda-clock-first-end"]')!.textContent).toBe("19:52");
+    expect(q('[data-testid="agenda-clock-first-end"]')!.tagName).toBe("S");
+    expect(q('[data-testid="agenda-clock-end"]')!.textContent).toBe("20:03");
+    expect(host.textContent).toContain("Pausa 11 min");
+    expect(q('[data-testid="agenda-clock-delay"]')!.textContent).toBe("No horário");
+  });
+  it("encerrar pede confirmação, para a contagem e deixa só o Zerar", async () => {
+    await render(<AgendaTopicRow visitId="v1" list={list} force />);
+    await click(byLabel("Iniciar tempo do tópico"));
+    await act(async () => { vi.advanceTimersByTime(120_000); });
+    await click(byLabel("Encerrar a reunião")); await flush();
+    expect(confirmAnswer.asked[0]).toContain("Encerrar a reunião?");
+    await act(async () => { vi.advanceTimersByTime(30 * 60_000); });
+    expect(q('[data-testid="agenda-clock-ended"]')!.textContent).toContain("Reunião encerrada · 19:30 – 19:32");
+    expect(q('[data-testid="agenda-clock-total"]')!.textContent).toBe("00:02:00");
+    expect(byLabel("Pausar a reunião")).toBeNull(); expect(byLabel("Encerrar a reunião")).toBeNull();
+    expect((byLabel("Iniciar tempo do tópico") as HTMLButtonElement).disabled).toBe(true);
+    const reset = Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Zerar")!;
+    await click(reset); await flush();
+    expect(q('[data-testid="agenda-clock-ended"]')).toBeNull();
+    expect(host.textContent).toContain("Começa a contar no primeiro play");
   });
 });

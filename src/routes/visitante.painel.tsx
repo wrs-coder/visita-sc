@@ -5,6 +5,7 @@ import { DayPillsStrip } from "@/components/visit-summary/DayPillsStrip";
 import { ministryModalityLabel } from "@/lib/ministry-modality";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { EventReminderSync, ReminderSettingsCard } from "@/components/reminders/EventReminders";
+import { companionOwner } from "@/lib/event-reminders";
 import type { TimelineSource } from "@/lib/today-timeline";
 import { setVisibleInterval } from "@/lib/visible-interval";
 import { readFnWithMirrorSafe } from "@/lib/local-first";
@@ -1463,7 +1464,7 @@ function GuestReminders({ snap, code }: { snap: Snapshot; code: string }) {
     ...snap.schedule.map((e) => ({ id: `s-${e.id}`, kind: "schedule" as const, date: e.event_date, time: e.start_time, title: e.title, subtitle: e.location })),
     ...snap.meals.map((m) => ({ id: `m-${m.id}`, kind: "meal" as const, date: m.meal_date, time: m.meal_time, title: `${mealName(m.type)}${m.host_name ? ` — ${m.host_name}` : ""}`, subtitle: m.location })),
     ...snap.fieldMeetings.map((f) => ({ id: `f-${f.id}`, kind: "field" as const, date: f.event_date, time: f.meeting_time, title: t("guest.tabs.field"), subtitle: f.meeting_location ?? f.territory_location })),
-    ...snap.field.map((f) => ({ id: `a-${f.id}`, kind: "field" as const, date: f.event_date, time: f.meeting_time, title: t("guest.tabs.field"), subtitle: f.meeting_point })),
+    ...snap.field.map((f) => ({ id: `a-${f.id}`, kind: "field" as const, date: f.event_date, time: f.meeting_time, title: t("guest.tabs.field"), subtitle: f.meeting_point, ...(companionOwner(f.acompanhante_for) ? { owner: companionOwner(f.acompanhante_for) as "sc" | "wife" } : {}) })),
     ...snap.transport.filter((tp) => tp.event_date).map((tp) => ({ id: `t-${tp.id}`, kind: "transport" as const, date: tp.event_date as string, time: tp.departure_time ?? null, title: `${t("guest.tabs.transport")} — ${tp.driver_name}`, subtitle: tp.description })),
   ];
   return (

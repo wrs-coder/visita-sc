@@ -87,7 +87,7 @@ describe("tempo total da reunião", () => {
   });
   it("lê o relógio guardado por versões anteriores", () => {
     const c = normalizeClock({ index: 1, running: true, startedAt: 500, usedSec: { a: 30 } });
-    expect(c).toEqual({ index: 1, running: true, startedAt: 500, usedSec: { a: 30 }, meetingStartedAt: null, off: [] });
+    expect(c).toEqual({ index: 1, running: true, startedAt: 500, usedSec: { a: 30 }, meetingStartedAt: null, off: [], pausedAt: null, endedAt: null, pausedMs: 0 });
     expect(normalizeClock("lixo")).toEqual(emptyClock());
     expect(meetingTotals(c, plans, 10_500).elapsedSec).toBe(40);
   });
@@ -128,5 +128,81 @@ describe("preferências do relógio", () => {
     expect(normalizePrefs(null)).toEqual(DEFAULT_CLOCK_PREFS);
     const p = normalizePrefs({ pos: "float", scale: 99, theme: "nada", sound: "sim", mode: "up" });
     expect(p.pos).toBe("float"); expect(p.scale).toBe(1.5); expect(p.theme).toBe("auto"); expect(p.sound).toBe(false); expect(p.mode).toBe("up");
+  });
+});
+
+import { endMeeting, meetingTotals as totalsOf, normalizeClock as normClock, pauseMeeting, resumeMeeting, toggle as tg, emptyClock as empty } from "./topic-clock";
+import { buildSnap as snapOf, followFromSnap as followOf, parseClockSnap as parseSnap } from "./topic-clock-sync";
+describe("pausar e encerrar o tempo total", () => {
+  const T0 = new Date(2026, 11, 27, 19, 2).getTime();
+  const min = 60_000;
+  // 97 min planejados: início 19:02 → fim previsto 20:39.
+  const plans = [{ id: "a", minutes: 40 }, { id: "b", minutes: 57 }];
+  const pids = ["a", "b"];
+  const hm = (ms: number) => { const d = new Date(ms); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
+
+  it("pausa de 11 min: fim previsto 20:39 fica riscado e o novo é 20:50, sem atraso", () => {
+    let c = tg(empty(), pids, T0);
+    expect(hm(totalsOf(c, plans, T0 + 20 * min).endAt!)).toBe("20:39");
+    c = pauseMeeting(c, pids, T0 + 20 * min);
+    expect(c.running).toBe(false);
+    // Pausada: o total fica congelado.
+    expect(totalsOf(c, plans, T0 + 28 * min).elapsedSec).toBe(20 * 60);
+    c = resumeMeeting(c, pids, T0 + 31 * min);
+    const t = totalsOf(c, plans, T0 + 31 * min);
+    expect(c.running).toBe(true);
+    expect(hm(t.firstEndAt!)).toBe("20:39");
+    expect(hm(t.endAt!)).toBe("20:50");
+    expect(Math.round(t.delaySec)).toBe(0);
+    expect(t.elapsedSec).toBe(20 * 60);
+    expect(hm(t.startedAt!)).toBe("19:02");
+    expect(Math.round(t.pausedSec / 60)).toBe(11);
+  });
+  it("duas pausas mantêm o primeiro horário riscado", () => {
+    let c = tg(empty(), pids, T0);
+    c = resumeMeeting(pauseMeeting(c, pids, T0 + 10 * min), pids, T0 + 15 * min);
+    c = resumeMeeting(pauseMeeting(c, pids, T0 + 30 * min), pids, T0 + 36 * min);
+    const t = totalsOf(c, plans, T0 + 36 * min);
+    expect(hm(t.firstEndAt!)).toBe("20:39"); expect(hm(t.endAt!)).toBe("20:50");
+  });
+  it("sem pausa não há horário riscado; o play do tópico retoma a reunião pausada", () => {
+    let c = tg(empty(), pids, T0);
+    expect(totalsOf(c, plans, T0 + 50 * min).firstEndAt).toBeNull();
+    c = pauseMeeting(c, pids, T0 + 5 * min);
+    c = tg(c, pids, T0 + 8 * min);
+    expect(c.pausedAt).toBeNull(); expect(c.running).toBe(true); expect(c.pausedMs).toBe(3 * min);
+  });
+  it("encerrar congela total e atraso, e o play não volta a contar", () => {
+    let c = tg(empty(), pids, T0);
+    c = endMeeting(c, pids, T0 + 50 * min);
+    const a = totalsOf(c, plans, T0 + 50 * min), b = totalsOf(c, plans, T0 + 300 * min);
+    expect(b.elapsedSec).toBe(50 * 60); expect(b.delaySec).toBe(a.delaySec); expect(b.endAt).toBe(T0 + 50 * min);
+    expect(tg(c, pids, T0 + 60 * min)).toBe(c);
+    expect(pauseMeeting(c, pids, T0 + 60 * min)).toBe(c);
+  });
+  it("encerrar durante a pausa não conta o intervalo pausado", () => {
+    let c = pauseMeeting(tg(empty(), pids, T0), pids, T0 + 10 * min);
+    c = endMeeting(c, pids, T0 + 25 * min);
+    expect(totalsOf(c, plans, T0 + 99 * min).elapsedSec).toBe(10 * 60);
+  });
+  it("antes do primeiro play não há o que pausar ou encerrar", () => {
+    const c = empty();
+    expect(pauseMeeting(c, pids, T0)).toBe(c); expect(endMeeting(c, pids, T0)).toBe(c);
+  });
+  it("relógio guardado sem os campos novos carrega como antes", () => {
+    const c = normClock({ index: 1, running: true, startedAt: 5, usedSec: { a: 3 }, meetingStartedAt: 1, off: ["b"] });
+    expect(c.pausedAt).toBeNull(); expect(c.endedAt).toBeNull(); expect(c.pausedMs).toBe(0); expect(c.running).toBe(true);
+  });
+  it("o ancião recebe a reunião pausada e a encerrada", () => {
+    const now = T0 + 40 * min;
+    const paused = pauseMeeting(tg(empty(), pids, T0), pids, T0 + 30 * min);
+    const f = followOf(parseSnap(JSON.parse(JSON.stringify(snapOf(paused, plans, now))))!, now);
+    expect(f.clock.pausedAt).toBe(T0 + 30 * min); expect(f.clock.running).toBe(false);
+    expect(totalsOf(f.clock, plans, now + 5 * min).elapsedSec).toBe(30 * 60);
+    const ended = endMeeting(resumeMeeting(paused, pids, now), pids, now + 10 * min);
+    const g = followOf(parseSnap(JSON.parse(JSON.stringify(snapOf(ended, plans, now + 12 * min))))!, now + 12 * min);
+    expect(g.clock.endedAt).toBe(now + 10 * min); expect(g.clock.pausedMs).toBe(10 * min);
+    expect(totalsOf(g.clock, plans, now + 60 * min).elapsedSec).toBe(40 * 60);
+    expect(parseSnap({ ...snapOf(paused, plans, now), st: "x" })).toBeNull();
   });
 });

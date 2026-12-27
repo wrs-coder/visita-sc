@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronLeft, ChevronRight, Minus, Pause, Play, Plus, RotateCcw, Settings2, Timer, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Minus, Pause, Play, Plus, RotateCcw, Settings2, Square, Timer, X } from "lucide-react";
 import { useAgendaTopicClock, type TopicPlan } from "@/lib/elder-agenda/topic-clock";
 import { SCALE_MAX, SCALE_MIN, SCALE_STEP, useClockPrefs } from "@/lib/elder-agenda/topic-clock-prefs";
 import { TIMER_THEMES, getTimerThemePreset } from "@/lib/timer-theme";
@@ -134,7 +134,7 @@ export function AgendaTopicRow({ visitId, list, onGoTopic, className, force, ful
   const openedAt = useRef(0);
   const [remind, setRemind] = useState(false);
   const [dismissed, setDismissed] = useState(false);
-  const idle = !c.following && !c.running && !c.totals.started;
+  const idle = !c.following && !c.running && !c.totals.started && !c.paused && !c.ended;
   useEffect(() => {
     if (!fullscreen || !prefs.remind || !idle || dismissed) { setRemind(false); return; }
     if (!openedAt.current) openedAt.current = Date.now();
@@ -159,6 +159,9 @@ export function AgendaTopicRow({ visitId, list, onGoTopic, className, force, ful
   const delay = Math.round(tt.delaySec);
   const delayText = !tt.started ? "" : delay >= 30 ? t("agendaClock.late", { time: mmss(delay) }) : delay <= -30 ? t("agendaClock.early", { time: mmss(-delay) }) : t("agendaClock.onTime");
   const go = (i: number) => { c.select(i); const b = list[i]; if (b) onGoTopic?.(b.block.id); };
+  const pauseAll = async () => { if (await appConfirm({ description: t("agendaClock.pauseConfirm") })) c.pauseMeeting(); };
+  const endAll = async () => { if (await appConfirm({ description: t("agendaClock.endConfirm"), destructive: true })) c.endMeeting(); };
+  const mins = (sec: number) => t("agendaClock.minutes", { count: Math.max(1, Math.round(sec / 60)) });
   const resetMeeting = async () => { if (await appConfirm({ description: t("agendaClock.resetConfirm"), destructive: true })) c.resetAll(); };
   const waited = openedAt.current ? Math.round((Date.now() - openedAt.current) / 1000) : 60;
 
@@ -184,13 +187,43 @@ export function AgendaTopicRow({ visitId, list, onGoTopic, className, force, ful
             <span className={cn("font-semibold tabular-nums", !themed && tt.started && delay >= 30 ? "text-timer-over" : "")} data-testid="agenda-clock-total">{hms(tt.elapsedSec)}</span>
             {tt.plannedSec ? <span className={cn("tabular-nums", sub)}> / {Math.round(tt.plannedSec / 60)} min</span> : null}
           </p>
-          <button type="button" onClick={() => setSettings(true)} aria-label={t("agendaClock.settings")} title={t("agendaClock.settings")} className={cn(iconBtn, "h-8 w-8", sub)}><Settings2 className="h-4 w-4" /></button>
+          <div className="flex shrink-0 items-center">
+            {control && tt.started && !c.ended && !c.paused ? <button type="button" onClick={() => void pauseAll()} aria-label={t("agendaClock.pauseMeeting")} title={t("agendaClock.pauseMeeting")} className={cn(iconBtn, "h-8 w-8")}><Pause className="h-4 w-4" /></button> : null}
+            {control && tt.started && !c.ended ? <button type="button" onClick={() => void endAll()} aria-label={t("agendaClock.endMeeting")} title={t("agendaClock.endMeeting")} className={cn(iconBtn, "h-8 w-8")}><Square className="h-3.5 w-3.5 fill-current" /></button> : null}
+            <button type="button" onClick={() => setSettings(true)} aria-label={t("agendaClock.settings")} title={t("agendaClock.settings")} className={cn(iconBtn, "h-8 w-8", sub)}><Settings2 className="h-4 w-4" /></button>
+          </div>
         </div>
-        <p className={cn("truncate text-[11px]", sub)}>
-          {tt.started
-            ? [tt.startedAt != null ? t("agendaClock.start", { time: hhmm(tt.startedAt) }) : null, tt.endAt != null && tt.plannedSec ? t("agendaClock.end", { time: hhmm(tt.endAt) }) : null].filter(Boolean).join(" · ")
-            : t("agendaClock.notStarted")}
-        </p>
+        {c.ended ? (
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2" role="status" data-testid="agenda-clock-ended">
+            <p className={cn("min-w-0 text-[11px]", sub)}>
+              <span className="font-semibold">{t("agendaClock.ended")}</span>
+              {tt.startedAt != null && tt.endedAt != null ? ` · ${hhmm(tt.startedAt)} – ${hhmm(tt.endedAt)}` : ""}
+              {tt.pausedSec >= 30 ? ` · ${t("agendaClock.pauseTotal", { time: mins(tt.pausedSec) })}` : ""}
+            </p>
+            {control ? <button type="button" onClick={() => void resetMeeting()} className="shrink-0 rounded-full border border-current/30 px-3 py-1 text-xs font-medium">{t("agendaClock.reset")}</button> : null}
+          </div>
+        ) : c.paused ? (
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2" role="status" data-testid="agenda-clock-paused">
+            <p className={cn("min-w-0 truncate text-[11px] font-semibold", sub)}>{t("agendaClock.pausedAt", { time: tt.pausedAt != null ? hhmm(tt.pausedAt) : "" })}</p>
+            {control ? <button type="button" onClick={c.resumeMeeting} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground"><Play className="h-3.5 w-3.5" />{t("agendaClock.resume")}</button> : null}
+          </div>
+        ) : (
+          <p className={cn("truncate text-[11px]", sub)}>
+            {tt.started ? (
+              <>
+                {tt.startedAt != null ? t("agendaClock.start", { time: hhmm(tt.startedAt) }) : null}
+                {tt.endAt != null && tt.plannedSec ? (
+                  <>
+                    {tt.startedAt != null ? " · " : ""}{t("agendaClock.endLabel")}{" "}
+                    {tt.firstEndAt != null ? <><s className="opacity-70" data-testid="agenda-clock-first-end">{hhmm(tt.firstEndAt)}</s>{" "}</> : null}
+                    <span className={tt.firstEndAt != null ? "font-semibold" : ""} data-testid="agenda-clock-end">{hhmm(tt.endAt)}</span>
+                  </>
+                ) : null}
+                {tt.pausedSec >= 30 ? ` · ${t("agendaClock.pauseTotal", { time: mins(tt.pausedSec) })}` : ""}
+              </>
+            ) : t("agendaClock.notStarted")}
+          </p>
+        )}
         <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
           <div className="h-1.5 overflow-hidden rounded-full bg-foreground/15" role="progressbar" aria-label={t("agendaClock.meeting")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
             <div className={cn("h-full rounded-full transition-[width] duration-500", delay >= 30 ? "bg-timer-over" : "bg-primary")} style={{ width: `${pct}%` }} />
@@ -206,8 +239,8 @@ export function AgendaTopicRow({ visitId, list, onGoTopic, className, force, ful
         <div className={cn("mt-1 grid items-center gap-1", control ? "grid-cols-[auto_auto_minmax(0,1fr)_auto_auto]" : "grid-cols-1")}>
           {control ? <button type="button" onClick={() => go(c.index - 1)} disabled={c.index === 0} aria-label={t("agendaClock.prevTopic")} className={iconBtn}><ChevronLeft className="h-4 w-4" /></button> : null}
           {control ? (
-            <button type="button" onClick={c.toggle} aria-label={t(c.running ? "agendaClock.pause" : "agendaClock.play")}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <button type="button" onClick={c.toggle} disabled={c.ended} aria-label={t(c.running ? "agendaClock.pause" : c.paused ? "agendaClock.resume" : "agendaClock.play")}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-40">
               {c.running ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
             </button>
           ) : null}

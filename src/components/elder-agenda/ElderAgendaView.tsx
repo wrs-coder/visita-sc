@@ -25,7 +25,7 @@ import i18n from "@/i18n";
 import {
   ACCESS_LABEL, ATTACHABLE, CARD_TYPES, CARD_TYPE_LABEL, MAX_BLOCKS, MAX_CARDS, agendaView, autoHidden, canEditCard, isLocked, itemUrls,
   ITEM_CARD_TYPES, cardHasContent, isItemCard, itemCards, newResponseCount, subjectPatch, subjectView, topCards,
-  newBlock, newCard, newId, numberedBlocks, prayerRecShown, recInfoView, safeUrl, withoutPrivate, withParts, newLinkItem, shownParts,
+  newBlock, newCard, newId, numberedBlocks, clockBlocks, isOutlineBlock, newOutlineBlock, outlineCardContent, prayerRecShown, recInfoView, safeUrl, withoutPrivate, withParts, newLinkItem, shownParts,
   type AgendaRecDecision,
   type AgendaAccess, type AgendaAttachment, type AgendaAuto, type AgendaBlock, type AgendaCard, type AgendaCardType, type AgendaLinkItem, type AgendaLinkPart,
   type AgendaLinkKind, type AgendaPayload, type AgendaRecInfo, type AgendaRole,
@@ -40,6 +40,7 @@ import { AgendaClockHost } from "./AgendaClockHost";
 import { AgendaGuide } from "./AgendaGuide";
 import { restartAgendaGuide } from "@/lib/elder-agenda/agenda-guide";
 import { advanceIfCurrent, applyClock } from "@/lib/elder-agenda/topic-clock";
+import { useVisitTemplateExtras } from "@/hooks/use-visit-template-extras";
 import { readClockPrefs, useClockPrefs } from "@/lib/elder-agenda/topic-clock-prefs";
 import { AgendaTopicStrip, useAgendaDone, type RoadmapItem } from "./AgendaRoadmap";
 import { Check, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
@@ -174,6 +175,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
   const [syncing, setSyncing] = useState<string | null>(null);
   const setHeight = (k: string, px: number) => setHeights((cur) => { const next = { ...cur, [k]: px }; try { localStorage.setItem(H_KEY, JSON.stringify(next)); } catch { /* cheio */ } return next; });
   const isSc = data.role === "sc";
+  const meetingExtras = useVisitTemplateExtras(isSc && !data.preview ? data.visitId : null);
   // Prévia do superintendente: nada é gravado (mesmo caminho do "sem internet"), mas os botões e
   // avisos dos anciãos aparecem como demonstração.
   const demo = !!data.preview;
@@ -242,6 +244,24 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
   const addBlock = () => {
     if (p.blocks.length >= MAX_BLOCKS) { toast.error(`Limite de ${MAX_BLOCKS} tópicos.`); return; }
     patch({ blocks: [...p.blocks, newBlock()] });
+  };
+  // Esboço da reunião: tema e observações vêm da aba Reunião › Anciãos e Servos (cópia do aparelho primeiro).
+  const hasOutline = p.blocks.some(isOutlineBlock);
+  const outlineSource = () => outlineCardContent(data.auto.theme, meetingExtras.elders?.observations ?? meetingExtras.templateExtras.elders?.observations);
+  const addOutline = () => {
+    if (hasOutline) return;
+    if (p.blocks.length >= MAX_BLOCKS) { toast.error(`Limite de ${MAX_BLOCKS} tópicos.`); return; }
+    patch({ blocks: [newOutlineBlock(data.auto.theme, meetingExtras.elders?.observations ?? meetingExtras.templateExtras.elders?.observations), ...p.blocks] });
+  };
+  const pullOutline = async (b: AgendaBlock) => {
+    const src = outlineSource();
+    if (!src.subject && !src.html) { toast.message("A aba Reunião › Anciãos e Servos ainda não tem tema nem observações neste aparelho."); return; }
+    const card = b.cards.find((c) => c.type === "notes");
+    if (!card) { patchBlock(b.id, { cards: [newCard("notes", src), ...b.cards].slice(0, MAX_CARDS) }); return; }
+    const changed = (card.subject.trim() && card.subject.trim() !== src.subject) || (card.html.trim() && card.html !== src.html);
+    if (changed && !await appConfirm("Trocar o tema e a anotação deste tópico pelo que está na aba Reunião › Anciãos e Servos? O texto atual será substituído.")) return;
+    patchCard(card.id, src);
+    toast.success("Tema e observações atualizados.");
   };
   const addCard = (blockId: string, type: AgendaCardType) => {
     const b = p.blocks.find((x) => x.id === blockId); setAddTo(null);
@@ -697,6 +717,14 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
         <button type="button" onClick={() => removeBlock(b)} aria-label="Apagar tópico" className="p-1.5 text-destructive"><Trash2 className="h-4 w-4" /></button>
       </div>
       {autoHidden(b, data.auto) ? <p className="text-[11px] text-muted-foreground">Oculto: nada no Programa dos anciãos.</p> : null}
+      {isOutlineBlock(b) ? (
+        <div className="space-y-1.5 rounded-xl border bg-background p-2.5">
+          <p className="text-[11px] text-muted-foreground">Fora do tempo do relógio. Os minutos somam no total da pauta e no PDF.</p>
+          <button type="button" onClick={() => void pullOutline(b)} className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium text-primary">
+            <RefreshCw className="h-3.5 w-3.5" />Puxar da aba Reunião
+          </button>
+        </div>
+      ) : null}
       <div className="space-y-1.5">
         {b.cards.map((c, j) => buildCardRow(b, c, j))}
         {b.cards.length === 0 ? <p className="text-xs text-muted-foreground">Sem cartões: só o título aparece.</p> : null}
@@ -732,7 +760,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
   );
 
   // Relógio da reunião: uma lista só para a faixa fixa, o flutuante e o envio aos anciãos.
-  const clockList = useMemo(() => numberedBlocks(p.blocks, data.auto), [p.blocks, data.auto]);
+  const clockList = useMemo(() => clockBlocks(numberedBlocks(p.blocks, data.auto)), [p.blocks, data.auto]);
   const clockSends = isSc && !data.preview;
   /** Marcar o tópico atual como tratado passa o relógio ao próximo (se a opção estiver ligada). */
   const flipDone = (id: string) => {
@@ -1014,6 +1042,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
               {b.minutes ? <span className="text-xs text-muted-foreground shrink-0">{b.minutes} min</span> : null}
               <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
             </button>
+            {isOutlineBlock(b) && open ? <p className="-mt-2 px-4 pb-2 text-[11px] text-muted-foreground">{i18n.t("agendaClock.outlineOff")}</p> : null}
             <CardContent className={open ? "space-y-3 pt-0" : "hidden"}>
               {isSc && building ? structureControls(b, i) : cardsView(topCards(b, data.auto), n ?? 0)}
             </CardContent>
@@ -1022,7 +1051,15 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
       })}
 
       {isSc && building ? (
-        <Button type="button" variant="outline" className="w-full border-dashed" onClick={addBlock}><Plus className="h-4 w-4" />Adicionar tópico</Button>
+        <div className="space-y-2">
+          <Button type="button" variant="outline" className="w-full border-dashed" onClick={addBlock}><Plus className="h-4 w-4" />Adicionar tópico</Button>
+          {!hasOutline ? (
+            <button type="button" onClick={addOutline} className="w-full rounded-xl border border-dashed px-3 py-2.5 text-left">
+              <span className="flex items-center gap-1 text-sm font-medium"><Plus className="h-4 w-4" />Esboço da reunião</span>
+              <span className="block text-[11px] text-muted-foreground">Puxa o tema e as observações da aba Reunião › Anciãos e Servos. Fica fora do relógio e soma no PDF.</span>
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       <Sheet open={!!addTo} onOpenChange={(v) => { if (!v) setAddTo(null); }}>

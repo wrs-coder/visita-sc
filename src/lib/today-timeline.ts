@@ -21,6 +21,8 @@ export type TimelineItem = {
   lines?: string[];
   /** Detalhes somente leitura exibidos ao tocar no evento. */
   details?: Array<{ label: string; value: string; sc?: true }>;
+  /** De quem é a companhia (só os lembretes usam; ausente = dos dois). */
+  owner?: "sc" | "wife";
   /** Falta algo que foi pedido aos anciãos (aviso discreto no cartão). */
   missing?: boolean;
 };

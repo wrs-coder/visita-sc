@@ -101,6 +101,23 @@ export function newBlock(title = "Novo tópico", cards: AgendaCard[] = [newCard(
   return { id: newId(), title, minutes: 5, hidden: false, cards };
 }
 
+/** Tópico "Esboço da reunião": tópico comum reconhecido só pelo id, para versões antigas abrirem igual. */
+export const OUTLINE_BLOCK_ID = "esboco";
+export const OUTLINE_BLOCK_TITLE = "Esboço da reunião";
+export const isOutlineBlock = (b: Pick<AgendaBlock, "id">) => b.id === OUTLINE_BLOCK_ID;
+const escHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** Tema e observações da aba Reunião › Anciãos e Servos, no formato do cartão de anotação. */
+export function outlineCardContent(theme: string | null | undefined, observations: string | null | undefined): Pick<AgendaCard, "showSubject" | "subject" | "subjectHtml" | "html"> {
+  const subject = (theme ?? "").trim().slice(0, 300);
+  const html = (observations ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => `<p>${escHtml(l)}</p>`).join("").slice(0, 20000);
+  return { showSubject: true, subject, subjectHtml: "", html };
+}
+export function newOutlineBlock(theme?: string | null, observations?: string | null): AgendaBlock {
+  return { id: OUTLINE_BLOCK_ID, title: OUTLINE_BLOCK_TITLE, minutes: 60, hidden: false, cards: [newCard("notes", outlineCardContent(theme, observations))] };
+}
+/** Tópicos que o relógio conta: o esboço fica de fora, mas segue na pauta, no total e no PDF. */
+export const clockBlocks = (list: NumberedBlock[]): NumberedBlock[] => list.filter((x) => !isOutlineBlock(x.block));
+
 /** Pauta padrão (igual ao modelo original do SC). */
 export function defaultBlocks(): AgendaBlock[] {
   const t = (id: string, title: string, minutes: number, cards: AgendaCard[]): AgendaBlock => ({ id, title, minutes, hidden: false, cards });

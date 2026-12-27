@@ -132,6 +132,7 @@ const BoardProgramSheet = lazy(() => import("@/components/visit-week/BoardProgra
 import { buildDayTimeline, groupByDate, resolveWeekdaySlot, type TimelineKind, type TimelineSource } from "@/lib/today-timeline";
 import { encouragementCategoryLabel, fieldModalityText, recommendationPurposeLabel } from "@/lib/enum-labels";
 import { EventReminderSync } from "@/components/reminders/EventReminders";
+import { companionOwner } from "@/lib/event-reminders";
 
 
 
@@ -1112,6 +1113,7 @@ function Dashboard() {
             id: `a-${a.id}`, kind: "study" as const, date: a.event_date, time: a.meeting_time,
             title: `${t("guest.tabs.studies", { defaultValue: "Companhia" })} · ${ministryModalityLabel(a.ministry_modality)}`,
             details: toDetails(studyDetailRows(L, a)),
+            ...(role === "superintendent" && companionOwner(a.acompanhante_for) ? { owner: companionOwner(a.acompanhante_for) as "sc" | "wife" } : {}),
             missing: elderInfoMissing("studies", a, access.requested),
           })),
           ...mealsWeek.map((m) => ({

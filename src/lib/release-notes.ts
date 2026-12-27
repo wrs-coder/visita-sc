@@ -217,6 +217,27 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         ],
       },
       {
+        title: "Pausar ou encerrar a reunião", audience: ["super"],
+        items: [
+          "Ao lado do tempo total há os botões de pausar e de encerrar a reunião, os dois com confirmação. A pausa não conta como atraso.",
+          "Ao retomar, o fim previsto é recalculado pelo que falta: o horário antigo aparece riscado e o novo ao lado. Depois de encerrar, o resumo fica na tela até você tocar em “Zerar”.",
+        ],
+      },
+      {
+        title: "Tópico “Esboço da reunião”", audience: ["super"],
+        items: [
+          "Em Montar, “Esboço da reunião” cria um tópico com o tema e as observações da aba Reunião › Anciãos e Servos. O texto continua editável e “Puxar da aba Reunião” atualiza quando quiser.",
+          "Esse tópico fica fora do relógio e do tempo total, mas aparece na pauta e soma nos horários e no PDF.",
+        ],
+      },
+      {
+        title: "Lembretes de companhia do casal", audience: ["super", "wife"],
+        items: [
+          "Em “Lembretes de eventos”, cada um é avisado das suas companhias. A chave em “Companhia” escolhe receber também as do cônjuge; ela começa desligada.",
+          "Companhia sem indicação de quem é acompanhado continua avisando os dois.",
+        ],
+      },
+      {
         title: "Relógio da reunião para todos", audience: ["super"],
         items: [
           "Com “Enviar aos anciãos” ligado, quem estiver com a Pauta aberta e com internet acompanha o seu relógio. Só você comanda; sem sinal, cada aparelho continua contando sozinho.",

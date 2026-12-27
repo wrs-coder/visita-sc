@@ -43,11 +43,11 @@ export function AgendaTopicFloat({ visitId, list, onGoTopic, canSend }: { visitI
           <button type="button" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} aria-label={t("agendaClock.drag")}
             className="flex h-7 w-6 cursor-grab touch-none items-center justify-center opacity-60"><GripVertical className="h-4 w-4" /></button>
           <button type="button" className="min-w-0 truncate text-left text-xs font-semibold" onClick={() => it && onGoTopic?.(it.block.id)}>{it ? `${it.n}. ${it.block.title}` : ""}</button>
-          <span className="shrink-0 text-[11px] tabular-nums opacity-70">{mmss(c.totals.elapsedSec)}</span>
+          <span className="shrink-0 text-[11px] tabular-nums opacity-70">{c.ended ? t("agendaClock.endedShort") : c.paused ? t("agendaClock.pausedShort") : mmss(c.totals.elapsedSec)}</span>
         </div>
         <div className="mt-1 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-1">
           {control ? (
-            <button type="button" onClick={c.toggle} aria-label={t(c.running ? "agendaClock.pause" : "agendaClock.play")} className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <button type="button" onClick={c.toggle} disabled={c.ended} aria-label={t(c.running ? "agendaClock.pause" : c.paused ? "agendaClock.resume" : "agendaClock.play")} className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-40">
               {c.running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             </button>
           ) : <span className={cn("ml-1 h-2 w-2 rounded-full", c.live ? "bg-timer-ok" : "bg-timer-warn")} aria-hidden="true" />}

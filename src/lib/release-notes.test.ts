@@ -51,10 +51,10 @@ describe("release notes por versão", () => {
     expect(shouldAutoOpenWhatsNew({ installed: "7.0.0", notesVersion: RELEASE_NOTES_VERSION, seen: null, hadPreviousUse: true }, true)).toBe(false);
   });
   it("a 7.1.0 mostra a cada público só o que o afeta", () => {
-    expect(releaseSectionsFor(RELEASE_NOTES, "wife").map((s) => s.title)).toEqual(["Confirmação por WhatsApp", "Mensagens com a sua assinatura", "Informações completas da semana", "Título das Anotações", "Avisos no seu idioma"]);
+    expect(releaseSectionsFor(RELEASE_NOTES, "wife").map((s) => s.title)).toEqual(["Confirmação por WhatsApp", "Mensagens com a sua assinatura", "Informações completas da semana", "Título das Anotações", "Lembretes de companhia do casal", "Avisos no seu idioma"]);
     expect(releaseSectionsFor(RELEASE_NOTES, "elder").map((s) => s.title)).toEqual(["Confirmação por WhatsApp", "Acesso pelo código com identificação", "Informações completas da semana", "Título das Anotações", "E-mail para recuperar a senha", "Primeiro acesso guiado", "Relógio único na Pauta", "Acesso guiado da Pauta", "Convite para importar a Bíblia", "Anotações mais limpas", "Avisos no seu idioma"]);
     expect(releaseSectionsFor(RELEASE_NOTES, "super").map((s) => s.title)).toEqual([
-      "Confirmação por WhatsApp", "Mensagens com a sua assinatura", "Seu telefone nas confirmações", "Informações completas da semana", "Acessos por código em Congregações", "Modelos atualizados chegam às visitas", "Título das Anotações", "E-mail para recuperar a senha", "Tela cheia e modelo de Reuniões", "Relógio único na Pauta", "Relógio da reunião para todos", "Acesso guiado da Pauta", "Convite para importar a Bíblia", "Avisos no seu idioma",
+      "Confirmação por WhatsApp", "Mensagens com a sua assinatura", "Seu telefone nas confirmações", "Informações completas da semana", "Acessos por código em Congregações", "Modelos atualizados chegam às visitas", "Título das Anotações", "E-mail para recuperar a senha", "Tela cheia e modelo de Reuniões", "Relógio único na Pauta", "Pausar ou encerrar a reunião", "Tópico “Esboço da reunião”", "Lembretes de companhia do casal", "Relógio da reunião para todos", "Acesso guiado da Pauta", "Convite para importar a Bíblia", "Avisos no seu idioma",
     ]);
     expect(hasReleaseForAudience(RELEASE_NOTES, null)).toBe(false);
   });
