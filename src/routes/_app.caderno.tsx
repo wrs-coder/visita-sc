@@ -10,6 +10,7 @@ import { wsUserKey } from "@/lib/guest-workspace-store";
 import { ElderOutlinesHost } from "@/components/elder-outlines/ElderOutlinesHost";
 import { elderSpaceForUser } from "@/lib/elder-outlines-store";
 import { cn } from "@/lib/utils";
+import { ScreenGuide } from "@/components/guide/ScreenGuide";
 import { BibleImportInvite } from "@/components/bible/BibleImportInvite";
 
 type Tab = "notes" | "outlines";
@@ -50,7 +51,7 @@ function NotebookPage() {
   return (
     <div className="space-y-3">
       <h1 className="sr-only">{t("guestWs.myNotebook", { defaultValue: "Anotações e Esboços" })}</h1>
-      <div role="tablist" className="flex w-full rounded-full border bg-background p-0.5">
+      <div role="tablist" data-guide="study-tabs" className="flex w-full rounded-full border bg-background p-0.5">
         {pills.map((p) => (
           <button key={p.id} type="button" role="tab" aria-selected={tab === p.id} onClick={() => choose(p.id)}
             className={cn("flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition", tab === p.id ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
@@ -58,6 +59,7 @@ function NotebookPage() {
           </button>
         ))}
       </div>
+      <ScreenGuide id="notes" />
       {!user ? null : tab === "outlines"
         ? <><BibleImportInvite variant="account" /><ElderOutlinesHost space={elderSpaceForUser(user.id)} wsKey={wsUserKey(user.id)} /></>
         : <GuestWorkspace key={tab} section={tab} storageKey={wsUserKey(user.id)} hideSettings />}

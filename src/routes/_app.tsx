@@ -62,6 +62,7 @@ import { VisitTemplateReminder } from "@/components/VisitTemplateReminder";
 import { CircuitSwitcher } from "@/components/account/CircuitSwitcher";
 import { DeviceHeartbeat } from "@/components/account/DeviceHeartbeat";
 import { EmailConfirmSync } from "@/components/auth/EmailConfirmSync";
+import { ProfileGuideAuto } from "@/components/guide/ProfileGuideAuto";
 import { useCircuits } from "@/hooks/use-circuits";
 import { useFocusChrome } from "@/lib/focus-chrome";
 import { pageTitleKey } from "@/lib/page-titles";
@@ -400,7 +401,7 @@ function AppLayout() {
           <div className="flex items-center gap-1">
             <CircuitSwitcher />
             <OfflineReadyBadge />
-            <SyncButton onSync={syncOutlines} />
+            <span data-guide="home-sync" className="inline-flex"><SyncButton onSync={syncOutlines} /></span>
             <Link to="/ajuda" className="p-2 rounded-md hover:bg-white/10" aria-label="Ajuda" title="Ajuda">
               <HelpCircle className="h-5 w-5" />
             </Link>
@@ -520,6 +521,7 @@ function AppLayout() {
       {role === "superintendent" && <VisitUpdateHost />}
       <DeviceHeartbeat />
       <EmailConfirmSync />
+      <ProfileGuideAuto />
     </div>
   );
 }

@@ -142,6 +142,7 @@ const RAW_TOPICS: HelpTopic[] = [
     preview: "dashboard-pills",
     keywords: ["painel", "inicio", "agenda", "hoje", "pastoreio", "recados", "cartoes"],
     steps: [
+      { before: "Na primeira abertura, três passos curtos mostram as telas deslizáveis, a faixa de dias e o botão de sincronizar. Para ver de novo, abra a Ajuda e use ", labelKey: "screenGuide.redoTitle", after: ". O mesmo vale para Esboços e Estudo e Anotações." },
       { before: "O Painel abre ao entrar no aplicativo. No menu lateral ele se chama ", labelKey: "sidebar.home", after: "." },
       { before: "Ele tem 4 telas: ", labelKey: "dashboard.pager.tabAgenda", after: ", “Esboços”, “Visita” e “Pastoreio”. Deslize para o lado ou toque no nome da tela." },
       { before: "Em ", labelKey: "dashboard.pager.tabAgenda", after: ", as pílulas dos dias mostram os compromissos de cada dia. “Voltar para hoje” volta ao dia atual." },
@@ -516,6 +517,8 @@ export const ELDER_HELP_TOPICS: HelpTopic[] = [
       { before: "No cartão ", labelKey: "offlinePin.manageTitle", after: ", crie um PIN (com internet na primeira vez)." },
       { before: "Sem internet, entre com o PIN ou a digital, por exemplo no Salão do Reino." },
       { before: "No primeiro acesso da conta, o aplicativo abre Meu Perfil com o acesso guiado: nome completo, e-mail pessoal e as abas do Programa da visita. Para repetir, toque em ", labelKey: "guide.redo", after: " no topo desta Ajuda." },
+      { before: "Quem já tinha conta vê esse guia uma vez depois de atualizar, só se faltar o nome completo ou o e-mail pessoal: ele abre direto no que falta e depois mostra as abas do Programa da visita. Com o cadastro completo, não aparece." },
+      { before: "O Início e a tela de Anotações e Esboços mostram, na primeira abertura, três passos curtos sobre a tela. Para ver de novo, use ", labelKey: "screenGuide.redoTitle", after: " no topo desta Ajuda. No acesso pelo código, abra o menu ⋮ e toque em “Ver o acesso guiado”." },
       { before: "O campo ", labelKey: "profile.emailLabel", after: " serve só para recuperar a senha. Use um e-mail pessoal: os da organização (@jwpub, @bethel) não são aceitos e o do trabalho não é recomendado. A troca só vale depois de abrir o link recebido." },
       { before: "Na aba ", labelKey: "profile.tabSettings", after: ", o cartão “Aparelhos conectados” mostra onde a sua conta está aberta. “Desconectar” encerra a conta só naquele aparelho, e o botão Sair encerra apenas no aparelho em uso." },
     ],

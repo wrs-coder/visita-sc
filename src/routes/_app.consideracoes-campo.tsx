@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { isSuperintendentLocally } from "@/lib/local-role-guard";
 import { OutlinesWorkspace } from "@/components/outlines/OutlinesWorkspace";
 import { BibleImportInvite } from "@/components/bible/BibleImportInvite";
+import { ScreenGuide } from "@/components/guide/ScreenGuide";
 
 export const Route = createFileRoute("/_app/consideracoes-campo")({
   validateSearch: (search: Record<string, unknown>): {
@@ -35,6 +36,7 @@ function Page() {
   return (
     <>
     <BibleImportInvite variant="account" />
+    <ScreenGuide id="notes" />
     <OutlinesWorkspace
       search={search}
       onSearchConsumed={consumed}

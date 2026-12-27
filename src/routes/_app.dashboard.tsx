@@ -124,6 +124,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDistanceToNow } from "date-fns";
 import { DashboardPager } from "@/components/dashboard/DashboardPager";
+import { ScreenGuide } from "@/components/guide/ScreenGuide";
 // Carregados só quando usados: não pesam na abertura do Início.
 const ToCommentDashboardCard = lazy(() => import("@/components/dashboard/ToCommentDashboardCard"));
 const ElderAgendaDashboardCard = lazy(() => import("@/components/elder-agenda/ElderAgendaDashboardCard"));
@@ -1339,7 +1340,7 @@ function Dashboard() {
         </div>
       )}
       {(
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2 min-w-0" data-guide="home-days">
           <div className="flex-1 min-w-0">
             <DayPillsStrip
               pills={agendaPills}
@@ -1704,6 +1705,7 @@ function Dashboard() {
         return (
           <>
             {user && <EventReminderSync items={sources} scope={user.id} role={role === "elder" ? "elder" : "superintendent"} />}
+            <ScreenGuide id="home" />
             <DashboardPager pages={pages} unreadLabel={t("dashboard.pager.unreadMessages", { defaultValue: "Recados não lidos" })} />
           </>
         );

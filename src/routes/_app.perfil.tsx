@@ -6,7 +6,7 @@ import { isNativeApp } from "@/lib/api-origin";
 import { syncConfirmedEmail } from "@/lib/auth.functions";
 import { isOfflineMode } from "@/lib/connection-mode";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { isFirstRunPending, finishFirstRun, setGuideStep, finishGuide } from "@/lib/first-run";
+import { isFirstRunPending, finishFirstRun, setGuideStep, finishGuide, stepAfterName } from "@/lib/first-run";
 import { useGuideStep, GuideCard, GUIDE_RING } from "@/components/guide/GuidedAccess";
 import { GuestDataDialog } from "@/components/guest-workspace/GuestDataDialog";
 import { LAST_BACKUP_KEY } from "@/components/guest-workspace/GuestWorkspace";
@@ -371,7 +371,9 @@ function Page() {
     if (guide === 1) {
       if (!fullName.trim()) { toast.error(t("guide.nameRequired")); document.getElementById("name")?.focus(); return; }
       if (fullName.trim() !== (profile?.full_name ?? "").trim() && !(await persistName())) return;
-      setGuideStep(2);
+      const next = stepAfterName([user?.email, profile?.email]);
+      setGuideStep(next);
+      if (next === 3) void nav({ to: "/programa-visita" });
     } else if (guide === 2) {
       const typed = email.trim();
       if (typed && emailBlocked) { toast.error(t("profile.emailOrgBlocked")); return; }

@@ -1,4 +1,8 @@
 # Roadmap
+## Acessos guiados para a 7.2 (27/12)
+- [x] Meu Perfil: quem já tinha conta da comissão vai direto ao que falta (nome ou e-mail pessoal) e depois ao Programa da visita; cadastro completo não abre.
+- [x] Guias de três passos no Início, no Painel dos anciãos e em Esboços/Estudo/Caderno, uma vez por aparelho; rever pela Ajuda ou pelo menu ⋮. Ajuda e três idiomas atualizados; regras e cartão testados.
+- [ ] Não conferido nas telas reais com conta ou código de verdade; número da versão continua 7.1.0 até o Wanderson pedir a troca para 7.2.
 ## Pauta — títulos do Analisador (27/12)
 - [x] Mostrar nomes específicos em Montar e editar na importação/Preparar/Montar, preservando dados e envio explícito.
 - [x] Conferido com dados fictícios: celular 393 px/computador 1280 px, cancelar, vazio, erro de gravação, reimportação por chave, reabertura local e leitura do ancião; fila real sem rede/nuvem, títulos nos três PDFs e envio explícito testados. 1.502 testes passaram; sem imagens.

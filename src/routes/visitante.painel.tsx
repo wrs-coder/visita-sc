@@ -60,6 +60,8 @@ import { ElderOutlinesHost } from "@/components/elder-outlines/ElderOutlinesHost
 import { GuestDataDialog } from "@/components/guest-workspace/GuestDataDialog";
 import { BibleManagerDialog } from "@/components/bible/BibleManagerDialog";
 import { BibleImportInvite } from "@/components/bible/BibleImportInvite";
+import { ScreenGuide } from "@/components/guide/ScreenGuide";
+import { restartScreenGuide } from "@/lib/screen-guide";
 import { elderSpaceForCode } from "@/lib/elder-outlines-store";
 import { wsSessionKey } from "@/lib/guest-workspace-store";
 import { TodayStudyFieldCards } from "@/components/visit-summary/TodayStudyFieldCards";
@@ -488,6 +490,7 @@ function Page() {
               <DropdownMenuSeparator />
               {!snap.wifeMode && <DropdownMenuItem onClick={() => setPairOpen(true)}><MonitorSmartphone className="h-4 w-4 mr-2" />{t("guestAccess.otherDevice")}</DropdownMenuItem>}
               <DropdownMenuItem onClick={() => setShareOpen(true)}><Share2 className="h-4 w-4 mr-2" />{t("guest.share")}</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => restartScreenGuide("elderPanel")}><ListChecks className="h-4 w-4 mr-2" />{t("screenGuide.redo")}</DropdownMenuItem>
               <DropdownMenuItem onClick={() => setOfflineOpen(true)}><CloudDownload className="h-4 w-4 mr-2" />{t("offline.activate")}</DropdownMenuItem>
               <DropdownMenuSeparator />
               <div className="px-2 py-1.5"><ThemeToggle /></div>
@@ -551,6 +554,7 @@ function Page() {
         ) : (
           <>
             <RefusedActionsBanner />
+            <ScreenGuide id="elderPanel" />
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-1">
               <p className="min-w-0 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">{snap.visit.title}</span> · {fmtDate(snap.visit.start_date)} — {fmtDate(snap.visit.end_date)}
@@ -559,7 +563,7 @@ function Page() {
             </div>
 
             <Tabs value={currentTab} onValueChange={setCurrentTab}>
-              <TabsList className="grid w-full grid-flow-col auto-cols-fr">
+              <TabsList className="grid w-full grid-flow-col auto-cols-fr" data-guide="guest-tabs">
                 <TabsTrigger value="hoje"><Sun className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.today")}</span></TabsTrigger>
                 {gOn(snap, "studies") && <TabsTrigger value="estudos"><Users className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.studies")}</span></TabsTrigger>}
                 {gOn(snap, "field") && <TabsTrigger value="campo"><Compass className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.field")}</span></TabsTrigger>}
@@ -569,9 +573,9 @@ function Page() {
                   <TabsTrigger value="couple"><Heart className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.couple")}</span></TabsTrigger>
                 ) : (
                   <>
-                    {gMeetingsOn(snap) && <TabsTrigger value="reunioes"><Mic className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.meetings")}</span></TabsTrigger>}
+                    {gMeetingsOn(snap) && <TabsTrigger value="reunioes" data-guide="guest-fill"><Mic className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.meetings")}</span></TabsTrigger>}
                     {gOn(snap, "elderProgram") && <TabsTrigger value="pastoreios"><BookOpen className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.pastoreios")}</span></TabsTrigger>}
-                    {gOn(snap, "agenda") && <TabsTrigger value="pauta" aria-label="Pauta"><ClipboardList className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">Pauta</span></TabsTrigger>}
+                    {gOn(snap, "agenda") && <TabsTrigger value="pauta" aria-label="Pauta" data-guide="guest-agenda"><ClipboardList className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">Pauta</span></TabsTrigger>}
                     {gOn(snap, "checklist") && <TabsTrigger value="check"><ListChecks className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">{t("guest.tabs.checklist")}</span></TabsTrigger>}
                   </>
                 )}

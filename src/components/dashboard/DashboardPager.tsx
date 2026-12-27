@@ -135,6 +135,7 @@ export function DashboardPager({ pages, unreadLabel = "Recados não lidos" }: { 
       <div
         role="tablist"
         aria-label="Telas do painel"
+        data-guide="home-pages"
         onKeyDown={onTabKey}
         className="sticky top-14 lg:top-12 z-20 -mx-1 grid gap-1 rounded-xl border bg-card p-1 shadow-sm md:mx-auto md:max-w-2xl"
         style={{ gridTemplateColumns: `repeat(${pages.length}, minmax(0, 1fr))` }}

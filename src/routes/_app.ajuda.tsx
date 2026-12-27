@@ -1,4 +1,5 @@
 import { startGuide } from "@/lib/first-run";
+import { restartScreenGuide } from "@/lib/screen-guide";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -192,6 +193,17 @@ function HelpPage() {
         <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
       </a>
       )}
+
+      <div className="rounded-2xl border bg-card px-4 py-3 shadow-card">
+        <p className="text-sm font-semibold">{t("screenGuide.redoTitle")}</p>
+        <p className="text-xs text-muted-foreground">{t("screenGuide.redoHelp")}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" className="min-h-11 rounded-full border px-4 text-sm font-medium active:scale-[0.99] transition"
+            onClick={() => { restartScreenGuide("home"); void router.navigate({ to: "/dashboard" }); }}>{t("screenGuide.redoHome")}</button>
+          <button type="button" className="min-h-11 rounded-full border px-4 text-sm font-medium active:scale-[0.99] transition"
+            onClick={() => { restartScreenGuide("notes"); void router.navigate(role === "elder" ? { to: "/caderno" } : { to: "/estudo-pessoal", search: {} }); }}>{t("screenGuide.redoNotes")}</button>
+        </div>
+      </div>
 
       {role === "elder" && (
         <button type="button" onClick={() => { startGuide(); void router.navigate({ to: "/perfil" }); }}

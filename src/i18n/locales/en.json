@@ -3157,5 +3157,31 @@
     "scAnalysisText": "In “Build” or “Prepare”, tap “Import from the Analyzer” and choose the .visitasc file. You choose which parts go into the agenda.",
     "scPublishTitle": "Send to the elders",
     "scPublishText": "The elders only see the agenda after “Send agenda to the elders”. Send again whenever you adjust something."
+  },
+  "screenGuide": {
+    "title": "Guided tour",
+    "redo": "See the guided tour",
+    "redoTitle": "Review the screen tours",
+    "redoHelp": "Shows the short steps of the chosen screen again.",
+    "redoHome": "Home",
+    "redoNotes": "Outlines and Study",
+    "homePagesTitle": "Home screens",
+    "homePagesText": "Home has several screens side by side. Swipe sideways or tap the names up here to switch.",
+    "homeDaysTitle": "Days of the week",
+    "homeDaysText": "Tap a day in this strip to see its appointments. The calendar next to it picks another date.",
+    "homeSyncTitle": "Sync",
+    "homeSyncText": "The app shows what is already stored on the device. With internet, tap this button at the top to fetch and send updates.",
+    "panelTabsTitle": "Week tabs",
+    "panelTabsText": "Each icon is a part of the visit: today, field service, meals, transport and meetings. Tap to switch.",
+    "panelAgendaTitle": "Agenda",
+    "panelAgendaText": "Here is the agenda the circuit overseer sent for the meeting with the elders.",
+    "panelFillTitle": "Requested information",
+    "panelFillText": "In the tabs with open fields, fill in what the circuit overseer asked for and save. Without internet, it stays on the device and is sent later.",
+    "notesTabsTitle": "Areas of this screen",
+    "notesTabsText": "Use these pills to switch between areas, such as Bible, Research, Notes and Outlines.",
+    "notesVerseTitle": "Verses with one tap",
+    "notesVerseText": "With the Bible imported, tap a cited scripture (for example, John 3:16) and it opens in a bubble, without leaving the screen and without internet.",
+    "notesOutlineTitle": "Outlines and full screen",
+    "notesOutlineText": "In outlines, tap a topic title to collapse or expand it. The full-screen reading mode includes the time control."
   }
 }

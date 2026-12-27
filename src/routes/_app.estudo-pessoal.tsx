@@ -10,6 +10,7 @@ import { GuestWorkspace } from "@/components/guest-workspace/GuestWorkspace";
 import { OutlinesWorkspace } from "@/components/outlines/OutlinesWorkspace";
 import { wsUserKey } from "@/lib/guest-workspace-store";
 import { cn } from "@/lib/utils";
+import { ScreenGuide } from "@/components/guide/ScreenGuide";
 
 type StudyTab = "bible" | "research" | "notes";
 const TAB_KEY = "studyPersonal.tab";
@@ -63,7 +64,7 @@ function StudyPage() {
         <header className="flex items-center gap-3">
           <h1 className="sr-only flex-1 text-xl font-semibold">{t("sidebar.studyNotes", { defaultValue: "Estudo e Anotações" })}</h1>
         </header>
-        <div role="tablist" className="flex w-full rounded-full border bg-background p-0.5">
+        <div role="tablist" data-guide="study-tabs" className="flex w-full rounded-full border bg-background p-0.5">
           {pills.map((p) => (
             <button key={p.id} type="button" role="tab" aria-selected={tab === p.id} onClick={() => choose(p.id)}
               className={cn("flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition", tab === p.id ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
@@ -73,6 +74,7 @@ function StudyPage() {
         </div>
       </div>
 
+      {focused ? null : <ScreenGuide id="notes" />}
       {tab === "notes" ? (
         <OutlinesWorkspace lockedType="talk_notes" search={{ noteId: search.noteId, mode: search.mode ?? "edit" }}
           onSearchConsumed={consumed} onFocusChange={setFocused} />

@@ -3124,5 +3124,31 @@
     "scAnalysisText": "Em “Montar” ou “Preparar”, toque em “Importar do Analisador” e escolha o arquivo .visitasc. Você escolhe quais partes entram na pauta.",
     "scPublishTitle": "Enviar aos anciãos",
     "scPublishText": "Os anciãos só veem a pauta depois de “Enviar pauta para os anciãos”. Envie de novo sempre que ajustar algo."
+  },
+  "screenGuide": {
+    "title": "Acesso guiado",
+    "redo": "Ver o acesso guiado",
+    "redoTitle": "Rever os guias das telas",
+    "redoHelp": "Mostra de novo os passos curtos da tela escolhida.",
+    "redoHome": "Início",
+    "redoNotes": "Esboços e Estudo",
+    "homePagesTitle": "Telas do Início",
+    "homePagesText": "O Início tem várias telas lado a lado. Deslize o dedo para os lados ou toque nos nomes aqui em cima para trocar.",
+    "homeDaysTitle": "Dias da semana",
+    "homeDaysText": "Toque num dia desta faixa para ver os compromissos dele. O calendário ao lado escolhe outra data.",
+    "homeSyncTitle": "Sincronizar",
+    "homeSyncText": "O app mostra o que já está guardado no aparelho. Com internet, toque neste botão no topo para buscar e enviar as novidades.",
+    "panelTabsTitle": "Abas da semana",
+    "panelTabsText": "Cada ícone é uma parte da visita: o dia de hoje, campo, refeições, transporte e reuniões. Toque para trocar.",
+    "panelAgendaTitle": "Pauta",
+    "panelAgendaText": "Aqui fica a pauta que o superintendente enviou para a reunião com os anciãos.",
+    "panelFillTitle": "Informações pedidas",
+    "panelFillText": "Nas abas com campos abertos, preencha o que o superintendente pediu e salve. Sem internet, fica guardado no aparelho e é enviado depois.",
+    "notesTabsTitle": "Áreas desta tela",
+    "notesTabsText": "Use estas pílulas para alternar entre as áreas, como Bíblia, Pesquisas, Anotações e Esboços.",
+    "notesVerseTitle": "Versículos com um toque",
+    "notesVerseText": "Com a Bíblia importada, toque num texto citado (por exemplo, João 3:16) e ele abre num balão, sem sair da tela e sem internet.",
+    "notesOutlineTitle": "Esboços e tela cheia",
+    "notesOutlineText": "Nos esboços, toque no título de um tópico para recolher ou expandir. O modo de leitura em tela cheia traz o controle de tempo."
   }
 }

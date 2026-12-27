@@ -18,7 +18,7 @@ export function AgendaGuide({ role }: { role: AgendaGuideRole }) {
   useEffect(() => {
     const start = () => { const s = guideStepsFor(role, (tg) => all(tg).length > 0); if (s.length) { setI(0); setSteps(s); } };
     // Primeira abertura neste aparelho: espera a pauta desenhar antes de procurar os itens.
-    const tm = agendaGuideSeen(role) ? 0 : window.setTimeout(start, 800);
+    const tm = agendaGuideSeen(role) ? 0 : window.setTimeout(() => { if (!document.querySelector('[data-testid="screen-guide"]')) start(); }, 800);
     window.addEventListener(AGENDA_GUIDE_EVENT, start);
     return () => { if (tm) window.clearTimeout(tm); window.removeEventListener(AGENDA_GUIDE_EVENT, start); };
   }, [role]);

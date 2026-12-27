@@ -3157,5 +3157,31 @@
     "scAnalysisText": "En “Montar” o “Preparar”, toque “Importar del Analizador” y elija el archivo .visitasc. Usted elige qué partes entran en la pauta.",
     "scPublishTitle": "Enviar a los ancianos",
     "scPublishText": "Los ancianos solo ven la pauta después de “Enviar pauta a los ancianos”. Envíe de nuevo siempre que ajuste algo."
+  },
+  "screenGuide": {
+    "title": "Acceso guiado",
+    "redo": "Ver el acceso guiado",
+    "redoTitle": "Repasar las guías de las pantallas",
+    "redoHelp": "Muestra de nuevo los pasos breves de la pantalla elegida.",
+    "redoHome": "Inicio",
+    "redoNotes": "Bosquejos y Estudio",
+    "homePagesTitle": "Pantallas del Inicio",
+    "homePagesText": "El Inicio tiene varias pantallas una al lado de la otra. Deslice hacia los lados o toque los nombres aquí arriba para cambiar.",
+    "homeDaysTitle": "Días de la semana",
+    "homeDaysText": "Toque un día de esta franja para ver sus compromisos. El calendario de al lado elige otra fecha.",
+    "homeSyncTitle": "Sincronizar",
+    "homeSyncText": "La app muestra lo que ya está guardado en el dispositivo. Con internet, toque este botón arriba para buscar y enviar las novedades.",
+    "panelTabsTitle": "Pestañas de la semana",
+    "panelTabsText": "Cada icono es una parte de la visita: el día de hoy, predicación, comidas, transporte y reuniones. Toque para cambiar.",
+    "panelAgendaTitle": "Agenda",
+    "panelAgendaText": "Aquí está la agenda que el superintendente envió para la reunión con los ancianos.",
+    "panelFillTitle": "Información solicitada",
+    "panelFillText": "En las pestañas con campos abiertos, complete lo que el superintendente pidió y guarde. Sin internet, queda en el dispositivo y se envía después.",
+    "notesTabsTitle": "Áreas de esta pantalla",
+    "notesTabsText": "Use estas píldoras para alternar entre las áreas, como Biblia, Investigaciones, Notas y Bosquejos.",
+    "notesVerseTitle": "Versículos con un toque",
+    "notesVerseText": "Con la Biblia importada, toque un texto citado (por ejemplo, Juan 3:16) y se abre en un globo, sin salir de la pantalla y sin internet.",
+    "notesOutlineTitle": "Bosquejos y pantalla completa",
+    "notesOutlineText": "En los bosquejos, toque el título de un tema para contraerlo o expandirlo. El modo de lectura en pantalla completa incluye el control de tiempo."
   }
 }
