@@ -20,7 +20,6 @@ Organizar Geral, grupos, Pioneiros e cartão S-21 com referências iOS/One UI. U
 
 ### Verificação
 - Colocar Verificar/Verificado imediatamente ao lado das setas “‹ N de M ›”.
-- Manter períodos e anos numa linha própria, para não afastar a verificação das setas.
 
 ### Retorno à lista
 - Recolocar **‹ Voltar** na barra compacta, somente quando o cartão foi aberto a partir de uma lista interna de detalhes.
@@ -96,7 +95,7 @@ Os anos e números desta prévia são exemplos; a tela usará os cartões carreg
 │ [📋 Roteiro da visita · 0          ▾]│
 └─────────────────────────────────────┘
 ```
-A faixa é uma única linha horizontal; a prévia separa sua continuação apenas para mostrar todos os nomes.
+A prévia quebra a faixa apenas para mostrar sua continuação.
 
 ## 4. Grupos e Pioneiros
 - Reunir numa mesma faixa, exatamente nesta ordem: **[✦ Potenciais (12)] [Pendências] [Todos] [Com alertas] [Não conferidos]**. Aplicar também aos Pioneiros, usando sua contagem real.
@@ -141,7 +140,7 @@ Executar em um pacote: cartão e retorno; faixas na ordem indicada; resumo, cobe
 - Alterações de apresentação em `public/ferramentas/Analisador/app.js`, `index.html` e `style.css`.
 - Atualizar a revisão própria conjuntamente em `index.html`, `app.js`, `analyzer.js`, `style.css`, `sw.js` e `version.json`, sem apagar análises nem misturar cópias.
 - Acrescentar regressões em `ferramentas-testes/` e acompanhar este pacote em `roadmap.md` na execução.
-- Sem novas dependências, banco, alterações em `src/`, Conversor, versão do Visita SC ou Android.
+- Sem dependências novas; Visita SC, Conversor, banco e Android intocados.
 
 ## 6. Conferências antes da entrega
 - Sim/Não corresponde ao cálculo sem gravar manualmente na abertura; alterar uma situação preserva as demais e persiste após reabrir.
