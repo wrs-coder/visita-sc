@@ -26,3 +26,5 @@
 - sw.js serves only the exact URL (path + ?v) from its own cache; a copy with another version is a spare used without network or after 4 s, because ignoreSearch lookups mixed new HTML with old scripts.
 - The sheet's "close" listener returns when the dialog is already open again, because <dialog> close events are asynchronous and synchronous flows (.json/.xml import, link offer) reopen it before the event arrives.
 - The compact Excel model (untitled columns, year inside the "Ano de serviço" cell, several years per card) is read only in excel-special-reader.js by position; blank or repeated years follow sheet order with a readIssue, because dropping a year silently loses reports.
+
+- Special consideration uses each regular pioneer card's optional considerationYear matching cardYear; period/continuous views label every year explicitly, while personal notes reuse route and elder notes reuse addNote, so monthly data and existing backup/export shapes stay unchanged.

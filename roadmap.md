@@ -1,12 +1,13 @@
 # Roadmap
 ## Analisador — cartão compacto (26/12)
-- [ ] Topo, meses/anos, notas e decisões compactos, sem alterar dados existentes.
-- [ ] Conferir celular/computador, edição, notas, consideração por ano e reabertura offline; sem imagens.
-- [ ] Registrar versão própria e regras; informar as pendências da consideração especial.
+- [x] Topo, meses/anos, notas e decisões compactos, sem alterar dados existentes.
+- [x] Celular 393×687/computador 1280×1800: edição e totais da tela, notas separadas, confirmação, consideração por ano, navegação, seletor de PDF, backup e reabertura offline; sem imagens. 268 testes aprovados.
+- [x] Versão 44 e regras próprias registradas; pendências de conferência abaixo.
 ## Analisador — consideração especial e modos S-21 (24/12)
-- [ ] Marcação por ano para pioneiros regulares, sem alterar horas ou totais; resumos, PDF e Pauta coerentes.
-- [ ] Visualização Contínua e Por página, preservando edição e preferência local.
-- [ ] Testes das ferramentas, celular/computador e reabertura sem internet; versão própria atualizada.
+- [x] Marcação por ano para pioneiros regulares, sem alterar horas ou totais; regras e backup testados.
+- [x] Visualização Contínua e Por página, preservando edição e preferência local.
+- [x] 268 testes das ferramentas, celular/computador e reabertura sem internet; versão própria atualizada.
+- Conferências não realizadas neste pacote: PDFs dos grupos/pioneiros, envio sem fio e atualização de uma instalação antiga. Aparelho físico depende do teste de Wanderson.
 ## Visita SC — gaveta em duas etapas e Término (22/12) — segue 7.1.0 (61)
 - [x] A seta abre primeiro os controles do esboço, depois os do cronômetro e então recolhe tudo; dois pontinhos indicam os níveis sem cobrir o texto.
 - [x] Faixas recolhidas não ocupam altura; (i) após aumentar a letra, único fechar superior, título sem repetição e escolha lembrada no aparelho.

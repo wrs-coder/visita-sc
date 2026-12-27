@@ -1029,8 +1029,8 @@
   var cardView = "page";
   try { if (localStorage.getItem("analisador.cardView") === "continuous") cardView = "continuous"; } catch (err) { console.warn("[Analisador] Visualização:", err); }
   function openPerson(id, year, scope) {
-    var old = curPerson;
-    curPerson = { id: id, year: year, scope: scope || (old && old.id === id ? old.scope : "period") || "period" };
+    var old = curPerson, confirmPanel = $("sheetBody").querySelector(".personconfirm");
+    curPerson = { id: id, year: year, confirmOpen: !!(old && old.id === id && confirmPanel && confirmPanel.open), scope: scope || (old && old.id === id ? old.scope : "period") || "period" };
     var h = A.people(state.cards).filter(function (x) { return x.main.id === id || (x.months && Object.keys(x.months).some(function (k) { return x.months[k].p.id === id; })); })[0];
     if (!h) return;
     var cards = state.cards.filter(function (p) { return Object.keys(h.months).some(function (k) { return h.months[k].p === p; }) || p === h.main; });
@@ -1082,7 +1082,7 @@
     var range = '<details class="s21year" open' + (curPerson.scope !== "period" ? ' hidden' : '') + '><summary>Período avaliado · ' + esc(periodLabel()) + '</summary><div class="s21wrap"><table class="s21"><thead><tr><th>Mês / ano</th><th>Part.</th><th>Est.</th><th>P. aux.</th><th>Horas</th><th>Observações</th></tr></thead><tbody>' + periodRows.sort(function (a, b) { return a.month.localeCompare(b.month); }).map(function (r) { return r.row; }).join("") + '<tr class="s21tot"><td colspan="4">Total do período</td><td data-periodtotal>' + (periodTotal || "") + '</td><td></td></tr></tbody></table></div></details>';
     $("sheetModes").innerHTML = "";
     $("sheet").querySelector(".sheethead").appendChild($("sheetTools"));
-    $("sheetBody").innerHTML = '<div class="s21top" data-pcard>' + modes + '</div>' + head + '<div class="s21navigation">' + yearsNav + reviewBar(h) + '<span id="personNavSlot"></span></div><div class="personnotes"><b>Notas:</b><button class="back" type="button" data-eldernote>🗣 Para os anciãos</button><span>│</span><button class="back" type="button" data-personalnote>📝 Pessoal</button></div>' + range + blocks.join("") + '<div class="s21decisions"><div>' + recBox(h) + inactBox(id) + special + '</div><details class="edgesec personconfirm"><summary>✅ Confirmar situação</summary><div>' + confirmHtml() + '</div></details></div>';
+    $("sheetBody").innerHTML = '<div class="s21top" data-pcard>' + modes + '</div>' + head + '<div class="s21navigation">' + yearsNav + reviewBar(h) + '<span id="personNavSlot"></span></div><div class="personnotes"><b>Notas:</b><button class="back" type="button" data-eldernote>🗣 Para os anciãos</button><span>│</span><button class="back" type="button" data-personalnote>📝 Pessoal</button></div>' + range + blocks.join("") + '<div class="s21decisions"><div>' + recBox(h) + inactBox(id) + special + '</div><details class="edgesec personconfirm"' + (curPerson.confirmOpen ? ' open' : '') + '><summary>✅ Confirmar situação</summary><div>' + confirmHtml() + '</div></details></div>';
     $("sheetModes").appendChild($("sheetBody").querySelector(".s21top .seg"));
     $("sheet").classList.add("personsheet");
     $("sheetTools").hidden = false;
@@ -1163,7 +1163,10 @@
     // o mesmo campo aparece na tabela e na gaveta: os dois ficam iguais na hora
     Array.from($("sheet").querySelectorAll('[data-cid="' + c.id + '"][data-m="' + j + '"] [data-sk="' + k + '"]')).forEach(function (o) { if (o === el) return; if (o.type === "checkbox") o.checked = !!m[k]; else o.value = m[k] != null ? m[k] : ""; });
     var tot = c.months.reduce(function (s, x) { return s + (x.hours != null ? Number(x.hours) || 0 : 0); }, 0);
-    Array.from($("sheetBody").querySelectorAll('tr[data-cid="' + c.id + '"]')).slice(0, 1).forEach(function (r) { var t = r.closest("table").querySelector("[data-tot]"); if (t) t.textContent = tot || ""; });
+    $("sheetBody").querySelectorAll("table.s21").forEach(function (table) {
+      var t = table.querySelector("[data-tot]");
+      if (t && table.querySelector('tr[data-cid="' + c.id + '"]')) t.textContent = tot || "";
+    });
     var pt = $("sheetBody").querySelector("[data-periodtotal]");
     if (pt) pt.textContent = personCardsNow().reduce(function (sum, q) { return sum + q.months.reduce(function (n, m) { return n + (A.inPeriod(m.month, state.period) ? Number(m.hours) || 0 : 0); }, 0); }, 0) || "";
     markDirty();
@@ -1883,7 +1886,12 @@
   // O toque no botão chega antes de o campo editado perder o foco (que redesenha a tela e "engolia" o clique).
   $("area").addEventListener("pointerdown", function (e) { var b = e.target.closest("[data-apply]"); if (b) { e.preventDefault(); applyNow(b.closest(".card")); } });
   $("area").addEventListener("click", onAreas); $("area").addEventListener("change", onAreas);
-  $("pdfOne").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (replaceId && f) replaceCard(replaceId, f); replaceId = null; });
+  $("pdfOne").addEventListener("change", async function (e) {
+    var f = e.target.files[0], id = replaceId; e.target.value = ""; replaceId = null;
+    if (!id || !f) return;
+    flushEdits(); await replaceCard(id, f);
+    if (curPerson && $("sheet").open) { openPerson(curPerson.id, curPerson.year); if ($("edgeDlg").open) $("edgeBody").innerHTML = edgeHtml(); }
+  });
   $("pdfs").addEventListener("change", function (e) { var files = Array.from(e.target.files); e.target.value = ""; if (addTo && files.length) addFiles(files, addTo); });
 
   // ---------- salvar / abrir ----------
