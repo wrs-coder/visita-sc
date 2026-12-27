@@ -4,25 +4,29 @@ Um único pacote, só de apresentação: nenhum dado salvo, sincronização, PDF
 
 ## Parte 1 — Relógio da Pauta na tela cheia
 
+A parte do tempo geral (REUNIÃO, início, fim previsto, barra, atraso, ⏸ ■ ⚙) não muda em nada e fica sempre visível. O botão `⌄` fica na parte dos tópicos e recolhe só ela.
+
 ### Recolhido (enquanto o tópico conta)
 
 ```text
 ┌────────────────────────────────────┐
-│ REUNIÃO 0:18:42 / 60 min     ⚙  ⌄ │
-│ ▶  2. Cartas · 3:12             ›  │
-└────────────────────────────────────┘
-│  texto da Pauta com a tela livre   │
-```
-
-### Expandido (igual ao de hoje, com ⌃ para recolher)
-
-```text
-┌────────────────────────────────────┐
-│ REUNIÃO 0:18:42 / 60 min  ⏸ ■ ⚙ ⌃ │
+│ REUNIÃO 0:18:42 / 60 min   ⏸ ■ ⚙  │
 │ Início 19:30 · Fim prev. 20:39     │
 │ ▓▓▓▓▓▓░░░░░░░░░░░░░        +1:00   │
 │ ────────────────────────────────── │
-│ 2. Cartas                          │
+│ ▶  2. Cartas · 3:12          ›  ⌄  │
+└────────────────────────────────────┘
+```
+
+### Expandido (como hoje, com ⌃ na linha do título do tópico)
+
+```text
+┌────────────────────────────────────┐
+│ REUNIÃO 0:18:42 / 60 min   ⏸ ■ ⚙  │
+│ Início 19:30 · Fim prev. 20:39     │
+│ ▓▓▓▓▓▓░░░░░░░░░░░░░        +1:00   │
+│ ────────────────────────────────── │
+│ 2. Cartas                       ⌃  │
 │  ‹   ▶    faltam 3:12     ↺    ›   │
 │ Próximo: Recomendações             │
 │ ▸ Tópicos (8)                      │
@@ -36,9 +40,9 @@ Um único pacote, só de apresentação: nenhum dado salvo, sincronização, PDF
 3. Se o usuário expandir à mão, recolhe sozinho depois de 30 s — exceto nos últimos 30 s, com tempo estourado, reunião pausada/encerrada, ou com ajustes, lista de tópicos ou o aviso "esqueceu de iniciar" abertos.
 4. Se o usuário recolher à mão nos últimos 30 s, a escolha vale até o próximo tópico.
 5. Parado e ainda não iniciado: aparece expandido, como hoje.
-6. Faixa recolhida: tempo geral sempre visível; `▶/⏸` à esquerda, `nº. título · tempo` no meio (só o título encurta com "…"), `›` (próximo tópico) à direita. Sem botão de tópico anterior. Tocar no tempo continua alternando regressiva/cronômetro; tocar no título leva ao tópico.
-7. Pausar/Encerrar a reunião (com confirmação), ↺, ‹ e lista ficam só no cartão expandido.
-8. Anciãos acompanhando: mesma faixa compacta e mesmas regras automáticas, sem botões de comando.
+6. Linha recolhida dos tópicos: `▶/⏸` à esquerda, `nº. título · tempo` no meio (só o título encurta com "…"), `›` (próximo tópico) e `⌄` à direita. Sem botão de tópico anterior. Tocar no tempo continua alternando regressiva/cronômetro; tocar no título leva ao tópico.
+7. ↺, ‹, "Próximo:" e a lista de tópicos ficam só na parte expandida; Pausar/Encerrar a reunião continuam na linha do tempo geral, sempre visíveis.
+8. Anciãos acompanhando: mesma linha compacta e mesmas regras automáticas, sem botões de comando.
 9. Tópico sem tempo definido: não expande sozinho nem muda de cor.
 
 ### Cores do tempo (também na faixa recolhida e no relógio flutuante)
@@ -94,7 +98,7 @@ As duas partes entram nas novidades da 7.2.0 (relógio compacto na seção do re
 
 ## Detalhes técnicos
 
-- `AgendaTopicPill.tsx`: `timeLevel` ganha o limiar novo (função pura `warnAtSec(planSec)`: plano ≥ 240 s → 120 s; senão plano/2). `AgendaTopicRow` recebe o estado `collapsed` só quando `fullscreen` (estado de componente, nada persistido), com efeitos para: recolher na borda de `running` falso→verdadeiro, expandir ao cruzar 30 s restantes, temporizador de 30 s após expansão manual, e marca "recolhido à mão" zerada na troca de tópico. Conteúdo expandido fica oculto (não desmontado) para manter estados do aviso e da lista.
+- `AgendaTopicPill.tsx`: `timeLevel` ganha o limiar novo (função pura `warnAtSec(planSec)`: plano ≥ 240 s → 120 s; senão plano/2). `AgendaTopicRow` recebe o estado `collapsed` só quando `fullscreen`, aplicado apenas ao bloco dos tópicos (o bloco do tempo geral não é alterado) (estado de componente, nada persistido), com efeitos para: recolher na borda de `running` falso→verdadeiro, expandir ao cruzar 30 s restantes, temporizador de 30 s após expansão manual, e marca "recolhido à mão" zerada na troca de tópico. Conteúdo expandido fica oculto (não desmontado) para manter estados do aviso e da lista.
 - Com tema de cor personalizado (hoje sem cores de nível), o alerta âmbar/vermelho aparece como contorno do cartão, para não quebrar o tema escolhido.
 - `AgendaTopicFloat.tsx` herda a cor nova por já usar `timeLevel`; layout inalterado. Relógio fixo do modo leitura inalterado.
 - `topic-clock.ts`, `topic-clock-sync.ts`, `AgendaClockHost.tsx` (som, tela acesa, envio): sem mudança.
