@@ -57,6 +57,7 @@ import { SavingIndicator } from "@/components/SavingIndicator";
 import { VisitDeletionGuardDialog } from "@/components/VisitDeletionGuardDialog";
 import { AppAboutCard } from "@/components/AppAboutCard";
 import { CircuitHeader } from "@/components/circuit/CircuitHeader";
+import { ScreenGuide } from "@/components/guide/ScreenGuide";
 import { ItineraryWeeks } from "@/components/itinerary/ItineraryWeeks";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ItineraryExportSheet } from "@/components/itinerary/ItineraryExportSheet";
@@ -518,6 +519,7 @@ function Page() {
   return (
     <div className="space-y-5">
       <CircuitHeader />
+      {isSuper ? <ScreenGuide id="itinerary" /> : null}
       {!isSuper && <h1 className="sr-only text-2xl md:text-3xl font-bold">{t("itinerary.title")}</h1>}
 
       <Card hidden={isSuper}>
@@ -547,7 +549,7 @@ function Page() {
       </Card>
 
       {isSuper && congregation && (
-        <Card>
+        <Card data-guide="itin-code">
           <CardContent className="p-5">
             <div className="flex items-start gap-3">
               <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
@@ -596,7 +598,7 @@ function Page() {
           <Dialog open={open} onOpenChange={setOpen}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button>
+                <Button data-guide="itin-add">
                   <Plus className="h-4 w-4 mr-1" />
                   {t("itinerary.newVisit")}
                   <ChevronDown className="h-4 w-4 ml-1" />

@@ -394,3 +394,8 @@
 - [x] Pacote 1: Pausar/Encerrar o tempo total (fim previsto riscado e recalculado ao retomar) e tópico "Esboço da reunião".
 - [x] Pacote 2: lembretes de companhia do casal, Ajuda/Novidades e testes finais.
 - [ ] Conferir no aparelho, numa visita com pauta: pausar/retomar/encerrar, tópico Esboço da reunião no PDF e os lembretes de companhia (ação do Wanderson).
+
+## Relógio compacto na tela cheia da Pauta + guias do Circuito (27/12, aprovado)
+- [x] Tela cheia: recolher/expandir só a parte dos tópicos, regras automáticas (play, 30 s finais, 30 s após abrir) e alerta âmbar novo.
+- [x] Acessos guiados de Itinerário, Congregações e Grandes Eventos, com botões na Ajuda e textos pt/en/es.
+- [ ] Conferir no aparelho: relógio recolhido numa pauta real e os três guias nas telas do Circuito (ação do Wanderson).

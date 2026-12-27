@@ -49,6 +49,7 @@ import { pickFile, saveBlob } from "@/lib/share";
 import { supabase } from "@/integrations/supabase/client";
 import { BigEvents } from "@/components/circuit/BigEvents";
 import { CircuitHeader } from "@/components/circuit/CircuitHeader";
+import { ScreenGuide } from "@/components/guide/ScreenGuide";
 import { CodeAccessList, type CodeAccessMember } from "@/components/congregations/CodeAccessList";
 import { setPendingCodeAccess } from "@/components/congregations/CodeAccessPending";
 import { decideCodeAccess, linkCodeAccess, listCodeAccess, revokeCodeAccess, saveAccessList, setAccessListApproval, unblockCodeAccess, type CodeAccessAllowed, type CodeAccessBlock, type CodeAccessDevice } from "@/lib/guest-access.functions";
@@ -438,6 +439,7 @@ function Page() {
   return (
     <div className="space-y-5">
       <CircuitHeader />
+      {section === "congregations" ? <ScreenGuide key="congregations" id="congregations" /> : <ScreenGuide key="bigEvents" id="bigEvents" />}
       <div className="flex gap-2 overflow-x-auto no-scrollbar">
         {(["congregations", "events"] as const).map((k) => (
           <button
@@ -468,7 +470,7 @@ function Page() {
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button className="h-10 rounded-full">
+            <Button className="h-10 rounded-full" data-guide="cong-new">
               <Plus className="h-4 w-4 mr-1" /> {t("common.new")}
             </Button>
           </DropdownMenuTrigger>

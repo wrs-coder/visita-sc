@@ -146,7 +146,8 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         items: [
           "A Pauta agora tem um só relógio, guiado pelos tópicos. No topo, a faixa “Reunião” mostra o tempo total, a hora de início, o fim previsto e o atraso ou adiantamento.",
           "O tempo total começa no primeiro play e soma só os tópicos marcados em “Tempos dos tópicos”.",
-          "Toque no tempo para alternar entre regressiva (“faltam”) e cronômetro. A cor muda no último minuto e ao passar do tempo.",
+          "Toque no tempo para alternar entre regressiva (“faltam”) e cronômetro. O tempo fica âmbar faltando 2 minutos (ou metade do tempo nos tópicos de até 3 minutos) e vermelho só ao passar do tempo.",
+          "Na tela cheia, a parte dos tópicos recolhe sozinha ao dar play e reabre nos últimos 30 segundos; o tempo geral fica sempre visível. Use a seta para abrir ou recolher quando quiser.",
           "Na engrenagem do relógio, escolha Fixo ou Flutuante, as cores, o tamanho e o som ao fim de cada tópico. As escolhas ficam só no aparelho.",
         ],
       },
@@ -216,6 +217,7 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         title: "Acessos guiados nas telas", audience: ["super", "elder", "wife"],
         items: [
           "Guias no Início, no Painel dos anciãos por código e em Esboços/Estudo/Caderno aparecem uma vez por aparelho, com passos conforme o seu acesso.",
+          "O superintendente também tem guias em Itinerário, Congregações e Grandes Eventos: importar o itinerário, código de acesso, aprovar ou desconectar aparelhos, tipo de link dos oradores e controle de tempo.",
           "É possível pular e rever em Ajuda → Rever os guias das telas. No acesso por código, use o menu ⋮ → Ver o acesso guiado.",
         ],
       },

@@ -974,7 +974,7 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
         <Button size="sm" variant="outline" className="gap-1" disabled={uploading} onClick={() => void uploadAll()}><CloudUpload className={`h-3.5 w-3.5 ${uploading ? "animate-pulse" : ""}`} />Enviar todos</Button>
         <input ref={fileRef} type="file" accept="*/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
         <Button size="sm" variant="outline" className="gap-1" disabled={downloading} onClick={() => void downloadAll()}><CloudDownload className={`h-3.5 w-3.5 ${downloading ? "animate-pulse" : ""}`} />Baixar da nuvem</Button>
-        <Button size="sm" variant="outline" className="gap-1" onClick={() => fileRef.current?.click()}><Upload className="h-3.5 w-3.5" />Importar programa</Button>
+        <Button size="sm" variant="outline" className="gap-1" data-guide="big-import" onClick={() => fileRef.current?.click()}><Upload className="h-3.5 w-3.5" />Importar programa</Button>
         <Button size="sm" className="gap-1" onClick={() => { setForm({ name: "", event_type: "special", event_date: "", location: "", link_mode: "pin" }); setDialog({ parts: null }); }}><Plus className="h-3.5 w-3.5" />Novo</Button>
       </div>
       {loading ? <p className="text-sm text-muted-foreground">Carregando…</p>

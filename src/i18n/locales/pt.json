@@ -3105,7 +3105,9 @@
     "reset": "Zerar",
     "pausedShort": "Pausada",
     "endedShort": "Encerrada",
-    "outlineOff": "Fora do tempo do relógio"
+    "outlineOff": "Fora do tempo do relógio",
+    "collapseTopic": "Recolher o tópico",
+    "expandTopic": "Expandir o tópico"
   },
   "agendaGuide": {
     "title": "Acesso guiado da Pauta",
@@ -3149,6 +3151,27 @@
     "notesVerseTitle": "Versículos com um toque",
     "notesVerseText": "Com a Bíblia importada, toque num texto citado (por exemplo, João 3:16) e ele abre num balão, sem sair da tela e sem internet.",
     "notesOutlineTitle": "Esboços e tela cheia",
-    "notesOutlineText": "Nos esboços, toque no título de um tópico para recolher ou expandir. O modo de leitura em tela cheia traz o controle de tempo."
+    "notesOutlineText": "Nos esboços, toque no título de um tópico para recolher ou expandir. O modo de leitura em tela cheia traz o controle de tempo.",
+    "redoItinerary": "Itinerário",
+    "redoCongregations": "Congregações",
+    "redoBigEvents": "Grandes Eventos",
+    "itinImportTitle": "Importar o itinerário",
+    "itinImportText": "Toque aqui para criar uma visita ou escolher “Importar de arquivo” (.ics ou .csv). Você revisa tudo antes de gravar, e importar de novo não duplica.",
+    "itinCodeTitle": "Código de acesso",
+    "itinCodeText": "Este é o código que os anciãos digitam para entrar sem conta. Toque em Copiar para enviar a eles.",
+    "itinPillsTitle": "Atalhos do Circuito",
+    "itinPillsText": "Estas pílulas levam ao Itinerário e ao Circuito; o calendário ao lado abre o mês. Em Circuito ficam as congregações, os pedidos de acesso e os aparelhos dos anciãos.",
+    "congNewTitle": "Congregações e código",
+    "congNewText": "Toque aqui para criar uma congregação ou importar de arquivo. Cada uma tem o seu código de acesso: abra o cartão da congregação para ver, copiar ou editar.",
+    "congWaitingTitle": "Pedidos aguardando",
+    "congWaitingText": "Um número vermelho na congregação indica pedidos de acesso. Abra o cartão e toque em Aprovar ou Recusar. Recusar só descarta o pedido; a pessoa pode pedir de novo.",
+    "congDevicesTitle": "Aparelhos conectados",
+    "congDevicesText": "No mesmo cartão aparecem os anciãos e os aparelhos de cada um. Você pode remover um aparelho ou desconectar o ancião; nesse caso o usuário fica bloqueado até você liberar.",
+    "bigImportTitle": "Importar a programação",
+    "bigImportText": "Toque em “Importar programa” para trazer o arquivo da programação com as partes e os horários, ou crie o evento do zero em “Novo”.",
+    "bigLinkTitle": "Como os oradores confirmam",
+    "bigLinkText": "Abra o evento e escolha: “Link único + PIN” (um link para todos, protegido por senha) ou “Link pessoal” (um link para cada orador, sem senha, que mostra só a parte dele).",
+    "bigTimerTitle": "Controle de tempo",
+    "bigTimerText": "Dentro do evento, “Controle de tempo” abre o cronômetro das partes. Lá, “Espelhar relógio” mostra o mesmo tempo em um tablet ou TV pelo QR Code."
   }
 }

@@ -3138,7 +3138,9 @@
     "reset": "Reiniciar",
     "pausedShort": "En pausa",
     "endedShort": "Terminada",
-    "outlineOff": "Fuera del tiempo del reloj"
+    "outlineOff": "Fuera del tiempo del reloj",
+    "collapseTopic": "Contraer el tema",
+    "expandTopic": "Expandir el tema"
   },
   "agendaGuide": {
     "title": "Acceso guiado de la Pauta",
@@ -3182,6 +3184,27 @@
     "notesVerseTitle": "Versículos con un toque",
     "notesVerseText": "Con la Biblia importada, toque un texto citado (por ejemplo, Juan 3:16) y se abre en un globo, sin salir de la pantalla y sin internet.",
     "notesOutlineTitle": "Bosquejos y pantalla completa",
-    "notesOutlineText": "En los bosquejos, toque el título de un tema para contraerlo o expandirlo. El modo de lectura en pantalla completa incluye el control de tiempo."
+    "notesOutlineText": "En los bosquejos, toque el título de un tema para contraerlo o expandirlo. El modo de lectura en pantalla completa incluye el control de tiempo.",
+    "redoItinerary": "Itinerario",
+    "redoCongregations": "Congregaciones",
+    "redoBigEvents": "Grandes Eventos",
+    "itinImportTitle": "Importar el itinerario",
+    "itinImportText": "Toque aquí para crear una visita o elegir “Importar de arquivo” (.ics o .csv). Usted revisa todo antes de guardar, e importar de nuevo no duplica.",
+    "itinCodeTitle": "Código de acceso",
+    "itinCodeText": "Este es el código que los ancianos escriben para entrar sin cuenta. Toque Copiar para enviárselo.",
+    "itinPillsTitle": "Atajos del Circuito",
+    "itinPillsText": "Estas píldoras llevan al Itinerario y al Circuito; el calendario de al lado abre el mes. En Circuito están las congregaciones, las solicitudes de acceso y los dispositivos de los ancianos.",
+    "congNewTitle": "Congregaciones y código",
+    "congNewText": "Toque aquí para crear una congregación o importar de un archivo. Cada una tiene su código de acceso: abra la tarjeta de la congregación para verlo, copiarlo o editarlo.",
+    "congWaitingTitle": "Solicitudes pendientes",
+    "congWaitingText": "Un número rojo en la congregación indica solicitudes de acceso. Abra la tarjeta y toque Aprobar o Rechazar. Rechazar solo descarta la solicitud; la persona puede pedirla de nuevo.",
+    "congDevicesTitle": "Dispositivos conectados",
+    "congDevicesText": "En la misma tarjeta aparecen los ancianos y los dispositivos de cada uno. Puede quitar un dispositivo o desconectar al anciano; en ese caso el usuario queda bloqueado hasta que usted lo libere.",
+    "bigImportTitle": "Importar el programa",
+    "bigImportText": "Toque “Importar programa” para traer el archivo del programa con las partes y los horarios, o cree el evento desde cero en “Novo”.",
+    "bigLinkTitle": "Cómo confirman los oradores",
+    "bigLinkText": "Abra el evento y elija: “Link único + PIN” (un enlace para todos, protegido por clave) o “Link pessoal” (un enlace por orador, sin clave, que muestra solo su parte).",
+    "bigTimerTitle": "Control de tiempo",
+    "bigTimerText": "Dentro del evento, “Controle de tempo” abre el cronómetro de las partes. Allí, “Espelhar relógio” muestra el mismo tiempo en una tableta o TV mediante el código QR."
   }
 }

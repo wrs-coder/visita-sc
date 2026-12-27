@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronLeft, ChevronRight, Minus, Pause, Play, Plus, RotateCcw, Settings2, Square, Timer, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Minus, Pause, Play, Plus, RotateCcw, Settings2, Square, Timer, X } from "lucide-react";
 import { useAgendaTopicClock, type TopicPlan } from "@/lib/elder-agenda/topic-clock";
 import { SCALE_MAX, SCALE_MIN, SCALE_STEP, useClockPrefs } from "@/lib/elder-agenda/topic-clock-prefs";
 import { TIMER_THEMES, getTimerThemePreset } from "@/lib/timer-theme";
@@ -50,11 +50,18 @@ export function AgendaTopicToggle({ className }: { className?: string }) {
   );
 }
 
-/** Cor do tempo: verde, âmbar no último minuto, vermelho ao passar. */
+/** Quando o alerta âmbar começa: faltando 2 min nos tópicos de 4 min ou mais; na metade do tempo nos mais curtos. */
+export const warnAtSec = (planSec: number): number => (planSec >= 240 ? 120 : planSec / 2);
+/** Últimos segundos do tópico: a parte dos tópicos abre sozinha na tela cheia. */
+export const AUTO_OPEN_SEC = 30;
+/** Depois de aberta à mão, a parte dos tópicos recolhe sozinha passado este tempo. */
+export const AUTO_CLOSE_MS = 30_000;
+
+/** Cor do tempo: verde, âmbar perto do fim (warnAtSec), vermelho só ao passar. */
 export function timeLevel(planSec: number, usedSec: number, running: boolean): string {
   if (!planSec) return "";
   if (usedSec > planSec) return "text-timer-over";
-  if (planSec - usedSec <= 60) return "text-timer-warn";
+  if (planSec - usedSec <= warnAtSec(planSec)) return "text-timer-warn";
   return running ? "text-timer-ok" : "";
 }
 
@@ -143,6 +150,35 @@ export function AgendaTopicRow({ visitId, list, onGoTopic, className, force, ful
     return () => window.clearTimeout(tm);
   }, [fullscreen, prefs.remind, idle, dismissed]);
 
+  // Tela cheia: só a parte dos tópicos recolhe (apresentação, nada é guardado); o tempo geral fica sempre à vista.
+  const [collapsed, setCollapsed] = useState(false);
+  const [openedByHand, setOpenedByHand] = useState(0);
+  const closedByHand = useRef(false);
+  const curPlan = (c.plans[c.index]?.minutes ?? 0) * 60;
+  const curUsed = c.used(c.index);
+  /** Últimos 30 s ou tempo estourado: fica aberta. */
+  const closing = curPlan > 0 && curUsed > 0 && curPlan - curUsed <= AUTO_OPEN_SEC;
+  const wasRunning = useRef(false);
+  const lastIndex = useRef(c.index);
+  useEffect(() => {
+    if (!fullscreen) return;
+    const started = c.running && !wasRunning.current;
+    const moved = lastIndex.current !== c.index;
+    wasRunning.current = c.running; lastIndex.current = c.index;
+    if (moved) closedByHand.current = false;
+    if (closing) return;
+    if (started || (moved && c.running && !open && !settings)) { setCollapsed(true); setOpenedByHand(0); }
+  }, [fullscreen, c.running, c.index, closing, open, settings]);
+  useEffect(() => { if (fullscreen && closing && !closedByHand.current) setCollapsed(false); }, [fullscreen, closing]);
+  const holdOpen = closing || !c.running || c.paused || c.ended || settings || open || remind;
+  useEffect(() => {
+    if (!fullscreen || collapsed || !openedByHand || holdOpen) return;
+    const tm = window.setTimeout(() => setCollapsed(true), AUTO_CLOSE_MS);
+    return () => window.clearTimeout(tm);
+  }, [fullscreen, collapsed, openedByHand, holdOpen]);
+  const collapse = () => { closedByHand.current = true; setCollapsed(true); };
+  const expand = () => { setCollapsed(false); setOpenedByHand(Date.now()); };
+
   if ((!on && !force && !c.following) || !list.length) return null;
   const it = list[c.index];
   const nextIt = list[c.index + 1];
@@ -163,10 +199,15 @@ export function AgendaTopicRow({ visitId, list, onGoTopic, className, force, ful
   const endAll = async () => { if (await appConfirm({ description: t("agendaClock.endConfirm"), destructive: true })) c.endMeeting(); };
   const mins = (sec: number) => t("agendaClock.minutes", { count: Math.max(1, Math.round(sec / 60)) });
   const resetMeeting = async () => { if (await appConfirm({ description: t("agendaClock.resetConfirm"), destructive: true })) c.resetAll(); };
+  const level = timeLevel(plan, used, c.running);
+  const shortTime = down ? (used > plan ? `+${mmss(used - plan)}` : mmss(plan - used)) : mmss(used);
+  const folded = !!fullscreen && collapsed;
+  // Com cor personalizada o alerta vira contorno, para não desfazer o tema escolhido.
+  const alertRing = !themed ? "" : level === "text-timer-over" ? "ring-2 ring-timer-over" : level === "text-timer-warn" ? "ring-2 ring-timer-warn" : "";
   const waited = openedAt.current ? Math.round((Date.now() - openedAt.current) / 1000) : 60;
 
   return (
-    <div className={cn("rounded-2xl border px-2 py-2", themed ? cn(preset.chipBg, preset.chipText) : "border-transparent bg-muted/60", className)} data-testid="agenda-clock">
+    <div className={cn("rounded-2xl border px-2 py-2", themed ? cn(preset.chipBg, preset.chipText) : "border-transparent bg-muted/60", alertRing, className)} data-testid="agenda-clock">
       {remind ? (
         <div role="alert" className="mb-2 rounded-xl border border-primary/40 bg-card p-3 text-foreground">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
@@ -232,10 +273,33 @@ export function AgendaTopicRow({ visitId, list, onGoTopic, className, force, ful
         </div>
       </div>
 
+      {folded ? (
+        <div className={cn("mt-2 grid items-center gap-1 border-t border-foreground/10 pt-2", control ? "grid-cols-[auto_minmax(0,1fr)_auto_auto]" : "grid-cols-[auto_minmax(0,1fr)_auto]")} data-testid="agenda-clock-compact">
+          {control ? (
+            <button type="button" onClick={c.toggle} disabled={c.ended} aria-label={t(c.running ? "agendaClock.pause" : c.paused ? "agendaClock.resume" : "agendaClock.play")}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-40">
+              {c.running ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
+            </button>
+          ) : <span className={cn("mx-1 h-2 w-2 shrink-0 rounded-full", c.live ? "bg-timer-ok" : "bg-timer-warn")} aria-hidden="true" />}
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
+            <button type="button" className="min-w-0 truncate text-left text-sm font-semibold" onClick={() => it && onGoTopic?.(it.block.id)}>{it ? `${it.n}. ${it.block.title}` : ""}</button>
+            <button type="button" onClick={() => setPrefs({ mode: prefs.mode === "down" ? "up" : "down" })} disabled={!plan} aria-label={t("agendaClock.switchMode")}
+              className={cn("shrink-0 rounded-lg px-1.5 py-1 font-bold tabular-nums disabled:opacity-100", themed ? "" : level)} style={{ fontSize: `${1.05 * prefs.scale}rem`, lineHeight: 1.2 }} data-testid="agenda-clock-compact-time">
+              {shortTime}
+            </button>
+          </div>
+          {control ? <button type="button" onClick={() => go(c.index + 1)} disabled={!nextIt} aria-label={t("agendaClock.nextTopic")} className={iconBtn}><ChevronRight className="h-4 w-4" /></button> : null}
+          <button type="button" onClick={expand} aria-expanded={false} aria-label={t("agendaClock.expandTopic")} title={t("agendaClock.expandTopic")} className={iconBtn}><ChevronDown className="h-4 w-4" /></button>
+        </div>
+      ) : null}
+      <div hidden={folded}>
       <div className="mt-2 border-t border-foreground/10 pt-2">
-        <button type="button" className="block w-full min-w-0 px-1 text-left" onClick={() => it && onGoTopic?.(it.block.id)}>
-          <span className="block truncate text-sm font-semibold" data-testid="agenda-clock-topic">{it ? `${it.n}. ${it.block.title}` : ""}</span>
-        </button>
+        <div className={cn("grid items-center gap-1", fullscreen ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1")}>
+          <button type="button" className="block w-full min-w-0 px-1 text-left" onClick={() => it && onGoTopic?.(it.block.id)}>
+            <span className="block truncate text-sm font-semibold" data-testid="agenda-clock-topic">{it ? `${it.n}. ${it.block.title}` : ""}</span>
+          </button>
+          {fullscreen ? <button type="button" onClick={collapse} aria-expanded aria-label={t("agendaClock.collapseTopic")} title={t("agendaClock.collapseTopic")} className={cn(iconBtn, "h-8 w-8")}><ChevronUp className="h-4 w-4" /></button> : null}
+        </div>
         <div className={cn("mt-1 grid items-center gap-1", control ? "grid-cols-[auto_auto_minmax(0,1fr)_auto_auto]" : "grid-cols-1")}>
           {control ? <button type="button" onClick={() => go(c.index - 1)} disabled={c.index === 0} aria-label={t("agendaClock.prevTopic")} className={iconBtn}><ChevronLeft className="h-4 w-4" /></button> : null}
           {control ? (
@@ -245,7 +309,7 @@ export function AgendaTopicRow({ visitId, list, onGoTopic, className, force, ful
             </button>
           ) : null}
           <button type="button" onClick={() => setPrefs({ mode: prefs.mode === "down" ? "up" : "down" })} disabled={!plan} aria-label={t("agendaClock.switchMode")} title={t("agendaClock.switchMode")}
-            className={cn("min-w-0 rounded-xl px-2 py-1 text-center font-bold tabular-nums disabled:opacity-100", themed ? "" : timeLevel(plan, used, c.running))}
+            className={cn("min-w-0 rounded-xl px-2 py-1 text-center font-bold tabular-nums disabled:opacity-100", themed ? "" : level)}
             style={{ fontSize: `${1.25 * prefs.scale}rem`, lineHeight: 1.2 }} data-testid="agenda-clock-time">
             {timeText}
           </button>
@@ -291,6 +355,7 @@ export function AgendaTopicRow({ visitId, list, onGoTopic, className, force, ful
           ) : null}
         </ul>
       ) : null}
+      </div>
       <AgendaClockSettings open={settings} onOpenChange={setSettings} canSend={!!canSend} />
     </div>
   );

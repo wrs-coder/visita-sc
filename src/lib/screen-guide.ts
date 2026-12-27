@@ -1,7 +1,7 @@
-// Acesso guiado das telas (Início, Painel dos anciãos e Esboços/Estudo/Caderno): passos curtos,
+// Acesso guiado das telas (Início, Painel dos anciãos, Esboços/Estudo/Caderno e Circuito): passos curtos,
 // mostrados uma vez por aparelho (localStorage) e refeitos pela Ajuda ou pelo menu ⋮.
 // Só apresentação: nada entra nos dados salvos nem vai à nuvem.
-export type ScreenGuideId = "home" | "elderPanel" | "notes";
+export type ScreenGuideId = "home" | "elderPanel" | "notes" | "itinerary" | "congregations" | "bigEvents";
 export interface ScreenGuideStep {
   /** Valor de data-guide do item real destacado; sem alvo = só o cartão explicativo. */ target?: string;
   titleKey: string; textKey: string;
@@ -22,6 +22,23 @@ export const SCREEN_GUIDES: Record<ScreenGuideId, ScreenGuideStep[]> = {
     { target: "study-tabs", titleKey: "screenGuide.notesTabsTitle", textKey: "screenGuide.notesTabsText", optional: true },
     { titleKey: "screenGuide.notesVerseTitle", textKey: "screenGuide.notesVerseText" },
     { titleKey: "screenGuide.notesOutlineTitle", textKey: "screenGuide.notesOutlineText" },
+  ],
+  itinerary: [
+    { target: "itin-add", titleKey: "screenGuide.itinImportTitle", textKey: "screenGuide.itinImportText" },
+    { target: "itin-code", titleKey: "screenGuide.itinCodeTitle", textKey: "screenGuide.itinCodeText", optional: true },
+    { target: "circuit-pills", titleKey: "screenGuide.itinPillsTitle", textKey: "screenGuide.itinPillsText" },
+  ],
+  // Pedidos e aparelhos ficam dentro do cartão de cada congregação (recolhido): passos só explicativos.
+  congregations: [
+    { target: "cong-new", titleKey: "screenGuide.congNewTitle", textKey: "screenGuide.congNewText" },
+    { titleKey: "screenGuide.congWaitingTitle", textKey: "screenGuide.congWaitingText" },
+    { titleKey: "screenGuide.congDevicesTitle", textKey: "screenGuide.congDevicesText" },
+  ],
+  // Tipo de link e controle de tempo ficam dentro do cartão do evento (recolhido): passos só explicativos.
+  bigEvents: [
+    { target: "big-import", titleKey: "screenGuide.bigImportTitle", textKey: "screenGuide.bigImportText" },
+    { titleKey: "screenGuide.bigLinkTitle", textKey: "screenGuide.bigLinkText" },
+    { titleKey: "screenGuide.bigTimerTitle", textKey: "screenGuide.bigTimerText" },
   ],
 };
 /** Passos que valem para a tela aberta: os opcionais só entram se o item existir. */

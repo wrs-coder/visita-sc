@@ -51,4 +51,32 @@ describe("acesso guiado das telas", () => {
     finishGuide();
     await tick(1600); expect(card()?.textContent).toContain("Sincronizar");
   });
+  it("guias do Circuito: Itinerário, Congregações e Grandes Eventos abrem uma vez com seus passos", async () => {
+    await act(async () => root.render(<><button data-guide="itin-add" /><div data-guide="circuit-pills" /><ScreenGuide id="itinerary" /></>));
+    await tick(900);
+    expect(card()?.textContent).toContain("Passo 1 de 2"); expect(card()?.textContent).toContain("Importar o itinerário");
+    await act(async () => button("Próximo").click());
+    expect(card()?.textContent).toContain("Atalhos do Circuito");
+    await act(async () => button("Concluir").click());
+    expect(screenGuideSeen("itinerary")).toBe(true);
+
+    await act(async () => root.render(<><div data-guide="itin-code" /><ScreenGuide key="c" id="congregations" /></>));
+    await tick(900);
+    expect(card()?.textContent).toContain("Passo 1 de 3"); expect(card()?.textContent).toContain("Congregações e código");
+    await act(async () => button("Próximo").click());
+    expect(card()?.textContent).toContain("Aprovar ou Recusar");
+    await act(async () => button("Próximo").click());
+    expect(card()?.textContent).toContain("Aparelhos conectados");
+    await act(async () => button("Concluir").click());
+
+    await act(async () => root.render(<ScreenGuide key="e" id="bigEvents" />));
+    await tick(900);
+    expect(card()?.textContent).toContain("Importar a programação");
+    await act(async () => button("Próximo").click());
+    expect(card()?.textContent).toContain("Link único + PIN");
+    await act(async () => button("Próximo").click());
+    expect(card()?.textContent).toContain("Controle de tempo");
+    await act(async () => button("Pular").click());
+    expect(screenGuideSeen("bigEvents")).toBe(true); expect(screenGuideSeen("home")).toBe(false);
+  });
 });
