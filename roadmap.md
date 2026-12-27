@@ -7,7 +7,10 @@
 - [x] Marcação por ano para pioneiros regulares, sem alterar horas ou totais; regras e backup testados.
 - [x] Visualização Contínua e Por página, preservando edição e preferência local.
 - [x] 268 testes das ferramentas, celular/computador e reabertura sem internet; versão própria atualizada.
-- Conferências não realizadas neste pacote: PDFs dos grupos/pioneiros, envio sem fio e atualização de uma instalação antiga. Aparelho físico depende do teste de Wanderson.
+- [x] Conferido em 27/12, sem imagens e com dados fictícios: PDF dos grupos/pioneiros e Relatório PDF (só os dois contadores e a linha da pessoa marcada mudam; totais idênticos), envio sem fio real entre dois aparelhos simulados (marcas por ano e horas idênticas; código vale uma leitura) e atualização de instalações 42 e 43 para a 44 (sem cópia misturada, análise intacta, reabre sem internet).
+- [ ] Wanderson: testar em aparelho físico.
+- [ ] Aguardando decisão: recolocar "‹ Voltar" (e Expandir/Recolher todos) no cartão compacto do Analisador.
+- [ ] Aguardando decisão: Visita SC — modelo de Reuniões e discursos não preenche visita sem reuniões (prévia ignora linhas novas).
 ## Visita SC — gaveta em duas etapas e Término (22/12) — segue 7.1.0 (61)
 - [x] A seta abre primeiro os controles do esboço, depois os do cronômetro e então recolhe tudo; dois pontinhos indicam os níveis sem cobrir o texto.
 - [x] Faixas recolhidas não ocupam altura; (i) após aumentar a letra, único fechar superior, título sem repetição e escolha lembrada no aparelho.
