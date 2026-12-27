@@ -45,5 +45,3 @@
 - Outline edit mode hides chrome; details in a dialog.
 - Site tools: public/ferramentas + ferramentas-testes (guarded); never edit src/ or version with them.
 - Ponte Rápida: Analisador payloads are encrypted on-device (6-digit code) and pass through /api/public/drop once, ≤10 min, because the server must never read them.
-- User-facing error text goes through describeError (src/lib/error-messages.ts): known service errors map to errors.* keys in pt/en/es, unknown service errors become one generic phrase, app-authored messages pass through, because raw English service messages must never reach the screen.
-- The service-committee guided access (first-run.ts GUIDE_KEY, GuideCard) and the Bible import invite on Esboços (bible-invite.ts, BibleImportInvite) keep their state only in device localStorage and reuse the existing profile fields and BibleManagerDialog, because no schema change is wanted and the import flow must stay single.
