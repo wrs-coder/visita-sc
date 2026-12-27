@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 44;
+  window.ANALISADOR_BUILD = 45;
   var A = window.Analisador, S = window.S21;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });
@@ -335,18 +335,16 @@
 
   function areaHtml(id, g) {
     var list = cardsOf(id).slice().sort(function (a, b) { return A.fullName(a).localeCompare(A.fullName(b), "pt") || String(a.serviceYear).localeCompare(String(b.serviceYear)); });
-    var people = A.people(list).length, open = !!openAreas[id];
-    var count = people + (people === 1 ? " pessoa" : " pessoas");
+    var open = !!openAreas[id];
     return '<div class="area" data-a="' + id + '">' + periodMark(false) + '<div class="areahead">' +
       (g ? '<input data-g="name" value="' + esc(g.name) + '" aria-label="Nome do grupo" placeholder="Nome do grupo">' +
         '<input data-g="overseer" value="' + esc(g.overseer) + '" aria-label="Superintendente do grupo" placeholder="Superintendente do grupo">' : "") +
-      '<span class="count">' + count + "</span></div>" +
+      "</div>" +
       unmarkedHtml(id) + desigHtml(id) + riskHtml(id) +
       (id === "in" ? '<p class="muted small">Quem está 6 meses seguidos ou mais sem pregar até o último mês do período analisado. Não conta nos grupos de campo. Volta ao grupo de origem ao recalcular, se voltar a pregar.</p>' : "") +
-      '<div class="arow">' + (id === "in" ? "" : '<button class="soft" data-add>⬆ Importar S-21</button>') + '<button class="soft" data-view aria-expanded="' + open + '"' + (list.length ? "" : " disabled") + ">" + (open ? "Ocultar cartões" : "Ver cartões") + "</button></div>" +
+      '<div class="arow actionstrip">' + '<button class="soft" data-view aria-expanded="' + open + '"' + (list.length ? "" : " disabled") + ">" + (open ? "Ocultar cartões" : "Ver cartões") + "</button>" + (id === "in" ? "" : '<button class="soft" data-add>⬆ Importar S-21</button>') + doneHtml(id) + "</div>" +
       '<div class="cards"' + (open && list.length ? "" : " hidden") + ">" + (open ? (function () { var ps = A.people(list).sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); }); return moveBar(id, ps) + ps.map(personRow).join(""); })() : "") + "</div>" +
-      doneHtml(id) +
-      (g && state.groups.length > 1 ? '<button class="rmgroup" data-delgroup>Remover grupo</button>' : "") + "</div>";
+      (g && state.groups.length > 1 ? '<button class="rmgroup" data-delgroup hidden>Remover grupo</button>' : "") + "</div>";
   }
 
   function unmarkedHtml(id) {
@@ -530,7 +528,7 @@
       var ppl = A.people(list).sort(function (x, y) { return x.name.localeCompare(y.name, "pt"); });
       return '<p class="divider">' + esc(a.name) + " (" + ppl.length + ")</p>" + ppl.map(personHtml).join("");
     }).join("") : "";
-    return '<div class="area" data-a="all">' + periodMark(false) + desigHtml("all") + riskHtml("all") + '<div class="arow"><button class="soft" data-view aria-expanded="' + open + '">' + (open ? "Ocultar cartões" : "Ver cartões") + "</button></div>" +
+    return '<div class="area" data-a="all">' + desigHtml("all") + riskHtml("all") + '<div class="arow"><button class="soft" data-view aria-expanded="' + open + '">' + (open ? "Ocultar cartões" : "Ver cartões") + "</button></div>" +
       '<div class="cards"' + (open ? "" : " hidden") + ">" + body + "</div></div>";
   }
 
@@ -692,7 +690,10 @@
   }
   function renderSummary() {
     $("summaryBox").hidden = (!state.cards.length && !a2Has()) || state.active === "docs";
-    $("sumTitle").textContent = "Resumo — " + (state.active === "all" ? "Geral (toda a congregação)" : areaName(state.active));
+    var n = A.people(cardsOf(state.active)).length;
+    $("sumTitle").textContent = "Resumo — " + (state.active === "all" ? "Geral (toda a congregação)" : areaName(state.active) + " · " + n + (n === 1 ? " pessoa" : " pessoas"));
+    var oldRemove = $("summaryBox").querySelector("[data-removegroup]"); if (oldRemove) oldRemove.remove();
+    if ($("area").querySelector("[data-delgroup]")) { var rm = document.createElement("button"); rm.type = "button"; rm.className = "link"; rm.dataset.removegroup = "1"; rm.textContent = "Remover grupo"; $("areaPdf").before(rm); }
     $("rule").innerHTML = A.STUDY_RULES.map(function (r) { return '<option value="' + r.key + '"' + (r.key === state.studyRule ? " selected" : "") + ">" + esc(r.label) + "</option>"; }).join("");
     $("rule").closest("label").hidden = state.active === "in";
     var ab = $("areaPdf"); ab.hidden = state.active === "in";
@@ -1078,15 +1079,18 @@
     $("navPrev").disabled = !curPerson.nav || !curPerson.nav.prev; $("navNext").disabled = !curPerson.nav || !curPerson.nav.next;
     var modes = '<div class="seg" role="group" aria-label="Visualização dos cartões">' + [["continuous", "Contínua"], ["page", "Por página"]].map(function (o) { return '<button type="button" data-cardview="' + o[0] + '" aria-pressed="' + (cardView === o[0]) + '"' + (cardView === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join("") + '</div>';
     var yearsNav = '<div class="s21years" role="group" aria-label="Ano do cartão"><button class="soft" type="button" data-periodview aria-pressed="' + (curPerson.scope === "period") + '" title="' + esc(periodLabel()) + '">' + A.monthsBetween(state.period.from, state.period.to).length + ' meses</button>' + cards.map(function (q) { var y = A.cardYear(q); return '<button class="soft" type="button" data-pyear="' + y + '" data-pid="' + esc(id) + '" aria-pressed="' + (curPerson.scope !== "period" && q === c) + '">' + y + '</button>'; }).join("") + '</div>';
-    var special = cards.filter(function (q) { return A.statusOf(q) === "Regular Pioneer" && A.cardYear(q) && (curPerson.scope === "period" || cardView === "continuous" || q === c); }).map(function (q) { return '<button class="soft consideration' + (A.specialConsideration(q) ? ' on' : '') + '" type="button" data-consideration="' + esc(q.id) + '" aria-pressed="' + A.specialConsideration(q) + '" aria-label="Consideração especial — ' + A.cardYear(q) + '">' + (A.specialConsideration(q) ? '★' : '☆') + ' Consideração especial · ' + A.cardYear(q) + '</button>'; }).join("");
+    var special = considerationCards(cards).length ? '<button class="soft consideration" type="button" data-consideration aria-label="Consideração especial">' + considerationLabel(cards) + '</button>' : "";
     var range = '<details class="s21year" open' + (curPerson.scope !== "period" ? ' hidden' : '') + '><summary>Período avaliado · ' + esc(periodLabel()) + '</summary><div class="s21wrap"><table class="s21"><thead><tr><th>Mês / ano</th><th>Part.</th><th>Est.</th><th>P. aux.</th><th>Horas</th><th>Observações</th></tr></thead><tbody>' + periodRows.sort(function (a, b) { return a.month.localeCompare(b.month); }).map(function (r) { return r.row; }).join("") + '<tr class="s21tot"><td colspan="4">Total do período</td><td data-periodtotal>' + (periodTotal || "") + '</td><td></td></tr></tbody></table></div></details>';
     $("sheetModes").innerHTML = "";
     $("sheet").querySelector(".sheethead").appendChild($("sheetTools"));
-    $("sheetBody").innerHTML = '<div class="s21top" data-pcard>' + modes + '</div>' + head + '<div class="s21navigation">' + yearsNav + reviewBar(h) + '<span id="personNavSlot"></span></div><div class="personnotes"><b>Notas:</b><button class="back" type="button" data-eldernote>🗣 Para os anciãos</button><span>│</span><button class="back" type="button" data-personalnote>📝 Pessoal</button></div>' + range + blocks.join("") + '<div class="s21decisions"><div>' + recBox(h) + inactBox(id) + special + '</div><details class="edgesec personconfirm"' + (curPerson.confirmOpen ? ' open' : '') + '><summary>✅ Confirmar situação</summary><div>' + confirmHtml() + '</div></details></div>';
+    $("sheetBody").innerHTML = '<div class="s21top" data-pcard>' + modes + '</div>' + head + '<div class="s21navigation">' + yearsNav + '<span id="personNavSlot"></span></div><div class="personnotes"><b>Notas:</b><button class="back" type="button" data-eldernote>🗣 Para os anciãos</button><span>│</span><button class="back" type="button" data-personalnote>📝 Pessoal</button></div>' + range + blocks.join("") + '<div class="s21decisions"><div>' + recBox(h) + inactBox(id) + special + '</div><details class="edgesec personconfirm"' + (curPerson.confirmOpen ? ' open' : '') + '><summary>✅ Confirmar situação</summary><div>' + confirmHtml() + '</div></details></div>';
     $("sheetModes").appendChild($("sheetBody").querySelector(".s21top .seg"));
     $("sheet").classList.add("personsheet");
     $("sheetTools").hidden = false;
     $("personNavSlot").replaceWith($("sheetTools"));
+    var oldReview = $("sheetTools").querySelector(".revbar"); if (oldReview) oldReview.remove();
+    $("navPrev").insertAdjacentHTML("beforebegin", reviewBar(h));
+    $("personBack").hidden = !lastList;
     showSheet();
   }
   var curPerson = null, navIds = [];
@@ -1098,6 +1102,7 @@
     navIds = ids;
   }
   function stepPerson(to) { if (!to) return; flushEdits(); openPerson(to); $("sheet").scrollTop = 0; }
+  $("personBack").addEventListener("click", function () { if (!lastList) return; var origin = lastList; flushEdits(); openList(origin); });
   $("navPrev").addEventListener("click", function () { if (curPerson && curPerson.nav) stepPerson(curPerson.nav.prev); });
   $("navNext").addEventListener("click", function () { if (curPerson && curPerson.nav) stepPerson(curPerson.nav.next); });
   // As setas e o Alerta só aparecem quando a janela mostra um cartão S-21.
@@ -1186,12 +1191,34 @@
     return out;
   }
   function confirmEntry() { var cf = state.confirm || {}, ids = (curPerson && curPerson.cardIds) || []; for (var i = 0; i < ids.length; i++) if (cf[ids[i]]) return cf[ids[i]]; return {}; }
+  function confirmChoice(value, automatic) { return value === true ? "1" : value === false ? "0" : automatic ? "1" : "0"; }
+  function considerationCards(cards) { return cards.filter(function (q) { return A.statusOf(q) === "Regular Pioneer" && A.cardYear(q); }); }
+  function applyConsiderationSelection(cards, selected) {
+    considerationCards(cards).forEach(function (q) { if (selected.indexOf(q.id) >= 0) q.considerationYear = A.cardYear(q); else delete q.considerationYear; });
+  }
+  function considerationLabel(cards) {
+    var years = considerationCards(cards).filter(A.specialConsideration).map(A.cardYear).sort(function (a, b) { return a - b; });
+    return (years.length ? "★" : "☆") + " Consideração especial" + (years.length ? " · " + years.join(" / ") : "") + " ▾";
+  }
+  var considerationIds = [];
+  function openConsideration() {
+    var cards = considerationCards(personCardsNow()).sort(function (a, b) { return A.cardYear(a) - A.cardYear(b); }); considerationIds = cards.map(function (q) { return q.id; });
+    $("considerationYears").innerHTML = cards.map(function (q) { return '<label class="chk"><input type="checkbox" data-considerationyear="' + esc(q.id) + '"' + (A.specialConsideration(q) ? " checked" : "") + '> Ano de serviço ' + A.cardYear(q) + '</label>'; }).join("");
+    $("considerationDlg").showModal();
+  }
+  $("considerationCancel").addEventListener("click", function () { $("considerationDlg").close(); });
+  $("considerationApply").addEventListener("click", function () {
+    var selected = Array.from($("considerationYears").querySelectorAll("[data-considerationyear]:checked")).map(function (input) { return input.dataset.considerationyear; });
+    applyConsiderationSelection(personCardsNow().filter(function (c) { return considerationIds.indexOf(c.id) >= 0; }), selected);
+    var button = $("sheetBody").querySelector("[data-consideration]"); if (button) button.textContent = considerationLabel(personCardsNow());
+    markDirty(); $("considerationDlg").close();
+  });
   function confirmHtml() {
     var auto = autoFlags(curPerson.cardIds), cf = confirmEntry();
     return A.CONFIRM_KEYS.map(function (k) {
-      var v = cf[k] === true ? "1" : cf[k] === false ? "0" : "";
-      return '<div class="cfrow"><div class="cfname"><b>' + CF_LABEL[k] + "</b><small>Cálculo: " + (auto[k] ? "sim · " + esc(auto[k]) : "não") + '</small></div><div class="seg" role="group" aria-label="' + CF_LABEL[k] + '">' +
-        [["", "Auto"], ["1", "Sim"], ["0", "Não"]].map(function (o) { return '<button type="button" data-cf="' + k + '" data-v="' + o[0] + '"' + (v === o[0] ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</div></div>";
+      var v = confirmChoice(cf[k], !!auto[k]);
+      return '<div class="cfrow"><div class="cfname"><b>' + CF_LABEL[k] + "</b>" + '</div><div class="seg" role="group" aria-label="' + CF_LABEL[k] + '">' +
+        [["1", "Sim"], ["0", "Não"]].map(function (o) { return '<button type="button" data-cf="' + k + '" data-v="' + o[0] + '"' + (v === o[0] ? ' class="on"' : "") + ' aria-pressed="' + (v === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div></div>";
     }).join("");
   }
   function edgeHtml() {
@@ -1285,12 +1312,7 @@
       var changed = editDirty; openPerson(curPerson.id, curPerson.year, "years"); if (changed) $("saveBar").hidden = false; return;
     }
     var special = el.closest("[data-consideration]");
-    if (special) {
-      var c = cardById(special.dataset.consideration); if (!c || A.statusOf(c) !== "Regular Pioneer" || !A.cardYear(c)) return;
-      if (A.specialConsideration(c)) delete c.considerationYear; else c.considerationYear = A.cardYear(c);
-      special.setAttribute("aria-pressed", A.specialConsideration(c) ? "true" : "false"); special.classList.toggle("on", A.specialConsideration(c));
-      special.textContent = (A.specialConsideration(c) ? "★" : "☆") + " Consideração especial · " + A.cardYear(c); markDirty(); return;
-    }
+    if (special && curPerson) { openConsideration(); return; }
     var rp = el.closest("[data-recp]");
     if (rp) {
       state.recs = state.recs || {}; var rk = rp.dataset.reck;
@@ -1300,7 +1322,7 @@
     var fr = el.closest("[data-recfamrm]");
     if (fr) { var rr = (state.recs || {})[fr.dataset.reck]; if (rr) rr.family = rr.family.filter(function (n) { return n !== fr.dataset.recfamrm; }); touch(); refreshPerson(); return; }
     var per = el.closest("[data-person]"); if (per) { if (!$("sheetBody").querySelector("[data-pcard]")) navFrom(per, $("sheetBody")); openPerson(per.dataset.person); return; }
-    if (el.closest("[data-back]")) { openList(lastList); return; }
+    if (el.closest("[data-back]") && lastList) { var origin = lastList; flushEdits(); openList(origin); return; }
     var ya = el.closest("[data-yall]"); if (ya) { $("sheetBody").querySelectorAll("details.s21year").forEach(function (d) { d.open = ya.dataset.yall === "1"; }); return; }
     var py = el.closest("[data-pyear]"); if (py) { var changed = editDirty; openPerson(py.dataset.pid, Number(py.dataset.pyear), "years"); if (changed) $("saveBar").hidden = false; return; }
     var ed = el.closest("[data-editcard]");
@@ -1478,10 +1500,14 @@
     touch(); var rb = b.closest(".revbar"), nx = rb.nextElementSibling; if (nx && nx.classList.contains("routebar")) nx.remove(); rb.outerHTML = reviewBar(h); renderFind();
   });
   function renderFind() {
-    var box = $("findBox"); box.hidden = !state.cards.length; if (box.hidden) return;
+    var box = $("findBox"); box.hidden = !state.cards.length || state.active === "docs"; if (box.hidden) return;
     var ppl = A.people(state.cards), q = $("search").value;
     var warn = ppl.filter(personWarnCount), todo = ppl.filter(function (h) { return !A.isReviewed(state.reviewed, h); });
-    $("findPills").innerHTML = [["all", "Todos", ppl.length], ["warn", "Com alertas", warn.length], ["todo", "Não conferidos", todo.length]].map(function (f) {
+    var source = $("area").querySelector("[data-view]"), ds = $("area").querySelector(".desig"), pd = $("pendBox").querySelector("details");
+    var total = ds ? (ds.querySelector("summary").textContent.match(/\((\d+)\)/) || [0, 0])[1] : 0;
+    var tool = function (key, text, on, disabled) { return '<button class="pill" type="button" data-tool="' + key + '" aria-expanded="' + !!on + '"' + (disabled ? " disabled" : "") + '>' + text + '</button>'; };
+    var tools = (state.active === "all" && source ? tool("cards", source.textContent, !!openAreas.all, source.disabled) : "") + tool("potentials", "✦ Potenciais (" + total + ")", ds && ds.open, !ds) + tool("pending", "Pendências", pd && pd.open, false);
+    $("findPills").innerHTML = tools + [["all", "Todos", ppl.length], ["warn", "Com alertas", warn.length], ["todo", "Não conferidos", todo.length]].map(function (f) {
       return '<button class="pill" type="button" data-find="' + f[0] + '" aria-pressed="' + (findFilter === f[0]) + '">' + f[1] + "<small>" + f[2] + "</small></button>";
     }).join("");
     $("searchClear").hidden = !q;
@@ -1497,7 +1523,16 @@
   }
   $("search").addEventListener("input", renderFind);
   $("searchClear").addEventListener("click", function () { $("search").value = ""; renderFind(); $("search").focus(); });
-  $("findPills").addEventListener("click", function (e) { var b = e.target.closest("[data-find]"); if (!b) return; findFilter = b.dataset.find; renderFind(); });
+  $("findPills").addEventListener("click", function (e) {
+    var t = e.target.closest("[data-tool]");
+    if (t) {
+      if (t.dataset.tool === "cards") { var v = $("area").querySelector("[data-view]"); if (v) v.click(); return; }
+      var box = t.dataset.tool === "potentials" ? $("area").querySelector(".desig") : $("pendBox").querySelector("details");
+      if (box) { box.open = !box.open; t.setAttribute("aria-expanded", String(box.open)); }
+      else if (t.dataset.tool === "pending") { $("pendBox").hidden = !$("pendBox").hidden; t.setAttribute("aria-expanded", String(!$("pendBox").hidden)); }
+      return;
+    }
+    var b = e.target.closest("[data-find]"); if (!b) return; findFilter = b.dataset.find; renderFind(); });
   $("searchOut").addEventListener("click", function (e) { var b = e.target.closest("[data-person]"); if (b) { lastList = null; navFrom(b, $("searchOut")); openPerson(b.dataset.person); } });
 
   // ---------- central de pendências: reúne os avisos que já existem, sem mudar nenhuma regra ----------
@@ -1562,7 +1597,7 @@
       (c.blank ? "<li><b>" + c.blank + "</b> com o mês em branco — não é possível confirmar pelo arquivo se não participou ou se faltou lançar</li>" : "") +
       (c.noCard ? "<li><b>" + c.noCard + "</b> sem cartão do ano de serviço deste mês</li>" : "") +
       "<li>S-21 de totais: " + yn(c.totals) + "</li><li>Assistência (S-88): " + yn(c.s88) + "</li></ul></div>";
-    box.innerHTML = '<details class="box fold covbox" data-fold="cov"' + (opened ? " open" : "") + "><summary><strong>Cobertura do período · " + ok + " de " + list.length + (list.length === 1 ? " mês" : " meses") + (ok < list.length ? " ⚠" : "") + "</strong></summary>" +
+    box.innerHTML = '<details class="box fold covbox" data-fold="cov"' + (opened ? " open" : "") + "><summary><strong>Período avaliado · " + esc(periodLabel()) + " · Cobertura do período · " + ok + " de " + list.length + (list.length === 1 ? " mês" : " meses") + (ok < list.length ? " ⚠" : "") + "</strong></summary>" +
       '<p class="muted small">Mostra o que os arquivos trazem em cada mês. Ter dados no mês não prova que todos relataram.</p>' +
       '<div class="pillrow covpills" role="group" aria-label="Meses do período">' + list.map(function (x) { return '<button class="pill' + (x.ok ? "" : " covmiss") + '" type="button" data-cov="' + x.month + '" aria-pressed="' + (x.month === covMonth) + '">' + esc(shortM(x.month)) + " " + (x.ok ? "✓" : "?") + "</button>"; }).join("") + "</div>" + det + "</details>";
   }
@@ -1715,7 +1750,7 @@
       if (t.id === "in") return '<button class="pill inpill" role="tab" data-tab="in" aria-selected="' + (state.active === "in") + '">Inativos<small>' + n + "</small></button>";
       return '<button class="pill" role="tab" data-tab="' + t.id + '" aria-selected="' + (t.id === state.active) + '">' + (state.done[t.id] ? '<i class="done" aria-label="analisado">✓</i>' : "") + esc(t.id === "rp" ? "Pioneiros reg." : t.name) + "<small>" + n + "</small></button>";
     }).join("") + '<button class="pill add" data-addgroup>+ Grupo</button>';
-    $("tabs").scrollLeft = left;
+    $("tabs").scrollLeft = left; syncGroupScroll();
   }
 
   function centerGroup() {
@@ -1724,6 +1759,14 @@
     var r = row.getBoundingClientRect(), b = active.getBoundingClientRect();
     row.scrollTo({ left: row.scrollLeft + b.left - r.left - (r.width - b.width) / 2, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
+  function syncGroupScroll() {
+    var row = $("tabs"), span = Math.max(0, row.scrollWidth - row.clientWidth);
+    $("groupScroll").value = span ? Math.round(row.scrollLeft / span * 1000) : 0;
+    $("groupScroll").disabled = !span;
+  }
+  $("tabs").addEventListener("scroll", syncGroupScroll);
+  window.addEventListener("resize", syncGroupScroll);
+  $("groupScroll").addEventListener("input", function () { var row = $("tabs"); row.scrollLeft = Number($("groupScroll").value) / 1000 * Math.max(0, row.scrollWidth - row.clientWidth); });
   function selectGroup(id) { state.active = id; render(); centerGroup(); }
   $("groupJump").addEventListener("click", function () {
     $("groupChoices").replaceChildren();
@@ -1751,6 +1794,7 @@
     renderTabs();
     var g = state.groups.filter(function (x) { return x.id === state.active; })[0];
     var docs = state.active === "docs";
+    $("area").before($("findBox"), $("pendBox"));
     $("area").innerHTML = docs ? docsHtml() : state.active === "all" ? allHtml() : areaHtml(state.active, g || null);
     $("noteBox").hidden = docs;
     openCards.forEach(function (id) { var d = document.querySelector('.card[data-id="' + id + '"]'); if (d) d.open = true; });
@@ -1759,7 +1803,20 @@
     renderExtras();
     renderGoals();
     renderNotes();
-    renderFind(); renderPend(); renderCoverage(); renderRoute(); renderRemind();
+    renderPend(); renderCoverage(); renderRoute(); renderRemind();
+    var current = $("area").querySelector(".area");
+    if (current) {
+      var at = current.querySelector(".areahead");
+      if (at) at.after($("findBox"), $("pendBox")); else current.prepend($("findBox"), $("pendBox"));
+      var dp = current.querySelector(".desig"); if (dp) { dp.classList.add("compactpanel"); $("pendBox").after(dp); }
+      var viewButton = current.querySelector("[data-view]"); if (viewButton && state.active === "all") viewButton.closest(".arow").hidden = true;
+    }
+    var pd = $("pendBox").querySelector("details"); if (pd) pd.classList.add("compactpanel");
+    $("pendBox").hidden = docs || !state.cards.length || (pd ? !pd.open : true);
+    if (pd) $("pendBox").hidden = docs || !state.cards.length;
+    $("covBox").hidden = docs;
+    $("noteBox").after($("routeBox")); $("routeBox").hidden = docs;
+    renderFind();
     var w = $("welcome"), empty = noData() && state.active !== "docs"; if (w) w.hidden = !empty; document.body.classList.toggle("anz-empty", empty);
   }
 
@@ -1783,6 +1840,7 @@
     }
     var b = e.target.closest("[data-tab]"); if (b) selectGroup(b.dataset.tab);
   });
+  $("summaryBox").addEventListener("click", function (e) { if (e.target.closest("[data-removegroup]")) { var b = $("area").querySelector("[data-delgroup]"); if (b) b.click(); } });
   $("rule").addEventListener("change", function (e) { state.studyRule = e.target.value; touch(); renderSummary(); });
   $("rpList").addEventListener("click", function (e) { var b = e.target.closest("[data-person]"); if (b) { lastList = null; navFrom(b, $("rpList")); openPerson(b.dataset.person); } });
   $("importData").addEventListener("click", function () { $("dataIn").click(); });

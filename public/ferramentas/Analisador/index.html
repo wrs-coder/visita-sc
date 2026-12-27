@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=44">
-<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=44">
+<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=45">
+<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=45">
 <link rel="stylesheet" href="/ferramentas/S21_Export/document-review.css?v=7">
 </head>
 <body>
@@ -43,6 +43,7 @@
     <div class="pillrow tabs" id="tabs" role="tablist" aria-label="Grupos"></div>
     <button class="pill groupjump" id="groupJump" type="button" aria-haspopup="dialog" aria-controls="groupDlg">Grupos ▾</button>
   </div>
+    <input id="groupScroll" class="groupscroll" type="range" min="0" max="1000" value="0" aria-label="Deslocar lista de grupos">
 </header>
 <div class="updbar" id="updBar" role="status" hidden><span id="updText"></span><button type="button" id="updGo">Atualizar</button></div>
 <button id="installBtn" class="installbtn" type="button" hidden>📲 Instalar Analisador no computador</button>
@@ -177,7 +178,7 @@
 
 <dialog id="sheet" aria-labelledby="sheetTitle">
   <div class="sheethead"><button class="x" id="sheetClose" aria-label="Fechar">✕</button><h3 id="sheetTitle"></h3><span id="sheetModes"></span>
-    <span class="sheettools" id="sheetTools" hidden><button class="navb" id="navPrev" type="button" aria-label="Cartão anterior">‹</button><span id="navPos" class="navpos"></span><button class="navb" id="navNext" type="button" aria-label="Próximo cartão">›</button><button class="navb alertb" id="alertBtn" type="button" aria-label="Adicionar alerta">⚠️</button></span></div>
+    <span class="sheettools" id="sheetTools" hidden><button class="back" id="personBack" type="button" hidden>‹ Voltar</button><button class="navb" id="navPrev" type="button" aria-label="Cartão anterior">‹</button><span id="navPos" class="navpos"></span><button class="navb" id="navNext" type="button" aria-label="Próximo cartão">›</button><button class="navb alertb" id="alertBtn" type="button" aria-label="Adicionar alerta">⚠️</button></span></div>
   <div class="sheettoast" id="sheetToast" role="status" hidden></div>
   <dialog class="alertdlg" id="alertDlg" aria-labelledby="alertTitle">
     <h4 id="alertTitle">🗣 Para os anciãos</h4>
@@ -203,18 +204,24 @@
 </dialog>
 
 <script src="/ferramentas/S21_Export/pdf-lib.min.js"></script>
-<script src="/ferramentas/S21_Export/converter.js?v=44"></script>
-<script src="/ferramentas/Analisador/qrcode.min.js?v=44"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=44"></script>
+<dialog class="menu" id="considerationDlg" aria-label="Consideração especial">
+  <div class="menuhead">Consideração especial</div>
+  <div id="considerationYears" class="considerationyears"></div>
+  <p class="muted small">Vale apenas para os anos marcados. Não altera horas nem totais.</p>
+  <div class="confirmbtns"><button class="soft" id="considerationCancel" type="button">Cancelar</button><button class="primary" id="considerationApply" type="button">Aplicar</button></div>
+</dialog>
+<script src="/ferramentas/S21_Export/converter.js?v=45"></script>
+<script src="/ferramentas/Analisador/qrcode.min.js?v=45"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=45"></script>
 <script src="/ferramentas/S21_Export/document-reader.js?v=8"></script>
 <script src="/ferramentas/S21_Export/document-review.js?v=7"></script>
-<script src="/ferramentas/Analisador/excel-special-reader.js?v=44"></script>
-<script src="/ferramentas/Analisador/s1-reader.js?v=44"></script>
-<script src="/ferramentas/Analisador/a2-reader.js?v=44"></script>
-<script src="/ferramentas/Analisador/app.js?v=44"></script>
+<script src="/ferramentas/Analisador/excel-special-reader.js?v=45"></script>
+<script src="/ferramentas/Analisador/s1-reader.js?v=45"></script>
+<script src="/ferramentas/Analisador/a2-reader.js?v=45"></script>
+<script src="/ferramentas/Analisador/app.js?v=45"></script>
 <script>
 (function(){ // guarda de versão: a página e os arquivos dela precisam ter o mesmo número; nunca apaga análises, só a cópia do programa
-  var BUILD=44, FLAG="analisador.fixTried", bar=document.getElementById("updBar"), txt=document.getElementById("updText"), go=document.getElementById("updGo"), info=document.getElementById("buildInfo");
+  var BUILD=45, FLAG="analisador.fixTried", bar=document.getElementById("updBar"), txt=document.getElementById("updText"), go=document.getElementById("updGo"), info=document.getElementById("buildInfo");
   function cssBuild(){ try{ return parseInt(getComputedStyle(document.documentElement).getPropertyValue("--an-build"),10)||0; }catch(e){ return 0; } }
   function mixed(){ return window.ANALISADOR_BUILD!==BUILD || !window.Analisador || window.Analisador.BUILD!==BUILD || cssBuild()!==BUILD; }
   function remote(){ // número publicado; espera no máximo 3 s e nunca trava nada

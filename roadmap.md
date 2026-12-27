@@ -366,3 +366,9 @@
 - [x] Entrada pelo usuário e “Esqueci minha senha” encontram o e-mail já confirmado.
 - [ ] Troca de e-mail das contas por nome de usuário: desligar “Secure email change” nas configurações de entrada (ação do Wanderson) e testar de novo.
 - [ ] Conferir no aparelho, com conta de ancião: Anotações sem ⚙, cartões novos do Meu Perfil e acesso guiado numa conta recém-criada.
+
+## Analisador — organização e cartão S-21 (27/12, aprovado)
+- [x] Um botão Consideração especial com escolha dos anos; confirmação Sim/Não; Verificar junto das setas e ‹ Voltar condicionado à lista.
+- [x] Ordem das faixas, resumo com pessoas, barra dos grupos, período/cobertura e roteiro abaixo das notas.
+- [x] Revisão 45 coordenada; 273 testes das ferramentas e 1.441 do projeto; celular/computador, atualização 44→45 e offline sem imagens. Rede com 7 s de atraso: abriu em 3,08 s.
+- [ ] Publicar o site para disponibilizar esta revisão (ação do Wanderson).

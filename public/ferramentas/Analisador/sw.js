@@ -1,24 +1,24 @@
 // Analisador — modo sem internet próprio (escopo só /ferramentas/Analisador/).
 // Independente do public/sw.js do app VisitaSC. Página: rede primeiro; arquivos: versão exata guardada, senão rede.
-const BUILD = 44;
+const BUILD = 45;
 const CACHE = "analisador-v" + BUILD;
 const PAGE = "/ferramentas/Analisador/";
 // Endereços exatamente como a página os pede. Arquivo com "?v=" muda de endereço a cada versão.
 const FILES = [
   PAGE,
-  "/ferramentas/S21_Export/style.css?v=44",
-  "/ferramentas/Analisador/style.css?v=44",
+  "/ferramentas/S21_Export/style.css?v=45",
+  "/ferramentas/Analisador/style.css?v=45",
   "/ferramentas/S21_Export/document-review.css?v=7",
   "/ferramentas/S21_Export/pdf-lib.min.js",
-  "/ferramentas/S21_Export/converter.js?v=44",
-  "/ferramentas/Analisador/qrcode.min.js?v=44",
-  "/ferramentas/Analisador/analyzer.js?v=44",
+  "/ferramentas/S21_Export/converter.js?v=45",
+  "/ferramentas/Analisador/qrcode.min.js?v=45",
+  "/ferramentas/Analisador/analyzer.js?v=45",
   "/ferramentas/S21_Export/document-reader.js?v=8",
   "/ferramentas/S21_Export/document-review.js?v=7",
-  "/ferramentas/Analisador/excel-special-reader.js?v=44",
-  "/ferramentas/Analisador/s1-reader.js?v=44",
-  "/ferramentas/Analisador/a2-reader.js?v=44",
-  "/ferramentas/Analisador/app.js?v=44",
+  "/ferramentas/Analisador/excel-special-reader.js?v=45",
+  "/ferramentas/Analisador/s1-reader.js?v=45",
+  "/ferramentas/Analisador/a2-reader.js?v=45",
+  "/ferramentas/Analisador/app.js?v=45",
   "/ferramentas/S21_Export/vendor/pdf.min.mjs",
   "/ferramentas/S21_Export/vendor/pdf.worker.min.mjs",
   "/ferramentas/S21_Export/vendor/jszip.min.js",
