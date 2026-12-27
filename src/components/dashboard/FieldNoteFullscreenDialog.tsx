@@ -2,12 +2,7 @@ import { FieldNoteInfoButton } from "@/components/notes/FieldNoteInfoButton";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileText, Plus, Minus, Loader2 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { OutlineFullscreenLayer } from "@/components/notes/OutlineFullscreenLayer";
 import { Button } from "@/components/ui/button";
 import { RichOutlineContent } from "@/lib/rich-content";
 import { OutlineTimer } from "@/components/notes/OutlineTimer";
@@ -47,6 +42,7 @@ const FS_STEP = 0.1;
  * - Conteúdo renderizado via RichOutlineContent (somente leitura) para que
  *   as citações bíblicas detectadas abram em popup (VerseLink).
  * - Controles de zoom de fonte (+/-), persistidos em localStorage.
+ * - Mesma camada de tela cheia da aba Esboços (OutlineFullscreenLayer).
  * - Atalho "Esc" fecha; botão dedicado abre a nota em modo esboço (edição
  *   completa) na rota /consideracoes-campo, sem perder o estado local.
  *
@@ -114,11 +110,6 @@ export function FieldNoteFullscreenDialog({
   }, [noteId]);
 
   const open = noteId != null;
-  useEffect(() => {
-    if (!open) return;
-    document.body.classList.add("outline-fs-open");
-    return () => document.body.classList.remove("outline-fs-open");
-  }, [open]);
 
   const showTimer = note != null && (note.type ?? "field_consideration") !== "talk_notes";
 
@@ -185,8 +176,8 @@ export function FieldNoteFullscreenDialog({
 
   const outlineControls = (
       <div className={`px-2 py-1 min-w-0 shrink-0 flex items-center gap-1 ${!showTimer ? "border-b pr-12" : ""}`}>
-        {hasInfo && <DialogTitle className="sr-only">{noteTitle}</DialogTitle>}
-        {!hasInfo && <DialogTitle className="text-sm font-semibold truncate flex-1 min-w-0 m-0">{noteTitle}</DialogTitle>}
+        {hasInfo && <h2 className="sr-only">{noteTitle}</h2>}
+        {!hasInfo && <h2 className="text-sm font-semibold truncate flex-1 min-w-0 m-0">{noteTitle}</h2>}
                     <Button
                       type="button"
                       variant="ghost"
@@ -216,32 +207,10 @@ export function FieldNoteFullscreenDialog({
       </div>
   );
 
+  // Mesma camada da aba Esboços: não é janela modal, então o balão de versículo rola normalmente.
+  if (!open) return null;
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="p-0 gap-0 max-w-[100vw] sm:max-w-[100vw] w-screen h-[100dvh] sm:h-[100dvh] flex flex-col rounded-none overflow-hidden bar-top bar-bottom safe-x-landscape"
-        onPointerDownOutside={(e) => {
-          // Não fechar o diálogo quando o usuário interage com o
-          // popover de versículos bíblicos (Radix portala para fora
-          // do DialogContent, então a interação é vista como "outside").
-          const target = e.target as HTMLElement | null;
-          if (target?.closest("[data-radix-popper-content-wrapper]")) {
-            e.preventDefault();
-          }
-        }}
-        onInteractOutside={(e) => {
-          const target = e.target as HTMLElement | null;
-          if (target?.closest("[data-radix-popper-content-wrapper]")) {
-            e.preventDefault();
-          }
-        }}
-        onFocusOutside={(e) => {
-          const target = e.target as HTMLElement | null;
-          if (target?.closest("[data-radix-popper-content-wrapper]")) {
-            e.preventDefault();
-          }
-        }}
-      >
+    <OutlineFullscreenLayer portal onClose={() => onOpenChange(false)}>
         {showTimer && note ? (
           <>
             <OutlineTimer outlineId={note.id} variant="fullscreen" outlineControls={outlineControls} />
@@ -257,11 +226,6 @@ export function FieldNoteFullscreenDialog({
 
 
 
-        <DialogDescription className="sr-only">
-          {t("dashboard.studyNotesOpenFullscreen", {
-            defaultValue: "Visualização em tela cheia",
-          })}
-        </DialogDescription>
 
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-6">
           {loading ? (
@@ -299,7 +263,6 @@ export function FieldNoteFullscreenDialog({
             </div>
           )}
         </div>
-      </DialogContent>
-    </Dialog>
+    </OutlineFullscreenLayer>
   );
 }

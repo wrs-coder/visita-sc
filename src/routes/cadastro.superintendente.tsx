@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import { isOrgEmail } from "@/lib/email-rules";
 import { toast } from "sonner";
 import { ShieldCheck, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { HowToGetCode } from "@/components/auth/HowToGetCode";
@@ -40,6 +41,7 @@ function Page() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isOrgEmail(form.email)) { toast.error(t("profile.emailOrgBlocked")); return; }
     setBusy(true);
     try {
       const res = await fn({ data: form });

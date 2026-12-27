@@ -34,7 +34,8 @@ type VisitRef = { id: string; title: string; congregation: string; startDate: st
 type Review = { request: VisitUpdateRequest; preview: VisitUpdateResult };
 type Step = { name: "idle" } | { name: "loading" } | { name: "ask"; visits: VisitRef[]; picked: Set<string> } | { name: "review"; items: Review[] } | { name: "done"; items: VisitUpdateResult[] };
 
-const hasEffect = (p: VisitUpdateResult) => p.shiftDays !== 0 || p.changes.length > 0 || p.discards.length > 0;
+// "pending" cobre o que precisa ser gravado sem aparecer em "Muda" (ex.: modelo ligado, campos vazios preenchidos).
+const hasEffect = (p: VisitUpdateResult) => p.shiftDays !== 0 || p.changes.length > 0 || p.discards.length > 0 || (p.pending ?? 0) > 0;
 
 export function VisitUpdateHost() {
   const { t, i18n } = useTranslation();
@@ -182,6 +183,9 @@ export function VisitUpdateHost() {
                     <p>{L("review.dates", "Nova data: {{range}}. Tudo o que está marcado acompanha a nova semana.", { range: weekRangeLabel(p.visit.newStartDate, p.visit.newEndDate, lang) })}</p>
                   )}
                   {!hasEffect(p) && <p className="text-muted-foreground">{L("review.nothing", "Nada muda nesta visita.")}</p>}
+                  {hasEffect(p) && p.shiftDays === 0 && p.changes.length === 0 && p.discards.length === 0 && (
+                    <p>{L("review.fillOnly", "O modelo será aplicado a esta visita e os campos vazios serão preenchidos.")}</p>
+                  )}
                   {p.changes.length > 0 && (
                     <div>
                       <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{L("review.changes", "Muda")}</div>

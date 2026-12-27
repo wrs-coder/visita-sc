@@ -1,4 +1,7 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { isOrgEmail } from "@/lib/email-rules";
+import { syncConfirmedEmail } from "@/lib/auth.functions";
+import { isOfflineMode } from "@/lib/connection-mode";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { isFirstRunPending, finishFirstRun } from "@/lib/first-run";
 import { CheckCircle2, Circle, ArrowRight } from "lucide-react";
@@ -95,6 +98,25 @@ function Page() {
   // Telefone do superintendente: vai nas confirmações por WhatsApp enviadas pelos anciãos.
   const [scPhone, setScPhone] = useState("");
   const [email, setEmail] = useState(user?.email ?? profile?.email ?? "");
+  const emailBlocked = isOrgEmail(email);
+  // E-mail pessoal já confirmado → gravado no cadastro, para "Esqueci minha senha" e a entrada pelo usuário o encontrarem.
+  // A chave inclui o e-mail da conta: ao voltar do link de confirmação, a conferência roda de novo.
+  const fnSyncEmail = useServerFn(syncConfirmedEmail);
+  useQuery({
+    queryKey: ["sync-confirmed-email", user?.id ?? "", user?.email ?? ""],
+    enabled: !!user && !isOfflineMode(),
+    staleTime: Infinity, retry: false,
+    queryFn: async () => {
+      try {
+        const r = await fnSyncEmail();
+        if (r.changed) await refresh();
+        return r.changed;
+      } catch (err) {
+        console.warn("[perfil] Conferência do e-mail confirmado adiada:", err);
+        return false;
+      }
+    },
+  });
   const [pwd, setPwd] = useState("");
   const [pwd2, setPwd2] = useState("");
   const [busyName, setBusyName] = useState(false);
@@ -310,6 +332,7 @@ function Page() {
 
   const saveEmail = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isOrgEmail(email)) { toast.error(t("profile.emailOrgBlocked")); return; }
     setBusyEmail(true);
     const { error } = await supabase.auth.updateUser({ email: email.trim() });
     setBusyEmail(false);
@@ -447,9 +470,11 @@ function Page() {
             <div className="space-y-1.5">
               <Label htmlFor="email">{t("profile.emailLabel")}</Label>
               <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("profile.emailPlaceholder")} />
-              <p className="text-xs text-muted-foreground">{t("profile.emailHelp")}</p>
+              {emailBlocked
+                ? <p role="alert" className="text-xs text-destructive">{t("profile.emailOrgBlocked")}</p>
+                : <p className="text-xs text-muted-foreground">{t("profile.emailHelp")}</p>}
             </div>
-            <Button type="submit" disabled={busyEmail || !email.trim()}>{t("profile.updateEmail")}</Button>
+            <Button type="submit" disabled={busyEmail || !email.trim() || emailBlocked}>{t("profile.updateEmail")}</Button>
           </form>
         </CardContent>
       </Card>

@@ -1,4 +1,10 @@
 # Roadmap
+## Visita SC — tela cheia única, e-mail de recuperação e modelo de Reuniões (27/12) — segue 7.1.0 (61)
+- [x] Tela cheia do Início usa a mesma camada da aba Esboços (base única); conferido a 393 px: abre sem janela modal, balão de fora rola, texto rola, zoom, um ✕ e Esc.
+- [x] E-mail: regra única @jwpub/@bethel no Meu Perfil, Esqueci minha senha, cadastro do superintendente e servidor; e-mail confirmado passa para o cadastro ao abrir Meu Perfil. Conferido a 393 px o bloqueio nas duas telas.
+- [x] Modelo de Reuniões e discursos: prévia lista as reuniões novas e a gravação ocorre sempre que há algo a criar; prévia do servidor rodada em modo leitura nas próximas visitas reais (visitas já iguais continuam "nada muda").
+- [ ] Não conferido na tela: tela cheia aberta pela aba Esboços depois da troca da base, balão com versículo real (o navegador de teste não tem Bíblia importada), confirmação de e-mail pelo link e recuperação de senha de ponta a ponta, e a gravação do modelo numa visita vazia (só leitura foi usada na conta real).
+- [ ] Wanderson: testar no aparelho e incluir no próximo pacote Android.
 ## Analisador — cartão compacto (26/12)
 - [x] Topo, meses/anos, notas e decisões compactos, sem alterar dados existentes.
 - [x] Celular 393×687/computador 1280×1800: edição e totais da tela, notas separadas, confirmação, consideração por ano, navegação, seletor de PDF, backup e reabertura offline; sem imagens. 268 testes aprovados.
@@ -10,7 +16,6 @@
 - [x] Conferido em 27/12, sem imagens e com dados fictícios: PDF dos grupos/pioneiros e Relatório PDF (só os dois contadores e a linha da pessoa marcada mudam; totais idênticos), envio sem fio real entre dois aparelhos simulados (marcas por ano e horas idênticas; código vale uma leitura) e atualização de instalações 42 e 43 para a 44 (sem cópia misturada, análise intacta, reabre sem internet).
 - [ ] Wanderson: testar em aparelho físico.
 - [ ] Aguardando decisão: recolocar "‹ Voltar" (e Expandir/Recolher todos) no cartão compacto do Analisador.
-- [ ] Aguardando decisão: Visita SC — modelo de Reuniões e discursos não preenche visita sem reuniões (prévia ignora linhas novas).
 ## Visita SC — gaveta em duas etapas e Término (22/12) — segue 7.1.0 (61)
 - [x] A seta abre primeiro os controles do esboço, depois os do cronômetro e então recolhe tudo; dois pontinhos indicam os níveis sem cobrir o texto.
 - [x] Faixas recolhidas não ocupam altura; (i) após aumentar a letra, único fechar superior, título sem repetição e escolha lembrada no aparelho.

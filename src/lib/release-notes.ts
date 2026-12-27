@@ -184,6 +184,20 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
           "O título quebra em quantas linhas precisar, pode ser formatado pela barra de ferramentas (tamanho, negrito, cor) e tem uma seta para recolher ou expandir.",
         ],
       },
+      {
+        title: "E-mail para recuperar a senha", audience: ["super", "elder"],
+        items: [
+          "Em Meu Perfil, use um e-mail pessoal: endereços @jwpub e @bethel não são aceitos, porque não recebem e-mails externos.",
+          "Depois de confirmar o e-mail pelo link recebido, “Esqueci minha senha” passa a encontrá-lo e envia o código de 6 dígitos.",
+        ],
+      },
+      {
+        title: "Tela cheia e modelo de Reuniões", audience: ["super"],
+        items: [
+          "Na tela cheia aberta pelo Início, o balão de versículo volta a rolar: ela agora é a mesma tela cheia da aba Esboços.",
+          "Ao escolher o modelo “Reuniões e discursos” numa visita ainda sem reuniões, os temas e horários são criados e aparecem no aviso antes de aplicar.",
+        ],
+      },
     ],
   },
   {

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { lookupRecoverableEmail } from "@/lib/auth.functions";
+import { isOrgEmail } from "@/lib/email-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,9 +34,11 @@ function ForgotPasswordPage() {
 
   const sendCode = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isOrgEmail(identifier)) { toast.error(t("profile.emailOrgBlocked")); return; }
     setBusy(true);
     try {
       const r = await lookupFn({ data: { identifier: identifier.trim() } });
+      if (!r.ok && r.reason === "org_email") { toast.error(t("profile.emailOrgBlocked")); return; }
       if (!r.ok) {
         setNoEmailAlert(true);
         return;

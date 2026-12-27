@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isOrgEmail, ORG_EMAIL_MESSAGE } from "@/lib/email-rules";
 
 // Código de cadastro de superintendente — lido APENAS do secret em runtime.
 // Sem fallback hardcoded: se o secret não estiver configurado, o cadastro
@@ -27,7 +28,7 @@ export const registerSuperintendent = createServerFn({ method: "POST" })
     z
       .object({
         fullName: z.string().trim().min(2).max(120),
-        email: z.string().trim().email().max(200),
+        email: z.string().trim().email().max(200).refine((v) => !isOrgEmail(v), { message: ORG_EMAIL_MESSAGE }),
         password: z.string().min(6).max(100),
         code: z.string().trim().min(1),
         circuit: z.string().trim().max(60).optional(),
@@ -100,7 +101,7 @@ export const registerElderByPhone = createServerFn({ method: "POST" })
       .object({
         fullName: z.string().trim().min(2).max(120),
         phone: z.string().trim().min(8).max(20),
-        email: z.string().trim().email().max(200),
+        email: z.string().trim().email().max(200).refine((v) => !isOrgEmail(v), { message: ORG_EMAIL_MESSAGE }),
         password: z.string().min(6).max(100),
         inviteCode: z.string().trim().min(4).max(20),
         position: z.enum(ELDER_REGISTERABLE_POSITIONS),
@@ -619,6 +620,7 @@ export const lookupRecoverableEmail = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const id = data.identifier.trim();
     let email: string | null = null;
+    if (isOrgEmail(id)) return { ok: false as const, reason: "org_email" as const };
     if (id.includes("@")) {
       const { data: row } = await supabaseAdmin
         .from("profiles")
@@ -634,10 +636,29 @@ export const lookupRecoverableEmail = createServerFn({ method: "POST" })
         email = row2?.email ?? null;
       }
     }
-    if (!email || SYNTHETIC_EMAIL_REGEX.test(email)) {
+    if (!email || SYNTHETIC_EMAIL_REGEX.test(email) || isOrgEmail(email)) {
       return { ok: false as const, reason: "no_email" as const };
     }
     return { ok: true as const, email };
+  });
+
+/**
+ * Grava no cadastro o e-mail pessoal que o próprio usuário já confirmou na autenticação.
+ * Sem isso, "Esqueci minha senha" e a entrada pelo nome de usuário não encontram o endereço novo.
+ * Nunca grava endereços internos (@visita-sc.local) nem organizacionais.
+ */
+export const syncConfirmedEmail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: found, error } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+    if (error || !found.user) return { ok: false as const, changed: false };
+    const email = (found.user.email ?? "").trim().toLowerCase();
+    if (!email || !found.user.email_confirmed_at || SYNTHETIC_EMAIL_REGEX.test(email) || isOrgEmail(email)) return { ok: true as const, changed: false };
+    const { data: row } = await supabaseAdmin.from("profiles").select("email").eq("id", context.userId).maybeSingle();
+    if (!row || (row.email ?? "").trim().toLowerCase() === email) return { ok: true as const, changed: false };
+    const { error: upErr } = await supabaseAdmin.from("profiles").update({ email }).eq("id", context.userId);
+    if (upErr) { console.error("[syncConfirmedEmail] Erro ao gravar o e-mail:", upErr.message); return { ok: false as const, changed: false }; }
+    return { ok: true as const, changed: true };
   });
 
 /** Descobre para qual cadastro o código leva, sem nunca devolver o código nem expor dados. */

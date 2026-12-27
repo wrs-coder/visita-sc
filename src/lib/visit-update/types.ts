@@ -23,5 +23,7 @@ export interface VisitUpdateResult {
   changes: PlanItem[];
   discards: PlanItem[];
   kept: number;
+  /** Gravações necessárias mesmo sem linha visível em "Muda": modelo ligado à visita, campos vazios preenchidos. */
+  pending: number;
   filled: FilledItem[];
 }
