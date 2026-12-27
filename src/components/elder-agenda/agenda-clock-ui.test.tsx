@@ -228,14 +228,14 @@ describe("tela cheia: recolher só a parte dos tópicos", () => {
     expect(compact()).toBeNull();
     expect(q('[data-testid="agenda-clock-time"]')!.className).toContain("text-timer-over");
   });
-  it("aberto à mão recolhe sozinho depois de 30 s; › na linha recolhida passa ao próximo", async () => {
+  it("aberto à mão recolhe sozinho depois de 10 s; › na linha recolhida passa ao próximo", async () => {
     await render(<AgendaTopicRow visitId="v1" list={list} force fullscreen />);
     await click(byLabel("Iniciar tempo do tópico"));
     await click(byLabel("Expandir o tópico"));
     expect(compact()).toBeNull();
-    await act(async () => { vi.advanceTimersByTime(29_000); });
+    await act(async () => { vi.advanceTimersByTime(9_999); });
     expect(compact()).toBeNull();
-    await act(async () => { vi.advanceTimersByTime(2_000); });
+    await act(async () => { vi.advanceTimersByTime(1); });
     expect(compact()).not.toBeNull();
     await click(compact()!.querySelector<HTMLElement>('[aria-label="Próximo tópico"]'));
     expect(compact()!.textContent).toContain("2. Cartas");

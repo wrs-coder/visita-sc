@@ -55,7 +55,7 @@ export const warnAtSec = (planSec: number): number => (planSec >= 240 ? 120 : pl
 /** Últimos segundos do tópico: a parte dos tópicos abre sozinha na tela cheia. */
 export const AUTO_OPEN_SEC = 30;
 /** Depois de aberta à mão, a parte dos tópicos recolhe sozinha passado este tempo. */
-export const AUTO_CLOSE_MS = 30_000;
+export const AUTO_CLOSE_MS = 10_000;
 
 /** Cor do tempo: verde, âmbar perto do fim (warnAtSec), vermelho só ao passar. */
 export function timeLevel(planSec: number, usedSec: number, running: boolean): string {

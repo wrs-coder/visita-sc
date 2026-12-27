@@ -110,6 +110,7 @@ const RAW_TOPICS: HelpTopic[] = [
       { before: "Com ", labelKey: "agendaClock.send", after: " ligado, os anciãos com a Pauta aberta e internet acompanham o seu relógio, sem poder comandar. Sem sinal, cada aparelho continua contando sozinho." },
       { before: "Com ", labelKey: "agendaClock.autoNext", after: " ligado, marcar o tópico atual como tratado no Roteiro passa o relógio para o próximo." },
       { before: "Na Tela cheia, se o relógio ficar parado por 1 minuto aparece ", labelKey: "agendaClock.forgotTitle", after: " com as opções de iniciar agora ou descontar o tempo já passado." },
+      { before: "Na Tela cheia, a parte dos tópicos recolhe sozinha ao dar play e reabre nos últimos 30 segundos. Ao abrir com ", labelKey: "agendaClock.expandTopic", after: ", ela recolhe de novo após 10 segundos; o tempo geral fica sempre visível." },
       { before: "Toque no “?” ao lado de “Tela cheia” para ", labelKey: "agendaGuide.redo", after: ": três passos sobre anexar, importar do Analisador e enviar aos anciãos." },
       { before: "Em Leitura e Tela cheia, toque em ", labelKey: "agendaPresentation.attachments", after: " para expandir ou recolher a lista. O número indica quantos anexos existem naquele cartão. Toque no nome para abrir; fechar ou minimizar mantém a pauta no ponto onde estava." },
       { before: "Em “Informações adicionais dos anciãos”, cada item do checklist é respondido com Sim, Não ou Em parte." },
