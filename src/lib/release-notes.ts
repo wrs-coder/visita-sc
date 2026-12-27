@@ -104,7 +104,7 @@ const OLD_SECTIONS: ReleaseSection[] = [
   },
 ];
 
-export const RELEASE_NOTES_VERSION = "7.1.0";
+export const RELEASE_NOTES_VERSION = "7.2.0";
 
 /**
  * Aviso automático "O que há de novo", respeitando o público da versão atual.
@@ -114,6 +114,113 @@ export const RELEASE_NOTES_VERSION = "7.1.0";
 export const WHATS_NEW_AUTO_SHOW = true;
 
 export const RELEASE_HISTORY: ReleaseEntry[] = [
+  {
+    version: "7.2.0",
+    subtitle: "Pauta com relógio único, e-mail de recuperação, lembretes do casal e acessos guiados.",
+    sections: [
+      {
+        title: "E-mail para recuperar a senha", audience: ["super", "elder"],
+        items: [
+          "Em Meu Perfil, use um e-mail pessoal: endereços @jwpub e @bethel não são aceitos, porque não recebem e-mails externos.",
+          "Depois de confirmar o e-mail pelo link recebido, “Esqueci minha senha” passa a encontrá-lo e envia o código de 6 dígitos.",
+          "No cadastro do ancião há o campo “E-mail pessoal (opcional)”: quem preenche já pode recuperar a senha sozinho; quem deixa em branco entra como antes.",
+          "O link de confirmação abre a tela de entrada com o aviso “E-mail confirmado!”; ao entrar, o e-mail é gravado sozinho.",
+        ],
+      },
+      {
+        title: "Tela cheia e modelo de Reuniões", audience: ["super"],
+        items: [
+          "Na tela cheia aberta pelo Início, o balão de versículo volta a rolar: ela agora é a mesma tela cheia da aba Esboços.",
+          "Ao escolher o modelo “Reuniões e discursos” numa visita ainda sem reuniões, os temas e horários são criados e aparecem no aviso antes de aplicar.",
+        ],
+      },
+      {
+        title: "Guia inteligente em Meu Perfil", audience: ["elder"],
+        items: [
+          "O guia leva a conta da comissão direto ao que falta: nome completo ou e-mail pessoal. Com os dois preenchidos, não abre sozinho; o endereço interno automático não conta como e-mail pessoal.",
+          "Depois de salvar o que faltava em Meu Perfil, segue para o Programa da visita. O e-mail continua opcional; é possível pular e refazer o guia pela Ajuda.",
+        ],
+      },
+      {
+        title: "Relógio único na Pauta", audience: ["super", "elder"],
+        items: [
+          "A Pauta agora tem um só relógio, guiado pelos tópicos. No topo, a faixa “Reunião” mostra o tempo total, a hora de início, o fim previsto e o atraso ou adiantamento.",
+          "O tempo total começa no primeiro play e soma só os tópicos marcados em “Tempos dos tópicos”.",
+          "Toque no tempo para alternar entre regressiva (“faltam”) e cronômetro. A cor muda no último minuto e ao passar do tempo.",
+          "Na engrenagem do relógio, escolha Fixo ou Flutuante, as cores, o tamanho e o som ao fim de cada tópico. As escolhas ficam só no aparelho.",
+        ],
+      },
+      {
+        title: "Pausar ou encerrar a reunião", audience: ["super"],
+        items: [
+          "Ao lado do tempo total há os botões de pausar e de encerrar a reunião, os dois com confirmação. A pausa não conta como atraso.",
+          "Ao retomar, o fim previsto é recalculado pelo que falta: o horário antigo aparece riscado e o novo ao lado. Depois de encerrar, o resumo fica na tela até você tocar em “Zerar”.",
+        ],
+      },
+      {
+        title: "Tópico “Esboço da reunião”", audience: ["super"],
+        items: [
+          "Em Montar, “Esboço da reunião” cria um tópico com o tema e as observações da aba Reunião › Anciãos e Servos. O texto continua editável e “Puxar da aba Reunião” atualiza quando quiser.",
+          "Esse tópico fica fora do relógio e do tempo total, mas aparece na pauta e soma nos horários e no PDF.",
+        ],
+      },
+      {
+        title: "Lembretes de companhia do casal", audience: ["super", "wife"],
+        items: [
+          "Em “Lembretes de eventos”, cada um é avisado das suas companhias. A chave em “Companhia” escolhe receber também as do cônjuge; ela começa desligada.",
+          "Companhia sem indicação de quem é acompanhado continua avisando os dois.",
+        ],
+      },
+      {
+        title: "Relógio da reunião para todos", audience: ["super"],
+        items: [
+          "Com “Enviar aos anciãos” ligado, quem estiver com a Pauta aberta e com internet acompanha o seu relógio. Só você comanda; sem sinal, cada aparelho continua contando sozinho.",
+          "Marcar o tópico atual como tratado passa o relógio para o próximo, e a tela fica acesa enquanto o tempo conta. Na tela cheia, o aplicativo lembra se você esquecer de iniciar.",
+          "No Resumo da Semana, a aba Pauta mostra os botões dos anciãos, como “Inserir informações sobre o assunto”, em demonstração.",
+        ],
+      },
+      {
+        title: "Acesso guiado da Pauta", audience: ["super", "elder"],
+        items: [
+          "Na primeira vez que abrir a Pauta, o aplicativo mostra em poucos passos os anexos, os dados vindos do Analisador e onde inserir informações. Toque no “?” da Pauta para ver de novo.",
+        ],
+      },
+      {
+        title: "Convite para importar a Bíblia", audience: ["super", "elder"],
+        items: [
+          "Ao abrir Esboços sem Bíblia no aparelho, um aviso explica como baixar a Tradução do Novo Mundo em EPUB (não é o arquivo JWPUB) e abre a importação de sempre.",
+          "“Farei o download da Bíblia” abre o site e o aviso volta na próxima vez; “Usarei sem a Bíblia” não avisa mais; o ✕ lembra só no dia seguinte.",
+        ],
+      },
+      {
+        title: "Anotações mais limpas", audience: ["elder"],
+        items: [
+          "O botão de configurações saiu das Anotações da conta: as pastas continuam na própria linha, com + e ⋯.",
+          "A Bíblia e o “Backup e Dados das anotações” agora ficam em Meu Perfil.",
+        ],
+      },
+      {
+        title: "Avisos no seu idioma", audience: ["super", "elder", "wife"],
+        items: [
+          "Os avisos de erro aparecem no idioma escolhido no aplicativo, em frases simples, sem textos técnicos em inglês.",
+        ],
+      },
+      {
+        title: "Títulos dos cartões importados", audience: ["super"],
+        items: [
+          "Em Montar, os cartões do Analisador mostram o título real, como Resumo dos grupos e Progresso das visitas, facilitando organizar a ordem.",
+          "Edite o Título na pauta durante a importação ou pelo lápis em Preparar e Montar, sem alterar os dados. Os anciãos recebem o título depois de enviar a pauta.",
+        ],
+      },
+      {
+        title: "Acessos guiados nas telas", audience: ["super", "elder", "wife"],
+        items: [
+          "Guias no Início, no Painel dos anciãos por código e em Esboços/Estudo/Caderno aparecem uma vez por aparelho, com passos conforme o seu acesso.",
+          "É possível pular e rever em Ajuda → Rever os guias das telas. No acesso por código, use o menu ⋮ → Ver o acesso guiado.",
+        ],
+      },
+    ],
+  },
   {
     version: "7.1.0",
     subtitle: "Confirmação por WhatsApp, acesso dos anciãos identificado e título das Anotações.",
@@ -182,93 +289,6 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         title: "Título das Anotações", audience: ["super", "elder", "wife"],
         items: [
           "O título quebra em quantas linhas precisar, pode ser formatado pela barra de ferramentas (tamanho, negrito, cor) e tem uma seta para recolher ou expandir.",
-        ],
-      },
-      {
-        title: "E-mail para recuperar a senha", audience: ["super", "elder"],
-        items: [
-          "Em Meu Perfil, use um e-mail pessoal: endereços @jwpub e @bethel não são aceitos, porque não recebem e-mails externos.",
-          "Depois de confirmar o e-mail pelo link recebido, “Esqueci minha senha” passa a encontrá-lo e envia o código de 6 dígitos.",
-          "No cadastro do ancião há o campo “E-mail pessoal (opcional)”: quem preenche já pode recuperar a senha sozinho; quem deixa em branco entra como antes.",
-          "O link de confirmação abre a tela de entrada com o aviso “E-mail confirmado!”; ao entrar, o e-mail é gravado sozinho.",
-        ],
-      },
-      {
-        title: "Tela cheia e modelo de Reuniões", audience: ["super"],
-        items: [
-          "Na tela cheia aberta pelo Início, o balão de versículo volta a rolar: ela agora é a mesma tela cheia da aba Esboços.",
-          "Ao escolher o modelo “Reuniões e discursos” numa visita ainda sem reuniões, os temas e horários são criados e aparecem no aviso antes de aplicar.",
-        ],
-      },
-      {
-        title: "Primeiro acesso guiado", audience: ["elder"],
-        items: [
-          "Ao criar a conta, o aplicativo abre Meu Perfil e conduz em 3 passos: nome completo, e-mail pessoal para recuperar a senha e as abas do Programa da visita, cada uma explicada em uma frase.",
-          "Dá para pular a qualquer momento e repetir depois em Ajuda → “Refazer o acesso guiado”.",
-        ],
-      },
-      {
-        title: "Relógio único na Pauta", audience: ["super", "elder"],
-        items: [
-          "A Pauta agora tem um só relógio, guiado pelos tópicos. No topo, a faixa “Reunião” mostra o tempo total, a hora de início, o fim previsto e o atraso ou adiantamento.",
-          "O tempo total começa no primeiro play e soma só os tópicos marcados em “Tempos dos tópicos”.",
-          "Toque no tempo para alternar entre regressiva (“faltam”) e cronômetro. A cor muda no último minuto e ao passar do tempo.",
-          "Na engrenagem do relógio, escolha Fixo ou Flutuante, as cores, o tamanho e o som ao fim de cada tópico. As escolhas ficam só no aparelho.",
-        ],
-      },
-      {
-        title: "Pausar ou encerrar a reunião", audience: ["super"],
-        items: [
-          "Ao lado do tempo total há os botões de pausar e de encerrar a reunião, os dois com confirmação. A pausa não conta como atraso.",
-          "Ao retomar, o fim previsto é recalculado pelo que falta: o horário antigo aparece riscado e o novo ao lado. Depois de encerrar, o resumo fica na tela até você tocar em “Zerar”.",
-        ],
-      },
-      {
-        title: "Tópico “Esboço da reunião”", audience: ["super"],
-        items: [
-          "Em Montar, “Esboço da reunião” cria um tópico com o tema e as observações da aba Reunião › Anciãos e Servos. O texto continua editável e “Puxar da aba Reunião” atualiza quando quiser.",
-          "Esse tópico fica fora do relógio e do tempo total, mas aparece na pauta e soma nos horários e no PDF.",
-        ],
-      },
-      {
-        title: "Lembretes de companhia do casal", audience: ["super", "wife"],
-        items: [
-          "Em “Lembretes de eventos”, cada um é avisado das suas companhias. A chave em “Companhia” escolhe receber também as do cônjuge; ela começa desligada.",
-          "Companhia sem indicação de quem é acompanhado continua avisando os dois.",
-        ],
-      },
-      {
-        title: "Relógio da reunião para todos", audience: ["super"],
-        items: [
-          "Com “Enviar aos anciãos” ligado, quem estiver com a Pauta aberta e com internet acompanha o seu relógio. Só você comanda; sem sinal, cada aparelho continua contando sozinho.",
-          "Marcar o tópico atual como tratado passa o relógio para o próximo, e a tela fica acesa enquanto o tempo conta. Na tela cheia, o aplicativo lembra se você esquecer de iniciar.",
-          "No Resumo da Semana, a aba Pauta mostra os botões dos anciãos, como “Inserir informações sobre o assunto”, em demonstração.",
-        ],
-      },
-      {
-        title: "Acesso guiado da Pauta", audience: ["super", "elder"],
-        items: [
-          "Na primeira vez que abrir a Pauta, o aplicativo mostra em poucos passos os anexos, os dados vindos do Analisador e onde inserir informações. Toque no “?” da Pauta para ver de novo.",
-        ],
-      },
-      {
-        title: "Convite para importar a Bíblia", audience: ["super", "elder"],
-        items: [
-          "Ao abrir Esboços sem Bíblia no aparelho, um aviso explica como baixar a Tradução do Novo Mundo em EPUB (não é o arquivo JWPUB) e abre a importação de sempre.",
-          "“Farei o download da Bíblia” abre o site e o aviso volta na próxima vez; “Usarei sem a Bíblia” não avisa mais; o ✕ lembra só no dia seguinte.",
-        ],
-      },
-      {
-        title: "Anotações mais limpas", audience: ["elder"],
-        items: [
-          "O botão de configurações saiu das Anotações da conta: as pastas continuam na própria linha, com + e ⋯.",
-          "A Bíblia e o “Backup e Dados das anotações” agora ficam em Meu Perfil.",
-        ],
-      },
-      {
-        title: "Avisos no seu idioma", audience: ["super", "elder", "wife"],
-        items: [
-          "Os avisos de erro aparecem no idioma escolhido no aplicativo, em frases simples, sem textos técnicos em inglês.",
         ],
       },
     ],
