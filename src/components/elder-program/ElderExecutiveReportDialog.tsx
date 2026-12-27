@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -192,7 +193,7 @@ export function ElderExecutiveReportDialog({
       toast.success("Relatório gerado");
       onOpenChange(false);
     } catch (e) {
-      toast.error("Falha ao gerar PDF", { description: (e as Error).message });
+      toast.error("Falha ao gerar PDF", { description: describeError(e) });
     } finally {
       setBusy(false);
     }

@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { VisitDayPills, useVisitDay } from "@/components/visit-week/VisitDayPills";
 import { ModalityOtherPicker } from "@/components/ModalityOtherPicker";
 import { useState as useStateFM, useEffect as useEffectFM } from "react";
@@ -94,19 +95,19 @@ export function FieldMeetingsPanel() {
     setRows((r) => r.map((x) => (x.id === id ? { ...x, ...patch } : x)));
     const { error, queued } = await offlineUpdate("field_meetings", patch, { id });
     setSavingId(null);
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
     else if (queued) toast.success(t("common.savedOffline"));
   }, [t]);
 
   const add = async (date: string, period: string) => {
     if (!visit) return;
     const { error } = await offlineInsert("field_meetings", { visit_id: visit.id, event_date: date, period });
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
   };
 
   const remove = async (id: string) => {
     const { error } = await offlineDelete("field_meetings", { id });
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
   };
 
   const dayKeys = visit ? eachDayOfInterval({ start: parseISO(visit.start_date), end: parseISO(visit.end_date) }).map((d) => format(d, "yyyy-MM-dd")) : [];

@@ -22,6 +22,20 @@ export interface Op { table: string; kind: "insert" | "update" | "delete"; id?: 
 export interface FilledItem { area: Area; date?: string | null; slot?: string | null; fields: Array<{ key: string; value: string }> }
 export interface AreaPlan { changes: PlanItem[]; discards: PlanItem[]; kept: number; ops: Op[] }
 
+/** Gravações que de fato levam algo à visita (uma linha nova só com o id da visita não conta). */
+export function effectiveOps(ops: Op[]): number {
+  return ops.filter((o) => o.kind !== "insert" || Object.keys(o.values ?? {}).some((k) => k !== "visit_id")).length;
+}
+/** Informações adicionais e horários do modelo dos anciãos diferem do que a visita tem? */
+export function elderExtrasDiffer(
+  tpl: { sections: Array<{ section: string; additional_info: string | null }>; slots: Array<{ label: string }> },
+  cur: { sections: Array<{ section: string; additional_info: string | null }>; slots: Array<{ label: string }> },
+): boolean {
+  const info = (list: Array<{ section: string; additional_info: string | null }>, sec: string) => (list.find((r) => r.section === sec)?.additional_info ?? "").trim();
+  if (ELDER_SECTIONS.some((sec) => info(tpl.sections, sec) !== info(cur.sections, sec))) return true;
+  return tpl.slots.map((x) => x.label.trim()).join("\u0001") !== cur.slots.map((x) => x.label.trim()).join("\u0001");
+}
+
 export const emptyPlan = (): AreaPlan => ({ changes: [], discards: [], kept: 0, ops: [] });
 export function mergePlans(plans: AreaPlan[]): AreaPlan {
   const out = emptyPlan();
@@ -328,7 +342,12 @@ export function planMeetings(visitId: string, start: string, end: string, rows: 
       const v = keepOr(row?.[col], next, plan);
       if (isBlank(row?.[col]) && v) patch[col] = v;
     }
-    if (!row) { plan.ops.push({ table, kind: "insert", values: { visit_id: visitId, ...patch } }); return; }
+    if (!row) {
+      // Reunião que ainda não existe na visita: aparece na prévia como nova, para a gravação nunca ser pulada.
+      if (Object.keys(patch).length) plan.changes.push({ area: "meeting", slot, what: "rowNew", value: orNull(patch["service_talk_theme"] ?? patch["public_talk_theme"] ?? patch["talk_theme_title"] ?? patch["theme"]) });
+      plan.ops.push({ table, kind: "insert", values: { visit_id: visitId, ...patch } });
+      return;
+    }
     if (Object.keys(patch).length) plan.ops.push({ table, kind: "update", id: row.id, values: patch });
   };
   const mid = tpl.midweek ?? {};

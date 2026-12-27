@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { appConfirm, appPrompt } from "@/components/ui/app-dialogs";
 import { htmlToDocx, folderToDocxZip, safeFileName } from "@/lib/docx-export";
 // Seções Anotações e Estudo Pessoal da esposa, com Modo Foco e gaveta.
@@ -102,7 +103,9 @@ export const LAST_BACKUP_KEY = "guestWs.lastBackup";
 export const WS_FLUSH_EVENT = "guestws:flush";
 export const WS_RELOAD_EVENT = "guestws:reload";
 
-export function GuestWorkspace({ section, storageKey, fixedStudyTab, hideDataTools }: {
+export function GuestWorkspace({ section, storageKey, fixedStudyTab, hideDataTools, hideSettings }: {
+  /** Comissão de serviço: sem o botão de configurações; Bíblia e Backup ficam em Meu Perfil e as pastas na própria linha. */
+  hideSettings?: boolean;
   /** Backup e Importar Bíblia ficam no menu do topo (acesso por código); a gaveta mostra só pastas e aparência. */
   hideDataTools?: boolean;
   section: "notes" | "study" | "outlines";
@@ -216,7 +219,7 @@ export function GuestWorkspace({ section, storageKey, fixedStudyTab, hideDataToo
     try {
       const blob = await folderToDocxZip(items.map((i) => ({ path: [f.name], title: i.title || "Anotação", html: toNoteHtml(i.body) })));
       await saveBlob(blob, { filename: `${safeFileName(f.name, "pasta")}.zip`, mimeType: "application/zip" });
-    } catch (e) { toast.error(String(e instanceof Error ? e.message : e)); }
+    } catch (e) { toast.error(describeError(e)); }
   };
   const deleteFolder = async (id: string) => {
     if (!await appConfirm(t("guestWs.confirmDeleteFolder", { defaultValue: "Apagar a pasta? As anotações continuam, sem pasta." }))) return;
@@ -249,9 +252,9 @@ export function GuestWorkspace({ section, storageKey, fixedStudyTab, hideDataToo
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium"><Smartphone className="h-3 w-3" aria-hidden />{t("guestWs.onDevice", { defaultValue: "No aparelho" })}</span>
           </h2>
         ) : <h2 className="flex-1 text-sm font-semibold text-muted-foreground">{t("guestWs.notes", { defaultValue: "Anotações" })}</h2>}
-        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full" aria-label={t("guestWs.drawer", { defaultValue: "Pastas e configurações" })} onClick={() => setSheet(true)}>
+        {hideSettings ? null : <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full" aria-label={t("guestWs.drawer", { defaultValue: "Pastas e configurações" })} onClick={() => setSheet(true)}>
           <Settings2 className="h-4 w-4" />
-        </Button>
+        </Button>}
       </div>
 
       {(() => { const block = (<div className="space-y-3">

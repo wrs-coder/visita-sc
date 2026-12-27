@@ -5,6 +5,7 @@
 // Não altera dados da visita — é só um aviso. Para aplicar a atualização,
 // o usuário usa o botão "Aplicar modelo" que já existe em cada aba.
 
+import { describeError } from "@/lib/error-messages";
 import { reviewVisitUpdate } from "@/components/visit-update/VisitUpdateHost";
 import { setVisibleInterval } from "@/lib/visible-interval";
 import { useCallback, useEffect, useState } from "react";
@@ -80,7 +81,7 @@ export function TemplateUpdatesBadge({ congregationId }: Props) {
       if (r.ok) setItems(r.items);
       else toast.error("Falha ao carregar atualizações", { description: r.error });
     } catch (err) {
-      toast.error("Falha ao carregar atualizações", { description: (err as Error).message });
+      toast.error("Falha ao carregar atualizações", { description: describeError(err) });
     } finally {
       setLoading(false);
     }
@@ -96,7 +97,7 @@ export function TemplateUpdatesBadge({ congregationId }: Props) {
         toast.error("Falha ao dispensar", { description: r.error });
       }
     } catch (err) {
-      toast.error("Falha ao dispensar", { description: (err as Error).message });
+      toast.error("Falha ao dispensar", { description: describeError(err) });
     }
   };
 
@@ -110,7 +111,7 @@ export function TemplateUpdatesBadge({ congregationId }: Props) {
         toast.error("Falha ao dispensar", { description: r.error });
       }
     } catch (err) {
-      toast.error("Falha ao dispensar", { description: (err as Error).message });
+      toast.error("Falha ao dispensar", { description: describeError(err) });
     }
   };
 
@@ -123,7 +124,7 @@ export function TemplateUpdatesBadge({ congregationId }: Props) {
         toast.error("Falha ao baixar backup", { description: r.error });
       }
     } catch (err) {
-      toast.error("Falha ao baixar backup", { description: (err as Error).message });
+      toast.error("Falha ao baixar backup", { description: describeError(err) });
     }
   };
 

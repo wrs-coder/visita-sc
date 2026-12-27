@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, diffDays, planChecklist, planElderProgram, planFieldMeetings, planMeetings, planProgram, shiftRows, type Row } from "./plan";
+import { addDays, diffDays, effectiveOps, elderExtrasDiffer, planChecklist, planElderProgram, planFieldMeetings, planMeetings, planProgram, shiftRows, type Row } from "./plan";
 
 const V = "visit-1";
 const START = "2026-12-22"; // terça
@@ -95,6 +95,41 @@ describe("atualização da visita pelo modelo — reuniões, checklist e ancião
     const op = p.ops.find((o) => o.table === "midweek_meetings");
     expect(op).toEqual({ table: "midweek_meetings", kind: "update", id: "mw", values: { service_talk_theme: "Novo", closing_prayer: "Paulo" } });
     expect(p.kept).toBe(1);
+  });
+
+  it("reuniões: visita ainda sem reuniões recebe o modelo e a prévia mostra o que será criado", () => {
+    const rows = { midweek: null, weekend: null, pioneer: null, elders: null };
+    const p = planMeetings(V, START, "2026-12-27", rows, {
+      themes: ["Discurso A", "Discurso B"], publicTalkTheme: "Tema público", midweek: { service_talk_theme: "Tema de serviço", chairman: "Carlos" },
+      pioneer: { theme: "Pioneiros", weekday: 5, meeting_time: "10:30" }, elders: { theme: "Anciãos" },
+    });
+    expect(p.changes.map((c) => `${c.slot}:${c.what}:${c.value}`)).toEqual(["midweek:rowNew:Tema de serviço", "weekend:rowNew:Tema público", "pioneer:rowNew:Pioneiros", "elders:rowNew:Anciãos"]);
+    expect(p.ops.map((o) => `${o.kind}:${o.table}`)).toEqual(["insert:midweek_meetings", "insert:weekend_meetings", "insert:pioneer_meetings", "insert:elders_servants_meetings"]);
+    expect(p.ops[0]?.values).toMatchObject({ visit_id: V, service_talk_theme: "Tema de serviço", chairman: "Carlos" });
+    expect(p.ops[1]?.values).toMatchObject({ public_talk_theme: "Tema público", talk_theme_title: "Discurso A" });
+    expect(typeof p.ops[2]?.values?.["meeting_at"]).toBe("string");
+    expect(p.discards).toEqual([]);
+    expect(effectiveOps(p.ops)).toBe(4);
+  });
+
+  it("reuniões: modelo sem conteúdo não gera aviso nem gravação que conte", () => {
+    const p = planMeetings(V, START, "2026-12-27", { midweek: null, weekend: null, pioneer: null, elders: null }, { themes: [] });
+    expect(p.changes).toEqual([]);
+    expect(effectiveOps(p.ops)).toBe(0);
+  });
+
+  it("reuniões: visita já igual ao modelo continua sem nada a mudar", () => {
+    const rows = { midweek: { id: "mw", service_talk_theme: "Novo", chairman: "Carlos", closing_prayer: "Paulo" } as Row, weekend: { id: "we", public_talk_theme: "P", talk_theme_title: "A" } as Row, pioneer: { id: "pi" } as Row, elders: { id: "el" } as Row };
+    const p = planMeetings(V, START, "2026-12-27", rows, { themes: ["A"], publicTalkTheme: "P", midweek: { service_talk_theme: "Novo", chairman: "Outro" } });
+    expect(p.changes).toEqual([]);
+    expect(effectiveOps(p.ops)).toBe(0);
+  });
+
+  it("anciãos: informações adicionais ou horários diferentes do modelo pedem gravação", () => {
+    const tpl = { sections: [{ section: "pastoral", additional_info: "Levar publicações" }], slots: [{ label: "Ter 15h" }, { label: "Qua 15h" }] };
+    expect(elderExtrasDiffer(tpl, { sections: [], slots: [] })).toBe(true);
+    expect(elderExtrasDiffer(tpl, { sections: [{ section: "pastoral", additional_info: "Levar publicações" }], slots: [{ label: "Ter 15h" }] })).toBe(true);
+    expect(elderExtrasDiffer(tpl, { sections: [{ section: "pastoral", additional_info: " Levar publicações " }, { section: "local", additional_info: null }], slots: [{ label: "Ter 15h" }, { label: "Qua 15h" }] })).toBe(false);
   });
 
   it("checklist: item fora do modelo novo é descartado, item igual fica", () => {

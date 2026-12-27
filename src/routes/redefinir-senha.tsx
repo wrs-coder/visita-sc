@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,7 +39,7 @@ function ResetPasswordPage() {
     const { error } = await supabase.auth.updateUser({ password: pwd });
     setBusy(false);
     if (error) {
-      toast.error(t("resetPassword.errUpdate"), { description: error.message });
+      toast.error(t("resetPassword.errUpdate"), { description: describeError(error) });
       return;
     }
     toast.success(t("resetPassword.success"), { description: t("resetPassword.successDesc") });

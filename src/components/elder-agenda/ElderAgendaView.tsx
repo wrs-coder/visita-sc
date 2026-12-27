@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { ChevronRight } from "lucide-react";
 import { appConfirm } from "@/components/ui/app-dialogs";
 // Tela da "Pauta – Reunião com Anciãos", montada em blocos.
@@ -24,7 +25,7 @@ import i18n from "@/i18n";
 import {
   ACCESS_LABEL, ATTACHABLE, CARD_TYPES, CARD_TYPE_LABEL, MAX_BLOCKS, MAX_CARDS, agendaView, autoHidden, canEditCard, isLocked, itemUrls,
   ITEM_CARD_TYPES, cardHasContent, isItemCard, itemCards, newResponseCount, subjectPatch, subjectView, topCards,
-  newBlock, newCard, newId, numberedBlocks, prayerRecShown, recInfoView, safeUrl, withoutPrivate, withParts, newLinkItem, shownParts,
+  newBlock, newCard, newId, numberedBlocks, clockBlocks, isOutlineBlock, newOutlineBlock, outlineCardContent, prayerRecShown, recInfoView, safeUrl, withoutPrivate, withParts, newLinkItem, shownParts,
   type AgendaRecDecision,
   type AgendaAccess, type AgendaAttachment, type AgendaAuto, type AgendaBlock, type AgendaCard, type AgendaCardType, type AgendaLinkItem, type AgendaLinkPart,
   type AgendaLinkKind, type AgendaPayload, type AgendaRecInfo, type AgendaRole,
@@ -34,14 +35,23 @@ import { readPdfStyle, writePdfStyle } from "@/lib/elder-agenda/agenda-cache";
 import { openAllLinks } from "./open-all-links";
 import { AgendaTemplatesDialog } from "./AgendaTemplatesDialog";
 import { AgendaTopicRow, AgendaTopicToggle } from "./AgendaTopicPill";
+import { AgendaTopicFloat } from "./AgendaTopicFloat";
+import { AgendaClockHost } from "./AgendaClockHost";
+import { AgendaGuide } from "./AgendaGuide";
+import { restartAgendaGuide } from "@/lib/elder-agenda/agenda-guide";
+import { advanceIfCurrent, applyClock } from "@/lib/elder-agenda/topic-clock";
+import { useVisitTemplateExtras } from "@/hooks/use-visit-template-extras";
+import { readClockPrefs, useClockPrefs } from "@/lib/elder-agenda/topic-clock-prefs";
 import { AgendaTopicStrip, useAgendaDone, type RoadmapItem } from "./AgendaRoadmap";
 import { Check, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { AttachmentViewerHost } from "./AttachmentViewer";
 import { AgendaAttachments, type AgendaAttachmentApi } from "./AgendaAttachments";
 import { AnalysisCard, S21Thumbs } from "./AnalysisCard";
 import { groupAnalysisCards } from "@/lib/elder-agenda/analysis-group";
+import { AnalysisTitleDialog } from "./AnalysisTitleDialog";
+import { renameAnalysis } from "@/lib/elder-agenda/analysis-import";
 import { AnalysisImportDialog } from "./AnalysisImportDialog";
-import { BarChart3, FileUp } from "lucide-react";
+import { BarChart3, CircleHelp, FileUp } from "lucide-react";
 import { EditorResizeHandle } from "@/components/outlines/EditorResizeHandle";
 import { ElderInfoQuestionsEditor, ElderInfoResponses } from "./ElderInfoResponses";
 import { authorHash } from "./agenda-author";
@@ -155,6 +165,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
   const building = data.role === "sc" && mode === "build";
   const setBuilding = (v: boolean | ((x: boolean) => boolean)) => setMode((m) => ((typeof v === "function" ? v(m === "build") : v) ? "build" : "prepare"));
   const [tplOpen, setTplOpen] = useState(false);
+  const [titleEdit, setTitleEdit] = useState<{ id: string; title: string } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   // QR da Ponte Rápida lido pela câmera do sistema: /pauta-ancioes?receber=123456 abre a importação já com o código.
   const [dropCode] = useState(() => (typeof window === "undefined" ? "" : /[?&]receber=(\d{6})/.exec(window.location.search)?.[1] ?? ""));
@@ -167,8 +178,11 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
   const [syncing, setSyncing] = useState<string | null>(null);
   const setHeight = (k: string, px: number) => setHeights((cur) => { const next = { ...cur, [k]: px }; try { localStorage.setItem(H_KEY, JSON.stringify(next)); } catch { /* cheio */ } return next; });
   const isSc = data.role === "sc";
-  // Prévia do superintendente usa o mesmo caminho somente leitura do "sem internet".
-  const offline = !!data.offline || !!data.preview;
+  const meetingExtras = useVisitTemplateExtras(isSc && !data.preview ? data.visitId : null);
+  // Prévia do superintendente: nada é gravado (mesmo caminho do "sem internet"), mas os botões e
+  // avisos dos anciãos aparecem como demonstração.
+  const demo = !!data.preview;
+  const offline = !!data.offline || demo;
   /** Leitura do SC: tudo visível, sem caixas abertas; campos só do SC editam um por vez. */
   const reading = isSc && mode === "read";
   const preparing = isSc && mode === "prepare" && !offline;
@@ -183,7 +197,8 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
   }, []);
   const [myHash, setMyHash] = useState("");
   // Só apresentação, guardado no aparelho: tópicos tratados, onde a rolagem está e a última vez que a pauta foi aberta.
-  const [done, flipDone] = useAgendaDone(data.visitId);
+  const [done, flipDoneRaw] = useAgendaDone(data.visitId);
+  const [clockPrefs] = useClockPrefs();
   const [activeId, setActiveId] = useState("");
   const [seenAt, setSeenAt] = useState("");
   useEffect(() => {
@@ -233,6 +248,24 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
     if (p.blocks.length >= MAX_BLOCKS) { toast.error(`Limite de ${MAX_BLOCKS} tópicos.`); return; }
     patch({ blocks: [...p.blocks, newBlock()] });
   };
+  // Esboço da reunião: tema e observações vêm da aba Reunião › Anciãos e Servos (cópia do aparelho primeiro).
+  const hasOutline = p.blocks.some(isOutlineBlock);
+  const outlineSource = () => outlineCardContent(data.auto.theme, meetingExtras.elders?.observations ?? meetingExtras.templateExtras.elders?.observations);
+  const addOutline = () => {
+    if (hasOutline) return;
+    if (p.blocks.length >= MAX_BLOCKS) { toast.error(`Limite de ${MAX_BLOCKS} tópicos.`); return; }
+    patch({ blocks: [newOutlineBlock(data.auto.theme, meetingExtras.elders?.observations ?? meetingExtras.templateExtras.elders?.observations), ...p.blocks] });
+  };
+  const pullOutline = async (b: AgendaBlock) => {
+    const src = outlineSource();
+    if (!src.subject && !src.html) { toast.message("A aba Reunião › Anciãos e Servos ainda não tem tema nem observações neste aparelho."); return; }
+    const card = b.cards.find((c) => c.type === "notes");
+    if (!card) { patchBlock(b.id, { cards: [newCard("notes", src), ...b.cards].slice(0, MAX_CARDS) }); return; }
+    const changed = (card.subject.trim() && card.subject.trim() !== src.subject) || (card.html.trim() && card.html !== src.html);
+    if (changed && !await appConfirm("Trocar o tema e a anotação deste tópico pelo que está na aba Reunião › Anciãos e Servos? O texto atual será substituído.")) return;
+    patchCard(card.id, src);
+    toast.success("Tema e observações atualizados.");
+  };
   const addCard = (blockId: string, type: AgendaCardType) => {
     const b = p.blocks.find((x) => x.id === blockId); setAddTo(null);
     if (!b) return;
@@ -273,8 +306,9 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
     setP(next); setDirty(true);
     try {
       const r = await save(next);
-      if (r.ok) { setDirty(false); toast.success(ok); } else toast.error(r.error ?? "Não foi possível salvar.");
-    } catch { toast.error("Sem conexão. Toque em Salvar depois."); }
+      if (r.ok) { setDirty(false); toast.success(r.queued ? i18n.t("agendaAnalysis.savedOnDevice") : ok); return true; }
+      toast.error(r.error ?? "Não foi possível salvar."); return false;
+    } catch (e) { console.error("[Pauta] falha ao salvar", e); toast.error("Sem conexão. Toque em Salvar depois."); return false; }
   };
   // Na Leitura, Designar/Não designar e outros toques rápidos gravam sozinhos.
   useEffect(() => {
@@ -359,7 +393,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
     try {
       const r = await upsertDeclineNote({ congregationId: data.congregationId, rec, commentHtml: prev.comment, family: ri.family, fieldGroup: ri.fieldGroup, info: ri.info });
       toast.success(r === "updated" ? "Nota em Recomendados atualizada." : r === "queued" ? "Nota guardada no aparelho; envia ao sincronizar." : "Nota criada em Notas privadas › Recomendados.");
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível criar a nota."); }
+    } catch (e) { toast.error(describeError(e, "Não foi possível criar a nota.")); }
   };
 
   const syncS303 = async (c: AgendaCard) => {
@@ -530,9 +564,9 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
           </>
         ) : null}
         {c.type === "links" ? linksEditor(c, editable) : null}
-        {c.type === "analysis" ? (c.analysis ? <AnalysisCard id={c.id} section={c.analysis} /> : <p className="text-sm text-muted-foreground">Sem dados. Importe de novo do Analisador.</p>) : null}
+        {c.type === "analysis" ? (c.analysis ? <AnalysisCard id={c.id} section={c.analysis} {...(isSc && !demo && mode !== "read" ? { onEditTitle: () => editAnalysisTitle(c) } : {})} /> : <p className="text-sm text-muted-foreground">Sem dados. Importe de novo do Analisador.</p>) : null}
         {c.type === "eldersInfo" ? (
-          <ElderInfoResponses card={c} isSc={isSc} canWrite={editable} myHash={myHash} onCommit={(list) => commitResponses(c.id, list)} />
+          <ElderInfoResponses card={c} isSc={isSc} canWrite={editable || (demo && !locked && canEditCard(data.role, c))} myHash={myHash} onCommit={(list) => commitResponses(c.id, list)} {...(demo ? { demo } : {})} />
         ) : null}
         {c.type === "recs" || c.type === "local" || c.type === "eldersInfo" || c.type === "analysis" || (c.type === "links" && !editable && !c.html) ? null : (
           <div className="space-y-1">
@@ -562,9 +596,11 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
     return bits.join(" · ");
   };
 
+  const titleEditable = isSc && !demo && mode !== "read";
+  const editAnalysisTitle = (c: AgendaCard) => { if (titleEditable && c.analysis) setTitleEdit({ id: c.id, title: c.analysis.title }); };
   /** Cartões do Analisador: sozinho no tópico leva o próprio nome; 2+ ficam sob "Análise da congregação". */
   const analysisView = (c: AgendaCard) => (
-    c.analysis ? <AnalysisCard key={c.id} id={c.id} section={c.analysis} />
+    c.analysis ? <AnalysisCard key={c.id} id={c.id} section={c.analysis} {...(titleEditable ? { onEditTitle: () => editAnalysisTitle(c) } : {})} />
       : <p key={c.id} className="text-sm text-muted-foreground">Sem dados. Importe de novo do Analisador.</p>
   );
   const cardsView = (cards: AgendaCard[], n: number) => groupAnalysisCards(cards).map((g) => {
@@ -643,12 +679,16 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
         <div className="flex w-full items-center gap-2 min-w-0">
           <Icon className="h-4 w-4 text-primary shrink-0" />
           <span className="flex-1 min-w-0 text-sm font-medium break-words">
-            {CARD_TYPE_LABEL[c.type]}
+            <span className="block">{c.type === "analysis" ? c.analysis?.title || CARD_TYPE_LABEL.analysis : CARD_TYPE_LABEL[c.type]}</span>
+            {c.type === "analysis" ? <span className="block text-[11px] font-normal text-muted-foreground">{i18n.t("agendaAnalysis.source")}</span> : null}
             {isItemCard(b, c, data.auto) ? (() => {
               const k = data.auto.local.findIndex((l) => l.id === c.forItem);
               return <span className="block text-[11px] font-normal text-primary break-words">↳ {numbered.get(b.id) ?? ""}.{k + 1} — {data.auto.local[k]?.subject || i18n.t("agendaLocal.untitled")}</span>;
             })() : null}
           </span>
+          {c.type === "analysis" && c.analysis && titleEditable ? <button type="button" onClick={() => editAnalysisTitle(c)}
+            aria-label={i18n.t("agendaAnalysis.editFor", { title: c.analysis.title })}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary active:bg-primary/10"><Pencil className="h-4 w-4" /></button> : null}
         </div>
         {c.type === "private" ? <span className="text-[11px] text-muted-foreground">Só você</span>
           : accessBadge(c.perm, (perm) => patchCard(c.id, { perm }), CARD_TYPE_LABEL[c.type], true)}
@@ -687,6 +727,14 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
         <button type="button" onClick={() => removeBlock(b)} aria-label="Apagar tópico" className="p-1.5 text-destructive"><Trash2 className="h-4 w-4" /></button>
       </div>
       {autoHidden(b, data.auto) ? <p className="text-[11px] text-muted-foreground">Oculto: nada no Programa dos anciãos.</p> : null}
+      {isOutlineBlock(b) ? (
+        <div className="space-y-1.5 rounded-xl border bg-background p-2.5">
+          <p className="text-[11px] text-muted-foreground">Fora do tempo do relógio. Os minutos somam no total da pauta e no PDF.</p>
+          <button type="button" onClick={() => void pullOutline(b)} className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium text-primary">
+            <RefreshCw className="h-3.5 w-3.5" />Puxar da aba Reunião
+          </button>
+        </div>
+      ) : null}
       <div className="space-y-1.5">
         {b.cards.map((c, j) => buildCardRow(b, c, j))}
         {b.cards.length === 0 ? <p className="text-xs text-muted-foreground">Sem cartões: só o título aparece.</p> : null}
@@ -721,6 +769,14 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
     </div>
   );
 
+  // Relógio da reunião: uma lista só para a faixa fixa, o flutuante e o envio aos anciãos.
+  const clockList = useMemo(() => clockBlocks(numberedBlocks(p.blocks, data.auto)), [p.blocks, data.auto]);
+  const clockSends = isSc && !data.preview;
+  /** Marcar o tópico atual como tratado passa o relógio ao próximo (se a opção estiver ligada). */
+  const flipDone = (id: string) => {
+    if (!done[id] && readClockPrefs().autoNext) applyClock(data.visitId, clockList.map((x) => x.block.id), (c, ids, now) => advanceIfCurrent(c, ids, now, id));
+    flipDoneRaw(id);
+  };
   /** Índice lateral: abre o tópico (se recolhido) e rola até ele. */
   const goTopic = (id: string) => {
     if (closed[id]) toggle(id);
@@ -810,11 +866,11 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
               {mode === "read" ? "Pauta pronta. Use o lápis para escrever nos campos só seus." : mode === "prepare" ? "Escreva, cole links e anexe. Ao salvar, a pauta vai para a Leitura." : "Tópicos, cartões, ordem e quem vê cada parte."}
             </p>
             {mode !== "read" ? (
-              <Button type="button" variant="outline" className="w-full" onClick={() => setImportOpen(true)}><FileUp className="h-4 w-4" />Importar do Analisador</Button>
+              <Button type="button" variant="outline" className="w-full" onClick={() => setImportOpen(true)} data-guide="analysis-import"><FileUp className="h-4 w-4" />Importar do Analisador</Button>
             ) : null}
             {onPublish && !preparing ? (
         <div className="space-y-1 text-center">
-          <Button className="w-full" variant={data.unsent || dirty || !data.publishedAt ? "default" : "outline"} onClick={() => setPublishOpen(true)} disabled={offline || publishing}>
+          <Button className="w-full" variant={data.unsent || dirty || !data.publishedAt ? "default" : "outline"} onClick={() => setPublishOpen(true)} disabled={offline || publishing} data-guide="publish">
             {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Enviar pauta para os anciãos
           </Button>
           <p className="text-[11px] text-muted-foreground">{offline ? "Conecte-se para enviar." : data.publishedAt ? `Último envio: ${fmtSent(data.publishedAt)}` : "Ainda não enviada."}</p>
@@ -855,8 +911,11 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
               );
             })() : null}
             {!preparing && !building ? <AgendaTopicToggle /> : null}
+            {!demo ? (
+              <Button type="button" variant="outline" size="icon" className="shrink-0 rounded-full" onClick={restartAgendaGuide} aria-label={i18n.t("agendaGuide.redo")} title={i18n.t("agendaGuide.redo")}><CircleHelp className="h-4 w-4" /></Button>
+            ) : null}
           </div>
-          {!full && !preparing && !building ? <AgendaTopicRow visitId={data.visitId} list={numberedBlocks(p.blocks, data.auto)} onGoTopic={goTopic} /> : null}
+          {!full && !preparing && !building && clockPrefs.pos === "fixed" ? <AgendaTopicRow visitId={data.visitId} list={clockList} onGoTopic={goTopic} {...(clockSends ? { canSend: true } : {})} /> : null}
           {onRefresh ? (
             <div className="flex items-center gap-2 pt-1">
               <span className="flex-1 min-w-0 truncate text-[11px] text-muted-foreground">
@@ -893,7 +952,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
       {data.pendingSave ? (
         <div role="status" className="flex items-center gap-2 rounded-xl border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"><Hourglass className="h-4 w-4 shrink-0" aria-hidden="true" />Guardado neste aparelho. Sobe sozinho quando a nuvem voltar.</div>
       ) : null}
-      {data.preview ? null : offline ? (
+      {offline && !demo ? (
         <div className="flex items-center gap-2 rounded-xl border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"><WifiOff className="h-4 w-4 shrink-0" />Sem internet: mostrando a pauta guardada neste aparelho (somente leitura).</div>
       ) : locked && !isSc ? (
         <div className="flex items-center gap-2 rounded-xl border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"><Lock className="h-4 w-4 shrink-0" />O prazo para preencher terminou. A pauta fica guardada neste aparelho para a reunião.</div>
@@ -902,6 +961,9 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
       ) : null}
 
 
+      {!demo && !full ? <AgendaGuide role={isSc ? "sc" : "elder"} /> : null}
+      <AgendaClockHost visitId={data.visitId} list={clockList} role={data.preview ? "off" : isSc ? "sender" : "receiver"} />
+      {!full && !preparing && !building && clockPrefs.pos === "float" ? <AgendaTopicFloat visitId={data.visitId} list={clockList} onGoTopic={goTopic} {...(clockSends ? { canSend: true } : {})} /> : null}
       {!preparing && !building ? (
         <AgendaTopicStrip items={roadmap} activeId={activeId} done={done} onFlipDone={flipDone} onGo={goTopic} totalMinutes={view.totalMinutes} sticky={!!stickyNav} />
       ) : null}
@@ -990,6 +1052,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
               {b.minutes ? <span className="text-xs text-muted-foreground shrink-0">{b.minutes} min</span> : null}
               <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
             </button>
+            {isOutlineBlock(b) && open ? <p className="-mt-2 px-4 pb-2 text-[11px] text-muted-foreground">{i18n.t("agendaClock.outlineOff")}</p> : null}
             <CardContent className={open ? "space-y-3 pt-0" : "hidden"}>
               {isSc && building ? structureControls(b, i) : cardsView(topCards(b, data.auto), n ?? 0)}
             </CardContent>
@@ -998,7 +1061,15 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
       })}
 
       {isSc && building ? (
-        <Button type="button" variant="outline" className="w-full border-dashed" onClick={addBlock}><Plus className="h-4 w-4" />Adicionar tópico</Button>
+        <div className="space-y-2">
+          <Button type="button" variant="outline" className="w-full border-dashed" onClick={addBlock}><Plus className="h-4 w-4" />Adicionar tópico</Button>
+          {!hasOutline ? (
+            <button type="button" onClick={addOutline} className="w-full rounded-xl border border-dashed px-3 py-2.5 text-left">
+              <span className="flex items-center gap-1 text-sm font-medium"><Plus className="h-4 w-4" />Esboço da reunião</span>
+              <span className="block text-[11px] text-muted-foreground">Puxa o tema e as observações da aba Reunião › Anciãos e Servos. Fica fora do relógio e soma no PDF.</span>
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       <Sheet open={!!addTo} onOpenChange={(v) => { if (!v) setAddTo(null); }}>
@@ -1030,7 +1101,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
       </div>
       {isSc && onPublish && !preparing && offline ? (
         <div className="space-y-1 text-center">
-          <Button className="w-full" variant={data.unsent || dirty || !data.publishedAt ? "default" : "outline"} onClick={() => setPublishOpen(true)} disabled={offline || publishing}>
+          <Button className="w-full" variant={data.unsent || dirty || !data.publishedAt ? "default" : "outline"} onClick={() => setPublishOpen(true)} disabled={offline || publishing} data-guide="publish">
             {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Enviar pauta para os anciãos
           </Button>
           <p className="text-[11px] text-muted-foreground">{offline ? "Conecte-se para enviar." : data.publishedAt ? `Último envio: ${fmtSent(data.publishedAt)}` : "Ainda não enviada."}</p>
@@ -1064,6 +1135,12 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
         </DialogContent>
       </Dialog>
 
+      {titleEdit ? <AnalysisTitleDialog title={titleEdit.title} onClose={() => setTitleEdit(null)} onSave={async (value) => {
+        const c = p.blocks.flatMap((b) => b.cards).find((c) => c.id === titleEdit.id);
+        if (!titleEditable || !c?.analysis) return false;
+        const analysis = renameAnalysis(c.analysis, value);
+        return analysis ? persist(withCard(p, c.id, { analysis }), i18n.t("agendaAnalysis.saved")) : false;
+      }} /> : null}
       {isSc && importOpen ? (
         <AnalysisImportDialog initialCode={dropCode} open={importOpen} onOpenChange={setImportOpen} visitId={data.visitId} payload={p} recommendations={data.auto.recommendations}
           onApply={async (next, reload) => { await persist(next, "Análise importada para a pauta."); if (reload && onRefresh) await onRefresh(); }} />

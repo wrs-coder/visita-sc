@@ -1,15 +1,14 @@
-// Pauta em tela cheia: leitura limpa (só o que foi preenchido), cronômetro igual ao dos esboços,
+// Pauta em tela cheia: leitura limpa (só o que foi preenchido), relógio único da reunião por tópicos,
 // navegação por tópico e links/anexos acessíveis. Nada é editado aqui.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronLeft, ChevronRight, GalleryHorizontal, Rows3, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BibleRefText } from "@/components/bible/BibleRefText";
-import { OutlineTimer } from "@/components/notes/OutlineTimer";
-import { AgendaTopicRow, AgendaTopicSetting } from "./AgendaTopicPill";
+import { AgendaTopicRow } from "./AgendaTopicPill";
 import { useFocusChromeWhile } from "@/lib/focus-chrome";
 import {
-  CARD_TYPE_LABEL, agendaView, itemCards, topCards, htmlToPlain, itemUrls, shownParts, numberedBlocks, prayerRecShown, recInfoView,
+  CARD_TYPE_LABEL, agendaView, itemCards, topCards, htmlToPlain, itemUrls, shownParts, numberedBlocks, clockBlocks, prayerRecShown, recInfoView,
   type AgendaCard, type AgendaPayload,
 } from "@/lib/elder-agenda/agenda";
 import { AgendaAttachments } from "./AgendaAttachments";
@@ -107,9 +106,7 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose, closed = {
     <div className="fixed inset-0 z-50 flex flex-col bg-background" role="dialog" aria-modal="true" aria-label="Pauta em tela cheia">
       <header className="flex items-start gap-1 border-b px-2 py-1 pt-safe">
         <Button variant="ghost" size="icon" className="shrink-0" onClick={onClose} aria-label="Fechar tela cheia"><X className="h-5 w-5" /></Button>
-        <div className="flex-1 min-w-0">
-          <OutlineTimer outlineId={`agenda-${data.visitId}`} variant="fullscreen" className="border-0 bg-transparent" extraSettings={<AgendaTopicSetting />} />
-        </div>
+        <p className="flex-1 min-w-0 self-center truncate text-center text-sm font-semibold">{payload.headerTitle || "Pauta"}</p>
         <Button variant="ghost" size="icon" className="shrink-0" onClick={flipOne} aria-pressed={one} aria-label={t(one ? "agendaNav.allTopics" : "agendaNav.oneTopic")} title={t(one ? "agendaNav.allTopics" : "agendaNav.oneTopic")}>
           {one ? <Rows3 className="h-5 w-5" /> : <GalleryHorizontal className="h-5 w-5" />}
         </Button>
@@ -124,7 +121,7 @@ export function ElderAgendaFullscreen({ data, payload, isSc, onClose, closed = {
           </div>
         </div>
       ) : null}
-      <AgendaTopicRow visitId={data.visitId} list={list} className="mx-3 mt-2" />
+      <AgendaTopicRow visitId={data.visitId} list={clockBlocks(list)} className="mx-3 mt-2" force fullscreen onGoTopic={(id) => { const j = list.findIndex((x) => x.block.id === id); if (j >= 0) go(j); }} {...(isSc && !data.preview ? { canSend: true } : {})} />
       <div ref={scroller} className="flex-1 overflow-y-auto px-4 py-4 space-y-6"
         onTouchStart={(e) => { const p0 = e.touches[0]; touch.current = p0 ? { x: p0.clientX, y: p0.clientY } : null; }} onTouchEnd={onTouchEnd}>
         <div className={one && idx > 0 ? "hidden" : "space-y-3"}>

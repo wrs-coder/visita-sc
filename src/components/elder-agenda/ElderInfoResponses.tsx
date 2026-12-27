@@ -4,6 +4,7 @@ import { appConfirm } from "@/components/ui/app-dialogs";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ListChecks, MessageCircle, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import i18n from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -51,9 +52,10 @@ interface Props {
   card: AgendaCard; isSc: boolean; canWrite: boolean; myHash: string;
   onCommit: (responses: AgendaElderResponse[]) => Promise<boolean>;
   /** Tela cheia: carrossel direto no cartão. */ inline?: boolean;
+  /** Prévia do superintendente: os botões aparecem, mas só demonstram. */ demo?: boolean;
 }
 
-export function ElderInfoResponses({ card, isSc, canWrite, myHash, onCommit, inline }: Props) {
+export function ElderInfoResponses({ card, isSc, canWrite, myHash, onCommit, inline, demo }: Props) {
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<AgendaElderResponse | null>(null);
   const list = card.responses;
@@ -62,7 +64,7 @@ export function ElderInfoResponses({ card, isSc, canWrite, myHash, onCommit, inl
 
   // SC lança a resposta de um ancião sem app: chave vazia = só o SC altera; anciãos nunca a sobrescrevem.
   const startForElder = () => setEdit({ id: newId(), authorKey: "", name: "", checks: {}, answers: {}, html: "", updatedAt: "", bySc: true });
-  const startNew = () => setEdit(mine ?? { id: newId(), authorKey: myHash, name: "", checks: {}, answers: {}, html: "", updatedAt: "" });
+  const startNew = () => demo ? void toast.info(i18n.t("agendaGuide.demo")) : setEdit(mine ?? { id: newId(), authorKey: myHash, name: "", checks: {}, answers: {}, html: "", updatedAt: "" });
   const remove = async (r: AgendaElderResponse) => {
     if (!await appConfirm("Apagar esta resposta?")) return;
     if (await onCommit(list.filter((x) => x.id !== r.id))) toast.success("Resposta apagada.");
@@ -81,7 +83,7 @@ export function ElderInfoResponses({ card, isSc, canWrite, myHash, onCommit, inl
         </button>
       )}
       {canWrite && !inline ? (
-        <Button type="button" variant="outline" className="w-full border-dashed" onClick={startNew}>
+        <Button type="button" variant="outline" className="w-full border-dashed" onClick={startNew} data-guide="respond">
           {mine ? <><Pencil className="h-4 w-4" />Editar minhas informações</> : <><Plus className="h-4 w-4" />Inserir informações sobre o assunto</>}
         </Button>
       ) : null}

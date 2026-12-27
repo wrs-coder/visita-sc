@@ -98,7 +98,7 @@ export function AgendaAttachments({ card, editable, api, onChange, offline, incl
   if (!editable) {
     const Chevron = expanded ? ChevronDown : ChevronRight;
     return (
-      <div className="overflow-hidden rounded-2xl border bg-muted/30">
+      <div className="overflow-hidden rounded-2xl border bg-muted/30" data-guide="attach">
         <Button variant="ghost" onClick={toggleExpanded} aria-expanded={expanded} className="h-auto w-full justify-start gap-2 rounded-none px-3 py-2.5 text-left active:bg-muted">
           <Paperclip className="h-4 w-4 shrink-0 text-primary" />
           <span className="flex-1 text-sm font-medium">{t("agendaPresentation.attachments", { count: list.length })}</span>
@@ -146,7 +146,7 @@ export function AgendaAttachments({ card, editable, api, onChange, offline, incl
         );
       })}
       {editable ? (
-        <div className="flex flex-wrap gap-3 pt-0.5">
+        <div className="flex flex-wrap gap-3 pt-0.5" data-guide="attach-add">
           {([["photo", "Foto"], ["pdf", "PDF"]] as const).map(([k, l]) => (
             <button key={k} type="button" onClick={() => void add(k)} className="text-primary text-sm font-medium inline-flex items-center gap-1"><Plus className="h-4 w-4" />{l}</button>
           ))}

@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { WaBatchButton, WaConfirmButton } from "@/components/whatsapp/WaConfirm";
 import { transportWaItem } from "@/lib/whatsapp-confirm";
 import { cn } from "@/lib/utils";
@@ -175,7 +176,7 @@ function Page() {
       };
       const { error } = await offlineInsert("transport_schedule", payload as Record<string, unknown>);
       if (error) {
-        toast.error(error.message);
+        toast.error(describeError(error));
         return;
       }
       toast.success(t("common.saved"));
@@ -190,7 +191,7 @@ function Page() {
 
   const remove = async (id: string) => {
     const { error } = await offlineDelete("transport_schedule", { id });
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
   };
 
   // Update shared fields (all_day, event_date) across all rows of a group.
@@ -198,13 +199,13 @@ function Page() {
     const ids = rows.map((r) => r.id);
     const update: Partial<Transport> = { ...patch };
     const { error } = await supabase.from("transport_schedule").update(update).in("id", ids);
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
   };
 
   // Update a single row (per-event driver fields).
   const updateRow = async (id: string, patch: Partial<Transport>) => {
     const { error } = await offlineUpdate("transport_schedule", patch as Record<string, unknown>, { id });
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
   };
 
 

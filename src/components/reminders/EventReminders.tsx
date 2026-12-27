@@ -122,6 +122,16 @@ export function ReminderSettingsCard({ scope, role }: { scope: string; role: Rem
                     })}
                   </div>
                 </Sec>
+                {role !== "elder" ? (
+                  <Sec id="partner" title="Companhia">
+                    <p className="text-xs text-muted-foreground">Você sempre é avisado das suas companhias.</p>
+                    <label className="flex items-center justify-between gap-3">
+                      <span className="text-sm">{role === "wife" ? "Lembrar também as do superintendente" : "Lembrar também as da esposa"}</span>
+                      <Switch aria-label={role === "wife" ? "Lembrar também as do superintendente" : "Lembrar também as da esposa"} checked={!!prefs.partner}
+                        onCheckedChange={(v) => { const { partner: _p, ...rest } = prefs; update(v ? { ...rest, partner: true } : rest); }} />
+                    </label>
+                  </Sec>
+                ) : null}
                 <Sec id="second" title="Segundo aviso">
                   <div className="flex flex-wrap items-center gap-3">
                     <Switch aria-label="Segundo aviso" checked={!!prefs.second} onCheckedChange={(v) => update({ ...prefs, second: v ? 15 : 0 })} />

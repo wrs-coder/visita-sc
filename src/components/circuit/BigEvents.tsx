@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { circuitForInsert, keepActiveRows } from "@/lib/circuits";
 import { appConfirm } from "@/components/ui/app-dialogs";
 // Pílula "Grandes Eventos" (Circuito): assembleias e reuniões especiais, oradores,
@@ -208,7 +209,7 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
       const name = res.title ?? f.name.replace(/\.(etim|json|csv|rtf)$/i, "").replace(/_/g, " ");
       setForm({ name, event_type: "assembly", event_date: "", location: "", link_mode: "pin" });
       setDialog({ parts: res.parts });
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Este arquivo não é um programa válido."); }
+    } catch (e) { toast.error(describeError(e, "Este arquivo não é um programa válido.")); }
     if (fileRef.current) fileRef.current.value = "";
   };
 
@@ -505,7 +506,7 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
     try {
       const blob = await htmlToDocx(ev.name, (await import("@/lib/big-events/letter-render")).assignmentsListHtml(ev, items));
       await saveBlob(blob, { filename: `${safeFileName(`Designações ${ev.name}`, "designacoes")}.docx`, mimeType: DOCX_MIME });
-    } catch (e) { toast.error(String(e instanceof Error ? e.message : e)); }
+    } catch (e) { toast.error(describeError(e)); }
   };
 
   const exportPdfs = async (ev: EventRow, ids?: ReadonlySet<string> | null) => {
@@ -532,7 +533,7 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
       if (over.length) toast.warning(`A carta de ${over.join(", ")} passou de 1 página — encurte os lembretes no modelo.`, { duration: 8000 });
       const blob = await zip.generateAsync({ type: "blob", mimeType: "application/zip" });
       await saveBlob(blob, { filename: `${safeFileName(`Convites PDF ${ev.name}`, "convites")}.zip`, mimeType: "application/zip" });
-    } catch (e) { toast.error(String(e instanceof Error ? e.message : e)); }
+    } catch (e) { toast.error(describeError(e)); }
   };
 
   const exportProgram = async (ev: EventRow) => {
@@ -541,7 +542,7 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
     try {
       const bytes = await (await import("@/lib/big-events/program-pdf")).programPdf(ev, list);
       await saveBlob(new Blob([bytes as BlobPart], { type: "application/pdf" }), { filename: `${safeFileName(`Programa ${ev.name}`, "programa")}.pdf`, mimeType: "application/pdf" });
-    } catch (e) { toast.error(String(e instanceof Error ? e.message : e)); }
+    } catch (e) { toast.error(describeError(e)); }
   };
 
   const onSpeakerFile = async (f: File | undefined) => {
@@ -552,7 +553,7 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
       const rows = await readSpeakerRows(f, evParts.map((p) => p.theme));
       if (!rows.length) { toast.info("Não encontrei designações (Nº do esboço, presidente ou oração com nome)."); return; }
       setSpkEdit(null); setSpkImport({ ev, file: f.name, items: matchSpeakers(rows, evParts) });
-    } catch (e) { toast.error(String(e instanceof Error ? e.message : e)); }
+    } catch (e) { toast.error(describeError(e)); }
   };
 
   const applySpeakers = async () => {
@@ -577,7 +578,7 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
       const file = buildEventFile(ev, evPartsOf(ev.id), { withAssignments: shareWith });
       const blob = new Blob([JSON.stringify(file, null, 1)], { type: "application/json" });
       await saveBlob(blob, { filename: `${safeFileName(ev.name, "evento")}.${EVENT_FILE_EXT}`, mimeType: "application/json" });
-    } catch (e) { toast.error(String(e instanceof Error ? e.message : e)); }
+    } catch (e) { toast.error(describeError(e)); }
   };
 
   const runExport = async (kind: "docx" | "pdf" | "program" | "share") => {

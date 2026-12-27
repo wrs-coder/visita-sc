@@ -8,6 +8,7 @@
 //
 // Se nada foi preenchido, abre direto o `FinishVisitDialog` original.
 
+import { describeError } from "@/lib/error-messages";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
@@ -85,7 +86,7 @@ export function VisitDeletionGuardDialog({
       setTotalCount(res.totalCount);
       setPhase("warn");
     } catch (e) {
-      toast.error("Falha ao verificar preenchimento", { description: (e as Error).message });
+      toast.error("Falha ao verificar preenchimento", { description: describeError(e) });
       setPhase("idle");
       onOpenChange?.(false);
     }

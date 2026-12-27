@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { sanitizeIntlPhone, isValidEmail, telHref } from "@/lib/contact-format";
 import { useEffect, useState, useCallback, useRef } from "react";
@@ -405,7 +406,7 @@ function Page() {
           }
         }
         const res = await offlineUpdate("visits", payload, { id: editId });
-        if (res.error) { toast.error(res.error.message); return; }
+        if (res.error) { toast.error(describeError(res.error)); return; }
         if (res.queued) {
           toast.success("Visita salva offline — sincronizará quando voltar a ficar online.");
         } else {
@@ -428,7 +429,7 @@ function Page() {
         .single();
       if (error || !data) {
         const fallback = await offlineInsert("visits", basePayload);
-        if (fallback.error) { toast.error(error?.message ?? fallback.error.message); return; }
+        if (fallback.error) { toast.error(describeError(error ?? fallback.error)); return; }
         toast.success("Visita salva offline — sincronizará quando voltar a ficar online.");
         setOpen(false);
         return;
@@ -474,7 +475,7 @@ function Page() {
       let pk = loadPackages(user?.id);
       try { pk = await fetchPackages(user?.id); } catch { /* usa o cache */ }
       setImporting({ name: f.name, rows, packages: pk });
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível ler o arquivo."); }
+    } catch (e) { toast.error(describeError(e, "Não foi possível ler o arquivo.")); }
   };
 
   /** Cria uma visita importada pelo mesmo caminho do formulário e aplica o pacote escolhido. */
@@ -498,7 +499,7 @@ function Page() {
   const removeById = async (id: string) => {
     try {
       const res = await offlineDelete("visits", { id });
-      if (res.error) { toast.error(res.error.message); return; }
+      if (res.error) { toast.error(describeError(res.error)); return; }
       if (res.queued) toast.success("Exclusão guardada offline — sincronizará quando voltar a ficar online.");
       else toast.success("Visita excluída");
       if (editId === id) setOpen(false);

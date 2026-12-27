@@ -27,7 +27,9 @@ async function flushOpenWorkspace() {
   await Promise.all(wait);
 }
 
-export function GuestDataDialog({ open, onOpenChange, storageKey, outlinesHint }: {
+export function GuestDataDialog({ open, onOpenChange, storageKey, outlinesHint, backupKey = LAST_BACKUP_KEY }: {
+  /** Onde fica a data do último backup (a mesma chave da área de Anotações daquela conta). */
+  backupKey?: string;
   open: boolean; onOpenChange: (o: boolean) => void;
   /** Mesma chave usada pela área de Anotações (código de convite). */
   storageKey: string;
@@ -39,7 +41,7 @@ export function GuestDataDialog({ open, onOpenChange, storageKey, outlinesHint }
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const planRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (open) { try { setLastBackup(localStorage.getItem(LAST_BACKUP_KEY)); } catch { /* */ } } }, [open]);
+  useEffect(() => { if (open) { try { setLastBackup(localStorage.getItem(backupKey)); } catch { /* */ } } }, [open]);
 
   const doBackup = async () => {
     setBusy(true);
@@ -48,7 +50,7 @@ export function GuestDataDialog({ open, onOpenChange, storageKey, outlinesHint }
       const blob = await buildWsBackup(await loadWs(storageKey));
       await saveBlob(blob, { filename: `visita-sc-pessoal-${new Date().toISOString().slice(0, 10)}.zip`, mimeType: "application/zip" });
       const now = new Date().toISOString();
-      try { localStorage.setItem(LAST_BACKUP_KEY, now); } catch { /* */ }
+      try { localStorage.setItem(backupKey, now); } catch { /* */ }
       setLastBackup(now);
     } catch { toast.error(t("guestWs.backupFail", { defaultValue: "Não foi possível gerar o backup." })); }
     finally { setBusy(false); }

@@ -1,3 +1,5 @@
+import { startGuide } from "@/lib/first-run";
+import { restartScreenGuide } from "@/lib/screen-guide";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -190,6 +192,28 @@ function HelpPage() {
         </span>
         <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
       </a>
+      )}
+
+      <div className="rounded-2xl border bg-card px-4 py-3 shadow-card">
+        <p className="text-sm font-semibold">{t("screenGuide.redoTitle")}</p>
+        <p className="text-xs text-muted-foreground">{t("screenGuide.redoHelp")}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" className="min-h-11 rounded-full border px-4 text-sm font-medium active:scale-[0.99] transition"
+            onClick={() => { restartScreenGuide("home"); void router.navigate({ to: "/dashboard" }); }}>{t("screenGuide.redoHome")}</button>
+          <button type="button" className="min-h-11 rounded-full border px-4 text-sm font-medium active:scale-[0.99] transition"
+            onClick={() => { restartScreenGuide("notes"); void router.navigate(role === "elder" ? { to: "/caderno" } : { to: "/estudo-pessoal", search: {} }); }}>{t("screenGuide.redoNotes")}</button>
+        </div>
+      </div>
+
+      {role === "elder" && (
+        <button type="button" onClick={() => { startGuide(); void router.navigate({ to: "/perfil" }); }}
+          className="flex w-full items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-left shadow-card active:scale-[0.99] transition">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><PlayCircle className="h-5 w-5" /></span>
+          <span className="flex-1">
+            <span className="block text-sm font-semibold">{t("guide.redo")}</span>
+            <span className="block text-xs text-muted-foreground">{t("guide.redoHelp")}</span>
+          </span>
+        </button>
       )}
 
       <label className="flex items-center gap-2 rounded-xl bg-muted/50 px-3 py-2.5">

@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ export function TemplateIOButtons({ filenameBase, onExport, onImport, disabled }
       const result = await shareJsonFile(fname, r.file);
       toast.success(result === "shared" ? t("templateIO.shared") : t("templateIO.downloaded"));
     } catch (e) {
-      toast.error(t("templateIO.shareFail"), { description: (e as Error).message });
+      toast.error(t("templateIO.shareFail"), { description: describeError(e) });
     }
   };
 
@@ -40,7 +41,7 @@ export function TemplateIOButtons({ filenameBase, onExport, onImport, disabled }
       if (!r.ok) toast.error(r.error ?? t("templateIO.importFail"));
       else toast.success(t("templateIO.imported"));
     } catch (e) {
-      toast.error(t("templateIO.invalidFile"), { description: (e as Error).message });
+      toast.error(t("templateIO.invalidFile"), { description: describeError(e) });
     } finally {
       setBusy(null);
     }

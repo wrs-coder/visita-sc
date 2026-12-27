@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { WaBatchButton, WaConfirmButton } from "@/components/whatsapp/WaConfirm";
 import { mealWaItem } from "@/lib/whatsapp-confirm";
 import { cn } from "@/lib/utils";
@@ -108,7 +109,7 @@ function Page() {
   const saveDayNote = useCallback(async (date: string, notes: string) => {
     if (!visit) return;
     const { error } = await offlineUpsert("meal_day_notes", { visit_id: visit.id, meal_date: date, notes });
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
   }, [visit]);
 
   const update = useCallback(async (id: string, patch: Partial<Meal>) => {
@@ -117,7 +118,7 @@ function Page() {
     pending.set(id, patch);
     const { error, queued } = await offlineUpdate("meals", patch, { id });
     setSavingId(null);
-    if (error) { pending.drop(id); toast.error(error.message); return; }
+    if (error) { pending.drop(id); toast.error(describeError(error)); return; }
     void patchMirrorRow("meals", id, patch);
     if (queued) toast.success(t("common.savedOffline"));
   }, [t, pending]);
@@ -125,12 +126,12 @@ function Page() {
   const add = async (date: string, type: MealKey) => {
     if (!visit) return;
     const { error } = await offlineInsert("meals", { visit_id: visit.id, meal_date: date, type });
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
   };
 
   const remove = async (id: string) => {
     const { error } = await offlineDelete("meals", { id });
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
   };
 
   const dayKeys = visit ? eachDayOfInterval({ start: parseISO(visit.start_date), end: parseISO(visit.end_date) }).map((d) => format(d, "yyyy-MM-dd")) : [];

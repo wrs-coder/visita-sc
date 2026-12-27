@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { appConfirm } from "@/components/ui/app-dialogs";
 import { createFileRoute } from "@tanstack/react-router";
 import { BibleRefChips } from "@/components/bible/BibleRefText";
@@ -234,7 +235,7 @@ function Page() {
     } as Record<string, unknown>).then(({ error, queued }) => {
       if (error) {
         setNotes((n) => n.filter((x) => x.id !== id));
-        toast.error(error.message);
+        toast.error(describeError(error));
       } else {
         toast.success(queued ? t("notes.createdOffline") : t("common.saved"));
       }
@@ -286,7 +287,7 @@ function Page() {
     } as Record<string, unknown>);
     if (error) {
       setNotes((n) => n.filter((x) => x.id !== id));
-      toast.error(error.message);
+      toast.error(describeError(error));
     } else if (queued) {
       toast.success(t("notes.createdOffline"));
     }
@@ -297,7 +298,7 @@ function Page() {
     setNotes((n) => n.map((x) => x.id === id ? { ...x, ...patch } : x));
     const { error, queued } = await offlineUpdate("private_notes", patch as Record<string, unknown>, { id });
     setSavingId(null);
-    if (error) toast.error(error.message);
+    if (error) toast.error(describeError(error));
     else if (queued) toast.success(t("common.savedOffline"));
   };
 
@@ -309,7 +310,7 @@ function Page() {
       { deleted_at: new Date().toISOString() },
       { id },
     );
-    if (error) toast.error(error.message); else {
+    if (error) toast.error(describeError(error)); else {
       setNotes((n) => n.filter((x) => x.id !== id));
       setSelected((s) => { const next = new Set(s); next.delete(id); return next; });
       toast.success(t("trash.movedToTrash", { defaultValue: "Movido para a Lixeira." }));
@@ -479,7 +480,7 @@ function Page() {
       });
       toast.success(t("notes.export.pdf"));
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(describeError(e));
     }
   };
 

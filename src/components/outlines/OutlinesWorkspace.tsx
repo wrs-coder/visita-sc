@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { appConfirm, appPrompt } from "@/components/ui/app-dialogs";
 import { htmlToDocx, folderToDocxZip, safeFileName, DOCX_MIME, type DocxFolderEntry } from "@/lib/docx-export";
 import { saveBlob } from "@/lib/share";
@@ -43,7 +44,7 @@ import {
   MoreHorizontal,
 } from "lucide-react";
 import { useFocusChromeWhile } from "@/lib/focus-chrome";
-import { useImmersiveWhile } from "@/lib/immersive";
+import { OutlineFullscreenLayer } from "@/components/notes/OutlineFullscreenLayer";
 import { describeLocalSaveError } from "@/lib/save-errors";
 import { eachDayOfInterval, format, parseISO } from "date-fns";
 import { useActiveVisit } from "@/hooks/use-active-visit";
@@ -996,7 +997,7 @@ export function OutlinesWorkspace({ lockedType, search: rawSearch, onSearchConsu
         const payload = await exportNoteJSON(id);
         await downloadJSON(`nota-${slugify(note.title)}.json`, payload);
       } catch (e) {
-        toast.error(String(e instanceof Error ? e.message : e));
+        toast.error(describeError(e));
       }
     }
   }
@@ -1259,7 +1260,7 @@ export function OutlinesWorkspace({ lockedType, search: rawSearch, onSearchConsu
       const blob = await folderToDocxZip(entries);
       await saveBlob(blob, { filename: `${safeFileName(folder.name, "pasta")}.zip`, mimeType: "application/zip" });
     } catch (e) {
-      toast.error(String(e instanceof Error ? e.message : e));
+      toast.error(describeError(e));
     }
   }
 
@@ -1269,7 +1270,7 @@ export function OutlinesWorkspace({ lockedType, search: rawSearch, onSearchConsu
       const blob = await htmlToDocx(draft.title, draft.content ?? "");
       await saveBlob(blob, { filename: `${safeFileName(draft.title)}.docx`, mimeType: DOCX_MIME });
     } catch (e) {
-      toast.error(String(e instanceof Error ? e.message : e));
+      toast.error(describeError(e));
     }
   }
 
@@ -1279,7 +1280,7 @@ export function OutlinesWorkspace({ lockedType, search: rawSearch, onSearchConsu
       await downloadJSON(`pasta-${slugify(folder.name)}.json`, payload);
       toast.success(t("personalOutlines.folders.exportedFolder"));
     } catch (e) {
-      toast.error(String(e instanceof Error ? e.message : e));
+      toast.error(describeError(e));
     }
   }
 
@@ -1290,7 +1291,7 @@ export function OutlinesWorkspace({ lockedType, search: rawSearch, onSearchConsu
       await downloadJSON(`nota-${slugify(draft.title)}.json`, payload);
       toast.success(t("personalOutlines.folders.exportedNote"));
     } catch (e) {
-      toast.error(String(e instanceof Error ? e.message : e));
+      toast.error(describeError(e));
     }
   }
 
@@ -1315,7 +1316,7 @@ export function OutlinesWorkspace({ lockedType, search: rawSearch, onSearchConsu
       setNotes(ns.filter((n) => (n.type ?? "field_consideration") === activeType).sort((a, b) => b.updated_at - a.updated_at));
       toast.success(t("personalOutlines.folders.imported", res));
     } catch (e) {
-      toast.error("JSON inválido: " + String(e instanceof Error ? e.message : e));
+      toast.error("JSON inválido: " + describeError(e));
     }
   }
 
@@ -2475,7 +2476,7 @@ function NoteEditor({
         .limit(1)
         .maybeSingle();
       if (error) {
-        toast.error(error.message);
+        toast.error(describeError(error));
         return;
       }
       if (!data) {
@@ -2930,41 +2931,9 @@ export function FullscreenOutline({
     try { localStorage.setItem(FONT_SCALE_KEY, String(scale)); } catch { /* noop */ }
   }, [scale]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  // Trava scroll horizontal do body enquanto a tela cheia está aberta.
-  useEffect(() => {
-    const prev = document.body.style.overflowX;
-    document.body.style.overflowX = "hidden";
-    document.body.classList.add("overscroll-x-none", "outline-fs-open");
-    return () => {
-      document.body.style.overflowX = prev;
-      document.body.classList.remove("overscroll-x-none", "outline-fs-open");
-    };
-  }, []);
-
   const showTimer = (note.type ?? "field_consideration") !== "talk_notes";
   const hasInfo = (note.type ?? "field_consideration") === "field_consideration" || !!note.talk?.kind;
   const [fsSlot, setFsSlot] = useState<HTMLDivElement | null>(null);
-  useImmersiveWhile(true);
-  const closeButton = (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      onClick={onClose}
-      className="absolute right-2 top-2 z-10 shrink-0 h-9 w-9"
-      title={t("personalOutlines.fullscreen.exit")}
-      aria-label={t("personalOutlines.fullscreen.exit")}
-    >
-      <X className="h-5 w-5" />
-    </Button>
-  );
-
   const outlineControls = (
       <div className={`px-2 py-1 min-w-0 shrink-0 flex items-center gap-1 ${!showTimer ? "border-b pr-12" : ""}`}>
         {!hasInfo && <h2 className="text-sm font-semibold truncate flex-1 min-w-0">{note.title || t("fieldConsiderations.fields.title")}</h2>}
@@ -2998,8 +2967,7 @@ export function FullscreenOutline({
   );
 
   return (
-    <div data-back-closable role="dialog" aria-modal="true" aria-label={t("personalOutlines.fullscreen.enter")} className="webkit-stable-layer fixed inset-0 z-[100] bg-background flex flex-col w-screen max-w-full overflow-x-hidden overscroll-x-none bar-top bar-bottom safe-x-landscape">
-      {closeButton}
+    <OutlineFullscreenLayer onClose={onClose}>
       {showTimer ? (
         <OutlineTimer outlineId={note.id} variant="fullscreen" outlineControls={outlineControls} />
       ) : outlineControls}
@@ -3020,7 +2988,7 @@ export function FullscreenOutline({
           )}
         </div>
       </div>
-    </div>
+    </OutlineFullscreenLayer>
   );
 }
 

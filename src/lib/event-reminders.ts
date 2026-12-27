@@ -14,6 +14,8 @@ export type ReminderPrefs = {
   digest?: { on: boolean; time: string };
   /** Horário de silêncio: nenhum aviso cai dentro dessa faixa. */
   quiet?: { on: boolean; from: string; to: string };
+  /** Avisar também as companhias do cônjuge (ausente = só as próprias). */
+  partner?: boolean;
   /** Lembrete diário de leitura bíblica (independe dos avisos de eventos). */
   reading?: Partial<Record<ReadingKind, ReadingReminder>>;
 };
@@ -86,6 +88,7 @@ export function loadPrefs(scope: string, role: ReminderRole): ReminderPrefs {
       digest: { on: !!p.digest?.on, time: validTime(p.digest?.time, "07:00") },
       quiet: { on: !!p.quiet?.on, from: validTime(p.quiet?.from, "22:00"), to: validTime(p.quiet?.to, "06:00") },
       reading: { personal: validReading(p.reading?.personal, "06:30"), family: validReading(p.reading?.family, "20:00") },
+      ...(p.partner === true ? { partner: true } : {}),
     };
   } catch {
     return defaultPrefs(role);
@@ -121,6 +124,19 @@ export function inQuiet(at: Date, quiet: ReminderPrefs["quiet"]): boolean {
   return a < b ? t >= a && t < b : t >= a || t < b;
 }
 
+/** De quem é a companhia, pelo campo "Acompanhante para"; sem indicação conhecida, é dos dois. */
+export function companionOwner(code: string | null | undefined): "sc" | "wife" | undefined {
+  const c = (code ?? "").trim();
+  if (c === "esposa" || c === "esposa_sc_substituto" || c === "esposa_sc_pastor") return "wife";
+  if (c === "superintendente" || c === "sc_substituto" || c === "sc_pastor") return "sc";
+  return undefined;
+}
+/** Evento do cônjuge fica de fora enquanto a chave "lembrar também" estiver desligada. */
+export function isPartnerOnly(owner: "sc" | "wife" | undefined, role: ReminderRole): boolean {
+  if (!owner || role === "elder") return false;
+  return owner !== (role === "wife" ? "wife" : "sc");
+}
+
 /** Converte eventos em lembretes futuros (pura, testável). */
 export function planReminders(
   items: TimelineSource[],
@@ -137,6 +153,7 @@ export function planReminders(
   const days = new Map<string, string[]>();
   for (const it of items) {
     if (!allowed.includes(it.kind) || !prefs.kinds.includes(it.kind)) continue;
+    if (isPartnerOnly(it.owner, role) && !prefs.partner) continue;
     const time = normalizeTime(it.time);
     if (!time || !/^\d{4}-\d{2}-\d{2}$/.test(it.date ?? "")) continue;
     const [y, m, d] = it.date.split("-").map(Number);

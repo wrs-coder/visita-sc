@@ -27,6 +27,22 @@ const arr = (v: unknown, max: number): unknown[] => (Array.isArray(v) ? v.slice(
 export const plain = (v: unknown, max = 300): string =>
   (typeof v === "string" || typeof v === "number" ? String(v) : "").replace(/<[^>]*>/g, "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").slice(0, max);
 
+/** Mesmo limite dos títulos recebidos; edição vazia ou longa é recusada, nunca truncada. */
+export const MAX_ANALYSIS_TITLE = 120;
+export function analysisTitle(value: string): string | null {
+  const title = plain(value, value.length).trim();
+  return title && title.length <= MAX_ANALYSIS_TITLE ? title : null;
+}
+/** Troca só o nome; páginas e referências S-21 permanecem intactas. */
+export function renameAnalysis(section: AnalysisSection, value: string): AnalysisSection | null {
+  const title = analysisTitle(value);
+  return title ? { ...section, title } : null;
+}
+/** A chave identifica a reimportação; o título escolhido pelo SC não é sobrescrito. */
+export function importTitles(file: AnalysisFile, existing: AnalysisSection[]): Record<string, string> {
+  return Object.fromEntries(file.sections.map((s) => [s.key, existing.find((a) => a.key === s.key)?.title ?? s.title]));
+}
+
 function normBlock(raw: unknown): AnalysisBlock | null {
   const r = o(raw);
   if (r.t === "tiles") return { t: "tiles", items: arr(r.items, 30).map((x): AnalysisTile => {

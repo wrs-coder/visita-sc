@@ -458,3 +458,62 @@ describe("pauta: Tema/Assunto formatado, título das anotações e leitura limpa
     expect(newResponseCount(c, "")).toBe(0);
   });
 });
+
+import { OUTLINE_BLOCK_ID, agendaView as _view, clockBlocks, isOutlineBlock, newOutlineBlock, numberedBlocks as _numbered, outlineCardContent, normalizeAgenda as _normA } from "./agenda";
+describe("tópico Esboço da reunião", () => {
+  const base = () => { const p = _empty(); return { ...p, blocks: [newOutlineBlock("Pastoreiem o rebanho", "Linha 1\n<b>Linha 2</b>"), ...p.blocks] }; };
+  it("puxa o tema e as observações da aba Reunião, sem aceitar marcação", () => {
+    const c = newOutlineBlock("Pastoreiem o rebanho", "Linha 1\n<b>Linha 2</b>").cards[0]!;
+    expect(c.type).toBe("notes"); expect(c.showSubject).toBe(true); expect(c.subject).toBe("Pastoreiem o rebanho");
+    expect(c.html).toBe("<p>Linha 1</p><p>&lt;b&gt;Linha 2&lt;/b&gt;</p>");
+    expect(outlineCardContent(null, null)).toMatchObject({ subject: "", html: "" });
+  });
+  it("fica fora do relógio, mas soma no total e nos horários da pauta", () => {
+    const p = base(); const without = _empty();
+    const list = _numbered(p.blocks);
+    expect(list[0]!.block.id).toBe(OUTLINE_BLOCK_ID);
+    expect(list[1]!.startMin).toBe(60);
+    expect(clockBlocks(list).some((x) => isOutlineBlock(x.block))).toBe(false);
+    expect(clockBlocks(list)).toHaveLength(list.length - 1);
+    expect(_view(p, _auto()).totalMinutes).toBe(_view(without, _auto()).totalMinutes + 60);
+  });
+  it("continua reconhecido depois de salvar e reabrir", () => {
+    const again = _normA(JSON.parse(JSON.stringify(base())));
+    expect(again.blocks.filter(isOutlineBlock)).toHaveLength(1);
+    expect(again.blocks[0]!.cards[0]!.subject).toBe("Pastoreiem o rebanho");
+  });
+});
+
+import { renameAnalysis } from "./analysis-import";
+describe("Pauta: título do Analisador sem perda de dados", () => {
+  it("salva, normaliza e reabre o nome sem mudar cartão, ordem ou permissões", () => {
+    const p = emptyAgenda();
+    const analysis = { key: "summary", title: "Resumo dos grupos", congregation: "Central", period: "6 meses", createdAt: "2026-12-27", pages: [{ label: "Geral", blocks: [{ t: "text" as const, title: "Publicadores", text: "42" }] }] };
+    const c = newCard("analysis", { id: "analise", analysis, perm: "coordinator", hidden: true });
+    p.blocks[0]!.cards.push(c);
+    const before = normalizeAgenda(p);
+    const next = withCard(before, c.id, { analysis: renameAnalysis(analysis, "Revisão do circuito")! });
+    const reopened = normalizeAgenda(JSON.parse(JSON.stringify(next)));
+    expect(reopened).toEqual(withCard(before, c.id, { analysis: { ...analysis, title: "Revisão do circuito" } }));
+  });
+  it("renomear não altera as respostas dos anciãos no salvamento do SC", () => {
+    const p = emptyAgenda();
+    const analysis = { key: "summary", title: "Resumo", congregation: "", period: "", createdAt: "", pages: [{ label: "Geral", blocks: [{ t: "text" as const, title: "", text: "42" }] }] };
+    p.blocks[0]!.cards.push(newCard("analysis", { id: "analise", analysis }));
+    const next = withCard(p, "analise", { analysis: renameAnalysis(analysis, "Novo título")! });
+    const merged = mergeAgenda(p, next, "sc");
+    expect(card(merged, "analise").analysis?.title).toBe("Novo título");
+    expect(merged.blocks[0]!.cards.filter((c) => c.id !== "analise")).toEqual(p.blocks[0]!.cards.filter((c) => c.id !== "analise"));
+  });
+});
+
+import { elderView, hasUnsentChanges } from "./agenda";
+it("nome do Analisador só chega aos anciãos após enviar a pauta", () => {
+  const sent = emptyAgenda();
+  const analysis = { key: "summary", title: "Resumo dos grupos", congregation: "", period: "", createdAt: "", pages: [{ label: "Geral", blocks: [{ t: "text" as const, title: "", text: "42" }] }] };
+  sent.blocks[0]!.cards.push(newCard("analysis", { id: "analise", analysis }));
+  const live = withCard(sent, "analise", { analysis: renameAnalysis(analysis, "Resumo revisado")! });
+  expect(hasUnsentChanges(live, sent)).toBe(true);
+  expect(card(elderView(sent, live, "elder"), "analise").analysis?.title).toBe("Resumo dos grupos");
+  expect(card(elderView(live, live, "elder"), "analise").analysis).toEqual({ ...analysis, title: "Resumo revisado" });
+});

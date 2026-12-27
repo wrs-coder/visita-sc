@@ -1,7 +1,8 @@
 // Cartão "Análise da congregação" (vindo do Analisador): pílulas que abrem cada página numa folha,
 // como um anexo. Só leitura; recolher/expandir fica só no aparelho.
 import { useEffect, useState } from "react";
-import { BarChart3, ChevronDown, ChevronLeft, ChevronRight, FileUser } from "lucide-react";
+import { BarChart3, Pencil, ChevronDown, ChevronLeft, ChevronRight, FileUser } from "lucide-react";
+import i18n from "@/i18n";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { S21Official } from "./S21Official";
 import type { AnalysisBlock, AnalysisPerson, AnalysisS21, AnalysisSection, AnalysisTile } from "@/lib/elder-agenda/analysis-import";
@@ -64,7 +65,7 @@ function Block({ b, onTile }: { b: AnalysisBlock; onTile?: (t: AnalysisTile) => 
   );
 }
 
-export function AnalysisCard({ id, section }: { id: string; section: AnalysisSection }) {
+export function AnalysisCard({ id, section, onEditTitle }: { id: string; section: AnalysisSection; onEditTitle?: () => void }) {
   const [closed, toggle] = useClosed(id);
   const [open, setOpen] = useState<number | null>(null);
   const page = open == null ? null : section.pages[open];
@@ -73,15 +74,19 @@ export function AnalysisCard({ id, section }: { id: string; section: AnalysisSec
   useEffect(() => { setTile(null); setPerson(null); }, [open]);
   const s21 = person ? section.s21?.[person.ref] : undefined;
   return (
-    <div className="rounded-2xl border bg-card">
-      <button type="button" onClick={toggle} aria-expanded={!closed} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 text-left">
+    <div className="rounded-2xl border bg-card" data-guide="analysis">
+      <div className="flex items-center pr-2">
+      <button type="button" onClick={toggle} aria-expanded={!closed} className="grid flex-1 min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 text-left">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10"><BarChart3 className="h-4 w-4 text-primary" /></span>
         <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold">{section.title}</span>
+          <span className="block break-words text-sm font-semibold">{section.title}</span>
           <span className="block truncate text-[11px] text-muted-foreground">Analisador{section.period ? ` · ${section.period}` : ""} · {section.pages.length} {section.pages.length === 1 ? "parte" : "partes"}</span>
         </span>
         <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${closed ? "-rotate-90" : ""}`} />
       </button>
+      {onEditTitle ? <button type="button" onClick={onEditTitle} aria-label={i18n.t("agendaAnalysis.editFor", { title: section.title })}
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary active:bg-primary/10"><Pencil className="h-4 w-4" /></button> : null}
+      </div>
       {closed ? null : (
         <div className="flex gap-2 overflow-x-auto px-3 pb-3" role="list">
           {section.pages.map((pg, i) => (

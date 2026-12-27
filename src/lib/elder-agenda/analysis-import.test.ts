@@ -80,3 +80,42 @@ describe("subcards na importação", () => {
     expect(out.some((s) => s.key === "s88")).toBe(false);
   });
 });
+
+import { analysisTitle, importTitles, renameAnalysis } from "./analysis-import";
+describe("títulos das seções na Pauta", () => {
+  it("altera somente o título, preservando dados, páginas e referências S-21", () => {
+    const original = parseAnalysisFile(file()).sections[0]!;
+    original.s21 = { joao: parseAnalysisFile(file()).recs[0]!.s21[0]! };
+    const before = structuredClone(original);
+    const next = renameAnalysis(original, "Resumo dos grupos");
+    expect(next).toEqual({ ...before, title: "Resumo dos grupos" });
+    expect(next!.pages).toBe(original.pages); expect(next!.s21).toBe(original.s21);
+    expect(original).toEqual(before);
+  });
+  it("recusa título vazio ou acima de 120 caracteres e aceita texto puro", () => {
+    expect(analysisTitle("  ")).toBeNull();
+    expect(analysisTitle("<b></b>")).toBeNull();
+    expect(analysisTitle("x".repeat(121))).toBeNull();
+    expect(analysisTitle("x".repeat(120))).toBe("x".repeat(120));
+    expect(analysisTitle(" <b>Resumo dos grupos</b>\u0001 ")).toBe("Resumo dos grupos");
+  });
+  it("reimportação usa a chave e conserva o nome salvo, sem mudar o arquivo", () => {
+    const f = parseAnalysisFile(file()); const before = structuredClone(f);
+    const saved = renameAnalysis(f.sections[0]!, "Meu resumo")!;
+    const titles = importTitles(f, [saved]);
+    expect(titles).toEqual({ summary: "Meu resumo" });
+    const chosen = composeSections(f, defaultLayout(f)).map((s) => renameAnalysis(s, titles[s.key]!)!);
+    expect(chosen).toHaveLength(1); expect(chosen[0]!.key).toBe("summary");
+    expect(chosen[0]!.title).toBe("Meu resumo"); expect(f).toEqual(before);
+    expect(importTitles(f, [])).toEqual({ summary: "Resumo" });
+  });
+  it("renomear após mover partes mantém a ordem, origem e os dados escolhidos", () => {
+    const f = parseAnalysisFile(file({ sections: [
+      { key: "summary", title: "Resumo", pages: [{ label: "Grupo 1", blocks: [{ t: "text", text: "a" }] }] },
+      { key: "progress", title: "Progresso", pages: [{ label: "Visitas", blocks: [{ t: "table", head: ["Visita"], rows: [["2026"]] }] }] },
+    ] }));
+    const moved = composeSections(f, moveSub(defaultLayout(f), "progress", 0, "summary"))[0]!;
+    expect(renameAnalysis(moved, "Resumo e progresso")).toEqual({ ...moved, title: "Resumo e progresso" });
+    expect(moved.pages.map((p) => p.label)).toEqual(["Grupo 1", "Progresso · Visitas"]);
+  });
+});

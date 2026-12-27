@@ -77,3 +77,40 @@ describe("lead units and reading reminders", () => {
     expect(planReadingReminders(p, now, { personal: "2026-11-02" })).toHaveLength(6);
   });
 });
+
+import { companionOwner, loadPrefs as _load } from "./event-reminders";
+describe("lembretes de companhia do casal", () => {
+  const comp = (id: string, owner?: "sc" | "wife", kind: "study" | "field" = "study") => item({ id, kind, title: "Companhia", ...(owner ? { owner } : {}) });
+  const ids = (list: ReturnType<typeof planReminders>) => list.length;
+  it("superintendente só recebe as da esposa com a chave ligada", () => {
+    const list = [comp("mine", "sc"), comp("hers", "wife"), comp("both")];
+    expect(ids(planReminders(list, on, "superintendent", now))).toBe(2);
+    expect(ids(planReminders(list, { ...on, partner: true }, "superintendent", now))).toBe(3);
+  });
+  it("esposa só recebe as do superintendente com a chave ligada", () => {
+    const list = [comp("his", "sc", "field"), comp("mine", "wife", "field"), comp("both", undefined, "field")];
+    expect(ids(planReminders(list, on, "wife", now))).toBe(2);
+    expect(ids(planReminders(list, { ...on, partner: true }, "wife", now))).toBe(3);
+  });
+  it("o resumo do dia segue a mesma escolha e os demais tipos não mudam", () => {
+    const list = [comp("hers", "wife"), item({ id: "meal" })];
+    const off = planReminders(list, { ...on, digest: { on: true, time: "08:30" } }, "superintendent", now);
+    expect(off.find((r) => r.kind === "digest")?.title).toBe("Hoje: 1 compromisso");
+    expect(off.filter((r) => r.kind === "meal")).toHaveLength(1);
+  });
+  it("identifica de quem é a companhia pelo campo Acompanhante para", () => {
+    expect(companionOwner("superintendente")).toBe("sc"); expect(companionOwner("sc_substituto")).toBe("sc");
+    expect(companionOwner("esposa")).toBe("wife"); expect(companionOwner("esposa_sc_pastor")).toBe("wife");
+    expect(companionOwner(null)).toBeUndefined(); expect(companionOwner("Outro irmão")).toBeUndefined();
+  });
+  it("a chave começa desligada e fica guardada no aparelho", () => {
+    const mem = new Map<string, string>();
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+    try {
+      mem.set("visita-sc:reminders:t1", JSON.stringify({ enabled: true }));
+      expect(_load("t1", "superintendent").partner).toBeUndefined();
+      mem.set("visita-sc:reminders:t1", JSON.stringify({ enabled: true, partner: true }));
+      expect(_load("t1", "wife").partner).toBe(true);
+    } finally { delete (globalThis as { localStorage?: unknown }).localStorage; }
+  });
+});

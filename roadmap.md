@@ -1,4 +1,33 @@
 # Roadmap
+## Visita SC — versão 7.2.0 (62)
+- [x] Versões do aplicativo, endpoint público, Android e novidades completas alinhadas, preservando dados e isolamento das ferramentas.
+- [x] 1.513 testes em 201 arquivos aprovados, tipos sem erros e endpoint real da prévia respondendo 7.2.0 com 14 seções de novidades.
+- [ ] Publicar o site e gerar/enviar o pacote Android: aguardam a publicação e o ambiente Android do Wanderson.
+## Acessos guiados para a 7.2 (27/12)
+- [x] Meu Perfil: quem já tinha conta da comissão vai direto ao que falta (nome ou e-mail pessoal) e depois ao Programa da visita; cadastro completo não abre.
+- [x] Guias de três passos no Início, no Painel dos anciãos e em Esboços/Estudo/Caderno, uma vez por aparelho; rever pela Ajuda ou pelo menu ⋮. Ajuda e três idiomas atualizados; regras e cartão testados.
+- [ ] Guias ainda não conferidos nas telas reais com conta ou código de verdade; conferência pelo Wanderson.
+## Pauta — títulos do Analisador (27/12)
+- [x] Mostrar nomes específicos em Montar e editar na importação/Preparar/Montar, preservando dados e envio explícito.
+- [x] Conferido com dados fictícios: celular 393 px/computador 1280 px, cancelar, vazio, erro de gravação, reimportação por chave, reabertura local e leitura do ancião; fila real sem rede/nuvem, títulos nos três PDFs e envio explícito testados. 1.502 testes passaram; sem imagens.
+- [ ] Aparelho físico e pauta real: conferência pelo Wanderson; disponibilização depende da publicação do site e do próximo pacote Android.
+## Visita SC — tela cheia única, e-mail de recuperação e modelo de Reuniões (27/12) — segue 7.1.0 (61)
+- [x] Tela cheia do Início usa a mesma camada da aba Esboços (base única); conferido a 393 px: abre sem janela modal, balão de fora rola, texto rola, zoom, um ✕ e Esc.
+- [x] E-mail: regra única @jwpub/@bethel no Meu Perfil, Esqueci minha senha, cadastro do superintendente e servidor; e-mail confirmado passa para o cadastro ao abrir Meu Perfil. Conferido a 393 px o bloqueio nas duas telas.
+- [x] Modelo de Reuniões e discursos: prévia lista as reuniões novas e a gravação ocorre sempre que há algo a criar; prévia do servidor rodada em modo leitura nas próximas visitas reais (visitas já iguais continuam "nada muda").
+- [ ] Não conferido na tela: tela cheia aberta pela aba Esboços depois da troca da base, balão com versículo real (o navegador de teste não tem Bíblia importada), confirmação de e-mail pelo link e recuperação de senha de ponta a ponta, e a gravação do modelo numa visita vazia (só leitura foi usada na conta real).
+- [ ] Wanderson: testar no aparelho e incluir no próximo pacote Android.
+## Analisador — cartão compacto (26/12)
+- [x] Topo, meses/anos, notas e decisões compactos, sem alterar dados existentes.
+- [x] Celular 393×687/computador 1280×1800: edição e totais da tela, notas separadas, confirmação, consideração por ano, navegação, seletor de PDF, backup e reabertura offline; sem imagens. 268 testes aprovados.
+- [x] Versão 44 e regras próprias registradas; pendências de conferência abaixo.
+## Analisador — consideração especial e modos S-21 (24/12)
+- [x] Marcação por ano para pioneiros regulares, sem alterar horas ou totais; regras e backup testados.
+- [x] Visualização Contínua e Por página, preservando edição e preferência local.
+- [x] 268 testes das ferramentas, celular/computador e reabertura sem internet; versão própria atualizada.
+- [x] Conferido em 27/12, sem imagens e com dados fictícios: PDF dos grupos/pioneiros e Relatório PDF (só os dois contadores e a linha da pessoa marcada mudam; totais idênticos), envio sem fio real entre dois aparelhos simulados (marcas por ano e horas idênticas; código vale uma leitura) e atualização de instalações 42 e 43 para a 44 (sem cópia misturada, análise intacta, reabre sem internet).
+- [ ] Wanderson: testar em aparelho físico.
+- [ ] Aguardando decisão: recolocar "‹ Voltar" (e Expandir/Recolher todos) no cartão compacto do Analisador.
 ## Visita SC — gaveta em duas etapas e Término (22/12) — segue 7.1.0 (61)
 - [x] A seta abre primeiro os controles do esboço, depois os do cronômetro e então recolhe tudo; dois pontinhos indicam os níveis sem cobrir o texto.
 - [x] Faixas recolhidas não ocupam altura; (i) após aumentar a letra, único fechar superior, título sem repetição e escolha lembrada no aparelho.
@@ -340,3 +369,28 @@
 - [x] Reforço de permissões no banco e verificação de segurança sem alertas.
 - [ ] Testar no aparelho com a 7.1.0 instalada: abrir o WhatsApp pelo botão (ação do Wanderson).
 
+
+## E-mail, avisos no idioma, acesso guiado, Bíblia e Perfil da comissão — 27/12
+- [x] Avisos de erro pelo tradutor único (pt/en/es) em todas as telas.
+- [x] Convite para importar a Bíblia ao abrir Esboços (superintendente, comissão e corpo de anciãos).
+- [x] Anotações da comissão sem o botão de configurações; Bíblia e Backup das anotações em Meu Perfil.
+- [x] Acesso guiado no primeiro acesso da comissão (nome, e-mail, abas do Programa da visita) e “Refazer” na Ajuda.
+- [x] Entrada pelo usuário e “Esqueci minha senha” encontram o e-mail já confirmado.
+- [ ] Troca de e-mail das contas por nome de usuário: desligar “Secure email change” nas configurações de entrada (ação do Wanderson) e testar de novo.
+- [ ] Conferir no aparelho, com conta de ancião: Anotações sem ⚙, cartões novos do Meu Perfil e acesso guiado numa conta recém-criada.
+
+## Analisador — organização e cartão S-21 (27/12, aprovado)
+- [x] Um botão Consideração especial com escolha dos anos; confirmação Sim/Não; Verificar junto das setas e ‹ Voltar condicionado à lista.
+- [x] Ordem das faixas, resumo com pessoas, barra dos grupos, período/cobertura e roteiro abaixo das notas.
+- [x] Revisão 45 coordenada; 273 testes das ferramentas e 1.441 do projeto; celular/computador, atualização 44→45 e offline sem imagens. Rede com 7 s de atraso: abriu em 3,08 s.
+- [ ] Publicar o site para disponibilizar esta revisão (ação do Wanderson).
+
+## Pauta — relógio único, prévia fiel e acesso guiado (27/12, aprovado)
+- [x] Pacote 1: relógio único por tópicos (tempo total, atraso, três linhas, regressiva/cronômetro, cores, aviso de início, fixo/flutuante, avançar ao tratar, tela acesa, configurações, sincronia com os anciãos).
+- [x] Pacote 2: Resumo da semana › Pauta como os anciãos veem (demonstração) e acesso guiado da Pauta.
+- [ ] Conferir no aparelho, numa visita com pauta enviada: relógio fixo e flutuante, som, tela acesa e o acompanhamento em um segundo aparelho (ação do Wanderson).
+
+## Pauta — pausar/encerrar, Esboço da reunião e lembretes do casal (27/12, aprovado)
+- [x] Pacote 1: Pausar/Encerrar o tempo total (fim previsto riscado e recalculado ao retomar) e tópico "Esboço da reunião".
+- [x] Pacote 2: lembretes de companhia do casal, Ajuda/Novidades e testes finais.
+- [ ] Conferir no aparelho, numa visita com pauta: pausar/retomar/encerrar, tópico Esboço da reunião no PDF e os lembretes de companhia (ação do Wanderson).

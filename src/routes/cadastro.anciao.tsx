@@ -1,3 +1,6 @@
+import { startGuide } from "@/lib/first-run";
+import { isOrgEmail } from "@/lib/email-rules";
+import { describeError } from "@/lib/error-messages";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { TermsAcceptance } from "@/components/auth/TermsAcceptance";
 import { useEffect, useState } from "react";
@@ -37,12 +40,14 @@ function Page() {
   const [form, setForm] = useState<{
     username: string;
     phone: string;
+    email: string;
     password: string;
     inviteCode: string;
     position: ElderPosition | "";
   }>({
     username: "",
     phone: "",
+    email: "",
     password: "",
     inviteCode: String(search.code ?? "").toUpperCase(),
     position: "",
@@ -62,6 +67,9 @@ function Page() {
       toast.error(t("registerElder.invalidUsername"), { description: t("registerElder.invalidUsernameDesc") });
       return;
     }
+    const email = form.email.trim();
+    if (isOrgEmail(email)) { toast.error(t("profile.emailOrgBlocked")); return; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast.error(t("registerElder.emailInvalid")); return; }
     setBusy(true);
     try {
       const fullPhone = buildFullPhone(country, form.phone);
@@ -72,6 +80,7 @@ function Page() {
           password: form.password,
           inviteCode: form.inviteCode.toUpperCase(),
           position: form.position,
+          ...(email ? { email } : {}),
         },
       });
       if (!res.ok) {
@@ -81,15 +90,17 @@ function Page() {
       }
       const { error } = await supabase.auth.signInWithPassword({ email: res.email, password: form.password });
       if (error) {
-        toast.error(error.message);
+        toast.error(describeError(error));
         setBusy(false);
         return;
       }
       toast.success(t("registerElder.successTitle"), { description: t("registerElder.successDesc") });
-      nav({ to: "/dashboard" });
+      // Primeiro acesso da comissão: abre Meu Perfil com o acesso guiado.
+      startGuide();
+      nav({ to: "/perfil" });
     } catch (err: unknown) {
       toast.error(t("registerElder.unexpectedError"), {
-        description: err instanceof Error ? err.message : String(err),
+        description: describeError(err),
       });
       setBusy(false);
     }
@@ -126,7 +137,8 @@ function Page() {
 
   const dial = findCountry(country).dial;
   const allFilled = available !== null && available.length === 0 && !codeError;
-  const disableSubmit = !accepted || busy || !!codeError || allFilled || !form.position || available === null;
+  const emailBlocked = isOrgEmail(form.email);
+  const disableSubmit = !accepted || busy || emailBlocked || !!codeError || allFilled || !form.position || available === null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary to-primary-soft/30 flex items-center justify-center p-4">
@@ -201,6 +213,25 @@ function Page() {
               </div>
 
               <PasswordField value={form.password} onChange={(v) => setForm({ ...form, password: v })} />
+
+              <div className="space-y-1.5">
+                <Label htmlFor="email">{t("registerElder.email")}</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  maxLength={200}
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  placeholder={t("registerElder.emailPlaceholder")}
+                  aria-invalid={emailBlocked}
+                  aria-describedby="email-help"
+                />
+                <p id="email-help" className={emailBlocked ? "text-[11px] text-destructive" : "text-[11px] text-muted-foreground"}>
+                  {emailBlocked ? t("profile.emailOrgBlocked") : t("registerElder.emailHelp")}
+                </p>
+              </div>
 
               <div className="space-y-1.5">
                 {!fromLink && (

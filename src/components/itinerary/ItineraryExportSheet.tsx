@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { keepActiveRows } from "@/lib/circuits";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -69,7 +70,7 @@ export function ItineraryExportSheet({ open, onOpenChange, visits, congs, circui
       await saveBlob(blob, { filename, mimeType });
       onOpenChange(false);
     } catch (e) {
-      toast.error(`Não foi possível exportar: ${(e as Error).message}`);
+      toast.error(`Não foi possível exportar: ${describeError(e)}`);
     } finally { setBusy(false); }
   };
 

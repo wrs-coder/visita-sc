@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/error-messages";
 import { afterSuperSignupRoute } from "@/lib/first-run";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { TermsAcceptance } from "@/components/auth/TermsAcceptance";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import { isOrgEmail } from "@/lib/email-rules";
 import { toast } from "sonner";
 import { ShieldCheck, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { HowToGetCode } from "@/components/auth/HowToGetCode";
@@ -40,6 +42,7 @@ function Page() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isOrgEmail(form.email)) { toast.error(t("profile.emailOrgBlocked")); return; }
     setBusy(true);
     try {
       const res = await fn({ data: form });
@@ -50,7 +53,7 @@ function Page() {
       }
       const { error } = await supabase.auth.signInWithPassword({ email: form.email.trim(), password: form.password });
       if (error) {
-        toast.error(error.message);
+        toast.error(describeError(error));
         setBusy(false);
         return;
       }
@@ -58,7 +61,7 @@ function Page() {
       nav({ to: afterSuperSignupRoute() });
     } catch (err: unknown) {
       toast.error(t("registerSuper.unexpectedError"), {
-        description: err instanceof Error ? err.message : String(err),
+        description: describeError(err),
       });
       setBusy(false);
     }

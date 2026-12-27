@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isOrgEmail, ORG_EMAIL_MESSAGE } from "@/lib/email-rules";
 
 // Código de cadastro de superintendente — lido APENAS do secret em runtime.
 // Sem fallback hardcoded: se o secret não estiver configurado, o cadastro
@@ -27,7 +28,7 @@ export const registerSuperintendent = createServerFn({ method: "POST" })
     z
       .object({
         fullName: z.string().trim().min(2).max(120),
-        email: z.string().trim().email().max(200),
+        email: z.string().trim().email().max(200).refine((v) => !isOrgEmail(v), { message: ORG_EMAIL_MESSAGE }),
         password: z.string().min(6).max(100),
         code: z.string().trim().min(1),
         circuit: z.string().trim().max(60).optional(),
@@ -100,7 +101,7 @@ export const registerElderByPhone = createServerFn({ method: "POST" })
       .object({
         fullName: z.string().trim().min(2).max(120),
         phone: z.string().trim().min(8).max(20),
-        email: z.string().trim().email().max(200),
+        email: z.string().trim().email().max(200).refine((v) => !isOrgEmail(v), { message: ORG_EMAIL_MESSAGE }),
         password: z.string().min(6).max(100),
         inviteCode: z.string().trim().min(4).max(20),
         position: z.enum(ELDER_REGISTERABLE_POSITIONS),
@@ -453,6 +454,14 @@ export const registerElderByUsername = createServerFn({ method: "POST" })
       .object({
         username: z.string().trim().regex(USERNAME_REGEX, "Use 3–30 letras, números, _ . ou -"),
         phone: z.string().trim().min(8).max(20),
+        // Opcional: com e-mail pessoal a conta nasce pronta para "Esqueci minha senha"; sem ele, usa o endereço interno.
+        email: z
+          .string()
+          .trim()
+          .max(200)
+          .refine((v) => !v || z.string().email().safeParse(v).success, { message: "E-mail inválido." })
+          .refine((v) => !isOrgEmail(v), { message: ORG_EMAIL_MESSAGE })
+          .optional(),
         password: z.string().min(6).max(100),
         inviteCode: z.string().trim().min(4).max(20),
         position: z.enum(ELDER_REGISTERABLE_POSITIONS),
@@ -495,14 +504,24 @@ export const registerElderByUsername = createServerFn({ method: "POST" })
     const { data: existingPhone } = await supabaseAdmin.from("profiles").select("id").eq("phone", digits).maybeSingle();
     if (existingPhone) return { ok: false as const, error: "Já existe um cadastro com este telefone." };
 
-    const syntheticEmail = syntheticEmailFromUsername(username);
+    const realEmail = data.email ? data.email.toLowerCase() : null;
+    if (realEmail) {
+      const { data: existingEmail } = await supabaseAdmin
+        .from("profiles")
+        .select("id")
+        .ilike("email", realEmail.replace(/[\\%_]/g, "\\$&"))
+        .limit(1);
+      if (existingEmail && existingEmail.length > 0) return { ok: false as const, error: "Já existe um cadastro com este e-mail." };
+    }
+    const accountEmail = realEmail ?? syntheticEmailFromUsername(username);
     const { data: created, error: signErr } = await supabaseAdmin.auth.admin.createUser({
-      email: syntheticEmail,
+      email: accountEmail,
       password: data.password,
       email_confirm: true,
       user_metadata: { username, phone: digits },
     });
     if (signErr || !created.user) {
+      if (realEmail && /already|registered|exists/i.test(signErr?.message ?? "")) return { ok: false as const, error: "Já existe um cadastro com este e-mail." };
       return { ok: false as const, error: signErr?.message ?? "Falha ao criar conta." };
     }
     const userId = created.user.id;
@@ -512,7 +531,7 @@ export const registerElderByUsername = createServerFn({ method: "POST" })
         id: userId,
         username,
         phone: digits,
-        email: null,
+        email: realEmail,
         full_name: null,
         congregation_id: cong.id,
       },
@@ -534,8 +553,21 @@ export const registerElderByUsername = createServerFn({ method: "POST" })
       return { ok: false as const, error: rErr.message };
     }
 
-    return { ok: true as const, email: syntheticEmail };
+    return { ok: true as const, email: accountEmail };
   });
+
+/** E-mail real da conta na autenticação (já confirmado), quando o cadastro ainda guarda o endereço interno. */
+async function confirmedAuthEmail(userId: string): Promise<string | null> {
+  try {
+    const { data } = await supabaseAdmin.auth.admin.getUserById(userId);
+    const email = (data.user?.email ?? "").trim().toLowerCase();
+    if (!email || !data.user?.email_confirmed_at || SYNTHETIC_EMAIL_REGEX.test(email)) return null;
+    return email;
+  } catch (err) {
+    console.error("[confirmedAuthEmail] Erro ao consultar a conta:", err);
+    return null;
+  }
+}
 
 // Unified login resolver: accepts username, email, or circuit identifier.
 // Returns the (real or synthetic) auth email to pass to signInWithPassword.
@@ -571,6 +603,8 @@ export const resolveLoginIdentifier = createServerFn({ method: "POST" })
         if (byPhone.email && !SYNTHETIC_EMAIL_REGEX.test(byPhone.email)) {
           return { ok: true as const, email: byPhone.email };
         }
+        const actual = await confirmedAuthEmail(byPhone.id);
+        if (actual) return { ok: true as const, email: actual };
         if (byPhone.username) return { ok: true as const, email: syntheticEmailFromUsername(byPhone.username) };
         if (byPhone.email) return { ok: true as const, email: byPhone.email };
       }
@@ -584,6 +618,8 @@ export const resolveLoginIdentifier = createServerFn({ method: "POST" })
       .maybeSingle();
     if (byUser) {
       if (byUser.email && !SYNTHETIC_EMAIL_REGEX.test(byUser.email)) return { ok: true as const, email: byUser.email };
+      const actual = await confirmedAuthEmail(byUser.id);
+      if (actual) return { ok: true as const, email: actual };
       if (byUser.username) return { ok: true as const, email: syntheticEmailFromUsername(byUser.username) };
       if (byUser.email) return { ok: true as const, email: byUser.email };
     }
@@ -619,6 +655,7 @@ export const lookupRecoverableEmail = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const id = data.identifier.trim();
     let email: string | null = null;
+    if (isOrgEmail(id)) return { ok: false as const, reason: "org_email" as const };
     if (id.includes("@")) {
       const { data: row } = await supabaseAdmin
         .from("profiles")
@@ -627,17 +664,37 @@ export const lookupRecoverableEmail = createServerFn({ method: "POST" })
         .maybeSingle();
       email = row?.email ?? null;
     } else {
-      const { data: row } = await supabaseAdmin.from("profiles").select("email").ilike("username", id).maybeSingle();
+      const { data: row } = await supabaseAdmin.from("profiles").select("id,email").ilike("username", id).maybeSingle();
       email = row?.email ?? null;
+      if (row && (!email || SYNTHETIC_EMAIL_REGEX.test(email))) email = (await confirmedAuthEmail(row.id)) ?? email;
       if (!email) {
         const { data: row2 } = await supabaseAdmin.from("profiles").select("email").ilike("circuit", id).maybeSingle();
         email = row2?.email ?? null;
       }
     }
-    if (!email || SYNTHETIC_EMAIL_REGEX.test(email)) {
+    if (!email || SYNTHETIC_EMAIL_REGEX.test(email) || isOrgEmail(email)) {
       return { ok: false as const, reason: "no_email" as const };
     }
     return { ok: true as const, email };
+  });
+
+/**
+ * Grava no cadastro o e-mail pessoal que o próprio usuário já confirmou na autenticação.
+ * Sem isso, "Esqueci minha senha" e a entrada pelo nome de usuário não encontram o endereço novo.
+ * Nunca grava endereços internos (@visita-sc.local) nem organizacionais.
+ */
+export const syncConfirmedEmail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: found, error } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+    if (error || !found.user) return { ok: false as const, changed: false };
+    const email = (found.user.email ?? "").trim().toLowerCase();
+    if (!email || !found.user.email_confirmed_at || SYNTHETIC_EMAIL_REGEX.test(email) || isOrgEmail(email)) return { ok: true as const, changed: false };
+    const { data: row } = await supabaseAdmin.from("profiles").select("email").eq("id", context.userId).maybeSingle();
+    if (!row || (row.email ?? "").trim().toLowerCase() === email) return { ok: true as const, changed: false };
+    const { error: upErr } = await supabaseAdmin.from("profiles").update({ email }).eq("id", context.userId);
+    if (upErr) { console.error("[syncConfirmedEmail] Erro ao gravar o e-mail:", upErr.message); return { ok: false as const, changed: false }; }
+    return { ok: true as const, changed: true };
   });
 
 /** Descobre para qual cadastro o código leva, sem nunca devolver o código nem expor dados. */

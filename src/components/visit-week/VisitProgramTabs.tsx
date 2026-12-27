@@ -11,6 +11,8 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { writePref } from "@/lib/template-day-pills";
 import { VisitProgramTopBar } from "./VisitProgramTopBar";
+import { useGuideStep, GuideCard, GUIDE_RING } from "@/components/guide/GuidedAccess";
+import { finishGuide } from "@/lib/first-run";
 
 export const VISIT_PROGRAM_TABS = [
   { to: "/programa-ancioes", key: "elders", label: "Anciãos", icon: BookOpen },
@@ -60,6 +62,10 @@ export function VisitProgramTabs() {
   }, [currentOff, firstOn, navigate]);
   const current = tabs.find((x) => x.to === pathname);
   const pendingUpdates = usePendingVisitUpdates();
+  // Acesso guiado, passo 3: explica, uma por vez, só as abas que esta conta enxerga.
+  const guide = useGuideStep();
+  const [guideIdx, setGuideIdx] = useState(0);
+  const guideTab = guide === 3 ? tabs[Math.min(guideIdx, Math.max(0, tabs.length - 1))] : undefined;
   if (isSuper && folded) return (
     <>
     <button type="button" onClick={fold} aria-expanded={false} className="mb-2 flex w-full items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-left text-sm font-medium">
@@ -93,6 +99,7 @@ export function VisitProgramTabs() {
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
               active ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:bg-muted",
+              guideTab?.key === key && GUIDE_RING,
             )}
           >
             <Icon className="h-3.5 w-3.5" />
@@ -102,6 +109,20 @@ export function VisitProgramTabs() {
       })}
     </nav>
     <VisitProgramTopBar />
+    {guide === 3 ? (
+      <GuideCard n={3} title={t("guide.programTitle")} onSkip={finishGuide}
+        onBack={guideIdx > 0 ? () => setGuideIdx((i) => i - 1) : undefined}
+        onNext={() => { if (guideIdx < tabs.length - 1) setGuideIdx((i) => i + 1); else finishGuide(); }}
+        nextLabel={guideIdx < tabs.length - 1 ? t("guide.next") : t("guide.finish")}>
+        {guideTab ? (
+          <>
+            {guideIdx === 0 ? <span className="block">{t("guide.programIntro")}</span> : null}
+            <span className="mt-1 block font-medium text-foreground">{t(`guide.tabs.${guideTab.key}`)}</span>
+            <span className="mt-1 block text-xs">{Math.min(guideIdx, tabs.length - 1) + 1} / {tabs.length}</span>
+          </>
+        ) : t("guide.noTabs")}
+      </GuideCard>
+    ) : null}
     </>
   );
 }

@@ -124,6 +124,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDistanceToNow } from "date-fns";
 import { DashboardPager } from "@/components/dashboard/DashboardPager";
+import { ScreenGuide } from "@/components/guide/ScreenGuide";
 // Carregados só quando usados: não pesam na abertura do Início.
 const ToCommentDashboardCard = lazy(() => import("@/components/dashboard/ToCommentDashboardCard"));
 const ElderAgendaDashboardCard = lazy(() => import("@/components/elder-agenda/ElderAgendaDashboardCard"));
@@ -132,6 +133,7 @@ const BoardProgramSheet = lazy(() => import("@/components/visit-week/BoardProgra
 import { buildDayTimeline, groupByDate, resolveWeekdaySlot, type TimelineKind, type TimelineSource } from "@/lib/today-timeline";
 import { encouragementCategoryLabel, fieldModalityText, recommendationPurposeLabel } from "@/lib/enum-labels";
 import { EventReminderSync } from "@/components/reminders/EventReminders";
+import { companionOwner } from "@/lib/event-reminders";
 
 
 
@@ -1112,6 +1114,7 @@ function Dashboard() {
             id: `a-${a.id}`, kind: "study" as const, date: a.event_date, time: a.meeting_time,
             title: `${t("guest.tabs.studies", { defaultValue: "Companhia" })} · ${ministryModalityLabel(a.ministry_modality)}`,
             details: toDetails(studyDetailRows(L, a)),
+            ...(role === "superintendent" && companionOwner(a.acompanhante_for) ? { owner: companionOwner(a.acompanhante_for) as "sc" | "wife" } : {}),
             missing: elderInfoMissing("studies", a, access.requested),
           })),
           ...mealsWeek.map((m) => ({
@@ -1337,7 +1340,7 @@ function Dashboard() {
         </div>
       )}
       {(
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2 min-w-0" data-guide="home-days">
           <div className="flex-1 min-w-0">
             <DayPillsStrip
               pills={agendaPills}
@@ -1702,6 +1705,7 @@ function Dashboard() {
         return (
           <>
             {user && <EventReminderSync items={sources} scope={user.id} role={role === "elder" ? "elder" : "superintendent"} />}
+            <ScreenGuide id="home" />
             <DashboardPager pages={pages} unreadLabel={t("dashboard.pager.unreadMessages", { defaultValue: "Recados não lidos" })} />
           </>
         );

@@ -3,7 +3,7 @@
 // A prévia nunca grava nada.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
-  ELDER_SECTIONS, ELDER_TABLE, addDays, diffDays, filledItems, mergePlans, planChecklist, planElderProgram, planFieldMeetings,
+  ELDER_SECTIONS, ELDER_TABLE, addDays, diffDays, effectiveOps, elderExtrasDiffer, filledItems, mergePlans, planChecklist, planElderProgram, planFieldMeetings,
   planMeetings, planProgram, shiftRows,
   type AreaPlan, type ElderSection, type FieldTplItem, type MeetingRows, type Op, type ProgramTplItem, type Row,
 } from "./plan";
@@ -138,6 +138,17 @@ export async function runVisitUpdate(userId: string, input: VisitUpdateInput, ex
     plans.push(planElderProgram(vid, elder, (events.data ?? []) as unknown as Array<Record<string, unknown> & { id: string; section: ElderSection }>));
   }
   const plan = mergePlans(plans);
+  let pending = effectiveOps(plan.ops);
+  for (const type of Object.keys(ids) as UpdateTemplateType[]) {
+    if (input.templates?.[type] && input.templates[type] !== visit[TEMPLATE_COLUMN[type]]) pending++;
+  }
+  if (elderExtras) {
+    const [curSecs, curSlots] = await Promise.all([
+      supabaseAdmin.from("elder_program_visit_sections").select("section,additional_info").eq("visit_id", vid),
+      supabaseAdmin.from("elder_program_visit_slots").select("label,sort_order").eq("visit_id", vid).order("sort_order"),
+    ]);
+    if (elderExtrasDiffer(elderExtras, { sections: curSecs.data ?? [], slots: curSlots.data ?? [] })) pending++;
+  }
 
   if (execute) {
     const failed = await applyOps(plan.ops);
@@ -161,7 +172,7 @@ export async function runVisitUpdate(userId: string, input: VisitUpdateInput, ex
   return {
     ok: true,
     visit: { id: vid, title: visit.title, congregation: cong.name, startDate: visit.start_date, endDate: visit.end_date, newStartDate: newStart, newEndDate: newEnd },
-    shiftDays, changes: plan.changes, discards: plan.discards, kept: plan.kept, filled,
+    shiftDays, changes: plan.changes, discards: plan.discards, kept: plan.kept, pending, filled,
   };
 }
 
