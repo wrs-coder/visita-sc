@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 45;
+  window.ANALISADOR_BUILD = 46;
   var A = window.Analisador, S = window.S21;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });
@@ -1083,13 +1083,13 @@
     var range = '<details class="s21year" open' + (curPerson.scope !== "period" ? ' hidden' : '') + '><summary>Período avaliado · ' + esc(periodLabel()) + '</summary><div class="s21wrap"><table class="s21"><thead><tr><th>Mês / ano</th><th>Part.</th><th>Est.</th><th>P. aux.</th><th>Horas</th><th>Observações</th></tr></thead><tbody>' + periodRows.sort(function (a, b) { return a.month.localeCompare(b.month); }).map(function (r) { return r.row; }).join("") + '<tr class="s21tot"><td colspan="4">Total do período</td><td data-periodtotal>' + (periodTotal || "") + '</td><td></td></tr></tbody></table></div></details>';
     $("sheetModes").innerHTML = "";
     $("sheet").querySelector(".sheethead").appendChild($("sheetTools"));
-    $("sheetBody").innerHTML = '<div class="s21top" data-pcard>' + modes + '</div>' + head + '<div class="s21navigation">' + yearsNav + '<span id="personNavSlot"></span></div><div class="personnotes"><b>Notas:</b><button class="back" type="button" data-eldernote>🗣 Para os anciãos</button><span>│</span><button class="back" type="button" data-personalnote>📝 Pessoal</button></div>' + range + blocks.join("") + '<div class="s21decisions"><div>' + recBox(h) + inactBox(id) + special + '</div><details class="edgesec personconfirm"' + (curPerson.confirmOpen ? ' open' : '') + '><summary>✅ Confirmar situação</summary><div>' + confirmHtml() + '</div></details></div>';
+    $("sheetBody").innerHTML = '<div class="s21top" data-pcard>' + modes + '</div>' + head + '<div class="s21navigation">' + yearsNav + '<span id="personNavSlot"></span></div><div class="personnotes"><b>Notas:</b><button class="back" type="button" data-eldernote>🗣 Para os anciãos</button><span>│</span><button class="back" type="button" data-personalnote>📝 Pessoal</button><span id="personReviewSlot"></span></div>' + range + blocks.join("") + '<div class="s21decisions"><div>' + recBox(h) + inactBox(id) + special + '</div><details class="edgesec personconfirm"' + (curPerson.confirmOpen ? ' open' : '') + '><summary>✅ Confirmar situação</summary><div>' + confirmHtml() + '</div></details></div>';
     $("sheetModes").appendChild($("sheetBody").querySelector(".s21top .seg"));
     $("sheet").classList.add("personsheet");
     $("sheetTools").hidden = false;
     $("personNavSlot").replaceWith($("sheetTools"));
     var oldReview = $("sheetTools").querySelector(".revbar"); if (oldReview) oldReview.remove();
-    $("navPrev").insertAdjacentHTML("beforebegin", reviewBar(h));
+    $("personReviewSlot").outerHTML = reviewBar(h);
     $("personBack").hidden = !lastList;
     showSheet();
   }

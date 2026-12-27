@@ -431,7 +431,7 @@ dialog.menu .savestate{font-weight:600;color:var(--ok);text-align:center}dialog.
 @media (min-width:640px){.docsbox{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.docsbox>h2,.docsbox>p,.docsbox>.sheetbtns,.docsbox>.docpend{grid-column:1/-1}.dtable input{max-width:140px}}
 
 /* versão dos arquivos (conferida pela página) e faixa de atualização */
-:root{--an-build:45}
+:root{--an-build:46}
 .updbar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:8px 12px 0;padding:8px 12px;border-radius:12px;background:var(--card);border-left:4px solid var(--accent);font-size:14px}
 .updbar[hidden]{display:none}
 .updbar span{min-width:0;flex:1}
@@ -474,8 +474,13 @@ dialog.menu .savestate{font-weight:600;color:var(--ok);text-align:center}dialog.
 #routeBox .routebox{margin-top:8px}#routeBox .routebox>summary{border:1px solid var(--line);border-radius:999px;padding:10px 14px;min-height:44px}
 .considerationyears{padding:8px 12px}.considerationyears .chk{min-height:44px}
 #considerationDlg{padding:14px;max-height:calc(100dvh - 48px);overflow:auto}
-.s21navigation .s21years{flex:1 0 100%}
-.s21navigation .sheettools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px;width:100%;margin:0}
-.s21navigation .sheettools .revbar{flex:none;margin:0 auto 0 0}
-.s21navigation .sheettools #personBack{min-height:40px;padding:4px 6px;font-size:12px;white-space:nowrap}
-.s21navigation .sheettools .revbar button{min-height:40px;padding:4px;font-size:12px}
+/* Duas linhas: anos + navegação; notas + conferência. Só os anos excedentes deslizam. */
+.s21navigation{flex-wrap:nowrap;gap:4px}
+.s21navigation .s21years{flex:1 1 0;min-width:0;scrollbar-width:thin}
+.s21navigation .s21years .soft{padding:6px 5px;white-space:nowrap}
+.s21navigation .sheettools{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:2px;width:auto;margin:0;flex:none}
+.s21navigation .sheettools #personBack{min-height:40px;padding:4px;font-size:12px;white-space:nowrap}
+.personnotes{flex-wrap:nowrap;gap:2px}
+.personnotes>button{white-space:nowrap;padding:4px 2px}
+.personnotes .revbar{flex:none;justify-content:flex-end;background:transparent;padding:0;margin:0 0 0 auto}
+.personnotes .revbar button{min-height:40px;padding:4px 2px;font-size:12px;white-space:nowrap}
