@@ -23,12 +23,54 @@ const file = (withRefs: boolean) => JSON.stringify({ app: "visitasc-analise", ve
 }] });
 const btn = (text: string) => Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.includes(text));
 const click = async (text: string) => { await act(async () => btn(text)!.click()); };
+const ariaBtn = (label: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+const clickAria = async (label: string) => { await act(async () => ariaBtn(label)!.click()); };
 const body = () => document.body.textContent ?? "";
 async function open(withRefs: boolean) {
   const section = parseAnalysisFile(file(withRefs)).sections[0]!;
   await act(async () => root.render(<AnalysisCard id="c1" section={section} />));
   await click("Grupo 1");
 }
+
+describe("resumo duplo, Potenciais e navegação dos S-21", () => {
+  it("abre pares, a lista ligada, Potenciais e passa ao S-21 seguinte", async () => {
+    const section = parseAnalysisFile(JSON.stringify({ app: "visitasc-analise", version: 1, congregation: "Central", sections: [{
+      key: "summary", title: "Resumo", s21, pages: [{ label: "Geral", blocks: [
+        { t: "tiles", duo: [["bap", "unbap"]], items: [
+          { key: "bap", label: "Publicadores", value: "2", hint: "2 batizados", people: [{ name: "Maria Silva", detail: "Grupo 1", ref: "maria" }, { name: "João Lima", detail: "Grupo 1", ref: "joao" }] },
+          { key: "unbap", label: "Não batizados", value: "0" },
+          { key: "studies", label: "Dirigem estudos", value: "1", people: [{ name: "Maria Silva", detail: "Grupo 1", ref: "maria" }], related: { label: "Sem estudos", people: [{ name: "João Lima", detail: "Grupo 1", ref: "joao" }] } },
+        ] },
+        { t: "potentials", title: "Potenciais designações", data: { total: "2", counts: ["2", "0", "0"], pages: [
+          { label: "Pioneiros", blocks: [{ t: "list", title: "Pioneiros", items: [{ name: "Maria Silva", detail: "", ref: "maria" }, { name: "João Lima", detail: "", ref: "joao" }] }] },
+          { label: "Servos", blocks: [] }, { label: "Anciãos", blocks: [] },
+        ] } },
+      ] }],
+    }] })).sections[0]!;
+    await act(async () => root.render(<AnalysisCard id="duplos" section={section} />));
+    await click("Geral");
+    expect(body()).toContain("2 batizados");
+    await click("Publicadores");
+    await click("Maria Silva");
+    expect(ariaBtn("Próximo S-21")).toBeDefined();
+    await clickAria("Próximo S-21");
+    expect(body()).toContain("João Lima");
+    await clickAria("S-21 anterior");
+    expect(body()).toContain("Maria Silva");
+    await click("Voltar");
+    await click("Voltar");
+    await click("Dirigem estudos");
+    await click("Sem estudos");
+    await click("João Lima");
+    expect(body()).toContain("João Lima");
+    await click("Voltar");
+    await click("Voltar");
+    await click("Potenciais designações");
+    expect(btn("Pioneiros")).toBeDefined();
+    await click("João Lima");
+    expect(ariaBtn("Próximo S-21")).toBeDefined();
+  });
+});
 
 describe("cartões S-21 na análise da Pauta", () => {
   it("um nome da lista abre o cartão S-21 e Voltar retorna à página", async () => {

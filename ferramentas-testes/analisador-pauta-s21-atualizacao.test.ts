@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 type Month = { month: string; participated: boolean; studies: number | null; auxiliary: boolean; hours: number | null; comments: string };
 type Card = Record<string, unknown> & { id: string; area: string; months: Month[] };
 type Item = { key?: string; label?: string; value?: string; name?: string; ref?: string; people?: { name: string; ref: string }[] };
-type Block = { t: string; title?: string; items?: Item[] };
+type Block = { t: string; title?: string; items?: Item[]; duo?: string[][]; data?: { total: string; counts: string[]; pages: { label: string; blocks: Block[] }[] } };
 type Section = { key: string; pages: { label: string; blocks: Block[] }[]; s21?: Record<string, { name: string; cards: unknown[] }> };
 
 const base = join(process.cwd(), "public/ferramentas");
@@ -18,11 +18,13 @@ const ctx = createContext(scope);
 for (const n of ["S21_Export/converter.js", "Analisador/analyzer.js", "Analisador/pauta-export.js"]) runInContext(readFileSync(join(base, n), "utf8"), ctx);
 const S = scope["S21"] as { fromFields: (f: Record<string, unknown>, file?: string) => Card };
 const A = scope["Analisador"] as {
-  TILES: { key: string; list?: boolean }[]; RP_TILES: { key: string; list?: boolean }[];
+  TILES: { key: string; label: string; list?: boolean }[]; RP_TILES: { key: string; label: string; list?: boolean }[];
   analyze: (c: Card[], o: Record<string, unknown>) => { counts: Record<string, number>; lists: Record<string, { name: string }[]> };
   analyzeRp: (c: Card[], o: Record<string, unknown>, y: number) => { counts: Record<string, number>; lists: Record<string, { name: string }[]> };
   inactiveMap: (c: Card[], to: string, o: Record<string, boolean>) => Record<string, unknown>;
   designations: (...a: unknown[]) => unknown; desigDefaults: () => unknown; label: (k: string) => string;
+  rpSummary: (c: Card[], o: Record<string, unknown>) => { count: number; sub: string; list: { id: string; name: string; area: string; detail: string }[] };
+  apptSub: (l: { detail?: string }[]) => string;
 };
 const PER = { from: "2026-03", to: "2026-08" };
 const num1 = (n: unknown) => String(Math.round((Number(n) || 0) * 10) / 10).replace(".", ",");
@@ -32,6 +34,38 @@ function card(name: string, o: { rp?: boolean; elder?: boolean; area?: string; h
   [6, 7, 8, 9, 10, 11].forEach((i) => Object.assign(p.months[i]!, { participated: true, studies: 1, ...(o.hours ? { hours: o.hours } : {}) }));
   return p;
 }
+function summaryFor(host: Record<string, unknown>, scope: string, forPauta: boolean) {
+  const cards = host["view"] as Card[];
+  const r = (host["analysis"] as (id: string) => { counts: Record<string, number>; lists: Record<string, { id: string; name: string; area: string; detail?: string }[]> })(scope);
+  const base = scope === "rp" ? A.RP_TILES : scope === "in" ? [] : A.TILES;
+  const byKey: Record<string, { key: string; label: string; list?: boolean }> = Object.fromEntries(base.map((t) => [t.key, t]));
+  const cnt: Record<string, number> = Object.fromEntries(base.map((t) => [t.key, r.counts[t.key] ?? 0]));
+  const hints: Record<string, string> = {};
+  const lists: Record<string, { id: string; name: string; area: string; detail?: string }[]> = { ...r.lists };
+  if (byKey["aux"]) hints["aux"] = A.apptSub(lists["apptAux"] ?? []);
+  if (byKey["studies"]) { const ns = A.apptSub(lists["apptNoStudies"] ?? []); hints["studies"] = ns ? "Sem estudos: " + ns : ""; }
+  if (scope !== "in") {
+    if (scope === "all") {
+      const rs = A.rpSummary(cards, { ...PER, studyRule: "last" });
+      byKey["rpAll"] = { key: "rpAll", label: "Pioneiros regulares", list: true }; cnt["rpAll"] = rs.count; hints["rpAll"] = rs.sub; lists["rpAll"] = rs.list;
+    }
+    const info = host["INFO"] as Record<string, { inactive?: boolean; reason?: string }>;
+    const inactive = cards.filter((p) => info[p.id]?.inactive).map((p) => ({ id: p.id, name: p.id, area: p.area, detail: info[p.id]?.reason ?? "" }));
+    byKey["inactive"] = { key: "inactive", label: "Inativos", list: true }; cnt["inactive"] = inactive.length; lists["inactive"] = inactive;
+  }
+  const tile = (key: string) => ({ key, label: byKey[key]!.label, value: String(cnt[key] ?? 0), hint: hints[key] ?? "", tap: true, list: lists[key] ?? [] });
+  const used: Record<string, number> = { apptAux: 1, apptNoStudies: 1, rpAll: 1, inactive: 1 };
+  const entries: { duo?: [ReturnType<typeof tile>, ReturnType<typeof tile>]; tile?: ReturnType<typeof tile> }[] = [];
+  const DUO = [["elder", "ms"], ["bap", "unbap"], ["newBap", "newUnbap"], ["aux", "rpAll"], ["irregular", "inactive"], ["elderRp", "msRp"]];
+  for (const d of DUO) {
+    if (forPauta && scope === "rp" && d.includes("irregular")) { used[d[0]!] = used[d[1]!] = 1; continue; }
+    if (!byKey[d[0]!] || !byKey[d[1]!]) continue;
+    used[d[0]!] = used[d[1]!] = 1; entries.push({ duo: [tile(d[0]!), tile(d[1]!)] });
+  }
+  for (const t of base) if (!used[t.key]) entries.push({ tile: tile(t.key) });
+  return { entries, model: { r } };
+}
+
 function makeHost(cards: Card[]) {
   const opts = { from: PER.from, to: PER.to, studyRule: "last" };
   const state = { congregation: "Teste", period: PER, cards, recs: {}, desigFilters: A.desigDefaults(), totals: {}, s88: {}, s1: {} };
@@ -42,12 +76,14 @@ function makeHost(cards: Card[]) {
     areaName: (id: string) => (id === "rp" ? "Pioneiros regulares" : id === "g1" ? "Grupo 1" : ""),
     noteOf: () => "", rpYear: () => 2026, num1, dash: String, recKey: (n: string) => n.toLowerCase(),
     desigData: () => A.designations(cards, host["INFO"], state.desigFilters, { pr: {}, ms: {}, el: {} }, opts),
+    summaryEntries: (id: string, forPauta: boolean) => summaryFor(host, id, forPauta),
+    a2Tile: () => ({ key: "a2", label: "Petição A-2", value: "—", hint: "Importe a lista do JW Hub", tap: true, list: [] }),
     hasTotals: () => false, hasS1: () => false, checkNow: () => ({ rows: [] }), checkMark: () => "", progressVisits: () => ({ visits: [], rows: [] }),
     pFmt: String, pPct: String, stepTrend: () => "", ST: {}, IN_TILES: [], DESIG_NAMES: { pr: "Pioneiros regulares", ms: "Servos ministeriais", el: "Anciãos" }, P_ICON: {}, P_LEGEND: "",
   };
   return host;
 }
-const pauta = (cards: Card[]) => (scope["AnalisadorPauta"] as (h: unknown) => { pautaExport: () => { sections: Section[] } })(makeHost(cards)).pautaExport().sections;
+const pauta = (cards: Card[], includeDesig = false) => (scope["AnalisadorPauta"] as (h: unknown) => { pautaExport: (o?: { includeDesig?: boolean }) => { sections: Section[] } })(makeHost(cards)).pautaExport({ includeDesig }).sections;
 const small = () => [card("Ana Pub"), card("Beto Anciao", { elder: true }), card("Caio Pub"), card("Dina Reg", { rp: true, area: "rp", hours: 55 })];
 
 describe("Analisador — cartões S-21 em todos os cards do arquivo da Pauta", () => {
@@ -56,7 +92,7 @@ describe("Analisador — cartões S-21 em todos os cards do arquivo da Pauta", (
     const an = A.analyze(cards, { ...PER, studyRule: "last", area: "all" });
     const tiles = sum.pages[0]!.blocks[0]!.items!;
     let withPeople = 0;
-    for (const t of A.TILES) {
+    for (const t of A.TILES.filter((x) => x.key !== "apptAux" && x.key !== "apptNoStudies")) {
       const tile = tiles.find((x) => x.key === t.key)!, list = an.lists[t.key] ?? [];
       expect(tile.value, t.key).toBe(String(an.counts[t.key] ?? 0));
       if (!list.length) { expect(tile.people, t.key).toBeUndefined(); continue; }
@@ -73,13 +109,16 @@ describe("Analisador — cartões S-21 em todos os cards do arquivo da Pauta", (
     expect(Object.keys(sum.s21!).sort()).toEqual(["ana pub", "beto anciao", "caio pub", "dina reg"]);
   });
   it("as listas de Pioneiros regulares e de Potenciais designações levam o cartão de cada nome", () => {
-    const secs = pauta(small()), pr = secs.find((s) => s.key === "pr")!, dg = secs.find((s) => s.key === "desig")!;
+    const secs = pauta(small(), true), pr = secs.find((s) => s.key === "pr")!, sum = secs.find((s) => s.key === "summary")!;
+    const dg = sum.pages[0]!.blocks.find((b) => b.t === "potentials")!.data!;
     const prItem = pr.pages[0]!.blocks[0]!.items![0]!;
     expect(prItem.name).toBe("Dina Reg");
     expect(pr.s21![prItem.ref!]?.name).toBe("Dina Reg");
     const dgItems = dg.pages.flatMap((p) => p.blocks).filter((b) => b.t === "list").flatMap((b) => b.items!);
     expect(dgItems.length).toBeGreaterThan(0);
-    for (const x of dgItems) expect(dg.s21![x.ref!]?.name, x.name).toBe(x.name);
+    for (const x of dgItems) expect(sum.s21![x.ref!]?.name, x.name).toBe(x.name);
+    expect(secs.some((s) => s.key === "desig")).toBe(false);
+    expect(pauta(small()).find((s) => s.key === "summary")!.pages[0]!.blocks.some((b) => b.t === "potentials")).toBe(false);
   });
   it("o limite é de 300 pessoas da congregação inteira; além dele o nome continua na lista, sem cartão", () => {
     const pad = (i: number) => String(i).padStart(3, "0");

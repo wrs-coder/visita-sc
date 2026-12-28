@@ -1,4 +1,9 @@
 # Roadmap
+## Analisador/Pauta — resumo igual e Potenciais opcional (28/12)
+- [x] Resumo do `.visitasc` usa a mesma montagem da tela: cartões duplos e individuais, subtítulos, Petição A-2 e lista “sem estudos” ligada a Dirigem estudos; Pioneiros regulares não leva Irregulares/Inativos.
+- [x] Potenciais designações é um cartão inteligente único e só entra no arquivo quando a opção é marcada; por padrão não entra. Pauta tem S-21 anterior/próximo dentro da lista aberta.
+- [x] Analisador versão 50; 310 testes das ferramentas e 1.564 testes do conjunto aprovados, tipos sem erros; conferido no navegador com dados fictícios em 1280×1800 e 393×687, sem imagens.
+- [ ] Não conferido: importar o novo `.visitasc` numa conta real do Visita SC, abrir a Pauta publicada no aparelho físico e atualizar uma instalação antiga do Analisador sem internet.
 ## Visita SC — versão 7.2.0 (62)
 - [x] Versões do aplicativo, endpoint público, Android e novidades completas alinhadas, preservando dados e isolamento das ferramentas.
 - [x] 1.513 testes em 201 arquivos aprovados, tipos sem erros e endpoint real da prévia respondendo 7.2.0 com 14 seções de novidades.

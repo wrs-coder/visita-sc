@@ -16,9 +16,10 @@
           return { year: A.cardYear(q) || null, rows: q.months.map(function (m, j) { if (m.hours != null) tot += Number(m.hours) || 0; return [S.MONTHS[j], !!m.participated, m.studies != null ? String(m.studies) : "", !!m.auxiliary, m.hours != null ? String(m.hours) : "", String(m.comments || "")]; }), total: tot ? String(tot) : "" };
         }) };
     }
-    var LIST_KEYS = ["newUnbap", "newBap", "irregular", "apptAux", "apptNoStudies", "aux", "below", "short600", "inBap", "inUnbap", "elderRp", "msRp"];
     /** Monta o arquivo .visitasc. O card "Anciãos e servos sem estudos" vai sempre: a escolha feita no PDF não vale aqui. */
-    function pautaExport() {
+    function pautaExport(opts) {
+      opts = opts || {};
+      var includeDesig = opts.includeDesig === true;
       var per = { from: host.state.period.from, to: host.state.period.to }, secs = [];
       var ids = [{ id: "all", name: "Geral" }].concat(areas());
       var hs = A.people(host.state.cards);
@@ -26,14 +27,35 @@
       var refs = function () { var map = {}, n = 0; return { map: map, of: function (name) { var k = recKey(name); if (!map[k] && n < MAX_S21) { var c = s21Of(name, hs); if (c) { map[k] = c; n++; } } return map[k] ? k : ""; } }; };
       var withRef = function (it, ref) { if (ref) it.ref = ref; return it; };
       var sum = refs(), s21map = sum.map, refOf = sum.of;
+      var d = includeDesig ? desigData() : null;
       secs.push({ key: "summary", title: "Resumo dos grupos", pages: ids.map(function (a) {
-        var r = analysis(a.id), tiles = (a.id === "rp" ? A.RP_TILES : a.id === "in" ? IN_TILES : A.TILES), blocks = [];
-        blocks.push({ t: "tiles", items: tiles.map(function (t) {
-          var it = { key: t.key, label: t.label, value: String(r.counts[t.key] == null ? 0 : r.counts[t.key]) }, l = (r.lists || {})[t.key];
-          if (t.list && l && l.length) it.people = l.slice(0, MAX_S21).map(function (x) { return { name: x.name, detail: String(x.detail || (a.id === "all" ? areaName(x.area) : "")), ref: refOf(x.name) }; });
+        var se = host.summaryEntries(a.id, true), blocks = [], items = [], duo = [];
+        function outTile(t) {
+          var it = { key: t.key, label: t.label, value: t.value };
+          if (t.hint) it.hint = t.hint;
+          var l = t.list || [];
+          if (l.length) it.people = l.slice(0, MAX_S21).map(function (x) { return { name: x.name, detail: String(x.detail || (a.id === "all" ? areaName(x.area) : "")), ref: refOf(x.name) }; });
+          if (t.key === "studies") {
+            var no = (se.model.r.lists || {}).apptNoStudies || [];
+            if (no.length) it.related = { label: "Anciãos e servos sem estudos", people: no.slice(0, MAX_S21).map(function (x) { return { name: x.name, detail: String(x.detail || ""), ref: refOf(x.name) }; }) };
+          }
           return it;
-        }) });
-        tiles.forEach(function (t) { var l = (r.lists || {})[t.key]; if (LIST_KEYS.indexOf(t.key) >= 0 && l && l.length) blocks.push({ t: "list", title: t.label, items: l.map(function (x) { return withRef({ name: x.name, detail: String(x.detail || (a.id === "all" ? areaName(x.area) : "")) }, refOf(x.name)); }) }); });
+        }
+        se.entries.forEach(function (e) {
+          if (e.duo) { duo.push([e.duo[0].key, e.duo[1].key]); items.push(outTile(e.duo[0]), outTile(e.duo[1])); }
+          else items.push(outTile(e.tile));
+        });
+        items.push(outTile(host.a2Tile(a.id)));
+        blocks.push({ t: "tiles", items: items, duo: duo });
+        if (includeDesig && a.id !== "rp" && a.id !== "in") {
+          var pp = A.DESIG_TYPES.map(function (t) {
+            var list = d[t.key].filter(function (x) { return a.id === "all" || x.area === a.id; });
+            return { label: t.label, blocks: list.length ? [{ t: "list", title: DESIG_NAMES[t.key], items: list.map(function (x) { return withRef({ name: x.name, detail: areaName(x.area) + " · " + x.why + (x.flags.length ? " · " + x.flags.join(", ") : "") }, refOf(x.name)); }) }] : [{ t: "text", text: "Ninguém encontrado com essas regras." }] };
+          });
+          var counts = pp.map(function (pg) { var b = pg.blocks[0]; return String(b.t === "list" ? b.items.length : 0); });
+          var total = counts.reduce(function (n, x) { return n + Number(x); }, 0);
+          blocks.push({ t: "potentials", title: "Potenciais designações", data: { total: String(total), counts: counts, pages: pp } });
+        }
         var note = String(noteOf(a.id) || "").trim(); if (note) blocks.push({ t: "text", title: "Anotações", text: note });
         return { label: a.id === "rp" ? "Pioneiros" : a.name, blocks: blocks };
       }), s21: s21map });
@@ -52,9 +74,6 @@
         var prRefs = refs();
         if (pr.length) secs.push({ key: "pr", title: "Pioneiros regulares · meta 600 h", pages: [{ label: "Ano " + y, blocks: [{ t: "list", title: "Ano de serviço " + y, items: pr.map(function (x) { return withRef({ name: x.name, detail: "Feitas " + num1(x.done) + " h · meta até agora " + num1(x.goalNow) + " h · " + (x.consideration ? "Consideração especial · diferença " + num1(x.diff) : x.diff < 0 ? "⚠ faltam " + num1(-x.diff) : "✓ +" + num1(x.diff)) + " h" + ((!x.consideration && x.shortYear) || x.prevMissing ? " · ⚠ ano anterior faltou " + num1(!x.consideration && x.shortYear ? x.missing : x.prevMissing) + " h" : "") }, prRefs.of(x.name)); }) }] }], s21: prRefs.map });
       }
-      var dgRefs = refs();
-      var d = desigData(), dp = A.DESIG_TYPES.map(function (t) { return { label: t.label, blocks: d[t.key].length ? [{ t: "list", title: DESIG_NAMES[t.key], items: d[t.key].map(function (x) { return withRef({ name: x.name, detail: areaName(x.area) + " · " + x.why + (x.flags.length ? " · " + x.flags.join(", ") : "") }, dgRefs.of(x.name)); }) }] : [{ t: "text", text: "Ninguém encontrado com essas regras." }] }; });
-      secs.push({ key: "desig", title: "Potenciais designações", pages: dp, s21: dgRefs.map });
       if (hasTotals() || hasS1()) {
         var chk = checkNow();
         if (chk.rows.length) secs.push({ key: "totalsCheck", title: "Conferência dos totais", pages: [{ label: "Geral", blocks: [{ t: "table", head: chk.hasS1 ? ["", "S-21", "S-1", "Soma", "Dif."] : ["", "Cartão", "Soma", "Dif."], rows: chk.months.reduce(function (acc, k) { acc.push([A.label(k)]); chk.rows.filter(function (r) { return r.month === k; }).forEach(function (r) { acc.push([r.label, dash(r.card)].concat(chk.hasS1 ? [dash(r.s1)] : []).concat([dash(r.sum), checkMark(r, false)])); }); return acc; }, []) }] }] });

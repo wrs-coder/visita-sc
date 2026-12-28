@@ -139,3 +139,9 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 ### Analisador — cartões S-21 em toda a Pauta e Buscar atualização (28/12/2026)
 - No arquivo da Pauta, todo card com lista leva os nomes e os cartões S-21, e os nomes das listas (resumo, Pioneiros regulares · meta 600 h, Potenciais designações) levam o cartão de cada pessoa. Limite: 300 pessoas da congregação inteira por seção, cada pessoa uma vez; além disso o nome continua na lista, sem cartão. O arquivo continua limitado a 3 MB. Na Pauta os cartões são só leitura.
 - "Buscar atualização" mantém o menu Ferramentas aberto e responde no próprio botão: "Procurando…", depois versão mais recente, sem internet ou nova versão com "Atualizar agora" (mesma atualização da faixa, que guarda a análise antes). A faixa de nova versão fica presa no alto da tela.
+
+### Analisador — resumo igual na Pauta e Potenciais opcional (28/12/2026)
+- O resumo do `.visitasc` usa a mesma montagem da tela: pares duplos Anciãos/Servos, Batizados/Não batizados, Novos batizados/Novos publicadores, P.A./Pioneiros regulares e Irregulares/Inativos, além dos cartões individuais, subtítulos e Petição A-2. Na página Pioneiros regulares, o par Irregulares/Inativos não entra no arquivo.
+- “Anciãos e servos sem estudos” fica ligado ao cartão “Dirigem estudos” como uma segunda lista; não vira mais uma lista solta nem depende da preferência do PDF.
+- Potenciais designações é um único cartão inteligente no resumo. Na capa mostra total e as três contagens; ao abrir, mantém as três pílulas, filtros e listas. A opção “Incluir cartão Potenciais designações” fica desmarcada por padrão e é a única forma de levar esse bloco ao `.visitasc`; sem ela o arquivo fica menor.
+- A Pauta abre os mesmos pares e cartões individuais do resumo, os nomes continuam tocáveis e o S-21 tem “S-21 anterior”/“Próximo S-21” dentro da lista aberta. Arquivos antigos continuam aceitos. Versão do Analisador: 50.

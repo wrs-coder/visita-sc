@@ -215,6 +215,14 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         ],
       },
       {
+        title: "Resumo do Analisador na Pauta", audience: ["super", "elder"],
+        items: [
+          "Os resumos do Analisador chegam à Pauta com os mesmos cartões duplos e individuais, subtítulos e totais. Em Pioneiros regulares, Irregulares e Inativos não aparecem.",
+          "Potenciais designações é um único cartão inteligente: na capa mostra o total e as três contagens; ao abrir, mantém as pílulas, os filtros e as listas. Ele só entra no arquivo quando você marcar essa opção no Analisador.",
+          "Ao abrir um S-21, use “S-21 anterior” e “Próximo S-21” para percorrer a lista sem fechar o cartão. Os dados continuam somente para leitura.",
+        ],
+      },
+      {
         title: "Acessos guiados nas telas", audience: ["super", "elder", "wife"],
         items: [
           "Guias no Início, no Painel dos anciãos por código e em Esboços/Estudo/Caderno aparecem uma vez por aparelho, com passos conforme o seu acesso.",

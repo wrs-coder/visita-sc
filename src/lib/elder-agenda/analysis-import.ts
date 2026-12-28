@@ -2,17 +2,20 @@
 // Tudo é texto puro com limites: o arquivo vem de fora e vai para a pauta que os anciãos leem.
 
 export type AnalysisBlock =
-  | { t: "tiles"; items: AnalysisTile[] }
+  | { t: "tiles"; items: AnalysisTile[]; duo?: string[][] }
   | { t: "list"; title: string; items: AnalysisListItem[] }
   | { t: "table"; head: string[]; rows: string[][] }
-  | { t: "text"; title: string; text: string };
+  | { t: "text"; title: string; text: string }
+  | { t: "potentials"; title: string; data: AnalysisPotentials };
 export interface AnalysisPerson { name: string; detail: string; ref: string }
 /** Linha de lista; com `ref` o nome abre o cartão S-21 (arquivos antigos não trazem `ref`). */
 export interface AnalysisListItem { name: string; detail: string; ref?: string }
 /** Teto de pessoas com cartão S-21 por seção: a congregação inteira, cada pessoa uma vez. */
 export const MAX_ANALYSIS_PEOPLE = 300;
 /** Card do resumo; com `people` fica interativo (pessoas → cartão S-21 em `section.s21[ref]`). */
-export interface AnalysisTile { label: string; value: string; people?: AnalysisPerson[] }
+export interface AnalysisTile { key?: string; label: string; value: string; hint?: string; people?: AnalysisPerson[]; related?: { label: string; people: AnalysisPerson[] } }
+/** Um único cartão de Potenciais; as páginas são as três pílulas já conhecidas. */
+export interface AnalysisPotentials { total: string; counts: string[]; pages: AnalysisPage[] }
 export interface AnalysisPage { label: string; blocks: AnalysisBlock[] }
 export interface AnalysisSection { key: string; title: string; congregation: string; period: string; createdAt: string; pages: AnalysisPage[]; s21?: Record<string, AnalysisS21> }
 export interface AnalysisS21Row { m: string; p: boolean; s: string; a: boolean; h: string; c: string }
@@ -47,19 +50,39 @@ export function importTitles(file: AnalysisFile, existing: AnalysisSection[]): R
   return Object.fromEntries(file.sections.map((s) => [s.key, existing.find((a) => a.key === s.key)?.title ?? s.title]));
 }
 
+function normPeople(raw: unknown): AnalysisPerson[] {
+  return arr(raw, MAX_ANALYSIS_PEOPLE).map((y) => ({ name: plain(o(y).name, 120), detail: plain(o(y).detail, 300), ref: plain(o(y).ref, 120) })).filter((y) => y.name);
+}
 function normBlock(raw: unknown): AnalysisBlock | null {
   const r = o(raw);
-  if (r.t === "tiles") return { t: "tiles", items: arr(r.items, 30).map((x): AnalysisTile => {
-    const q = o(x), t: AnalysisTile = { label: plain(q.label, 120), value: plain(q.value, 20) };
-    if (Array.isArray(q.people)) {
-      const people = arr(q.people, MAX_ANALYSIS_PEOPLE).map((y) => ({ name: plain(o(y).name, 120), detail: plain(o(y).detail, 300), ref: plain(o(y).ref, 120) })).filter((y) => y.name);
-      if (people.length) t.people = people;
-    }
-    return t;
-  }) };
-  if (r.t === "list") return { t: "list", title: plain(r.title, 120), items: arr(r.items, 400).map((x): AnalysisListItem => { const ref = plain(o(x).ref, 120); return { name: plain(o(x).name, 120), detail: plain(o(x).detail, 300), ...(ref ? { ref } : {}) }; }).filter((x) => x.name) };
+  if (r.t === "tiles") {
+    const items = arr(r.items, 30).map((x): AnalysisTile => {
+      const q = o(x), t: AnalysisTile = { label: plain(q.label, 120), value: plain(q.value, 20) };
+      const key = plain(q.key, 40), hint = plain(q.hint, 300);
+      if (key) t.key = key;
+      if (hint) t.hint = hint;
+      if (Array.isArray(q.people)) {
+        const people = normPeople(q.people);
+        if (people.length) t.people = people;
+      }
+      const rel = o(q.related);
+      if (Array.isArray(rel.people)) {
+        const people = normPeople(rel.people);
+        if (people.length) t.related = { label: plain(rel.label, 120) || "Anciãos e servos sem estudos", people };
+      }
+      return t;
+    });
+    const duo = arr(r.duo, 30).map((pair) => arr(pair, 2).map((x) => plain(x, 40))).filter((pair) => pair.length === 2);
+    return { t: "tiles", items, ...(duo.length ? { duo } : {}) };
+  }
+  if (r.t === "list") return { t: "list", title: plain(r.title, 120), items: arr(r.items, 400).map((x) => { const ref = plain(o(x).ref, 120); return { name: plain(o(x).name, 120), detail: plain(o(x).detail, 300), ...(ref ? { ref } : {}) }; }).filter((x) => x.name) };
   if (r.t === "table") return { t: "table", head: arr(r.head, 20).map((x) => plain(x, 40)), rows: arr(r.rows, 300).map((row) => arr(row, 20).map((x) => plain(x, 80))) };
   if (r.t === "text") return { t: "text", title: plain(r.title, 120), text: plain(r.text, 5000) };
+  if (r.t === "potentials") {
+    const d = o(r.data), pages = arr(d.pages, 3).map(normPage).filter((p) => p.blocks.length);
+    if (!pages.length) return null;
+    return { t: "potentials", title: plain(r.title, 120) || "Potenciais designações", data: { total: plain(d.total, 20), counts: arr(d.counts, 3).map((x) => plain(x, 20)), pages } };
+  }
   return null;
 }
 function normPage(raw: unknown): AnalysisPage {

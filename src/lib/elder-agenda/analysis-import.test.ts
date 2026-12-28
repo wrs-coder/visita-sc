@@ -137,3 +137,26 @@ describe("títulos das seções na Pauta", () => {
     expect(moved.pages.map((p) => p.label)).toEqual(["Grupo 1", "Progresso · Visitas"]);
   });
 });
+
+describe("resumo do Analisador com pares e Potenciais", () => {
+  it("lê duplos, subtítulos, lista ligada e um único cartão Potenciais", () => {
+    const sec = { key: "summary", title: "Resumo", s21: { ana: { name: "Ana Souza", cards: [] } }, pages: [{ label: "Geral", blocks: [
+      { t: "tiles", duo: [["elder", "ms"], ["incompleto"]], items: [
+        { key: "elder", label: "Anciãos", value: "1", hint: "1 ancião", people: [{ name: "Ana Souza", detail: "Grupo 1", ref: "ana" }] },
+        { key: "ms", label: "Servos ministeriais", value: "0" },
+        { key: "studies", label: "Dirigem estudos", value: "1", people: [{ name: "Ana Souza", detail: "Grupo 1", ref: "ana" }], related: { label: "Anciãos e servos sem estudos", people: [{ name: "Ana Souza", detail: "Grupo 1", ref: "ana" }] } },
+      ] },
+      { t: "potentials", title: "Potenciais designações", data: { total: "2", counts: ["2", "0", "0"], pages: [
+        { label: "Pioneiros", blocks: [{ t: "list", title: "Pioneiros regulares", items: [{ name: "Ana Souza", detail: "", ref: "ana" }] }] },
+      ] } },
+    ] }] };
+    const blocks = parseAnalysisFile(file({ sections: [sec] })).sections[0]!.pages[0]!.blocks;
+    const tiles = blocks[0];
+    expect(tiles?.t === "tiles" && tiles.duo).toEqual([["elder", "ms"]]);
+    expect(tiles?.t === "tiles" && tiles.items[0]?.hint).toBe("1 ancião");
+    expect(tiles?.t === "tiles" && tiles.items[2]?.related?.label).toBe("Anciãos e servos sem estudos");
+    const pot = blocks[1];
+    expect(pot?.t === "potentials" && pot.data.total).toBe("2");
+    expect(pot?.t === "potentials" && pot.data.pages[0]?.blocks[0]?.t).toBe("list");
+  });
+});

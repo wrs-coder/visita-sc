@@ -55,10 +55,10 @@ describe("release notes por versão", () => {
       "Lembretes de companhia do casal", "Avisos no seu idioma", "Acessos guiados nas telas",
     ]);
     expect(releaseSectionsFor(RELEASE_NOTES, "elder").map((s) => s.title)).toEqual([
-      "E-mail para recuperar a senha", "Guia inteligente em Meu Perfil", "Relógio único na Pauta", "Acesso guiado da Pauta", "Convite para importar a Bíblia", "Anotações mais limpas", "Avisos no seu idioma", "Acessos guiados nas telas",
+      "E-mail para recuperar a senha", "Guia inteligente em Meu Perfil", "Relógio único na Pauta", "Acesso guiado da Pauta", "Convite para importar a Bíblia", "Anotações mais limpas", "Avisos no seu idioma", "Resumo do Analisador na Pauta", "Acessos guiados nas telas",
     ]);
     expect(releaseSectionsFor(RELEASE_NOTES, "super").map((s) => s.title)).toEqual([
-      "E-mail para recuperar a senha", "Tela cheia e modelo de Reuniões", "Relógio único na Pauta", "Pausar ou encerrar a reunião", "Tópico “Esboço da reunião”", "Lembretes de companhia do casal", "Relógio da reunião para todos", "Acesso guiado da Pauta", "Convite para importar a Bíblia", "Avisos no seu idioma", "Títulos dos cartões importados", "Acessos guiados nas telas",
+      "E-mail para recuperar a senha", "Tela cheia e modelo de Reuniões", "Relógio único na Pauta", "Pausar ou encerrar a reunião", "Tópico “Esboço da reunião”", "Lembretes de companhia do casal", "Relógio da reunião para todos", "Acesso guiado da Pauta", "Convite para importar a Bíblia", "Avisos no seu idioma", "Títulos dos cartões importados", "Resumo do Analisador na Pauta", "Acessos guiados nas telas",
     ]);
     expect(hasReleaseForAudience(RELEASE_NOTES, null)).toBe(false);
   });
