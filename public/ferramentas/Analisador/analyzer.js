@@ -12,6 +12,15 @@
   var CONFIRM = {}, CONFIRM_KEYS = ["irregular", "newBap", "newUnbap", "rpLow"];
   function setConfirm(map) { CONFIRM = map && typeof map === "object" ? map : {}; }
   function confirmOf(h) { var ids = [h.main.id].concat((h.cards || []).map(function (q) { return q.id; })); for (var i = 0; i < ids.length; i++) if (CONFIRM[ids[i]]) return CONFIRM[ids[i]]; return {}; }
+  // Prazo do relatório: até o dia 20 o mês anterior ainda pode ser entregue. Dias 1–5: cedo (nem atrasado nem irregular); 6–20: atrasado.
+  // Mês que já consta no S-21 de totais ou no S-1 (enviado a Betel) está fechado em qualquer dia.
+  var CLOSED = {};
+  function setClosedMonths(list) { CLOSED = {}; (list || []).forEach(function (k) { CLOSED[k] = true; }); }
+  function deadline() { var d = TODAY || new Date(), k = closedMonth(); if (d.getDate() > 20 || CLOSED[k]) return null; return { month: k, late: d.getDate() > 5, due: "20/" + String(d.getMonth() + 1).padStart(2, "0") }; }
+  /** "" | "early" | "late": mês em prazo e em branco no cartão (resposta "não pregou" do arquivo, observação ou qualquer dado já é relatório). */
+  function pendingState(p, m) { var dl = deadline(); if (!dl || !m || m.month !== dl.month || outOfTotals(p) || m.answered || shared(m) || hasData(m)) return ""; return dl.late ? "late" : "early"; }
+  function pendBlank(h, k) { var e = h.months[k]; return !!e && !!pendingState(e.p, e.m) && !(h.firstShared && k < h.firstShared); }
+  function overdueLabel(n) { return n + (n === 1 ? " relatório atrasado" : " relatórios atrasados"); }
   function closedMonth() { var d = TODAY || new Date(), y = d.getFullYear(), m = d.getMonth(); if (m === 0) { y--; m = 12; } return y + "-" + String(m).padStart(2, "0"); }
   function capMonth(k) { var c = closedMonth(); return !k || k > c ? c : k; }
   function ym(y, m) { return y + "-" + String(m).padStart(2, "0"); }
@@ -149,8 +158,9 @@
     var live = period.filter(function (k) { return reported[k]; });
     var rule = opts.studyRule || "last";
     var start = opts.from ? opts.from + "-01" : "", end = opts.to ? opts.to + "-31" : "";
+    var dl = deadline();
     var c = { elder: 0, ms: 0, bap: 0, unbap: 0, newUnbap: 0 };
-    var L = { elder: [], ms: [], bap: [], unbap: [], aux: [], newBap: [], irregular: [], apptAux: [], studies: [], apptNoStudies: [], rpLow: [], newUnbap: [] };
+    var L = { elder: [], ms: [], bap: [], unbap: [], aux: [], newBap: [], irregular: [], apptAux: [], studies: [], apptNoStudies: [], rpLow: [], newUnbap: [], overdue: [] };
 
     people(cards).forEach(function (h) {
       if (opts.area && opts.area !== "all" && h.area !== opts.area) return;
@@ -168,7 +178,9 @@
       L[unbap ? "unbap" : "bap"].push(person);
 
       // Meses de cartão de pioneiro especial/missionário não entram nas listas calculadas dos relatórios.
-      var mine = live.filter(function (k) { return !!h.months[k] && !outOfTotals(h.months[k].p); });
+      // Mês ainda no prazo e em branco não é avaliado; do dia 6 ao 20 a pessoa entra em "relatórios atrasados".
+      var mine = live.filter(function (k) { return !!h.months[k] && !outOfTotals(h.months[k].p) && !pendBlank(h, k); });
+      if (dl && dl.late && live.indexOf(dl.month) >= 0 && pendBlank(h, dl.month)) L.overdue.push(Object.assign({ months: [dl.month], detail: "Sem relatório de " + label(dl.month) + " · prazo até " + dl.due }, base));
       var at = function (k) { return h.months[k] && h.months[k].m; };
       var cardAt = function (k) { return h.months[k] && h.months[k].p; };
       var cf = confirmOf(h);
@@ -220,13 +232,13 @@
       }
 
       // Pioneiros regulares abaixo de 50 horas
-      var low = mine.filter(function (k) { return statusOf(cardAt(k)) === "Regular Pioneer" && (at(k).hours || 0) < 50; });
-      put("rpLow", low.length ? Object.assign({ months: low, detail: low.map(function (k) { var hr = at(k).hours; return label(k) + ": " + (hr == null ? "sem horas" : hr + " h"); }).join(", ") }, base) : null);
+      var low = mine.filter(function (k) { return statusOf(cardAt(k)) === "Regular Pioneer" && (at(k).hours || 0) + (at(k).credit || 0) < 50; });
+      put("rpLow", low.length ? Object.assign({ months: low, detail: low.map(function (k) { var hr = at(k).hours; return label(k) + ": " + (hr == null ? "sem horas" : hr + " h") + (at(k).credit ? " + " + at(k).credit + " h de crédito" : ""); }).join(", ") }, base) : null);
     });
 
     Object.keys(L).forEach(function (k) { L[k].sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); }); });
     return {
-      months: live,
+      months: live, overdue: dl && L.overdue.length ? { month: dl.month, due: dl.due, count: L.overdue.length, label: overdueLabel(L.overdue.length) } : null,
       counts: { elder: c.elder, ms: c.ms, bap: c.bap, unbap: c.unbap, newUnbap: L.newUnbap.length, aux: L.aux.length, newBap: L.newBap.length, irregular: L.irregular.length, apptAux: L.apptAux.length, studies: L.studies.length, apptNoStudies: L.apptNoStudies.length, rpLow: L.rpLow.length },
       lists: L
     };
@@ -269,7 +281,7 @@
     var months = monthsBetween(opts.from, opts.to).filter(function (k) { return reported[k]; });
     var rows = {}, keys = ["pubReported", "pubStudies", "pubIrregular", "auxReported", "auxHours", "auxStudies", "rpReported", "rpHours", "rpStudies", "studies", "aux", "irregular", "newUnbap", "newBap"];
     months.forEach(function (k) { rows[k] = {}; keys.forEach(function (x) { rows[k][x] = 0; }); });
-    var seen = { irregular: {}, pubIrregular: {}, aux: {} }, pid = 0;
+    var seen = { irregular: {}, pubIrregular: {}, aux: {} }, pid = 0, dl = deadline(), late = 0;
     people(cards).forEach(function (h) {
       var id = ++pid;
       if (opts.area && opts.area !== "all" && h.area !== opts.area) return;
@@ -278,18 +290,21 @@
         var t = rows[k], e = h.months[k];
         if (h.baptism && h.baptism.slice(0, 7) === k) t.newBap++;
         if (!e || outOfTotals(e.p)) return;
+        if (pendBlank(h, k)) { if (dl.late && h.area !== "in") late++; return; }
         var m = e.m, q = e.p, st = m.studies || 0, hr = m.hours || 0, sh = shared(m);
+        // Geral → Irregulares conta todos (pioneiro que não relatou também), igual ao cartão do resumo; Publicadores → Irregulares só publicadores.
+        var irr = !sh && h.area !== "in" && !(h.firstShared && k < h.firstShared);
         t.studies += st;
         if (unbap && ((h.firstShared === k && h.keys.some(function (x) { return x < k; })) || NEW_PUB.test(m.comments || ""))) t.newUnbap++;
-        if (q.status === "Regular Pioneer") { if (sh) t.rpReported++; t.rpHours += hr; t.rpStudies += st; return; }
-        if (m.auxiliary || (q.status === "Continuous Auxiliary Pioneer" && hasData(m))) { t.aux++; seen.aux[id] = 1; if (sh) t.auxReported++; t.auxHours += hr; t.auxStudies += st; return; }
+        if (q.status === "Regular Pioneer") { if (sh) t.rpReported++; t.rpHours += hr; t.rpStudies += st; if (irr) { t.irregular++; seen.irregular[id] = 1; } return; }
+        if (m.auxiliary || (q.status === "Continuous Auxiliary Pioneer" && hasData(m))) { t.aux++; seen.aux[id] = 1; if (sh) t.auxReported++; t.auxHours += hr; t.auxStudies += st; if (irr) { t.irregular++; seen.irregular[id] = 1; } return; }
         if (sh) t.pubReported++;
         t.pubStudies += st;
-        if (!sh && h.area !== "in" && !(h.firstShared && k < h.firstShared)) { t.pubIrregular++; t.irregular++; seen.pubIrregular[id] = seen.irregular[id] = 1; }
+        if (irr) { t.pubIrregular++; t.irregular++; seen.pubIrregular[id] = seen.irregular[id] = 1; }
       });
     });
     var distinct = {}; Object.keys(seen).forEach(function (x) { distinct[x] = Object.keys(seen[x]).length; });
-    return { months: months, rows: rows, distinct: distinct };
+    return { months: months, rows: rows, distinct: distinct, overdue: late ? { month: dl.month, due: dl.due, count: late, label: overdueLabel(late) } : null };
   }
   /** Coluna Total: "Relataram" não soma; Irregulares e Pioneiros auxiliares contam cada pessoa uma vez; o resto soma os meses. */
   function totalOf(tt, key) {
@@ -298,6 +313,7 @@
     return Math.round(tt.months.reduce(function (q, k) { return q + tt.rows[k][key]; }, 0) * 10) / 10;
   }
   var TOTAL_NOTE = "Total: em Irregulares e Pioneiros auxiliares, cada pessoa conta uma vez no período.";
+  function totalsNote(tt) { var o = tt && tt.overdue; return TOTAL_NOTE + (o ? " " + label(o.month) + ": " + o.label + " (prazo até " + o.due + "), fora de Irregulares." : ""); }
   var TOTAL_SECTIONS = [
     { key: "pub", label: "Publicadores", rows: [["pubReported", "Relataram"], ["pubStudies", "Estudos"], ["pubIrregular", "Irregulares"]] },
     { key: "aux", label: "Pioneiros auxiliares", rows: [["auxReported", "Relataram"], ["auxHours", "Horas"], ["auxStudies", "Estudos"]] },
@@ -315,8 +331,16 @@
    */
   var NOT_RP = /especial|mission[aá]ri/i;
   function prStart(h, mine) {
-    var s = mine.filter(function (k) { var m = h.months[k].m; return (m.hours || 0) > 0 && !m.auxiliary && !NOT_RP.test(m.comments || ""); })[0];
-    return s || mine[0];
+    // Hourglass: o primeiro mês marcado como pioneiro no ano do cartão é o início.
+    var since = mine.map(function (k) { return h.months[k].p.rpSince; }).filter(function (v) { return v && mine.indexOf(v) >= 0; })[0];
+    if (since) return since;
+    var s = mine.filter(function (k) { var m = h.months[k].m; return ((m.hours || 0) > 0 || (m.credit || 0) > 0) && !m.auxiliary && !NOT_RP.test(m.comments || ""); })[0];
+    if (!s) return mine[0];
+    // Já era pioneiro regular no ano anterior: "pregou sem horas" não indica publicador.
+    var prev = monthsBetween(addMonths(mine[0], -12), addMonths(mine[0], -1)).some(function (k) { var e = h.months[k]; return !!e && statusOf(e.p) === "Regular Pioneer" && (e.m.hours || 0) > 0 && !e.m.auxiliary; });
+    // Meses em branco ou sem pregar antes da primeira hora contam como meses de pioneiro (0 h); o início só é adiado quando algum mês anterior mostra outra situação.
+    var other = function (m) { return m.auxiliary || NOT_RP.test(m.comments || "") || (!prev && shared(m) && !((m.hours || 0) > 0)); };
+    return mine.slice(0, mine.indexOf(s)).some(function (k) { return other(h.months[k].m); }) ? s : mine[0];
   }
   /** A decisão pertence ao ano do cartão; mudar o ano nunca transfere a exceção. */
   function specialConsideration(p) { return !!p && !!cardYear(p) && statusOf(p) === "Regular Pioneer" && p.considerationYear === cardYear(p); }
@@ -332,16 +356,18 @@
       var at = function (k) { return h.months[k].m; };
       var consideration = mine.some(function (k) { return specialConsideration(h.months[k].p); });
       var start = prStart(h, mine);
-      var span = monthsBetween(start, to), elapsed = last && last >= start ? monthsBetween(start, last) : [];
-      var done = elapsed.reduce(function (s, k) { return s + ((h.months[k] && at(k).hours) || 0); }, 0);
-      var low = elapsed.filter(function (k) { return !h.months[k] || (at(k).hours || 0) < 50; })
+      var span = monthsBetween(start, to), elapsed = (last && last >= start ? monthsBetween(start, last) : []).filter(function (k) { return !pendBlank(h, k); });
+      // Horas de crédito (Hourglass) somam na meta e ficam à mostra em separado.
+      var credit = elapsed.reduce(function (s, k) { return s + ((h.months[k] && at(k).credit) || 0); }, 0);
+      var done = elapsed.reduce(function (s, k) { return s + ((h.months[k] && at(k).hours) || 0); }, 0) + credit;
+      var low = elapsed.filter(function (k) { return !h.months[k] || (at(k).hours || 0) + (at(k).credit || 0) < 50; })
         .map(function (k) { return { month: k, hours: h.months[k] && at(k).hours != null ? at(k).hours : null, comments: h.months[k] ? String(at(k).comments || "").trim() : "" }; });
       var fullYear = closed && last === to;
       var shortYear = fullYear && start === from && done < 600;
       var goalYear = 50 * span.length, goalNow = 50 * elapsed.length, left = span.length - elapsed.length;
       out.push({
         id: h.main.id, name: h.name, area: h.area, start: start, late: start > from,
-        months: elapsed.length, done: done, goalYear: goalYear, goalNow: goalNow, diff: done - goalNow,
+        months: elapsed.length, done: done, credit: credit, goalYear: goalYear, goalNow: goalNow, diff: done - goalNow,
         avg: elapsed.length ? Math.round(done / elapsed.length * 10) / 10 : 0,
         need: left > 0 ? Math.max(0, Math.ceil((goalYear - done) / left)) : 0, left: left, low: low,
         consideration: consideration, fullYear: fullYear, shortYear: shortYear, missing: shortYear ? Math.round((600 - done) * 10) / 10 : 0,
@@ -400,7 +426,7 @@
       var u = r.user && r.user.id; if (u == null || !r.year || !r.month) return;
       var k = ym(r.year, r.month), hrs = r.minutes != null ? Math.round(r.minutes / 6) / 10 : Number(r.minutes_as_hours) || 0, st = Number(r.studies) || 0;
       var raw = r.minutes != null ? Number(r.minutes) || 0 : hrs;
-      (byUser[u] = byUser[u] || {})[k] = { hours: hrs, studies: st, aux: r.pioneer === "Auxiliary", mark: r.pioneer === "Regular" || r.pioneer === "Special", rp: false, remark: String(r.remarks || "").trim(), any: raw > 0 || st > 0 };
+      (byUser[u] = byUser[u] || {})[k] = { hours: hrs, studies: st, aux: r.pioneer === "Auxiliary", mark: r.pioneer === "Regular" || r.pioneer === "Special", rp: false, remark: String(r.remarks || "").trim(), any: raw > 0 || st > 0, credit: Number(r.credithours) || 0 };
       if (!first || k < first) first = k; if (k > last) last = k;
     });
     var fsg = Array.isArray(d.fsGroups) ? d.fsGroups : [], gname = {};
@@ -433,7 +459,12 @@
         });
         if (loose.length) issues.push({ note: true, name: who, why: "Mês marcado “Regular” no Hourglass contado como pioneiro auxiliar: " + loose.slice(0, 6).map(label).join(", ") + (loose.length > 6 ? "…" : "") + ". Confira a marcação." });
         cards = cardsFrom(info, recs);
-        cards.forEach(function (c) { if (c.status !== "Regular Pioneer") c.special = ""; }); // antes de ser pioneiro especial os meses contam nos totais
+        cards.forEach(function (c) {
+          if (c.status !== "Regular Pioneer") c.special = "";
+          else { var fm = c.months.filter(function (m) { return recs[m.month] && recs[m.month].mark; })[0]; if (fm) c.rpSince = fm.month; }
+          // Relatório lançado sem pregar (0 minuto) é resposta, não mês em branco; crédito de horas fica à parte.
+          c.months.forEach(function (m) { var r = recs[m.month]; if (!r) return; if (!hasData(m)) m.answered = true; if (r.credit > 0 && c.status === "Regular Pioneer") m.credit = r.credit; });
+        }); // antes de ser pioneiro especial os meses contam nos totais
       } else {
         cards = blankYears.map(function (y) { return blankCard(Object.assign({}, info, { status: rpStatus ? "Regular Pioneer" : info.baptism ? "Baptized Publisher" : "Unbaptized Publisher" }), y); });
         issues.push({ note: true, name: who, why: "Sem nenhum relatório no arquivo: entrou com cartão em branco e aparece como inativo. Confira no Hourglass." });
@@ -452,9 +483,10 @@
     var out = { pub: {}, aux: {}, rp: {} }, tt = monthlyTotals(cards, { from: from, to: to }), r1 = function (v) { return Math.round(v * 10) / 10; };
     tt.months.forEach(function (k) {
       var t = tt.rows[k];
-      if (t.pubReported) out.pub[k] = { count: t.pubReported, studies: t.pubStudies, hours: null };
-      if (t.auxReported) out.aux[k] = { count: t.auxReported, studies: t.auxStudies, hours: r1(t.auxHours) };
-      if (t.rpReported) out.rp[k] = { count: t.rpReported, studies: t.rpStudies, hours: r1(t.rpHours) };
+      // calc: somado dos relatórios, não é o total enviado a Betel (não fecha o prazo do mês).
+      if (t.pubReported) out.pub[k] = { count: t.pubReported, studies: t.pubStudies, hours: null, calc: true };
+      if (t.auxReported) out.aux[k] = { count: t.auxReported, studies: t.auxStudies, hours: r1(t.auxHours), calc: true };
+      if (t.rpReported) out.rp[k] = { count: t.rpReported, studies: t.rpStudies, hours: r1(t.rpHours), calc: true };
     });
     return out;
   }
@@ -571,7 +603,8 @@
       var key = normName(h.name);
       var flag = h.cards.some(function (p) { return INATIVO.test(cardText(p)); });
       var streak = 0;
-      if (last) for (var k = last; h.months[k] && !shared(h.months[k].m) && !(h.firstShared && k < h.firstShared); k = addMonths(k, -1)) streak++;
+      // Mês ainda no prazo e em branco não entra na sequência.
+      if (last) for (var k = pendBlank(h, last) ? addMonths(last, -1) : last; h.months[k] && !shared(h.months[k].m) && !(h.firstShared && k < h.firstShared); k = addMonths(k, -1)) streak++;
       var manual = !!ov[key], auto = streak >= 6, inactive = auto && !manual;
       var info = { inactive: inactive, auto: auto, manual: manual, key: key, risk: !auto && streak >= 4, streak: streak, reason: auto ? streak + " meses seguidos sem pregar" : "", flagNote: flag && !auto ? "Cartão diz “inativo”, mas a regra dos 6 meses não confirma" : "" };
       h.cards.forEach(function (p) { if (p.id != null) out[p.id] = info; });
@@ -1194,9 +1227,28 @@
     items.sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); });
     return { count: items.length, elder: c.elder, ms: c.ms, rp: c.rp, sub: roleSub(c, true), list: items, unmatched: !area || area === "all" ? lk.unmatched : [], total: a2Clean(a2).list.length, ids: ids };
   }
+  /** Meses fechados pelos documentos: S-1 ou S-21 de totais digitado/importado (totais somados do Hourglass não contam). */
+  function docMonths(totals, s1) {
+    var set = {}; Object.keys(s1 || {}).forEach(function (k) { set[k] = 1; });
+    ["pub", "aux", "rp"].forEach(function (kd) { var t = (totals && totals[kd]) || {}; Object.keys(t).forEach(function (k) { if (t[k] && !t[k].calc) set[k] = 1; }); });
+    return Object.keys(set).sort();
+  }
+  /** Pessoas sem cartão do ano de serviço do fim do período, quando a congregação já tem cartões desse ano. { idPrincipal: "2026/2027" } */
+  function noYearCard(cards, month) {
+    var y = month ? yearOfMonth(month) : null, out = {};
+    if (!y || !cards.some(function (p) { return cardYear(p) === y; })) return out;
+    people(cards).forEach(function (h) { if (!h.cards.some(function (p) { return cardYear(p) === y; })) out[h.main.id] = (y - 1) + "/" + y; });
+    return out;
+  }
+  /** Cópia guardada a abrir: a mais recente (rev); cópias antigas sem rev seguem a regra anterior (a que tem mais cartões, empate = reserva). */
+  function pickCopy(main, spare) {
+    if (!spare) return main || null; if (!main) return spare;
+    if (main.rev && spare.rev) return spare.rev >= main.rev ? spare : main;
+    return (spare.cards || []).length >= (main.cards || []).length ? spare : main;
+  }
   var api = { searchPeople: searchPeople, reviewKey: reviewKey, reviewSig: reviewSig, isReviewed: isReviewed, backupDue: backupDue, alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, inPeriod: inPeriod, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, suggestVisits: suggestVisits, checkVisitPeriod: checkVisitPeriod, missingMonths: missingMonths, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
   api.specialConsideration = specialConsideration; api.outOfTotals = outOfTotals; api.isDoc = isDoc; api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
-  api.BUILD = 56; api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
+  api.BUILD = 57; api.setClosedMonths = setClosedMonths; api.deadline = deadline; api.pendingState = pendingState; api.overdueLabel = overdueLabel; api.totalsNote = totalsNote; api.docMonths = docMonths; api.noYearCard = noYearCard; api.pickCopy = pickCopy; api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
   api.countFromObs = countFromObs; api.obsPending = obsPending; api.obsKey = obsKey; api.totalOf = totalOf; api.TOTAL_NOTE = TOTAL_NOTE; api.totalsSecs = totalsSecs; api.groupKey = groupKey; api.sameGroupName = sameGroupName; api.nextGroupName = nextGroupName; api.autoEmptyGroup = autoEmptyGroup; api.numIn = numIn; api.serviceMonths = serviceMonths; api.pruneTotals = pruneTotals; api.pruneS88 = pruneS88; api.pruneS1 = pruneS1; api.s88Sides = s88Sides; api.s88TitleSide = s88TitleSide;
   api.rpSummary = rpSummary; api.a2Key = a2Key; api.a2Clean = a2Clean; api.a2Link = a2Link; api.a2Summary = a2Summary; api.roleSub = roleSub; api.apptSub = apptSub; api.apptRole = apptRole;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;

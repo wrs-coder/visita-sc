@@ -223,7 +223,7 @@
           var x = M + cx * (tw + gap);
           page.drawRectangle({ x: x, y: y - th, width: tw, height: th, color: soft, borderColor: line, borderWidth: 0.6 });
           page.drawText(String(r.counts[t.key]), { x: x + 8, y: y - 20, size: 15, font: bold, color: ink });
-          wrap(t.label, font, 8, tw - 14).slice(0, 2).forEach(function (l, k) { page.drawText(l, { x: x + 8, y: y - 32 - k * 9, size: 8, font: font, color: grey }); });
+          (t.key === "irregular" && r.overdue ? [t.label, r.overdue.label] : wrap(t.label, font, 8, tw - 14).slice(0, 2)).forEach(function (l, k) { page.drawText(l, { x: x + 8, y: y - 32 - k * 9, size: 8, font: font, color: grey }); });
         });
         y -= th + 18;
         var tt = A.monthlyTotals(host.view, { from: host.state.period.from, to: host.state.period.to, area: id });

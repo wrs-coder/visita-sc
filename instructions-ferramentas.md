@@ -163,3 +163,14 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 ### Analisador — resumo dos pioneiros regulares e texto dos batizados (28/12/2026, versão 56)
 - O resumo "Pioneiros regulares" não mostra os cartões **Irregulares** nem **Inativos**, na tela, no PDF e no arquivo da Pauta (uma única lista: `RP_TILES`).
 - O cartão de batizados chama-se **"Publicadores batizados Ativos"** na tela, no PDF e na Pauta. Nenhum cálculo mudou.
+
+### Analisador — relatórios atrasados, irregulares e meta dos pioneiros (28/12/2026, versão 57)
+- **Prazo do relatório (dia 20, pela data do aparelho), só para o mês anterior:** dias 1 a 5, quem está com o mês em branco não é atrasado nem irregular; dias 6 a 20 é **relatório atrasado**; do dia 21 em diante é irregular. Enquanto está no prazo, o mês em branco também não conta para Inativos, perigo de inatividade, "abaixo de 50 h" e meta de 600 h.
+- **Totais já enviados fecham o prazo:** se o S-21 de totais ou o S-1 da pasta de documentos trazem o mês, vale irregular em qualquer dia. Totais somados dos relatórios do Hourglass (`calc`) não fecham o prazo.
+- Resposta "não pregou" (Hourglass com 0 minuto, campo `answered`), observação ou qualquer dado no mês já é relatório: continua irregular.
+- Não há cartão novo: a metade **Irregulares** do cartão duplo Irregulares + Inativos mostra "N relatórios atrasados" e a janela ganha a pílula "Relatórios atrasados (N)". Vale na tela, no PDF dos grupos e no arquivo da Pauta (lista ligada ao cartão). Os Totais mensais trazem uma nota com a quantidade. No S-21 o mês mostra "⏳ atrasado".
+- **Geral → Irregulares** dos Totais mensais conta também o pioneiro (regular ou auxiliar) que não relatou, igual ao cartão; **Publicadores → Irregulares** continua só com publicadores.
+- **Início do pioneiro regular:** meses em branco ou sem pregar antes da primeira hora contam como meses de pioneiro com 0 h (meta 600 h). O início só é adiado quando algum mês anterior mostra outra situação (pregou sem horas, P.A., especial/missionário); quem já era pioneiro regular no ano anterior começa em setembro. No Hourglass vale o primeiro mês marcado no ano do cartão (`rpSince`).
+- **Horas de crédito do Hourglass** (`credithours`) somam na meta dos pioneiros e aparecem em separado ("inclui X h de crédito"); não entram nas horas dos Totais mensais.
+- Pendências avisa "Sem cartão do ano de serviço AAAA/AAAA" quando a congregação já tem cartões do ano do fim do período e a pessoa não.
+- A cópia guardada no aparelho leva a hora da gravação e ao abrir vale a mais recente; cópias antigas sem hora seguem a regra anterior. Arquivos de back-up não mudam.

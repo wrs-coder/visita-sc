@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 56;
+  window.ANALISADOR_BUILD = 57;
   var A = window.Analisador, S = window.S21;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });
@@ -16,6 +16,7 @@
   /** Recalcula: situação (inativos) e cópia usada nos resumos, totais e meta. Só aqui os números mudam. */
   function recalc() {
     A.setConfirm(state.confirm || {});
+    A.setClosedMonths(A.docMonths(state.totals, state.s1)); // mês já enviado a Betel não fica "no prazo"
     INFO = A.inactiveMap(state.cards, state.period && state.period.to, state.notInactive || {});
     view = JSON.parse(JSON.stringify(state.cards)).map(function (p) { p.area = effArea(p); return p; });
     pend = {}; a2Cache = null;
@@ -479,7 +480,7 @@
       }).join("");
     }).join("");
     $("totalsTable").innerHTML = "<thead>" + head + "</thead><tbody>" + body + "</tbody>";
-    $("totalsNote").textContent = "Período avaliado: " + periodLabel() + ". " + A.TOTAL_NOTE;
+    $("totalsNote").textContent = "Período avaliado: " + periodLabel() + ". " + A.totalsNote(t);
     $("totalsTitle").textContent = "Totais mensais — " + (state.active === "all" ? "Geral" : areaName(state.active));
   }
 
@@ -497,7 +498,7 @@
     return r.list.map(function (x) {
       var cls = x.consideration ? "" : x.diff < 0 ? "warn" : "ok", sign = x.consideration ? "Consideração especial" : x.diff < 0 ? "⚠ −" + hrs(-x.diff) : "✓ +" + hrs(x.diff);
       return '<div class="item tap goal" role="button" tabindex="0" data-person="' + esc(x.id) + '"><div class="gtop"><strong>' + esc(x.name) + (x.late ? ' <small>(iniciou em ' + esc(A.label(x.start)) + ")</small>" : "") + '</strong><span class="badge ' + cls + '">' + sign + "</span></div>" +
-        "<p>Feitas " + hrs(x.done) + " · Meta até agora " + hrs(x.goalNow) + (x.late ? " · Meta do ano " + hrs(x.goalYear) + " (" + (x.goalYear / 50) + " meses × 50)" : "") + "</p>" +
+        "<p>Feitas " + hrs(x.done) + (x.credit ? " (inclui " + hrs(x.credit) + " de crédito)" : "") + " · Meta até agora " + hrs(x.goalNow) + (x.late ? " · Meta do ano " + hrs(x.goalYear) + " (" + (x.goalYear / 50) + " meses × 50)" : "") + "</p>" +
         "<p>Média " + hrs(x.avg) + "/mês" + (x.left ? " · precisa " + hrs(x.need) + "/mês até agosto" : "") + "</p>" +
         (((!x.consideration && x.shortYear) || x.prevMissing) ? '<details class="lowm shortd" onclick="event.stopPropagation()"><summary><b>⚠ (Ano anterior faltou: ' + hrs(!x.consideration && x.shortYear ? x.missing : x.prevMissing) + ")</b></summary>" + (!x.consideration && x.shortYear ? x.low : x.prevLow).map(function (l) { return "<p><b>" + esc(A.label(l.month)) + "</b> " + (l.hours == null ? "sem horas" : hrs(l.hours)) + "</p>"; }).join("") + "</details>" : "") +
         (x.low && x.low.length && !x.shortYear ? '<div class="lowm"><small>Abaixo de 50 h:</small>' + x.low.map(function (l) { return "<p><b>" + esc(A.label(l.month)) + "</b> " + (l.hours == null ? "sem horas" : hrs(l.hours)) + (l.comments ? " · “" + esc(l.comments) + "”" : "") + "</p>"; }).join("") + "</div>" : "") + "</div>";
@@ -542,6 +543,7 @@
     tiles.forEach(function (t) { byKey[t.key] = t; cnt[t.key] = r.counts[t.key]; hints[t.key] = t.hint; });
     if (byKey.aux) hints.aux = A.apptSub(lists.apptAux || []);
     if (byKey.studies) { var ns = A.apptSub(lists.apptNoStudies || []); hints.studies = ns ? "Sem estudos: " + ns : ""; }
+    if (byKey.irregular && r.overdue) hints.irregular = r.overdue.label;
     if (scope !== "in") {
       if (scope === "all") { var rs = rpSum(); byKey.rpAll = { key: "rpAll", label: "Pioneiros regulares", list: true }; cnt.rpAll = rs.count; hints.rpAll = rs.sub; lists.rpAll = rs.list; }
       if (scope !== "rp") { byKey.inactive = { key: "inactive", label: "Inativos", list: true }; cnt.inactive = inactiveList(scope).length; lists.inactive = inactiveList(scope); }
@@ -601,7 +603,7 @@
     return scope === "all" ? all : all.filter(function (i) { return i.area === scope; });
   }
   // Filtros das listas inteligentes (só o que se vê; valem enquanto a lista está aberta).
-  var listFilter = { elder: false, ms: false, noStudies: false };
+  var listFilter = { elder: false, ms: false, noStudies: false, overdue: false };
   function lfPill(k, label, on) { return '<button class="pill" type="button" data-lf="' + k + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + "</button>"; }
   function a2Has() { return !!(state.a2 && Array.isArray(state.a2.list) && state.a2.list.length); }
   function a2Sum(scope) { return A.a2Summary(view, state.a2, scope || "all"); }
@@ -661,6 +663,13 @@
       var no = r.lists.apptNoStudies || [];
       head = '<div class="pillrow lfrow" role="group" aria-label="Filtrar a lista">' + lfPill("noStudies", "Anciãos e servos sem estudos (" + no.length + ")", listFilter.noStudies) + "</div>";
       if (listFilter.noStudies) { items = no; label = "Anciãos e servos sem estudos"; }
+    }
+    if (key === "irregular" && r.overdue) {
+      // Mesma ideia de "Dirigem estudos": a pílula troca a lista para quem ainda está no prazo do relatório.
+      var late = r.lists.overdue || [];
+      head = '<div class="pillrow lfrow" role="group" aria-label="Filtrar a lista">' + lfPill("overdue", "Relatórios atrasados (" + late.length + ")", listFilter.overdue) + "</div>" +
+        (listFilter.overdue ? '<p class="muted small">' + esc(A.label(r.overdue.month) + " · prazo até " + r.overdue.due + ". Depois do dia 20, quem continuar sem relatório passa para Irregulares.") + "</p>" : "");
+      if (listFilter.overdue) { items = late; label = "Relatórios atrasados"; }
     }
     $("sheetTitle").textContent = label + " · " + (state.active === "all" ? "Geral" : areaName(state.active)) + " · " + periodLabel();
     $("sheetBody").innerHTML = head + (items.length ? items.map(listRow).join("") : '<p class="muted">Ninguém neste período.</p>');
@@ -726,11 +735,11 @@
       if (prev && y && prev - y > 1) for (var g = prev - 1; g > y; g--) blocks.push('<div class="s21gap">Cartão ' + (g - 1) + "/" + g + " não importado</div>");
       var tot = 0, rows = q.months.map(function (m, jx) {
         var sh = m.participated || (m.hours || 0) > 0 || (m.studies || 0) > 0;
-        var miss = inP(m.month) && !sh && rep.indexOf(m.month) >= 0;
+        var pend = A.pendingState(q, m), miss = inP(m.month) && !sh && rep.indexOf(m.month) >= 0 && !pend;
         if (m.hours != null) tot += Number(m.hours) || 0;
         var ck = function (k, lbl) { return '<input type="checkbox" data-sk="' + k + '"' + (m[k] ? " checked" : "") + ' aria-label="' + lbl + " — " + S.MONTHS[jx] + '">'; };
         var tx = function (k, lbl, mode) { return '<input data-sk="' + k + '"' + (mode ? ' inputmode="' + mode + '"' : "") + ' value="' + esc(m[k] != null ? m[k] : "") + '" aria-label="' + lbl + " — " + S.MONTHS[jx] + '">'; };
-        var row = '<tr class="' + (inP(m.month) ? "inp" : "out") + '" data-cid="' + esc(q.id) + '" data-m="' + jx + '"><td>' + S.MONTHS[jx] + (miss ? ' <span class="warnc" title="Sem pregar">⚠</span>' : "") + "</td><td>" + ck("participated", "Participou") + "</td><td>" + tx("studies", "Estudos", "numeric") + "</td><td>" + ck("auxiliary", "Pioneiro auxiliar") + "</td><td>" + tx("hours", "Horas", "decimal") + "</td><td>" + tx("comments", "Observações") + "</td></tr>";
+        var row = '<tr class="' + (inP(m.month) ? "inp" : "out") + '" data-cid="' + esc(q.id) + '" data-m="' + jx + '"><td>' + S.MONTHS[jx] + (miss ? ' <span class="warnc" title="Sem pregar">⚠</span>' : pend === "late" ? ' <span class="latec" title="Relatório atrasado: ainda no prazo até o dia 20">⏳ atrasado</span>' : "") + "</td><td>" + ck("participated", "Participou") + "</td><td>" + tx("studies", "Estudos", "numeric") + "</td><td>" + ck("auxiliary", "Pioneiro auxiliar") + "</td><td>" + tx("hours", "Horas", "decimal") + "</td><td>" + tx("comments", "Observações") + "</td></tr>";
         if (inP(m.month)) { periodRows.push({ month: m.month, row: row.replace(S.MONTHS[jx], esc(A.label(m.month))) }); periodTotal += Number(m.hours) || 0; }
         return row;
       }).join("");
@@ -1115,9 +1124,10 @@
     return w;
   }
   function pendItems() {
-    var data = [], follow = [], totals = [];
+    var data = [], follow = [], totals = [], noYear = A.noYearCard(state.cards, state.period.to);
     A.people(state.cards).forEach(function (h) {
       var d = [], f = [];
+      if (noYear[h.main.id]) d.push("Sem cartão do ano de serviço " + noYear[h.main.id]);
       (h.cards || [h.main]).forEach(function (q) {
         var fw = followWarnings(q);
         fw.forEach(function (x) { if (f.indexOf(x) < 0) f.push(x); });
@@ -1336,7 +1346,7 @@
   $("rpList").addEventListener("click", function (e) { var b = e.target.closest("[data-person]"); if (b) { lastList = null; navFrom(b, $("rpList")); openPerson(b.dataset.person); } });
   $("importData").addEventListener("click", function () { $("dataIn").click(); });
   $("dataIn").addEventListener("change", function (e) { var items = Array.from(e.target.files).map(function (f) { return { path: f.name, file: f }; }); e.target.value = ""; if (items.length) previewImport(items); });
-  $("tiles").addEventListener("click", function (e) { var b = e.target.closest("[data-tile]"); if (b) { listFilter.elder = listFilter.ms = listFilter.noStudies = false; openList(b.dataset.tile); } });
+  $("tiles").addEventListener("click", function (e) { var b = e.target.closest("[data-tile]"); if (b) { listFilter.elder = listFilter.ms = listFilter.noStudies = listFilter.overdue = false; openList(b.dataset.tile); } });
   $("sheetClose").addEventListener("click", function () { $("sheet").close(); });
   $("sheet").addEventListener("click", function (e) { if (e.target === $("sheet")) $("sheet").close(); });
   $("note").addEventListener("input", function (e) {
@@ -1510,6 +1520,8 @@
     return { get: function (k) { return tx("readonly", function (s) { return s.get(k || "state"); }); }, put: function (v, k) { return tx("readwrite", function (s) { s.put(v, k || "state"); }); }, del: function (k) { return tx("readwrite", function (s) { s.delete(k || "state"); }); } };
   })();
   function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, confirm: state.confirm || {}, reviewed: state.reviewed || {}, route: A.routeClean(state.route), importIssues: cleanIssues(state.importIssues), desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, s1: state.s1 || {}, obsChoice: state.obsChoice || {}, a2: A.a2Clean(state.a2), recs: state.recs, progress: state.progress || [], progressAuto: cleanAuto(state.progressAuto), cards: state.cards }; }
+  /** Cópia guardada no aparelho leva a hora da gravação (rev), para abrir sempre a mais recente. Arquivos de back-up não levam. */
+  function stamped() { return Object.assign(snapshot(), { rev: Date.now() }); }
   // Só mostra "Guardado" depois que a gravação terminou; se os dois meios falharem, avisa e oferece o Back-up.
   var saveSeq = 0, saveSt = "idle";
   function setSave(st) {
@@ -1524,14 +1536,14 @@
   function flushSave() {
     if (!saveT) return Promise.resolve();
     clearTimeout(saveT); saveT = null;
-    var d = JSON.parse(JSON.stringify(snapshot()));
+    var d = JSON.parse(JSON.stringify(stamped()));
     return store.put(d).then(function () { setSave("saved"); }, function () { try { localStorage.setItem(LS_KEY, JSON.stringify(d)); setSave("saved"); } catch (e) { setSave("failed"); } });
   }
   window.AnalisadorApp = { empty: function () { return noData(); }, flush: flushSave, say: function (t) { say(t); } };
   function scheduleSave() {
     clearTimeout(saveT); setSave("saving");
     saveT = setTimeout(function () {
-      var d = JSON.parse(JSON.stringify(snapshot())), my = ++saveSeq;
+      var d = JSON.parse(JSON.stringify(stamped())), my = ++saveSeq;
       var end = function (st) { if (my === saveSeq) setSave(st); };
       store.put(d).then(function () { end("saved"); }, function () { try { localStorage.setItem(LS_KEY, JSON.stringify(d)); end("saved"); } catch (e) { end("failed"); } });
     }, 400);
@@ -1576,7 +1588,7 @@
     $("backupRemind").hidden = !n; if (n) $("remindText").textContent = "💾 Há alterações sem Back-up há " + n + " dias.";
   }
   $("remindX").addEventListener("click", function () { try { localStorage.setItem(SNOOZE_KEY, new Date().toISOString()); } catch (e) {} renderRemind(); });
-  window.addEventListener("pagehide", function () { if (saveT) { clearTimeout(saveT); saveT = null; try { localStorage.setItem(LS_KEY, JSON.stringify(snapshot())); } catch (e) {} } });
+  window.addEventListener("pagehide", function () { if (saveT) { clearTimeout(saveT); saveT = null; try { localStorage.setItem(LS_KEY, JSON.stringify(stamped())); } catch (e) {} } });
   $("recalc").addEventListener("click", function () { fixPeriod(); recalc(); render(); say("Dados recalculados com as mudanças dos cartões."); });
   $("mergePeople").addEventListener("click", function () {
     var ids = state.cards.map(function (p) { return p.id; });
@@ -1678,7 +1690,7 @@
   (async function boot() {
     var d = null;
     try { d = await store.get(); } catch (e) {}
-    try { var ls = localStorage.getItem(LS_KEY); if (ls) { var l = JSON.parse(ls); if (!d || (l.cards || []).length >= (d.cards || []).length) d = l; localStorage.removeItem(LS_KEY); } } catch (e) {}
+    try { var ls = localStorage.getItem(LS_KEY); if (ls) { d = A.pickCopy(d, JSON.parse(ls)); localStorage.removeItem(LS_KEY); } } catch (e) {}
     if (d) { try { loadData(d); } catch (e) { recalc(); } } else recalc();
     // Atualizar a página (F5) também recalcula, igual a "⟳ Recalcular dados".
     try { fixPeriod(); recalc(); } catch (e) { console.warn("[Analisador] Recalcular ao abrir falhou:", e); }

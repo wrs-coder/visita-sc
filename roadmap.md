@@ -1,4 +1,9 @@
 # Roadmap
+## Analisador — relatórios atrasados, irregulares e meta dos pioneiros (28/12) — versão 57
+- [x] Prazo do dia 20 (dias 1–5 sem marca, 6–20 atrasado, 21+ irregular), fechado antes quando o S-21 de totais ou o S-1 trazem o mês; linha e pílula no cartão Irregulares, nota nos Totais mensais e "⏳ atrasado" no S-21.
+- [x] Geral → Irregulares conta o pioneiro que não relatou; início do pioneiro com setembro em branco; crédito do Hourglass na meta; aviso de cartão do ano; cópia guardada mais recente.
+- [x] 352 testes das ferramentas; conferido com dados fictícios em 1280×1800 e 393×687 nos dias 3, 15 e 25; arquivos do Hourglass enviados sem mudança nos números.
+- [ ] Não conferido: PDF gerado, arquivo da Pauta aberto no Visita SC e aparelho físico; disponibilização depende da publicação do site.
 ## Analisador — Potenciais em janela própria (28/12)
 - [x] Um único cartão no resumo, sem atalho junto de Pendências; janela conserva três pílulas, filtros, avaliações, desfazer e S-21 com retorno.
 - [x] Conferido no computador e celular simulado, incluindo grupos e abertura sem internet; versão 52 alinhada.

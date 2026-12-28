@@ -77,9 +77,9 @@ describe("Hourglass — pioneiro regular pela situação ou pelo período", () =
     expect(goal).toHaveLength(1);
     expect(goal[0]).toMatchObject({ start: "2026-01", goalYear: 400, goalNow: 300, done: 300 });
     expect(r.totals["rp"]?.["2025-03"]).toBeUndefined();
-    expect(r.totals["aux"]?.["2025-03"]).toEqual({ count: 1, studies: 0, hours: 30 });
-    expect(r.totals["pub"]?.["2024-10"]).toEqual({ count: 1, studies: 0, hours: null });
-    expect(r.totals["rp"]?.["2026-02"]).toEqual({ count: 1, studies: 0, hours: 50 });
+    expect(r.totals["aux"]?.["2025-03"]).toEqual({ count: 1, studies: 0, hours: 30, calc: true });
+    expect(r.totals["pub"]?.["2024-10"]).toEqual({ count: 1, studies: 0, hours: null, calc: true });
+    expect(r.totals["rp"]?.["2026-02"]).toEqual({ count: 1, studies: 0, hours: 50, calc: true });
   });
   it("situação de pioneiro sem nenhum mês marcado continua pioneiro em todos os anos", () => {
     const r = A.fromCircuitJson(file([pub(1, "Olga", "Regular Pioneer")], [rep(1, 2025, 3, 3000), rep(1, 2026, 3, 3000)]), "h.json");
@@ -95,7 +95,7 @@ describe("Hourglass — pioneiro regular pela situação ou pelo período", () =
     const r = A.fromCircuitJson(file([pub(1, "Fabi", "Special Pioneer"), pub(2, "Gil")], [rep(1, 2026, 3, 5700, "Special"), rep(2, 2026, 3, 1)]), "h.json");
     expect(cardsOf(r).find((c) => c.firstname === "Fabi")).toMatchObject({ status: "Regular Pioneer", special: "sp" });
     expect(r.totals["rp"]).toEqual({});
-    expect(r.totals["pub"]).toEqual({ "2026-03": { count: 1, studies: 0, hours: null } });
+    expect(r.totals["pub"]).toEqual({ "2026-03": { count: 1, studies: 0, hours: null, calc: true } });
   });
   it("mês marcado Auxiliar continua P.A. como antes", () => {
     const r = A.fromCircuitJson(file([pub(1, "Hana")], [rep(1, 2026, 3, 1800, "Auxiliary", 2)]), "h.json");
@@ -138,9 +138,9 @@ describe("Hourglass — irregulares, sem relatório e totais pelo mês trabalhad
     const reps = [late(rep(1, 2025, 11, 1, null, 2)), late(rep(2, 2025, 11, 1)), late(rep(3, 2025, 11, 1800, "Auxiliary")), late(rep(4, 2025, 11, 3000, "Regular", 3)), rep(1, 2026, 4, 1), rep(2, 2026, 4, 0)];
     const monthlyTotals = [{ month: "2025-11", pub: { count: 0 }, aux: { count: 0 }, reg: { count: 0 } }, { month: "2026-04", pub: { count: 4, studies: 2 }, aux: { count: 1, hours: 30 }, reg: { count: 1, hours: 50, studies: 3 } }];
     const r = A.fromCircuitJson(file([pub(1, "Pam"), pub(2, "Rita"), pub(3, "Sara"), pub(4, "Tina", "Regular Pioneer")], reps, { monthlyTotals }), "h.json");
-    expect(r.totals["pub"]).toEqual({ "2025-11": { count: 2, studies: 2, hours: null }, "2026-04": { count: 1, studies: 0, hours: null } });
-    expect(r.totals["aux"]).toEqual({ "2025-11": { count: 1, studies: 0, hours: 30 } });
-    expect(r.totals["rp"]).toEqual({ "2025-11": { count: 1, studies: 3, hours: 50 } });
+    expect(r.totals["pub"]).toEqual({ "2025-11": { count: 2, studies: 2, hours: null, calc: true }, "2026-04": { count: 1, studies: 0, hours: null, calc: true } });
+    expect(r.totals["aux"]).toEqual({ "2025-11": { count: 1, studies: 0, hours: 30, calc: true } });
+    expect(r.totals["rp"]).toEqual({ "2025-11": { count: 1, studies: 3, hours: 50, calc: true } });
     const chk = A.totalsCheck(cardsOf(r), r.totals, { from: "2025-09", to: "2026-04" }, {});
     expect(chk.rows.length).toBeGreaterThan(0);
     expect(chk.rows.some((x) => x.bad)).toBe(false);

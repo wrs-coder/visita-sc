@@ -32,7 +32,7 @@ function visit(to: string, values: Record<string, number | null>): Visit {
 
 describe("Analisador: Progresso entre visitas", () => {
   it("calcula os números de uma análise salva, separando os inativos", () => {
-    A.setToday("2026-03-15");
+    A.setToday("2026-03-25");
     const d = { app: "visitasc-analisador", period: { from: "2025-09", to: "2026-02" }, cards: [card("a", "Ana Souza", true, 2), card("b", "Bruno Lima", true, 0), card("c", "Carlos Melo", false)] };
     const m = A.visitMetrics(d)!;
     A.setToday(null);
