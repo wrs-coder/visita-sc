@@ -1,4 +1,8 @@
 # Roadmap
+## Analisador — Potenciais em janela própria (28/12)
+- [x] Um único cartão no resumo, sem atalho junto de Pendências; janela conserva três pílulas, filtros, avaliações, desfazer e S-21 com retorno.
+- [x] Conferido no computador e celular simulado, incluindo grupos e abertura sem internet; versão 52 alinhada.
+- [x] 310 testes das ferramentas aprovados, incluindo versões, exportações e isolamento.
 ## Analisador — aparência iOS/One UI (28/12)
 - [x] Padrão único de botões, cartões, espaçamentos e janelas; computador com largura melhor aproveitada e celular sem controles fora da tela.
 - [x] Versão 51; 310 testes das ferramentas aprovados; conferido com dados fictícios em 1280×1800 e 393×687, incluindo S-21, Potenciais, Ferramentas, Progresso, documentos, modo escuro e abertura sem internet.
