@@ -1,91 +1,104 @@
-# Plano — Botão "Buscar atualização" e cartões S-21 na Pauta
+# Plano — Resumos do Analisador na Pauta
 
-## O que eu conferi antes de planejar
+## O que foi confirmado
 
-**Botão "Buscar atualização"** — o botão funciona por dentro, mas a resposta aparece no lugar errado:
+- O Analisador já mostra os resumos com cartões duplos, subtítulos e listas que abrem ao tocar no cartão.
+- O arquivo `.visitasc` ainda envia vários blocos de lista de nomes abaixo dos cartões, repetindo o que já pode ser aberto pelo toque.
+- A Pauta já tem o caminho `cartão → lista de nomes → cartão S-21`. Assim, dá para tirar as listas soltas sem perder o acesso às pessoas.
+- Os cálculos, as classificações e os Totais mensais não precisam mudar.
 
-- Ao tocar, o menu Ferramentas fecha na hora.
-- A resposta ("Você já está na versão mais recente" ou "Sem internet agora") é escrita numa faixa que fica **no começo da página**. Com uma análise aberta e a tela rolada, essa faixa fica fora da vista. Por isso parece que nada aconteceu.
-- Enquanto procura (até 3 segundos) não aparece nenhum sinal de que está procurando.
-- Hoje o site publicado está na versão **47**; a versão 48 (da última entrega) ainda não foi publicada. Então, no seu aparelho, a resposta correta seria mesmo "já está na versão mais recente (47)" — só que você não a viu.
+## Como fica na Pauta
 
-**Pauta** — o arquivo enviado pelo Analisador hoje leva cartões S-21 só para **6 cards**: Irregulares, Inativos batizados, Inativos não batizados, Abaixo da média, Não completaram 600 h e Anciãos e servos sem estudos. Os demais (Anciãos, Servos, Publicadores batizados, Publicadores não batizados, Novos, Pioneiros auxiliares, Dirigem estudos etc.) vão só como número. E as listas de nomes que aparecem abaixo dos cards, em "Pioneiros regulares · meta 600 h" e em "Potenciais designações", são texto simples, sem toque.
-
-## Parte 1 — "Buscar atualização" com resposta visível
-
-Ao tocar no botão, o menu **continua aberto** e a resposta aparece no próprio botão:
+### Geral e grupos
 
 ```text
-┌──────────── 🛠 Ferramentas ────────────┐
-│ ⟳ Recalcular dados                     │
-│ 🔗 Unir publicadores                   │
-│ ⬇ Buscar atualização                   │
-│   Procurando…                          │  ← enquanto procura
-│ 🗑 Limpar tudo                         │
-│              Cancelar                  │
-└────────────────────────────────────────┘
-
-Depois, uma destas respostas no mesmo lugar:
-  ✓ Você já está na versão mais recente (48)
-  ⚠ Sem internet agora. Versão 48 continua funcionando
-  ⟳ Nova versão 49 disponível   [ Atualizar agora ]
+┌────────────── Resumo dos grupos ──────────────┐
+│ [Geral] [Grupo 1] [Grupo 2] [Pioneiros]       │
+├────────────────────────────────────────────────┤
+│ ┌──────────────────┐  ┌──────────────────┐     │
+│ │ 4  Anciãos      › │  │ 28 Batizados    › │    │
+│ │ 3  Servos       › │  │ 5  Não batizados› │    │
+│ └──────────────────┘  └──────────────────┘     │
+│                                                │
+│ ┌──────────────────┐  ┌──────────────────┐     │
+│ │ 2  Novos batiz. › │  │ 6  Auxiliares   › │    │
+│ │ 1  Novos não bat.› │  │ 12 Pioneiros reg.›│    │
+│ └──────────────────┘  └──────────────────┘     │
+│                                                │
+│ ┌──────────────────┐  ┌──────────────────┐     │
+│ │ 2  Irregulares  › │  │ 18 Dirigem       ›│    │
+│ │ 1  Inativo      › │  │    estudos        │    │
+│ └──────────────────┘  │ Sem estudos: 1     │    │
+│                       └──────────────────┘     │
+│                                                │
+│ Totais mensais                                 │
+│ [tabela que já existe hoje]                    │
+└────────────────────────────────────────────────┘
 ```
 
-- "Atualizar agora" faz o mesmo que a faixa de atualização já faz hoje (guarda a análise antes e recarrega). Nenhuma análise é apagada.
-- A faixa "Nova versão disponível" do topo passa a ficar presa no alto da tela, para ser vista mesmo com a página rolada.
-- Nada muda na checagem automática nem no modo sem internet.
+- Dois cartões irmãos ocupam uma única moldura, cada metade com seu próprio toque.
+- Os subtítulos resumem informações já calculadas, como a função dos pioneiros auxiliares e quem está sem estudos.
+- Não aparecem mais listas de nomes soltas embaixo dos cartões.
+- Ao tocar num cartão com pessoas, abre a lista; ao tocar no nome, abre o S-21 somente para leitura.
+- Cartões zerados continuam sem abrir uma lista vazia.
 
-## Parte 2 — Cartões S-21 na Pauta como no Analisador
-
-No Visita SC, dentro de "Análise da congregação":
+### Pioneiros regulares
 
 ```text
-┌──────────── Grupo 1 ────────── 2/9 ────┐
-│ ┌────────┐ ┌────────┐ ┌────────┐       │
-│ │ 4    › │ │ 3    › │ │ 28   › │  ← todo card com lista
-│ │Anciãos │ │Servos  │ │Batizad.│    passa a abrir
-│ └────────┘ └────────┘ └────────┘       │
-│ ┌────────┐ ┌────────┐ ┌────────┐       │
-│ │ 5    › │ │ 2    › │ │ 0      │  ← zero continua sem toque
-│ │Não bat.│ │Irregul.│ │Novos   │       │
-│ └────────┘ └────────┘ └────────┘       │
-│                                        │
-│ NOVOS BATIZADOS (2)                    │
-│ ┌────────────────────────────────────┐ │
-│ │ Maria Silva                      › │ │ ← nome nas listas
-│ │ Grupo 1                            │ │   também abre o S-21
-│ └────────────────────────────────────┘ │
-└────────────────────────────────────────┘
-
-Toque no card → lista de nomes → toque no nome → cartão S-21
-(com ‹ Voltar em cada etapa, como já é hoje nos 6 cards)
+┌────────────── Pioneiros regulares ────────────┐
+│ ┌──────────────────┐  ┌──────────────────┐    │
+│ │ 2 Anciãos – PR   › │  │ 8 Dirigem       ›│    │
+│ │ 3 Servos – PR    › │  │   estudos        │    │
+│ └──────────────────┘  └──────────────────┘    │
+│                                                │
+│ ┌──────────────────┐  ┌──────────────────┐    │
+│ │ 2 Abaixo da      › │  │ 1 Não completou │    │
+│ │   média           │  │   600 h no ano    ›│    │
+│ └──────────────────┘  └──────────────────┘    │
+│                                                │
+│ Não aparecem: Irregulares | Inativos           │
+└────────────────────────────────────────────────┘
 ```
 
-O que muda:
+- A retirada de **Irregulares** e **Inativos** vale somente para o resumo de Pioneiros regulares **na Pauta**.
+- No Geral e nos grupos da Pauta, esses dois cartões continuam.
+- No Analisador, os resumos continuam como estão; nenhum dado ou regra é removido.
 
-1. **No Analisador (arquivo da Pauta):** todos os cards que têm lista no Analisador passam a levar os nomes e os cartões S-21. As listas de "Pioneiros regulares · meta 600 h" e "Potenciais designações" também passam a levar o cartão de cada nome.
-2. **No Visita SC (Pauta):** todo card com nomes fica tocável; cada nome das listas abre o cartão S-21. Só leitura, como hoje — na Pauta não se edita cartão.
+## Mudanças
 
-O que **não** muda: números, classificações, Totais mensais, PDFs, back-ups, título editável das seções, quem enxerga a análise (continua só o superintendente), e análises já importadas (continuam abrindo como estão; para ganhar os novos toques é preciso **enviar para a Pauta de novo** e reimportar).
+1. **Uma única montagem do resumo no Analisador**
+   - Reunir a ordem dos cartões, os pares duplos, os subtítulos e as listas de pessoas num mesmo modelo usado pela tela e pelo arquivo da Pauta.
+   - Esse modelo apenas lê os resultados já calculados; não recalcula nem altera classificações.
 
-Limites que continuam valendo (para o arquivo não pesar): até 200 cartões S-21 por seção e 3 MB por arquivo. O limite de nomes por card sobe de 60 para 200, para caber "Publicadores batizados". Em congregação com mais de 200 pessoas, os nomes além do limite aparecem na lista, mas sem cartão — com o aviso "Cartão S-21 não veio no arquivo", que já existe.
+2. **Arquivo `.visitasc` mais enxuto**
+   - As páginas `Geral`, grupos e `Pioneiros` deixam de receber os blocos de lista de nomes do resumo.
+   - Os nomes continuam dentro dos cartões, como dados para o toque, e os cartões S-21 continuam no arquivo.
+   - Anotações e Totais mensais continuam no mesmo lugar.
+   - As seções `Pioneiros regulares · meta 600 h`, `Potenciais designações` e `Inativos` não mudam.
 
-## Pontos 1 e 3 do seu pedido
+3. **Pauta com a mesma organização visual**
+   - Mostrar os cartões duplos e os subtítulos do Analisador.
+   - No celular, usar duas colunas; no computador, aproveitar melhor a largura sem esticar os textos.
+   - Manter as pílulas, a folha de leitura, o Voltar e a abertura do S-21 que já existem.
 
-- **Uso principal no computador:** já deixei registrado. Daqui em diante desenho e confiro o Analisador primeiro na tela de computador; o celular segue utilizável para consulta e ajustes rápidos.
-- **Aparência (iOS/One UI):** fica para depois, com mockups, como você pediu. Este plano não mexe na aparência além do que está desenhado acima.
+4. **Compatibilidade**
+   - Arquivos antigos e análises já importadas continuam abrindo; se tiverem listas antigas, elas continuam visíveis naquela cópia.
+   - Para ganhar o novo formato, é preciso usar **Enviar para a Pauta** novamente no Analisador e reimportar no Visita SC.
+   - Títulos editados, ordem escolhida dos subcards, limite de 300 pessoas e limite de 3 MB continuam valendo.
+   - Nenhuma mudança de banco de dados, login, PDF ou cálculo.
 
 ## Conferência
 
-- Testes automáticos novos: resposta do botão nos três casos (igual, nova versão, sem internet); arquivo da Pauta com nomes e cartões em todos os cards com lista; Visita SC lendo arquivo novo e arquivo antigo sem perder nada.
-- Conferência na tela de computador (1280 px) e no celular (393 px), sem gerar imagens: tocar em "Buscar atualização" com a página rolada; exportar para a Pauta, importar no Visita SC e abrir um cartão a partir de um card e a partir de uma lista.
-- Rodar todos os testes das ferramentas e do Visita SC.
+- Testes do arquivo: resumo sem listas soltas; nomes e referências S-21 preservados; cartões duplos e subtítulos preservados na importação; Pioneiros regulares sem Irregulares/Inativos; Geral e grupos mantendo esses cartões.
+- Testes da Pauta: tocar em cada metade de um cartão duplo abre a lista certa; nome abre o S-21; Voltar retorna uma etapa; arquivo antigo continua funcionando.
+- Conferência no computador e no celular simulado: Geral, um grupo e Pioneiros regulares, sem listas duplicadas e sem texto cortado.
+- Rodar todos os testes das ferramentas e do Visita SC, além da conferência automática do projeto.
+- Atualizar juntas a revisão do Analisador e a lista do modo sem internet, sem criar arquivos novos.
 
 ## Detalhes técnicos
 
-- `public/ferramentas/Analisador/index.html`: o guard inline passa a escrever o estado em `#buildInfo` e a não depender de `#msg`; `#updCheck` ganha `data-keep` e o ouvinte de `dialog.menu` em `app.js` deixa de fechar o menu para botões com essa marca. `.updbar` fica `position: sticky` também no modo normal.
-- `pauta-export.js`: `S21_KEYS` passa a ser todo tile com `list: true` e lista não vazia (corte em 200 nomes); itens dos blocos `list` das seções `summary`, `pr` e `desig` ganham `ref` opcional; `pr` e `desig` ganham o próprio mapa `s21` (mesmo teto de 200, via `refOf` por seção).
-- `src/lib/elder-agenda/analysis-import.ts`: `people` aceita até 200; itens de `list` aceitam `ref` opcional (ausente em arquivos antigos); `normalizeSection` inalterado no restante, então cartões já gravados continuam válidos.
-- `src/components/elder-agenda/AnalysisCard.tsx`: linha de lista com `ref` vira botão que abre `S21Official`, reutilizando o estado `person` e o "Voltar".
-- Versão do Analisador sobe para 49 em `index.html`, `app.js`, `analyzer.js`, `style.css`, `sw.js` e `version.json`. A versão do Visita SC (7.2.0) não muda.
-- Testes: novo arquivo em `ferramentas-testes/` e casos em `analysis-import.test.ts`.
+- `public/ferramentas/Analisador/app.js`: disponibilizar o modelo do resumo já usado pela tela, sem duplicar regras.
+- `public/ferramentas/Analisador/pauta-export.js`: usar esse modelo, retirar os blocos `list` somente do resumo e omitir `irregular`/`inactive` apenas na página de Pioneiros regulares.
+- `src/lib/elder-agenda/analysis-import.ts`: aceitar de forma opcional a identificação dos cartões, os subtítulos e os pares duplos; arquivos antigos seguem válidos.
+- `src/components/elder-agenda/AnalysisCard.tsx`: desenhar os pares duplos e subtítulos, mantendo `tile.people`, `section.s21` e os blocos antigos.
+- A revisão do Analisador e os arquivos de versão/cache sobem juntos; o Visita SC não precisa de nova versão de loja para este ajuste.
