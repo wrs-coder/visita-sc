@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 50;
+  window.ANALISADOR_BUILD = 51;
   var A = window.Analisador, S = window.S21;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });

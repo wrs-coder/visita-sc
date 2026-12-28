@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=50">
-<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=50">
+<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=51">
+<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=51">
 <link rel="stylesheet" href="/ferramentas/S21_Export/document-review.css?v=7">
 </head>
 <body>
@@ -162,7 +162,7 @@
   <div class="menuhead">🛠 Ferramentas</div>
   <button class="mitem" id="recalc" type="button">⟳ Recalcular dados<small>Também acontece sozinho ao atualizar a página (F5)</small></button>
   <button class="mitem" id="mergePeople" type="button">🔗 Unir publicadores<small>Vincule anos com nomes parecidos e a mesma data de nascimento</small></button>
-  <button class="mitem" id="updCheck" type="button" data-keep aria-describedby="buildInfo">⬇ Buscar atualização<small id="buildInfo" role="status" aria-live="polite">Versão 50</small></button>
+  <button class="mitem" id="updCheck" type="button" data-keep aria-describedby="buildInfo">⬇ Buscar atualização<small id="buildInfo" role="status" aria-live="polite">Versão 51</small></button>
   <button class="mitem" id="updNow" type="button" hidden>⟳ Atualizar agora<small>Guarda a análise aberta antes de atualizar</small></button>
   <button class="mitem danger" id="clear" type="button">🗑 Limpar tudo<small>Apaga grupos, cartões e anotações deste aparelho</small></button>
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
@@ -212,24 +212,24 @@
   <p class="muted small">Vale apenas para os anos marcados. Não altera horas nem totais.</p>
   <div class="confirmbtns"><button class="soft" id="considerationCancel" type="button">Cancelar</button><button class="primary" id="considerationApply" type="button">Aplicar</button></div>
 </dialog>
-<script src="/ferramentas/S21_Export/converter.js?v=50"></script>
-<script src="/ferramentas/Analisador/qrcode.min.js?v=50"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=50"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=51"></script>
+<script src="/ferramentas/Analisador/qrcode.min.js?v=51"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=51"></script>
 <script src="/ferramentas/S21_Export/document-reader.js?v=8"></script>
 <script src="/ferramentas/S21_Export/document-review.js?v=7"></script>
-<script src="/ferramentas/Analisador/excel-special-reader.js?v=50"></script>
-<script src="/ferramentas/Analisador/s1-reader.js?v=50"></script>
-<script src="/ferramentas/Analisador/a2-reader.js?v=50"></script>
-<script src="/ferramentas/Analisador/pdf-export.js?v=50"></script>
-<script src="/ferramentas/Analisador/pauta-export.js?v=50"></script>
-<script src="/ferramentas/Analisador/drop.js?v=50"></script>
-<script src="/ferramentas/Analisador/progress.js?v=50"></script>
-<script src="/ferramentas/Analisador/docs.js?v=50"></script>
-<script src="/ferramentas/Analisador/import.js?v=50"></script>
-<script src="/ferramentas/Analisador/app.js?v=50"></script>
+<script src="/ferramentas/Analisador/excel-special-reader.js?v=51"></script>
+<script src="/ferramentas/Analisador/s1-reader.js?v=51"></script>
+<script src="/ferramentas/Analisador/a2-reader.js?v=51"></script>
+<script src="/ferramentas/Analisador/pdf-export.js?v=51"></script>
+<script src="/ferramentas/Analisador/pauta-export.js?v=51"></script>
+<script src="/ferramentas/Analisador/drop.js?v=51"></script>
+<script src="/ferramentas/Analisador/progress.js?v=51"></script>
+<script src="/ferramentas/Analisador/docs.js?v=51"></script>
+<script src="/ferramentas/Analisador/import.js?v=51"></script>
+<script src="/ferramentas/Analisador/app.js?v=51"></script>
 <script>
 (function(){ // guarda de versão: a página e os arquivos dela precisam ter o mesmo número; nunca apaga análises, só a cópia do programa
-  var BUILD=50, FLAG="analisador.fixTried", bar=document.getElementById("updBar"), txt=document.getElementById("updText"), go=document.getElementById("updGo"), info=document.getElementById("buildInfo"), now=document.getElementById("updNow");
+  var BUILD=51, FLAG="analisador.fixTried", bar=document.getElementById("updBar"), txt=document.getElementById("updText"), go=document.getElementById("updGo"), info=document.getElementById("buildInfo"), now=document.getElementById("updNow");
   function tell(text,offer){ if(info) info.textContent=text; if(now) now.hidden=!offer; } // resposta do botão "Buscar atualização", dentro do menu
   function cssBuild(){ try{ return parseInt(getComputedStyle(document.documentElement).getPropertyValue("--an-build"),10)||0; }catch(e){ return 0; } }
   function mixed(){ return window.ANALISADOR_BUILD!==BUILD || !window.Analisador || window.Analisador.BUILD!==BUILD || cssBuild()!==BUILD; }

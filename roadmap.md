@@ -1,4 +1,8 @@
 # Roadmap
+## Analisador — aparência iOS/One UI (28/12)
+- [x] Padrão único de botões, cartões, espaçamentos e janelas; computador com largura melhor aproveitada e celular sem controles fora da tela.
+- [x] Versão 51; 310 testes das ferramentas aprovados; conferido com dados fictícios em 1280×1800 e 393×687, incluindo S-21, Potenciais, Ferramentas, Progresso, documentos, modo escuro e abertura sem internet.
+- [ ] Não conferido: aparelho físico e atualização de uma instalação antiga já usada; disponibilização depende da publicação do site.
 ## Analisador/Pauta — resumo igual e Potenciais opcional (28/12)
 - [x] Resumo do `.visitasc` usa a mesma montagem da tela: cartões duplos e individuais, subtítulos, Petição A-2 e lista “sem estudos” ligada a Dirigem estudos; Pioneiros regulares não leva Irregulares/Inativos.
 - [x] Potenciais designações é um cartão inteligente único e só entra no arquivo quando a opção é marcada; por padrão não entra. Pauta tem S-21 anterior/próximo dentro da lista aberta.
@@ -416,4 +420,3 @@
 - [x] Arquivo da Pauta: todo card com lista e os nomes das listas levam o cartão S-21 (até 300 pessoas da congregação).
 - [x] Visita SC: nomes das listas e todos os cards com nomes abrem o cartão S-21, só leitura; análises antigas continuam abrindo.
 - [x] Analisador na versão 49; Ajuda e Novidades 7.2.0 atualizadas.
-- [ ] Revisão visual iOS/One UI do Analisador (computador primeiro), com mockups — aguardando pedido do Wanderson.
