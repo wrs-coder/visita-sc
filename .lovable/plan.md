@@ -1,152 +1,148 @@
-# Plano — Resumos do Analisador na Pauta, Potenciais e navegação entre S-21
+# Plano — Aparência iOS/One UI do Analisador
 
 ## O que foi confirmado
 
-- O Analisador já mostra os resumos com cartões duplos, subtítulos e listas que abrem ao tocar no cartão.
-- O arquivo `.visitasc` ainda envia vários blocos de lista de nomes abaixo dos cartões, repetindo o que já pode ser aberto pelo toque.
-- A Pauta já tem o caminho `cartão → lista de nomes → cartão S-21`; falta apenas permitir passar de um S-21 para outro sem voltar à lista.
-- `Potenciais designações` já tem as três listas (pioneiros, servos e anciãos), com grupo e motivo de cada pessoa. O Analisador já sabe filtrar essas listas por Geral ou por grupo.
-- Os cálculos, as classificações e os Totais mensais não precisam mudar.
+- O computador é o uso principal do Analisador; o celular continua servindo para consulta e ajustes rápidos.
+- A aparência vem do estilo do Conversor e de regras próprias do Analisador. Hoje há botões com alturas de 34, 36, 38, 40, 44, 48 e 52 pixels, além de várias regras repetidas para os mesmos elementos.
+- Os controles estão espalhados pelo topo, filtros, cartões, janelas e barra inferior. Sem um padrão único, eles ficam com tamanhos, alinhamentos e quebras de linha diferentes.
+- Os cálculos e os dados não precisam mudar. Esta etapa é somente visual.
 
-## Como fica na Pauta
+## Objetivo
 
-### Geral e grupos
+Fazer um único pacote de aparência, com botões bem desenhados, medidas consistentes, textos alinhados e espaçamentos previsíveis. O computador vem primeiro; o celular mantém leitura confortável e toques fáceis.
 
-```text
-┌────────────── Resumo dos grupos ──────────────┐
-│ [Geral] [Grupo 1] [Grupo 2] [Pioneiros]       │
-├────────────────────────────────────────────────┤
-│ ┌──────────────────┐  ┌──────────────────┐     │
-│ │ 4  Anciãos      › │  │ 28 Batizados    › │    │
-│ │ 3  Servos       › │  │ 5  Não batizados› │    │
-│ └──────────────────┘  └──────────────────┘     │
-│                                                │
-│ ┌──────────────────┐  ┌──────────────────┐     │
-│ │ 2  Novos batiz. › │  │ 6  Auxiliares   › │    │
-│ │ 1  Novos não bat.› │  │ 12 Pioneiros reg.›│    │
-│ └──────────────────┘  └──────────────────┘     │
-│                                                │
-│ ┌──────────────────┐  ┌──────────────────┐     │
-│ │ 2  Irregulares  › │  │ 18 Dirigem       ›│    │
-│ │ 1  Inativo      › │  │    estudos        │    │
-│ └──────────────────┘  │ Sem estudos: 1     │    │
-│                       └──────────────────┘     │
-│                                                │
-│ ┌────────────────────────────────────────┐     │
-│ │ 6 Potenciais designações              › │     │
-│ │ 3 pioneiros · 1 servo · 2 anciãos       │     │
-│ └────────────────────────────────────────┘     │
-│                                                │
-│ Ao abrir Potenciais:                           │
-│ [Pioneiros 3] [Servos 1] [Anciãos 2]           │
-│ Filtros · Pioneiros regulares                › │
-│ [nomes, motivos e cartões S-21]                │
-│                                                │
-│ Totais mensais                                 │
-│ [tabela que já existe hoje]                    │
-└────────────────────────────────────────────────┘
-```
-
-- Dois cartões irmãos ocupam uma única moldura, cada metade com seu próprio toque.
-- Os subtítulos resumem informações já calculadas, como a função dos pioneiros auxiliares e quem está sem estudos.
-- Não aparecem mais listas de nomes soltas embaixo dos cartões.
-- Ao tocar num cartão com pessoas, abre a lista; ao tocar no nome, abre o S-21 somente para leitura.
-- Cartões zerados continuam sem abrir uma lista vazia.
-- Entra **um único cartão inteligente `Potenciais designações`** no resumo de Geral e de cada grupo.
-- Na capa, ele mostra o total e a quantidade de cada tipo: pioneiros, servos e anciãos. No Geral, conta a congregação inteira; num grupo, conta só aquele grupo.
-- Ao abrir, continua exatamente como hoje: três pílulas (`Pioneiros`, `Servos`, `Anciãos`), filtros, motivos e nomes com acesso ao S-21.
-- Muda apenas a localização; os recursos internos, os filtros e as regras não mudam.
-- No Analisador, o bloco separado sai de sua posição atual e passa a ser aberto por esse cartão do resumo; as três pílulas e o filtro continuam funcionando como hoje.
-- Na Pauta, o mesmo cartão aparece no resumo com o conteúdo para leitura; o card separado deixa de ser gerado nas novas exportações, para não duplicar.
-
-### Pioneiros regulares
+## Prévia no computador
 
 ```text
-┌────────────── Pioneiros regulares ────────────┐
-│ ┌──────────────────┐  ┌──────────────────┐    │
-│ │ 2 Anciãos – PR   › │  │ 8 Dirigem       ›│    │
-│ │ 3 Servos – PR    › │  │   estudos        │    │
-│ └──────────────────┘  └──────────────────┘    │
-│                                                │
-│ ┌──────────────────┐  ┌──────────────────┐    │
-│ │ 2 Abaixo da      › │  │ 1 Não completou │    │
-│ │   média           │  │   600 h no ano    ›│    │
-│ └──────────────────┘  └──────────────────┘    │
-│                                                │
-│ Não aparecem: Irregulares | Inativos           │
-└────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────┐
+│ Analisador de congregações                                  [Ferramentas]  │
+│ Congregação: Central                                                       │
+│                                                                            │
+│ [Nova análise]  [Progresso]  [Enviar para a Pauta]  [Back-up]  [PDF]       │
+│ Período: [6 meses] [Ano inteiro] [Outro]                                   │
+│ [Geral] [Grupo 1] [Grupo 2] [Pioneiros]                        [Grupos]     │
+├────────────────────────────────────────────────────────────────────────────┤
+│ [Buscar publicador...                                                    ] │
+│ [Ver cartões] [Potenciais] [Pendências] [Todos] [Alertas] [Não conferidos] │
+│                                                                            │
+│ Resumo — Geral · 48 pessoas                                       [PDF]    │
+│ ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐     │
+│ │ 4  Anciãos         │  │ 28  Batizados      │  │ 6  Potenciais      │     │
+│ │ 3  Servos          │  │ 5   Não batizados  │  │ 3 PR · 2 SM · 1 A  │     │
+│ └────────────────────┘  └────────────────────┘  └────────────────────┘     │
+│                                                                            │
+│ Totais mensais                                                             │
+│ [tabela com a mesma largura e alinhamento em todas as colunas]             │
+└────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- A retirada de **Irregulares** e **Inativos** vale somente para o resumo de Pioneiros regulares **na Pauta**.
-- No Geral e nos grupos da Pauta, esses dois cartões continuam.
-- No Analisador, Irregulares e Inativos continuam como estão; nenhum dado ou regra é removido.
-
-### Navegação entre cartões S-21
+## Prévia no celular
 
 ```text
-┌────────────── Cartão S-21 ────────────────────┐
-│ ‹ Voltar          ‹   2 de 18   ›           × │
-│                                                │
-│ Maria Silva                                    │
-│ Pioneira regular · Grupo 1                     │
-│                                                │
-│ [Ano de serviço 2026]                          │
-│ [meses, estudos, horas e observações]          │
-│                                                │
-│ ‹ anterior        próximo ›                    │
-└────────────────────────────────────────────────┘
+┌──────────────────────────────┐
+│ Analisador          [Opções] │
+│ [Nova análise] [Progresso]   │
+│ [Pauta]        [Back-up]     │
+│ [Exportar PDF]               │
+│ [Geral] [Grupo 1] › [Grupos] │
+│ [Buscar publicador...]       │
+│ [Ver cartões] [Potenciais] › │
+│                              │
+│ Resumo — Geral               │
+│ ┌────────────┐ ┌────────────┐│
+│ │ 4 Anciãos  │ │28 Batizados││
+│ │ 3 Servos   │ │5 Não batiz.││
+│ └────────────┘ └────────────┘│
+│ ┌──────────────────────────┐ │
+│ │ 6 Potenciais designações │ │
+│ │ 3 PR · 2 SM · 1 Ancião   │ │
+│ └──────────────────────────┘ │
+│                              │
+│ [Nova][Progresso][Pauta][PDF]│
+└──────────────────────────────┘
 ```
 
-- `‹` abre a pessoa anterior e `›` abre a próxima, sem sair do S-21.
-- A posição mostra, por exemplo, `2 de 18`.
-- As setas percorrem somente a lista que foi aberta: Anciãos, Dirigem estudos, Potenciais servos etc.; não misturam listas diferentes.
-- Na primeira pessoa, a seta de anterior fica desativada; na última, a de próximo fica desativada.
-- `Voltar` retorna à lista de nomes; `×` fecha a janela, como já acontece hoje.
-- Também funciona dentro de Potenciais: as setas percorrem a pílula aberta (Pioneiros, Servos ou Anciãos) e as demais listas da análise que trouxerem cartões S-21.
+## Cartão S-21
 
-## Mudanças
+```text
+┌──────────────────────────────┐
+│ [Contínua | Por página]    × │
+│ [6 meses] [2027] [2026]      │
+│ ‹ Voltar       ‹ 1 de 2 ›    │
+│ Notas: Para os anciãos | Pessoal │
+│                    [Verificar] │
+│ Período avaliado             │
+│ [meses, estudos, horas]      │
+│ [Consideração especial]      │
+│ [Confirmar situação]         │
+└──────────────────────────────┘
+```
 
-1. **Uma única montagem do resumo no Analisador**
-   - Reunir a ordem dos cartões, os pares duplos, os subtítulos e as listas de pessoas num mesmo modelo usado pela tela e pelo arquivo da Pauta.
-   - `Potenciais designações` entra como um único cartão inteligente; o conteúdo interno existente é reutilizado, não recriado.
-   - Esse modelo apenas lê os resultados já calculados; não recalcula nem altera classificações.
+- A organização de duas linhas do cartão continua: período e anos; depois notas e verificação.
+- Fechar, anterior e próximo continuam no lugar já aprovado. Muda apenas o alinhamento e a consistência dos botões.
 
-2. **Arquivo `.visitasc` mais enxuto**
-   - As páginas `Geral`, grupos e `Pioneiros` deixam de receber os blocos de lista de nomes do resumo.
-   - Os nomes continuam dentro dos cartões, como dados para o toque, e os cartões S-21 continuam no arquivo.
-   - Anotações e Totais mensais continuam no mesmo lugar.
-   - Potenciais vira um único cartão do resumo, com as três contagens na capa e o conteúdo atual ao abrir, usando os dados e os filtros já existentes.
-   - No Analisador, o antigo bloco separado é apenas realocado; pílulas, filtros, decisões e anotações continuam os mesmos.
-   - A seção `Pioneiros regulares · meta 600 h` e a página `Inativos` não mudam.
+## Padrão visual a aplicar
 
-3. **Pauta com a mesma organização visual**
-   - Mostrar os cartões duplos e os subtítulos do Analisador.
-   - No celular, usar duas colunas; no computador, aproveitar melhor a largura sem esticar os textos.
-   - Manter as pílulas, a folha de leitura, o Voltar e a abertura do S-21 que já existem.
+- **Botão principal:** uma ação principal por área, fundo de destaque, altura de 48 pixels e texto centralizado.
+- **Botão secundário:** fundo neutro, borda discreta, altura de 44 pixels e mesmo alinhamento dos principais.
+- **Filtros e pílulas:** altura de 40 pixels no computador e 44 no celular, cantos arredondados, sem quebrar o texto no meio.
+- **Botões de ícone:** largura e altura iguais, área de toque mínima de 44 pixels, sem símbolos desalinhados.
+- **Ações perigosas:** separadas das ações comuns, sem competir visualmente com o botão principal.
+- **Espaçamento:** escala única de 4, 8, 12, 16 e 24 pixels; títulos, botões e cartões seguem a mesma linha de alinhamento.
+- **Formas:** cantos de 12 pixels em botões, 16 em cartões e formato de pílula apenas nos filtros e seletores.
+- **Cores:** usar as cores já existentes do Analisador, inclusive no modo escuro; nenhuma regra nova de cores ou relatórios.
+- **Ícones:** manter os símbolos já usados, com largura reservada e alinhamento fixo, para não empurrar os textos.
 
-4. **Navegação contínua entre pessoas**
-   - Guardar, só na tela, a lista e a posição da pessoa aberta; nada disso entra no arquivo ou na Pauta salva.
-   - Trocar de pessoa reutiliza o mesmo cartão S-21 somente para leitura, sem nova importação e sem alterar dados.
+## Execução em um único pacote
 
-5. **Compatibilidade**
-   - Arquivos antigos e análises já importadas continuam abrindo; se tiverem listas antigas ou o card separado de Potenciais, continuam visíveis naquela cópia.
-   - Para ganhar o novo formato, é preciso usar **Enviar para a Pauta** novamente no Analisador e reimportar no Visita SC.
-   - Títulos editados, ordem escolhida dos subcards, limite de 300 pessoas e limite de 3 MB continuam valendo.
-   - Nenhuma mudança de banco de dados, login, PDF ou cálculo.
+1. **Base visual**
+   - Reunir as medidas de botões, cartões e espaçamentos numa única parte do estilo do Analisador.
+   - Substituir as regras conflitantes somente depois de a nova regra estar aplicada e conferida.
+   - Não separar nem reescrever a lógica da ferramenta.
+
+2. **Topo e navegação**
+   - Padronizar os cinco atalhos principais, com textos curtos e subtítulos alinhados.
+   - Manter o topo recolhível, a lista horizontal de grupos e o botão Grupos.
+   - No computador, aproveitar melhor a largura; no celular, manter dois atalhos por linha e a barra inferior fora da área dos gestos.
+
+3. **Busca, filtros e resumo**
+   - Alinhar a busca e os filtros sem criar uma segunda fileira acidental.
+   - Manter a ordem já aprovada dos filtros.
+   - Dar a mesma altura aos cartões duplos e individuais, alinhar números e subtítulos e impedir textos cortados.
+   - Manter Potenciais como um único cartão inteligente, sem mudar suas pílulas ou regras.
+
+4. **Cartão S-21 e janelas**
+   - Alinhar modos, anos, Voltar, anterior/próximo, notas e Verificar.
+   - Padronizar menus, confirmações, gaveta lateral e janelas de leitura.
+   - Manter todos os campos, botões e comportamentos atuais; somente a apresentação muda.
+
+5. **Tabelas, documentos e Progresso**
+   - Uniformizar cabeçalhos, células, botões e áreas de rolagem.
+   - Manter o destaque do período avaliado e os meses fora do período visíveis e editáveis.
+   - Garantir que tabelas largas deslizem só na própria área, sem empurrar a página inteira.
+
+6. **Versão e modo sem internet**
+   - Atualizar juntas a versão do Analisador e a lista de arquivos do modo sem internet.
+   - Não criar arquivos novos se a mudança puder ficar nos arquivos atuais.
+   - Não alterar a versão do Visita SC, as notas de versão nem a Ajuda do app.
+
+## O que não muda
+
+- Cálculos, classificações, alertas, horas, totais e confirmações.
+- Cartões, análises salvas, Back-up, recuperação e dados do aparelho.
+- Importação, conteúdo dos PDFs, formato do arquivo `.visitasc` e funcionamento da Pauta.
+- Regras de Potenciais, Petição A-2, Consideração especial e Progresso.
+- Conversor S-21, Visita SC, banco de dados e compilação Android.
 
 ## Conferência
 
-- Testes do arquivo: resumo sem listas soltas; nomes e referências S-21 preservados; cartões duplos e subtítulos preservados na importação; Pioneiros regulares sem Irregulares/Inativos; Geral e grupos mantendo esses cartões.
-- Testes de Potenciais: um único cartão com as três contagens; Geral mostra todas as pessoas; cada grupo mostra só as suas; pílulas, filtros, motivos e cartões S-21 continuam funcionando; o card separado não é gerado no arquivo novo.
-- Testes da Pauta: tocar em cada metade de um cartão duplo abre a lista certa; nome abre o S-21; anterior/próximo respeitam a ordem e os limites; Voltar retorna à lista; arquivo antigo continua funcionando.
-- Conferência no computador e no celular simulado: Geral, um grupo e Pioneiros regulares, sem listas duplicadas e sem texto cortado; abrir dois S-21 seguidos pelas setas.
-- Rodar todos os testes das ferramentas e do Visita SC, além da conferência automática do projeto.
-- Atualizar juntas a revisão do Analisador e a lista do modo sem internet, sem criar arquivos novos.
+- Rodar todos os testes das ferramentas e conferir que nenhuma regra de negócio mudou.
+- Conferir com dados fictícios no computador (1280×1800) e no celular simulado (393×687), sem gerar imagens por IA.
+- Abrir: tela inicial, Geral, um grupo, Pioneiros, documentos, Progresso, Potenciais, cartão S-21, menus e confirmações.
+- Medir e verificar: botões sem corte, textos sem sobreposição, nenhum controle fora da tela, rolagem horizontal apenas onde prevista e toques mínimos de 44 pixels.
+- Conferir também modo escuro, foco pelo teclado e retorno sem internet.
+- Confirmar que uma análise existente continua abrindo e que a atualização da ferramenta não mistura arquivos de versões diferentes.
 
-## Detalhes técnicos
+## Entrega
 
-- `public/ferramentas/Analisador/app.js`: disponibilizar o modelo do resumo já usado pela tela, sem duplicar regras; `desigData()` e `desigHtml()` continuam sendo a fonte e o conteúdo dos Potenciais, apenas abertos a partir do novo cartão.
-- `public/ferramentas/Analisador/pauta-export.js`: usar esse modelo, retirar os blocos `list` somente do resumo, omitir `irregular`/`inactive` apenas na página de Pioneiros regulares e colocar um único cartão de Potenciais por escopo, com as três contagens e o conteúdo atual.
-- `src/lib/elder-agenda/analysis-import.ts`: aceitar de forma opcional a identificação dos cartões, os subtítulos, os pares duplos e o resumo de Potenciais; arquivos antigos seguem válidos, inclusive a antiga seção `desig`.
-- `src/components/elder-agenda/AnalysisCard.tsx`: desenhar os pares duplos e subtítulos, abrir Potenciais com as três pílulas e o filtro atuais, manter `tile.people`/`section.s21` e guardar a lista atual para anterior/próximo no S-21.
-- A revisão do Analisador e os arquivos de versão/cache sobem juntos; o Visita SC não precisa de nova versão de loja para este ajuste.
+Um único pacote visual para o Analisador, com a versão da ferramenta atualizada e commit próprio. Nenhuma mudança será publicada antes da aprovação deste plano.
