@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 51;
+  window.ANALISADOR_BUILD = 52;
   var A = window.Analisador, S = window.S21;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });
@@ -268,27 +268,33 @@
     Object.keys(f).forEach(function (k) { if (k !== "other" && f[k] !== "" && f[k] !== false && f[k] != null) n++; });
     return n;
   }
-  function desigHtml(id, smart) {
-    if (id === "rp" || id === "in" || !state.cards.length) return "";
+  function desigLists(id) {
     var d = desigData(), mine = function (l) { return l.filter(function (x) { return id === "all" || x.area === id; }); };
-    var lists = { pr: mine(d.pr), ms: mine(d.ms), el: mine(d.el) };
-    var total = lists.pr.length + lists.ms.length + lists.el.length;
+    return { pr: mine(d.pr), ms: mine(d.ms), el: mine(d.el) };
+  }
+  function desigTile(id) {
+    if (id === "rp" || id === "in" || !state.cards.length) return null;
+    var lists = desigLists(id), total = lists.pr.length + lists.ms.length + lists.el.length;
+    return { key: "potentials", label: "✦ Potenciais designações", value: String(total), hint: lists.pr.length + " pioneiros · " + lists.ms.length + " servos · " + lists.el.length + " anciãos", tap: true };
+  }
+  function openDesig(id) {
+    var lists = desigLists(id);
     var t = desigTab[id] || (lists.pr.length ? "pr" : lists.ms.length ? "ms" : lists.el.length ? "el" : "pr");
-    var pills = A.DESIG_TYPES.map(function (x) { return '<button class="pill" data-dtab="' + x.key + '" aria-pressed="' + (x.key === t) + '">' + x.label + " " + lists[x.key].length + "</button>"; }).join("");
+    var pills = A.DESIG_TYPES.map(function (x) { return '<button class="pill" type="button" data-dtab="' + x.key + '" aria-pressed="' + (x.key === t) + '">' + x.label + " " + lists[x.key].length + "</button>"; }).join("");
     var nf = activeFilters(t), other = ((state.desigFilters || {})[t] || {}).other || "";
     var body = lists[t].map(function (x) {
       var sub = esc(areaName(x.area)) + " · " + esc(x.why) + (x.months ? " (" + esc(x.months.map(function (m) { return A.label(m).split(" ")[0].slice(0, 3).toLowerCase(); }).join(", ")) + ")" : "") + (x.flags.length ? ' · <span class="dflag">' + esc(x.flags.join(", ")) + "</span>" : "");
-      var acts = t === "pr" ? '<button class="primary" data-pr="mark">Marcar como Pioneiro Regular</button><button class="soft" data-pr="pot">Tem potencial para PR</button><button class="link" data-pr="ign">Ignorar</button>'
-        : '<button class="soft" data-d="pot">Tem potencial para ' + (t === "ms" ? "servo" : "ancião") + '</button><button class="link" data-d="ign">Ignorar</button>';
-      return '<div class="pritem" ' + (t === "pr" ? 'data-prkey="' : 'data-dtype="' + t + '" data-dkey="') + esc(x.key) + '"><button class="item tap" data-person="' + esc(x.id) + '"><strong>' + esc(x.name) + "</strong><small>" + sub + "</small></button>" +
+      var acts = t === "pr" ? '<button class="primary" type="button" data-pr="mark">Marcar como Pioneiro Regular</button><button class="soft" type="button" data-pr="pot">Tem potencial para PR</button><button class="link" type="button" data-pr="ign">Ignorar</button>'
+        : '<button class="soft" type="button" data-d="pot">Tem potencial para ' + (t === "ms" ? "servo" : "ancião") + '</button><button class="link" type="button" data-d="ign">Ignorar</button>';
+      return '<div class="pritem" ' + (t === "pr" ? 'data-prkey="' : 'data-dtype="' + t + '" data-dkey="') + esc(x.key) + '"><button class="item tap" type="button" data-person="' + esc(x.id) + '"><strong>' + esc(x.name) + "</strong><small>" + sub + "</small></button>" +
         '<div class="practs">' + acts + "</div></div>";
     }).join("");
-    var dOpen = false; try { dOpen = smart ? localStorage.getItem("analisador.desigOpen") === "1" : localStorage.getItem("analisador.desigOpen") !== "0"; } catch (e) {}
-    return '<details class="' + (smart ? "tile desigsmart desig" : "risk prcand desig") + '" data-a="' + esc(id) + '"' + (dOpen ? " open" : "") + ' ontoggle="try{localStorage.setItem(\'analisador.desigOpen\',this.open?\'1\':\'0\')}catch(e){}"><summary class="dsum"><strong>✦ Potenciais designações</strong><span class="dsumcount">' + total + '</span><small>' + lists.pr.length + ' pioneiros · ' + lists.ms.length + ' servos · ' + lists.el.length + ' anciãos</small></summary>' +
+    $("sheetTitle").textContent = "✦ Potenciais designações · " + (id === "all" ? "Geral" : areaName(id));
+    $("sheetBody").innerHTML = '<div class="desigsheet" data-da="' + esc(id) + '">' +
       '<div class="pillrow dpills" role="group" aria-label="Tipo de designação">' + pills + "</div>" +
-      '<button class="dfilter" data-dfilter="' + t + '"><span>Filtros · ' + esc(DESIG_NAMES[t]) + "</span><span>" + (nf ? nf + (nf === 1 ? " ativo" : " ativos") : "nenhum") + " ›</span></button>" +
+      '<button class="dfilter" type="button" data-dfilter="' + t + '"><span>Filtros · ' + esc(DESIG_NAMES[t]) + "</span><span>" + (nf ? nf + (nf === 1 ? " ativo" : " ativos") : "nenhum") + " ›</span></button>" +
       (other ? '<p class="muted small dother">Outro: ' + esc(other) + "</p>" : "") +
-      (body || '<p class="muted small">Ninguém encontrado com essas regras.</p>') + decidedHtml(t, id) + (id === "all" ? recsHtml() : "") + "</details>";
+      (body || '<p class="muted small">Ninguém encontrado com essas regras.</p>') + decidedHtml(t, id) + (id === "all" ? recsHtml() : "") + "</div>";
   }
   function desigDecide(type, key, act) {
     var d = desigData(), x = d[type].filter(function (c) { return c.key === key; })[0]; if (!x) return;
@@ -314,20 +320,32 @@
       '<p class="muted small">Quem não tem data de nascimento ou batismo não é excluído: aparece com “sem data” para você conferir. “Dirige estudos” usa a regra escolhida no Resumo.</p>' +
       '<div class="factions"><button class="soft" data-fclear>Limpar</button><button class="primary" data-fapply>Aplicar</button></div>';
     $("sheetTitle").textContent = "Filtros · " + DESIG_NAMES[t];
-    $("sheetBody").innerHTML = '<div class="filters" data-ftype="' + t + '">' + html + "</div>";
+    $("sheetBody").innerHTML = '<div class="filters" data-ftype="' + t + '"><button class="back" type="button" data-fback>‹ Voltar para Potenciais</button>' + html + "</div>";
     lastList = null; showSheet();
   }
   $("sheetBody").addEventListener("click", function (e) {
+    var ds = e.target.closest(".desigsheet");
+    if (ds) {
+      var id = ds.dataset.da, el = e.target;
+      var dt = el.closest("[data-dtab]"); if (dt) { desigTab[id] = dt.dataset.dtab; openDesig(id); return; }
+      var dfl = el.closest("[data-dfilter]"); if (dfl) { openFilters(dfl.dataset.dfilter); return; }
+      var db = el.closest("[data-d]"); if (db) { var it = db.closest("[data-dkey]"); desigDecide(it.dataset.dtype, it.dataset.dkey, db.dataset.d); openDesig(id); return; }
+      var prb = el.closest("[data-pr]"); if (prb) { prDecide(prb.closest("[data-prkey]").dataset.prkey, prb.dataset.pr); openDesig(id); return; }
+      var ub = el.closest("[data-undo]"); if (ub) { var ur = ub.closest("[data-undot]"); undoDecision(ur.dataset.undot, ur.dataset.undok); openDesig(id); return; }
+      var rr = el.closest("[data-recrm]"); if (rr) { delete state.recs[rr.dataset.recrm]; say("Retirado da Pauta."); touch(); render(); openDesig(id); return; }
+      return;
+    }
     var box = e.target.closest(".filters"); if (!box) return;
+    if (e.target.closest("[data-fback]")) { openList("potentials"); return; }
     var t = box.dataset.ftype, ax = e.target.closest("[data-faux]");
     if (ax) { box.querySelectorAll("[data-faux]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === ax)); }); return; }
-    if (e.target.closest("[data-fclear]")) { state.desigFilters = state.desigFilters || A.desigDefaults(); state.desigFilters[t] = A.desigDefaults()[t]; touch(); $("sheet").close(); render(); return; }
+    if (e.target.closest("[data-fclear]")) { state.desigFilters = state.desigFilters || A.desigDefaults(); state.desigFilters[t] = A.desigDefaults()[t]; touch(); render(); openList("potentials"); return; }
     if (e.target.closest("[data-fapply]")) {
       var f = A.desigDefaults()[t];
       box.querySelectorAll("[data-f]").forEach(function (el) { f[el.dataset.f] = el.type === "checkbox" ? el.checked : el.value.trim(); });
       var on = box.querySelector('[data-faux][aria-pressed="true"]'); if (on) f.aux = on.dataset.faux;
       state.desigFilters = state.desigFilters || A.desigDefaults(); state.desigFilters[t] = f;
-      touch(); $("sheet").close(); render();
+      touch(); render(); openList("potentials");
     }
   });
   function addNote(target, line) { lastNote = { target: target, line: line };
@@ -569,7 +587,7 @@
       else out.push(one(e.tile));
     });
     if (state.active !== "in") {
-      var smart = desigHtml(state.active, true); if (smart) out.push(smart);
+      var smart = desigTile(state.active); if (smart) out.push(one(smart));
       out.push(one(a2Tile(state.active)));
     }
     $("tiles").innerHTML = out.join("");
@@ -618,6 +636,7 @@
   function periodLabel() { return state.period.from ? A.label(state.period.from) + " a " + A.label(state.period.to) : ""; }
   function openList(key) {
     if (key === "a2") { openA2(); lastList = key; showSheet(); return; }
+    if (key === "potentials") { openDesig(state.active); lastList = key; showSheet(); return; }
     if (key === "rpAll") {
       var rs = rpSum(); $("sheetTitle").textContent = "Pioneiros regulares · Geral" + (rs.sub ? " · " + rs.sub : "");
       $("sheetBody").innerHTML = rs.list.length ? rs.list.map(listRow).join("") : '<p class="muted">Nenhum cartão na pasta Pioneiros regulares.</p>';
@@ -1057,10 +1076,9 @@
     var box = $("findBox"); box.hidden = !state.cards.length || state.active === "docs"; if (box.hidden) return;
     var ppl = A.people(state.cards), q = $("search").value;
     var warn = ppl.filter(personWarnCount), todo = ppl.filter(function (h) { return !A.isReviewed(state.reviewed, h); });
-    var source = $("area").querySelector("[data-view]"), ds = $("area").querySelector(".desig") || $("tiles").querySelector(".desig"), pd = $("pendBox").querySelector("details");
-    var total = ds ? (ds.querySelector("summary").textContent.match(/\((\d+)\)/) || [0, 0])[1] : 0;
+    var source = $("area").querySelector("[data-view]"), pd = $("pendBox").querySelector("details");
     var tool = function (key, text, on, disabled) { return '<button class="pill" type="button" data-tool="' + key + '" aria-expanded="' + !!on + '"' + (disabled ? " disabled" : "") + '>' + text + '</button>'; };
-    var tools = (state.active === "all" && source ? tool("cards", source.textContent, !!openAreas.all, source.disabled) : "") + tool("potentials", "✦ Potenciais (" + total + ")", ds && ds.open, !ds) + tool("pending", "Pendências", pd && pd.open, false);
+    var tools = (state.active === "all" && source ? tool("cards", source.textContent, !!openAreas.all, source.disabled) : "") + tool("pending", "Pendências", pd && pd.open, false);
     $("findPills").innerHTML = tools + [["all", "Todos", ppl.length], ["warn", "Com alertas", warn.length], ["todo", "Não conferidos", todo.length]].map(function (f) {
       return '<button class="pill" type="button" data-find="' + f[0] + '" aria-pressed="' + (findFilter === f[0]) + '">' + f[1] + "<small>" + f[2] + "</small></button>";
     }).join("");
@@ -1081,7 +1099,7 @@
     var t = e.target.closest("[data-tool]");
     if (t) {
       if (t.dataset.tool === "cards") { var v = $("area").querySelector("[data-view]"); if (v) v.click(); return; }
-      var box = t.dataset.tool === "potentials" ? ($("area").querySelector(".desig") || $("tiles").querySelector(".desig")) : $("pendBox").querySelector("details");
+      var box = $("pendBox").querySelector("details");
       if (box) { box.open = !box.open; t.setAttribute("aria-expanded", String(box.open)); }
       else if (t.dataset.tool === "pending") { $("pendBox").hidden = !$("pendBox").hidden; t.setAttribute("aria-expanded", String(!$("pendBox").hidden)); }
       return;
@@ -1278,7 +1296,6 @@
     if (current) {
       var at = current.querySelector(".areahead");
       if (at) at.after($("findBox"), $("pendBox")); else current.prepend($("findBox"), $("pendBox"));
-      var dp = current.querySelector(".desig"); if (dp) { dp.classList.add("compactpanel"); $("pendBox").after(dp); }
       var viewButton = current.querySelector("[data-view]"); if (viewButton && state.active === "all") viewButton.closest(".arow").hidden = true;
     }
     var pd = $("pendBox").querySelector("details"); if (pd) pd.classList.add("compactpanel");
@@ -1328,7 +1345,7 @@
   try { $("rpBox").open = localStorage.getItem("analisador.rpOpen") !== "0"; } catch (e) { $("rpBox").open = true; }
   $("rpBox").addEventListener("toggle", function () { try { localStorage.setItem("analisador.rpOpen", $("rpBox").open ? "1" : "0"); } catch (e) {} });
 
-  function areaOf(el) { var a = el.closest(".area") || el.closest(".desigsmart"); return a && a.dataset.a; }
+  function areaOf(el) { var a = el.closest(".area"); return a && a.dataset.a; }
   function onAreas(e) {
     var el = e.target, id = areaOf(el); if (!id) return;
     if (e.type === "click") {
@@ -1414,7 +1431,6 @@
   // O toque no botão chega antes de o campo editado perder o foco (que redesenha a tela e "engolia" o clique).
   $("area").addEventListener("pointerdown", function (e) { var b = e.target.closest("[data-apply]"); if (b) { e.preventDefault(); applyNow(b.closest(".card")); } });
   $("area").addEventListener("click", onAreas); $("area").addEventListener("change", onAreas);
-  $("summaryBox").addEventListener("click", onAreas);
   $("pdfOne").addEventListener("change", async function (e) {
     var f = e.target.files[0], id = replaceId; e.target.value = ""; replaceId = null;
     if (!id || !f) return;

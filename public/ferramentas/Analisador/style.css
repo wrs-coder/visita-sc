@@ -21,17 +21,6 @@ button.link{background:none;color:var(--accent);font-weight:600;padding:8px 4px;
 .tile{background:var(--card);border-radius:14px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:2px;color:var(--text);min-height:76px;font:inherit;border:0}
 .tile b{font-size:24px;line-height:1.1}.tile small{font-size:11px;color:var(--muted);opacity:.8}.tile span{font-size:12px;color:var(--muted);line-height:1.25}
 .tile{min-width:0;overflow-wrap:anywhere}
-.desigsmart{display:block;padding:0;overflow:hidden}
-.desigsmart>summary.dsum{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:76px;padding:10px;cursor:pointer;list-style:none}
-.desigsmart>summary.dsum::-webkit-details-marker{display:none}
-.desigsmart>summary.dsum::after{content:"›";margin-left:auto;color:var(--accent);font-size:22px;font-weight:600}
-.desigsmart[open]{grid-column:1/-1}
-.desigsmart[open]>summary.dsum{border-bottom:1px solid var(--line);margin-bottom:10px}
-.desigsmart[open]>summary.dsum::after{content:"⌃";font-size:16px}
-.desigsmart>summary.dsum strong{font-size:12px;color:var(--text)}
-.desigsmart>summary.dsum small{width:100%;font-size:11px;color:var(--muted);line-height:1.25}
-.dsumcount{font-size:24px;font-weight:700;line-height:1.1;color:var(--text)}
-.desigsmart[open]>*:not(summary){margin-left:10px;margin-right:10px}
 .tile.duo{padding:0;display:flex;flex-direction:column;gap:0;overflow:hidden}
 .half{display:flex;flex:1;flex-direction:column;justify-content:center;gap:1px;text-align:left;min-width:0;min-height:0;padding:5px 10px;background:none;color:var(--text);font:inherit;cursor:pointer;border:0;border-radius:0;overflow-wrap:anywhere}
 .half+.half{border-top:1px solid var(--line)}
@@ -446,7 +435,7 @@ dialog.menu .savestate{font-weight:600;color:var(--ok);text-align:center}dialog.
 @media (min-width:640px){.docsbox{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.docsbox>h2,.docsbox>p,.docsbox>.sheetbtns,.docsbox>.docpend{grid-column:1/-1}.dtable input{max-width:140px}}
 
 /* versão dos arquivos (conferida pela página) e faixa de atualização */
-:root{--an-build:51}
+:root{--an-build:52}
 .updbar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:8px 12px 0;padding:8px 12px;border-radius:12px;background:var(--card);border-left:4px solid var(--accent);font-size:14px;position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgb(0 0 0 / .18)}
 .updbar[hidden]{display:none}
 .updbar span{min-width:0;flex:1}
@@ -591,8 +580,6 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outli
 .half{min-height:44px;padding:8px 12px;gap:2px}
 .half b{font-size:18px}
 .half span,.half small{line-height:1.25}
-.desigsmart>summary.dsum{min-height:92px;padding:12px;gap:6px}
-.desigsmart[open]>summary.dsum{margin-bottom:12px}
 @media (min-width:640px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:760px){.topbtns{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media (min-width:1000px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -631,7 +618,6 @@ table.s21 th,table.s21 td{padding:6px}
   .tiles{gap:8px}
   .tile{min-height:88px;padding:10px}
   .tile.duo{min-height:88px;padding:0}
-  .desigsmart>summary.dsum{min-height:88px;padding:10px}
   .half{padding:7px 10px}
   dialog#sheet .sheethead{padding:10px}
   .personsheet .sheetbody{padding:8px 10px 16px}
