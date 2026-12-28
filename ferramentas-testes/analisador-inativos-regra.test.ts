@@ -52,3 +52,39 @@ describe("Analisador — regra de inativos pelo período", () => {
     expect(A.inactiveMap([c], "2026-08", { [key]: true })[c.id!]!.inactive).toBe(false);
   });
 });
+
+describe("Analisador — inativo fica fora do resumo Geral", () => {
+  const AG = A as unknown as {
+    analyze: (c: Card[], o: { from: string; to: string; area?: string }) => { counts: Record<string, number>; lists: Record<string, { name: string }[]> };
+    monthlyTotals: (c: Card[], o: { from: string; to: string; area?: string }) => { rows: Record<string, Record<string, number>>; distinct: Record<string, number> };
+  };
+  // A tela entrega os cartões já com a área "in" para quem a regra dos 6 meses marcou como inativo.
+  function view(cards: Card[], ov: Record<string, boolean> = {}) {
+    const info = A.inactiveMap(cards, "2026-08", ov);
+    return cards.map((c) => ({ ...c, area: info[c.id!]!.inactive ? "in" : c.area })) as Card[];
+  }
+  const set = () => [card("Ivo Ativo", Array(12).fill(T) as boolean[]), card("Juca Irregular", [T, T, T, T, T, T, T, T, F, F, T, T]), card("Lia Inativa", [T, T, T, T, T, T, F, F, F, F, F, F])];
+  const per = { from: "2026-03", to: "2026-08" };
+  it("inativo não entra em Irregulares nem em Batizados do Geral; irregular de 2 meses continua", () => {
+    const r = AG.analyze(view(set()), { ...per, area: "all" });
+    expect(r.lists["irregular"]!.map((x) => x.name)).toEqual(["Juca Irregular"]);
+    expect(r.counts["bap"]).toBe(2);
+    expect(r.lists["bap"]!.map((x) => x.name)).not.toContain("Lia Inativa");
+  });
+  it("Geral passa a ser igual ao grupo de campo", () => {
+    const v = view(set());
+    expect(AG.analyze(v, { ...per, area: "all" }).counts).toEqual(AG.analyze(v, { ...per, area: "g1" }).counts);
+  });
+  it("Totais mensais não contam o inativo na linha Irregulares", () => {
+    const tt = AG.monthlyTotals(view(set()), { ...per, area: "all" });
+    expect(tt.rows["2026-08"]!["pubIrregular"]).toBe(0);
+    expect(tt.rows["2026-05"]!["pubIrregular"]).toBe(1);
+    expect(tt.distinct["irregular"]).toBe(1);
+  });
+  it("com 'Não está inativo' a pessoa volta a contar como irregular e como batizada", () => {
+    const cards = set();
+    const r = AG.analyze(view(cards, { "lia inativa": true }), { ...per, area: "all" });
+    expect(r.lists["irregular"]!.map((x) => x.name)).toEqual(["Juca Irregular", "Lia Inativa"]);
+    expect(r.counts["bap"]).toBe(3);
+  });
+});

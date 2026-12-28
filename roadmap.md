@@ -434,3 +434,8 @@
 - [x] Situação de pioneiro vale a partir do ano do primeiro mês marcado; cartões acompanham o mais recente; meses antigos contam como publicador/P.A. e ficam fora da meta de 600 h.
 - [x] "Buscar atualização" atualiza em um toque, com atualização reforçada e confirmação; versão 54; 324 testes das ferramentas; simulação de atualização com e sem análise e abertura sem internet.
 - [ ] Publicar o site, dar um Ctrl+F5 uma última vez para chegar à versão 54 e, na próxima versão, conferir o botão no seu navegador (ação do Wanderson).
+
+## Analisador — inativos fora do resumo Geral (28/12, aprovado)
+- [x] Inativo fica só em Inativos: fora de Irregulares e dos demais cartões do Geral e da linha Irregulares dos Totais mensais.
+- [x] Versão 55; 328 testes das ferramentas; arquivo enviado relido numa cópia local (4 irregulares, 3 inativos, 40 batizados no Geral).
+- [ ] Publicar o site e atualizar o Analisador para a versão 55 (ação do Wanderson).

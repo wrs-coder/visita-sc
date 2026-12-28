@@ -154,3 +154,8 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - **Publicador sem nenhum relatório** entra com cartão em branco nos dois últimos anos de serviço do arquivo e a regra dos 6 meses o mostra como inativo; quem não é publicador continua de fora.
 - **Totais mensais** pelo mês trabalhado, nunca pelo mês em que o relatório foi lançado.
 - Os avisos aparecem em Pendências › "Avisos da importação", separados de "Arquivos não lidos". Análises já salvas não são recalculadas: a correção vale ao importar de novo. Versão do Analisador: 54.
+
+### Analisador — inativos fora do resumo Geral (28/12/2026)
+- Quem a regra dos 6 meses marca como inativo fica só no cartão e na aba Inativos: no resumo Geral não entra em Irregulares, Batizados, Não batizados nem nos demais cartões, igual aos grupos de campo e ao Progresso. Vale para qualquer origem dos cartões.
+- Nos Totais mensais (tela, PDF e Pauta) a linha Irregulares não conta inativos; os meses em que a pessoa relatou continuam somando normalmente.
+- Com "Não está inativo" a pessoa volta a contar em tudo. Versão do Analisador: 55.
