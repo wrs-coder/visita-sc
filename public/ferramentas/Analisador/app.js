@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 48;
+  window.ANALISADOR_BUILD = 49;
   var A = window.Analisador, S = window.S21;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });
@@ -1610,7 +1610,7 @@
   document.addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b && $(b.dataset.go)) $(b.dataset.go).click(); });
   [["menuNew", "menuNewDlg"], ["pautaOut", "menuPautaDlg"], ["menuBackup", "menuBackupDlg"], ["menuPdf", "menuPdfDlg"], ["toolsBtn", "toolsDlg"]].forEach(function (m) { $(m[0]).addEventListener("click", function () { openMenu(m[1]); }); });
   document.querySelectorAll("dialog.menu").forEach(function (d) {
-    d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("button")) closeMenu(d); });
+    d.addEventListener("click", function (e) { var b = e.target.closest("button"); if (e.target === d || (b && !b.hasAttribute("data-keep"))) closeMenu(d); }); // data-keep: a resposta aparece no próprio botão
   });
   var confirmFn = null;
   function askConfirm(text, fn, ok) { $("confirmText").textContent = text; $("confirmYes").textContent = ok || "Confirmar"; confirmFn = fn; openMenu("confirmDlg"); }

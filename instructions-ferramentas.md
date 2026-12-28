@@ -135,3 +135,7 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - PDFs (`pdf-export.js`), arquivo da Pauta (`pauta-export.js`) e envio sem fio/compartilhar (`drop.js`) ficam em arquivos próprios, carregados antes do `app.js`. Todo arquivo novo entra junto na página, na lista do modo sem internet (`sw.js`) e no número da versão.
 - "Totais mensais" usa uma só regra na tela, nos PDFs e no arquivo da Pauta: Geral mostra todas as seções (inclusive Pioneiros regulares), grupo não mostra Pioneiros regulares, e a aba Pioneiros mostra só a deles.
 - A opção "Incluir card Anciãos e servos sem estudos" vale só para os PDFs. O arquivo da Pauta leva sempre esse card; o superintendente escolhe o que usar ao importar no Visita SC.
+
+### Analisador — cartões S-21 em toda a Pauta e Buscar atualização (28/12/2026)
+- No arquivo da Pauta, todo card com lista leva os nomes e os cartões S-21, e os nomes das listas (resumo, Pioneiros regulares · meta 600 h, Potenciais designações) levam o cartão de cada pessoa. Limite: 300 pessoas da congregação inteira por seção, cada pessoa uma vez; além disso o nome continua na lista, sem cartão. O arquivo continua limitado a 3 MB. Na Pauta os cartões são só leitura.
+- "Buscar atualização" mantém o menu Ferramentas aberto e responde no próprio botão: "Procurando…", depois versão mais recente, sem internet ou nova versão com "Atualizar agora" (mesma atualização da faixa, que guarda a análise antes). A faixa de nova versão fica presa no alto da tela.
