@@ -1,63 +1,91 @@
-# Analisador — Passo 2: separar Progresso, Importação e Documentos
+# Plano — Botão "Buscar atualização" e cartões S-21 na Pauta
 
-## Objetivo
-Tirar do arquivo principal do Analisador as partes de **Progresso**, **Importação** e **Documentos (S-1, S-88 e Totais)**, para que os próximos ajustes nessas áreas leiam menos código e gastem menos créditos. Nada muda nas telas, nos números, nos back-ups nem no Visita SC.
+## O que eu conferi antes de planejar
 
-## O que você vai ver
-Nenhuma mudança de tela (por isso não há mockup). A única diferença visível é o número em **🛠 Ferramentas**, que passa de **47** para **48** e depois **49**.
+**Botão "Buscar atualização"** — o botão funciona por dentro, mas a resposta aparece no lugar errado:
 
-## Situação atual (conferida no código)
+- Ao tocar, o menu Ferramentas fecha na hora.
+- A resposta ("Você já está na versão mais recente" ou "Sem internet agora") é escrita numa faixa que fica **no começo da página**. Com uma análise aberta e a tela rolada, essa faixa fica fora da vista. Por isso parece que nada aconteceu.
+- Enquanto procura (até 3 segundos) não aparece nenhum sinal de que está procurando.
+- Hoje o site publicado está na versão **47**; a versão 48 (da última entrega) ainda não foi publicada. Então, no seu aparelho, a resposta correta seria mesmo "já está na versão mais recente (47)" — só que você não a viu.
+
+**Pauta** — o arquivo enviado pelo Analisador hoje leva cartões S-21 só para **6 cards**: Irregulares, Inativos batizados, Inativos não batizados, Abaixo da média, Não completaram 600 h e Anciãos e servos sem estudos. Os demais (Anciãos, Servos, Publicadores batizados, Publicadores não batizados, Novos, Pioneiros auxiliares, Dirigem estudos etc.) vão só como número. E as listas de nomes que aparecem abaixo dos cards, em "Pioneiros regulares · meta 600 h" e em "Potenciais designações", são texto simples, sem toque.
+
+## Parte 1 — "Buscar atualização" com resposta visível
+
+Ao tocar no botão, o menu **continua aberto** e a resposta aparece no próprio botão:
+
 ```text
-Arquivo principal hoje: 2.126 linhas
-  Importação (leitura + conferência + pastas)  ~340 linhas
-  Progresso (comparar visitas)                 ~250 linhas
-  Documentos (S-88/Totais/S-1 + pasta base)    ~145 linhas
-Já separados no passo 1: PDFs, arquivo da Pauta, envio sem fio
-Testes das ferramentas: 284 (35 arquivos)
+┌──────────── 🛠 Ferramentas ────────────┐
+│ ⟳ Recalcular dados                     │
+│ 🔗 Unir publicadores                   │
+│ ⬇ Buscar atualização                   │
+│   Procurando…                          │  ← enquanto procura
+│ 🗑 Limpar tudo                         │
+│              Cancelar                  │
+└────────────────────────────────────────┘
+
+Depois, uma destas respostas no mesmo lugar:
+  ✓ Você já está na versão mais recente (48)
+  ⚠ Sem internet agora. Versão 48 continua funcionando
+  ⟳ Nova versão 49 disponível   [ Atualizar agora ]
 ```
-Depois dos dois pacotes o arquivo principal fica com cerca de **1.400 linhas**.
 
-## Pacote A — Progresso e Documentos (menor risco)
-1. Criar a parte **Progresso**: cálculo das visitas comparadas, períodos sugeridos, janela do Progresso e inclusão de back-ups anteriores.
-2. Criar a parte **Documentos**: tela da pasta "S-21 Totais, S-1 e S-88" (ver, digitar, corrigir) e a conferência entre S-21 de totais, S-1 e S-88 do Geral.
-3. Manter no arquivo principal tudo o que **grava** na análise (salvar a pasta base, guardar visitas do Progresso), como já foi feito no passo 1.
-4. Atualizar a lista do modo sem internet e a versão para **48**.
-5. Testes novos:
-   - Progresso devolve os mesmos números antes e depois da separação (mesmo back-up de exemplo).
-   - Pasta base: salvar não transforma campos vazios em zero e não cria pessoas nem grupos.
-   - Lista do modo sem internet e versão incluem os dois arquivos novos.
-6. Conferência no celular simulado (393×687), sem imagens: abrir Progresso, adicionar uma visita anterior, abrir e salvar a pasta base, gerar PDF e arquivo da Pauta.
-7. Commit próprio "ferramentas: ...".
+- "Atualizar agora" faz o mesmo que a faixa de atualização já faz hoje (guarda a análise antes e recarrega). Nenhuma análise é apagada.
+- A faixa "Nova versão disponível" do topo passa a ficar presa no alto da tela, para ser vista mesmo com a página rolada.
+- Nada muda na checagem automática nem no modo sem internet.
 
-## Pacote B — Importação (mais sensível)
-1. Criar a parte **Importação**: leitura dos PDFs/Excel, área temporária de conferência (novo / atualizado / igual / não lido), perguntas de observações dos Totais e importação de pastas.
-2. Manter no arquivo principal o passo que **aplica** os cartões na análise e a cópia de recuperação feita antes — a importação separada só prepara e mostra; quem altera a análise continua num lugar só.
-3. Atualizar a lista do modo sem internet e a versão para **49**.
-4. Testes novos:
-   - Cancelar a conferência deixa a análise idêntica.
-   - Mesmo lote importado duas vezes não duplica cartões nem meses.
-   - Cartão de pioneiro especial continua indo para pioneiros regulares e fora dos totais.
-   - Lista do modo sem internet e versão incluem o arquivo novo.
-5. Conferência no celular simulado: importar PDF S-21, Excel, S-88, S-1 e uma pasta; confirmar e cancelar; reabrir a página e ver a análise guardada.
-6. Commit próprio "ferramentas: ...".
+## Parte 2 — Cartões S-21 na Pauta como no Analisador
 
-## O que não será tocado
-- Visita SC (pasta do app), versão do app, Ajuda e Novidades.
-- Conversor S-21 e os leitores compartilhados.
-- Regras de cálculo, classificações, formato do back-up e do arquivo da Pauta.
-- Aparência (a revisão visual iOS/One UI fica para depois, com mockups).
+No Visita SC, dentro de "Análise da congregação":
 
-## O que não consigo testar daqui
-- Atualização de um Analisador já instalado no seu celular, sem internet (precisa do seu aparelho).
-- Seleção de pasta real pelo seletor do Android/iPhone.
+```text
+┌──────────── Grupo 1 ────────── 2/9 ────┐
+│ ┌────────┐ ┌────────┐ ┌────────┐       │
+│ │ 4    › │ │ 3    › │ │ 28   › │  ← todo card com lista
+│ │Anciãos │ │Servos  │ │Batizad.│    passa a abrir
+│ └────────┘ └────────┘ └────────┘       │
+│ ┌────────┐ ┌────────┐ ┌────────┐       │
+│ │ 5    › │ │ 2    › │ │ 0      │  ← zero continua sem toque
+│ │Não bat.│ │Irregul.│ │Novos   │       │
+│ └────────┘ └────────┘ └────────┘       │
+│                                        │
+│ NOVOS BATIZADOS (2)                    │
+│ ┌────────────────────────────────────┐ │
+│ │ Maria Silva                      › │ │ ← nome nas listas
+│ │ Grupo 1                            │ │   também abre o S-21
+│ └────────────────────────────────────┘ │
+└────────────────────────────────────────┘
 
-## Ideia opcional (pequena, mesma área)
-Hoje uma análise só com documentos (S-1/S-88/Totais, sem cartões) pode ser substituída sem o aviso e sem a cópia de recuperação que as análises com cartões recebem. Posso alinhar isso no Pacote B, já que é o mesmo trecho. Só faço se você pedir.
+Toque no card → lista de nomes → toque no nome → cartão S-21
+(com ‹ Voltar em cada etapa, como já é hoje nos 6 cards)
+```
+
+O que muda:
+
+1. **No Analisador (arquivo da Pauta):** todos os cards que têm lista no Analisador passam a levar os nomes e os cartões S-21. As listas de "Pioneiros regulares · meta 600 h" e "Potenciais designações" também passam a levar o cartão de cada nome.
+2. **No Visita SC (Pauta):** todo card com nomes fica tocável; cada nome das listas abre o cartão S-21. Só leitura, como hoje — na Pauta não se edita cartão.
+
+O que **não** muda: números, classificações, Totais mensais, PDFs, back-ups, título editável das seções, quem enxerga a análise (continua só o superintendente), e análises já importadas (continuam abrindo como estão; para ganhar os novos toques é preciso **enviar para a Pauta de novo** e reimportar).
+
+Limites que continuam valendo (para o arquivo não pesar): até 200 cartões S-21 por seção e 3 MB por arquivo. O limite de nomes por card sobe de 60 para 200, para caber "Publicadores batizados". Em congregação com mais de 200 pessoas, os nomes além do limite aparecem na lista, mas sem cartão — com o aviso "Cartão S-21 não veio no arquivo", que já existe.
+
+## Pontos 1 e 3 do seu pedido
+
+- **Uso principal no computador:** já deixei registrado. Daqui em diante desenho e confiro o Analisador primeiro na tela de computador; o celular segue utilizável para consulta e ajustes rápidos.
+- **Aparência (iOS/One UI):** fica para depois, com mockups, como você pediu. Este plano não mexe na aparência além do que está desenhado acima.
+
+## Conferência
+
+- Testes automáticos novos: resposta do botão nos três casos (igual, nova versão, sem internet); arquivo da Pauta com nomes e cartões em todos os cards com lista; Visita SC lendo arquivo novo e arquivo antigo sem perder nada.
+- Conferência na tela de computador (1280 px) e no celular (393 px), sem gerar imagens: tocar em "Buscar atualização" com a página rolada; exportar para a Pauta, importar no Visita SC e abrir um cartão a partir de um card e a partir de uma lista.
+- Rodar todos os testes das ferramentas e do Visita SC.
 
 ## Detalhes técnicos
-- Novos arquivos em `public/ferramentas/Analisador/`: `progress.js`, `docs.js` (Pacote A) e `import.js` (Pacote B), no mesmo padrão de fábrica do passo 1: recebem `host` de `app.js` e leem `state`, `view` e `INFO` por getters vivos.
-- Funções previstas: Progresso — `cleanProgress`, `cleanAuto`, `overlaps`, `autoPeriods`, `progressVisits`, `progressHtml`, `openProgress`, `refreshProgress`, `addProgressFiles`, `setAuto`, `pFmt`, `pDiff`, `pPct`, `stepTrend` (as quatro últimas voltam ao `host` porque PDF e Pauta as usam). Documentos — `docData`, `docMonths`, `docCell`, `docInfo`, `docsHtml`, `docYears`, `openDoc`, `renderDoc`, `renderExtras`, `checkNow`, `checkSources`, `checkMark`. Importação — `readPdf`, `fixDates`, `newStage`, `stageFiles`, `reviewImport`, `renderStaged`, `specialPreview`, `obsAsk`, `previewImport`, `renderImport`, `runImport`, `readEntry`, `offerLinks`.
-- Ficam em `app.js`: `applyImport`, `replaceCard`, `placeCard`, `placeSpecial`, `saveDoc`, `protect`, `loadData`, autosave e recuperação; `openPerson`/`stepPerson` (hoje dentro do bloco do Progresso) também ficam, pois pertencem ao cartão.
-- `index.html` (ordem dos `<script>`), `sw.js` (lista de precache), `version.json`, `style.css` (`--an-build`), `analyzer.js` e o guard inline sobem juntos de build; `analisador-versao-planilha-compacta.test.ts` e `analisador-partes-separadas.test.ts` ganham os novos arquivos.
-- `AGENTS.md` do Analisador: uma regra por parte nova.
-- Validação: `bunx vitest run ferramentas-testes` e `isolamento.test.ts` em cada pacote.
+
+- `public/ferramentas/Analisador/index.html`: o guard inline passa a escrever o estado em `#buildInfo` e a não depender de `#msg`; `#updCheck` ganha `data-keep` e o ouvinte de `dialog.menu` em `app.js` deixa de fechar o menu para botões com essa marca. `.updbar` fica `position: sticky` também no modo normal.
+- `pauta-export.js`: `S21_KEYS` passa a ser todo tile com `list: true` e lista não vazia (corte em 200 nomes); itens dos blocos `list` das seções `summary`, `pr` e `desig` ganham `ref` opcional; `pr` e `desig` ganham o próprio mapa `s21` (mesmo teto de 200, via `refOf` por seção).
+- `src/lib/elder-agenda/analysis-import.ts`: `people` aceita até 200; itens de `list` aceitam `ref` opcional (ausente em arquivos antigos); `normalizeSection` inalterado no restante, então cartões já gravados continuam válidos.
+- `src/components/elder-agenda/AnalysisCard.tsx`: linha de lista com `ref` vira botão que abre `S21Official`, reutilizando o estado `person` e o "Voltar".
+- Versão do Analisador sobe para 49 em `index.html`, `app.js`, `analyzer.js`, `style.css`, `sw.js` e `version.json`. A versão do Visita SC (7.2.0) não muda.
+- Testes: novo arquivo em `ferramentas-testes/` e casos em `analysis-import.test.ts`.
