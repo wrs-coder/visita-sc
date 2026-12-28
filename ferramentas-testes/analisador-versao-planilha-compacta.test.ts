@@ -34,7 +34,7 @@ describe("Analisador: uma só versão em todos os arquivos", () => {
     expect(sw.indexOf("await c.match(key)")).toBeLessThan(sw.indexOf("ignoreSearch: true })", sw.indexOf("PATHS.includes")));
   });
   it("o aviso atrasado de janela fechada não cancela a etapa seguinte da importação", () => {
-    expect(read("app.js")).toContain('if ($("sheet").open) return; clearInterval(dropTimer); dropStopCam(); finishClosedLink(); cancelStaged();');
+    expect(read("app.js")).toContain('if ($("sheet").open) return; Drop.stop(); finishClosedLink(); cancelStaged();');
   });
 });
 

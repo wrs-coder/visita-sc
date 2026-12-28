@@ -28,3 +28,5 @@
 - The compact Excel model (untitled columns, year inside the "Ano de serviço" cell, several years per card) is read only in excel-special-reader.js by position; blank or repeated years follow sheet order with a readIssue, because dropping a year silently loses reports.
 
 - Special consideration uses each regular pioneer card's optional considerationYear matching cardYear; period/continuous views label every year explicitly, while personal notes reuse route and elder notes reuse addNote, so monthly data and existing backup/export shapes stay unchanged.
+- PDFs (pdf-export.js), the Pauta file (pauta-export.js) and wireless send/share (drop.js) are factories that receive `host` from app.js and read state/view/INFO through live getters, never copies, because opening another analysis replaces those objects; anything that changes the analysis (openReceived) stays in app.js.
+- Monthly-totals sections come only from A.totalsSecs(id) on screen, in both PDFs and in the Pauta file, and the Pauta file never reads device preferences, because a PDF choice or a second section filter made the three outputs disagree.

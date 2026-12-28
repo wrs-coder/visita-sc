@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 46;
+  window.ANALISADOR_BUILD = 47;
   var A = window.Analisador, S = window.S21;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });
@@ -585,7 +585,7 @@
     if (!state.cards.length || state.active === "in" || state.active === "docs") { box.hidden = true; return; }
     var t = A.monthlyTotals(view, { from: state.period.from, to: state.period.to, area: state.active });
     box.hidden = !t.months.length; if (!t.months.length) return;
-    var secs = A.TOTAL_SECTIONS.filter(function (s) { return state.active === "in" ? s.key !== "rp" : state.active === "rp" ? s.key === "rp" : state.active === "all" ? true : s.key !== "rp"; });
+    var secs = A.totalsSecs(state.active);
     var head = '<tr class="inp"><th></th>' + t.months.map(function (k) { return "<th>" + A.label(k).replace(/ \d\d(\d\d)$/, " $1") + "</th>"; }).join("") + "<th>Total</th></tr>";
     var body = secs.map(function (s) {
       return '<tr class="sec inp"><th colspan="' + (t.months.length + 2) + '">' + esc(s.label) + "</th></tr>" + s.rows.map(function (r) {
@@ -820,78 +820,7 @@
     return '<div class="risk recbox"><strong>☆ Recomendar para a Pauta</strong><div class="pillrow">' + pills + "</div>" + fam + "</div>";
   }
   function recsCount() { return Object.keys(state.recs || {}).length; }
-  function s21Of(name) {
-    var h = A.people(state.cards).filter(function (x) { return recKey(x.name) === recKey(name); })[0]; if (!h) return null;
-    var cards = state.cards.filter(function (p) { return Object.keys(h.months).some(function (k) { return h.months[k].p === p; }) || p === h.main; });
-    cards.sort(function (a, b) { return (A.cardYear(b) || 0) - (A.cardYear(a) || 0); });
-    var p = h.main;
-    return { name: h.name, birth: p.birth || "", baptism: h.baptism || "", sex: p.sex === "Male" ? "M" : p.sex === "Female" ? "F" : "", group: areaName(h.area) || "", appt: p.appt === "Elder" ? "Ancião" : p.appt === "MS" ? "Servo ministerial" : "", status: ST[A.statusOf(p)] || "",
-      cards: cards.map(function (q) {
-        var tot = 0;
-        return { year: A.cardYear(q) || null, rows: q.months.map(function (m, j) { if (m.hours != null) tot += Number(m.hours) || 0; return [S.MONTHS[j], !!m.participated, m.studies != null ? String(m.studies) : "", !!m.auxiliary, m.hours != null ? String(m.hours) : "", String(m.comments || "")]; }), total: tot ? String(tot) : "" };
-      }) };
-  }
-  var LIST_KEYS = ["newUnbap", "newBap", "irregular", "apptAux", "apptNoStudies", "aux", "below", "short600", "inBap", "inUnbap", "elderRp", "msRp"];
-  var S21_KEYS = ["irregular", "inBap", "inUnbap", "below", "short600", "apptNoStudies"];
   function num1(n) { return String(Math.round((Number(n) || 0) * 10) / 10).replace(".", ","); }
-  function pautaExport() {
-    var per = { from: state.period.from, to: state.period.to }, secs = [];
-    var ids = [{ id: "all", name: "Geral" }].concat(areas());
-    var s21map = {}, s21n = 0, hideNoSt = !pdfPrefs().apptNoStudies;
-    var refOf = function (name) { var k = recKey(name); if (!s21map[k] && s21n < 200) { var c = s21Of(name); if (c) { s21map[k] = c; s21n++; } } return s21map[k] ? k : ""; };
-    secs.push({ key: "summary", title: "Resumo dos grupos", pages: ids.map(function (a) {
-      var r = analysis(a.id), tiles = (a.id === "rp" ? A.RP_TILES : a.id === "in" ? IN_TILES : A.TILES).filter(function (t) { return !(hideNoSt && t.key === "apptNoStudies"); }), blocks = [];
-      blocks.push({ t: "tiles", items: tiles.map(function (t) {
-        var it = { key: t.key, label: t.label, value: String(r.counts[t.key] == null ? 0 : r.counts[t.key]) }, l = (r.lists || {})[t.key];
-        if (S21_KEYS.indexOf(t.key) >= 0 && l && l.length) it.people = l.slice(0, 60).map(function (x) { return { name: x.name, detail: String(x.detail || (a.id === "all" ? areaName(x.area) : "")), ref: refOf(x.name) }; });
-        return it;
-      }) });
-      tiles.forEach(function (t) { var l = (r.lists || {})[t.key]; if (LIST_KEYS.indexOf(t.key) >= 0 && l && l.length) blocks.push({ t: "list", title: t.label, items: l.map(function (x) { return { name: x.name, detail: String(x.detail || (a.id === "all" ? areaName(x.area) : "")) }; }) }); });
-      var note = String(noteOf(a.id) || "").trim(); if (note) blocks.push({ t: "text", title: "Anotações", text: note });
-      return { label: a.id === "rp" ? "Pioneiros" : a.name, blocks: blocks };
-    }), s21: s21map });
-    var mpages = ids.filter(function (a) { return a.id !== "in"; }).map(function (a) {
-      var tt = A.monthlyTotals(view, { from: per.from, to: per.to, area: a.id }); if (!tt.months.length) return null;
-      var rows = [];
-      totalsSecs(a.id).forEach(function (sx) { rows.push([sx.label]); sx.rows.forEach(function (rw) { var tv = A.totalOf(tt, rw[0]); rows.push([rw[1]].concat(tt.months.map(function (k) { return num1(tt.rows[k][rw[0]]); })).concat([tv === "" ? "" : num1(tv)])); }); });
-      return { label: a.id === "rp" ? "Pioneiros" : a.name, blocks: [{ t: "table", head: [""].concat(tt.months.map(function (k) { return A.label(k); })).concat(["Total"]), rows: rows }] };
-    }).filter(Boolean);
-    // Totais mensais de cada grupo também dentro do "Resumo do grupo" (o SC escolhe os subcards no Visita SC).
-    mpages.forEach(function (mp) { secs[0].pages.forEach(function (sp) { if (sp.label === mp.label) sp.blocks.push({ t: "table", title: "Totais mensais", head: mp.blocks[0].head, rows: mp.blocks[0].rows }); }); });
-    if (mpages.length) secs.push({ key: "monthly", title: "Totais mensais", pages: mpages });
-    var y = rpYear();
-    if (y) {
-      var pr = A.pioneerYear(view, y).list.filter(function (x) { return x.area === "rp"; });
-      if (pr.length) secs.push({ key: "pr", title: "Pioneiros regulares · meta 600 h", pages: [{ label: "Ano " + y, blocks: [{ t: "list", title: "Ano de serviço " + y, items: pr.map(function (x) { return { name: x.name, detail: "Feitas " + num1(x.done) + " h · meta até agora " + num1(x.goalNow) + " h · " + (x.consideration ? "Consideração especial · diferença " + num1(x.diff) : x.diff < 0 ? "⚠ faltam " + num1(-x.diff) : "✓ +" + num1(x.diff)) + " h" + ((!x.consideration && x.shortYear) || x.prevMissing ? " · ⚠ ano anterior faltou " + num1(!x.consideration && x.shortYear ? x.missing : x.prevMissing) + " h" : "") }; }) }] }] });
-    }
-    var d = desigData(), dp = A.DESIG_TYPES.map(function (t) { return { label: t.label, blocks: d[t.key].length ? [{ t: "list", title: DESIG_NAMES[t.key], items: d[t.key].map(function (x) { return { name: x.name, detail: areaName(x.area) + " · " + x.why + (x.flags.length ? " · " + x.flags.join(", ") : "") }; }) }] : [{ t: "text", text: "Ninguém encontrado com essas regras." }] }; });
-    secs.push({ key: "desig", title: "Potenciais designações", pages: dp });
-    if (hasTotals() || hasS1()) {
-      var chk = checkNow();
-      if (chk.rows.length) secs.push({ key: "totalsCheck", title: "Conferência dos totais", pages: [{ label: "Geral", blocks: [{ t: "table", head: chk.hasS1 ? ["", "S-21", "S-1", "Soma", "Dif."] : ["", "Cartão", "Soma", "Dif."], rows: chk.months.reduce(function (acc, k) { acc.push([A.label(k)]); chk.rows.filter(function (r) { return r.month === k; }).forEach(function (r) { acc.push([r.label, dash(r.card)].concat(chk.hasS1 ? [dash(r.s1)] : []).concat([dash(r.sum), checkMark(r, false)])); }); return acc; }, []) }] }] });
-    }
-    var att = state.s88 && Object.keys(state.s88).length ? A.attendance(state.s88, view, per) : null;
-    if (att && att.has) secs.push({ key: "s88", title: "Assistência às reuniões (S-88)", pages: [{ label: "Geral", blocks: [{ t: "table", head: ["", "Fim sem.", "Meio sem.", "Publ.", "Estudos"], rows: [["Média", dash(att.avg.we), dash(att.avg.mw), dash(att.avg.pubs), dash(att.avg.studies)]].concat(att.rows.map(function (r) { return [A.label(r.month), dash(r.we), dash(r.mw), dash(r.pubs), dash(r.studies)]; })) }] }] });
-    var recs = Object.keys(state.recs || {}).map(function (k) {
-      var r = state.recs[k], main = s21Of(r.name); if (!main) return null;
-      var h = A.people(state.cards).filter(function (x) { return recKey(x.name) === k; })[0];
-      return { name: main.name, purpose: r.purpose, fieldGroup: h ? areaName(h.area) : "", family: r.family.slice(), s21: [main].concat(r.family.map(s21Of).filter(Boolean)) };
-    }).filter(Boolean);
-    var pc = progressVisits();
-    if (pc.visits.length >= 2) {
-      var sh = pc.visits.map(function (v) { return A.visitShort(v) + (v.current ? " (atual)" : ""); });
-      secs.push({ key: "progress", title: "Progresso das visitas", pages: [
-        { label: "Resumo", blocks: [
-          { t: "tiles", items: pc.rows.map(function (r) { return { key: r.key, label: r.label, value: (P_ICON[r.trend] ? P_ICON[r.trend] + " " : "") + pFmt(r.first, r.dec) + "→" + pFmt(r.last, r.dec) }; }) },
-          { t: "list", title: "Variação de " + sh[0] + " a " + sh[sh.length - 1], items: pc.rows.map(function (r) { return { name: r.label, detail: (P_ICON[r.trend] ? P_ICON[r.trend] + " " : "") + pPct(r.pct) + " · " + pFmt(r.first, r.dec) + " → " + pFmt(r.last, r.dec) }; }) },
-          { t: "text", title: "Legenda", text: P_LEGEND }
-        ] },
-        { label: "Gráficos", blocks: pc.rows.map(function (r) { return { t: "list", title: r.label, items: pc.visits.map(function (v, i) { var y = r.values[i], n = y == null || !r.max ? 0 : Math.max(1, Math.round(y / r.max * 10)), st = r.steps[i]; return { name: sh[i], detail: "█".repeat(n) + "░".repeat(10 - n) + " " + pFmt(y, r.dec) + (st != null ? " (" + (P_ICON[stepTrend(r, st)] || "") + " " + pPct(st) + ")" : "") }; }) }; }) },
-        { label: "Tabela", blocks: [{ t: "table", head: [""].concat(sh).concat(["%"]), rows: pc.rows.map(function (r) { return [r.label].concat(r.values.map(function (y) { return pFmt(y, r.dec); })).concat([(P_ICON[r.trend] || "") + " " + pPct(r.pct)]); }) }] }
-      ] });
-    }
-    return { app: "visitasc-analise", version: 1, congregation: state.congregation, period: periodLabel(), createdAt: new Date().toISOString(), sections: secs, recs: recs };
-  }
   // ---------- ⚖️ Progresso: compara a visita atual com até 5 visitas anteriores (.json do Back-up) ----------
   var P_ICON = { good: "🟢", bad: "🔴", same: "⚪" };
   var P_LEGEND = "🟢 melhorou · 🔴 piorou · ⚪ igual. Em Irregulares e Inativos, diminuir é bom (verde). A porcentagem compara a primeira com a última visita.";
@@ -2098,286 +2027,17 @@
     });
   });
 
-  // ---------- relatório PDF (pdf-lib) ----------
-  var PDF_PARTS = [
-    ["sumAll", "Resumo geral", true], ["sumGroups", "Resumo por grupo", true], ["totals", "Totais mensais", true],
-    ["goals", "Meta dos pioneiros regulares", true], ["inactive", "Inativos e em perigo", true], ["apptNoStudies", "Incluir card Anciãos e servos sem estudos", true], ["lists", "Listas com nomes", false],
-    ["notes", "Anotações", true], ["legend", "Legenda (o que significa cada item)", true]
-  ];
-  function pdfPrefs() {
-    var o = {}; PDF_PARTS.forEach(function (x) { o[x[0]] = x[2]; });
-    try { var s = JSON.parse(localStorage.getItem("analisador.pdfParts") || "{}"); Object.keys(o).forEach(function (k) { if (typeof s[k] === "boolean") o[k] = s[k]; }); } catch (e) {}
-    return o;
-  }
-  function pdfSafe(t) {
-    return String(t == null ? "" : t).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/›/g, ">").replace(/…/g, "...").replace(/●/g, "-").replace(/[^\n\x20-\x7E\u00A0-\u00FF]/g, "");
-  }
-  async function buildPdf(opt) {
-    var doc = await PDFLib.PDFDocument.create();
-    var font = await doc.embedFont(PDFLib.StandardFonts.Helvetica), bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
-    var W = 595.28, H = 841.89, M = 44, page, y;
-    var grey = PDFLib.rgb(0.42, 0.42, 0.45), ink = PDFLib.rgb(0.1, 0.1, 0.12), line = PDFLib.rgb(0.86, 0.86, 0.89);
-    var accent = PDFLib.rgb(0.16, 0.36, 0.62), soft = PDFLib.rgb(0.95, 0.96, 0.98), white = PDFLib.rgb(1, 1, 1), red = PDFLib.rgb(0.72, 0.16, 0.16);
-    function newPage() { page = doc.addPage([W, H]); y = H - M; }
-    function need(h) { if (y - h < M + 14) newPage(); }
-    function wrap(text, f, size, width) {
-      var out = [];
-      pdfSafe(text).split("\n").forEach(function (para) {
-        var words = para.split(/\s+/), cur = "";
-        words.forEach(function (w) {
-          var t = cur ? cur + " " + w : w;
-          if (f.widthOfTextAtSize(t, size) <= width) cur = t;
-          else { if (cur) out.push(cur); while (f.widthOfTextAtSize(w, size) > width && w.length > 1) { var k = w.length; while (k > 1 && f.widthOfTextAtSize(w.slice(0, k), size) > width) k--; out.push(w.slice(0, k)); w = w.slice(k); } cur = w; }
-        });
-        out.push(cur);
-      });
-      return out;
-    }
-    function text(t, o) {
-      o = o || {}; var size = o.size || 10, f = o.bold ? bold : font, x = M + (o.indent || 0);
-      wrap(t, f, size, W - M - x).forEach(function (l) { need(size + 3); page.drawText(l, { x: x, y: y - size, size: size, font: f, color: o.color || ink }); y -= size + (o.gap == null ? 4 : o.gap); });
-    }
-    function fit(t, f, size, width) { t = pdfSafe(t); while (t.length > 1 && f.widthOfTextAtSize(t, size) > width) t = t.slice(0, -1); return t; }
-    function heading(t) {
-      need(46); y -= 8;
-      page.drawRectangle({ x: M, y: y - 16, width: 4, height: 16, color: accent });
-      page.drawText(pdfSafe(t), { x: M + 10, y: y - 13, size: 13, font: bold, color: ink }); y -= 26;
-    }
-    function band(i, h) { if (i % 2 === 0) page.drawRectangle({ x: M, y: y - h + 3, width: W - 2 * M, height: h, color: soft }); }
-
-    newPage();
-    var rl = A.STUDY_RULES.filter(function (r) { return r.key === state.studyRule; })[0];
-    var general = analysis("all");
-    // capa
-    page.drawRectangle({ x: 0, y: H - 120, width: W, height: 120, color: accent });
-    page.drawText(pdfSafe("Análise da congregação"), { x: M, y: H - 58, size: 22, font: bold, color: white });
-    page.drawText(fit(state.congregation || "Congregação", font, 15, W - 2 * M), { x: M, y: H - 84, size: 15, font: font, color: white });
-    page.drawText(pdfSafe("Período: " + periodLabel() + " · " + general.months.length + " meses com relatório"), { x: M, y: H - 104, size: 10, font: font, color: white });
-    y = H - 140;
-    text("Quem conta como “Dirige estudos”: " + (rl ? rl.label.toLowerCase() : ""), { color: grey, gap: 8 });
-
-    function summaryTable(scopes) {
-      var results = {}; scopes.forEach(function (s) { results[s.id] = s.id === "all" ? general : analysis(s.id); });
-      for (var i = 0; i < scopes.length; i += 5) {
-        var cols = scopes.slice(i, i + 5), labW = 190, colW = (W - 2 * M - labW) / cols.length;
-        var summaryTiles = A.exportTiles(A.TILES, opt);
-        need(24 + summaryTiles.length * 16);
-        page.drawRectangle({ x: M, y: y - 20, width: W - 2 * M, height: 20, color: accent });
-        cols.forEach(function (s, j) { page.drawText(fit(s.name, bold, 8.5, colW - 6), { x: M + labW + j * colW + 4, y: y - 14, size: 8.5, font: bold, color: white }); });
-        page.drawText("Indicador", { x: M + 6, y: y - 14, size: 8.5, font: bold, color: white });
-        y -= 22;
-        summaryTiles.forEach(function (t, n) {
-          band(n, 16);
-          page.drawText(fit(t.label, font, 9.5, labW - 10), { x: M + 6, y: y - 9.5, size: 9.5, font: font, color: ink });
-          cols.forEach(function (s, j) { page.drawText(String(results[s.id].counts[t.key]), { x: M + labW + j * colW + 4, y: y - 9.5, size: 9.5, font: bold, color: ink }); });
-          y -= 16;
-        });
-        y -= 10;
-      }
-    }
-    if (opt.sumAll) { heading("Resumo geral"); summaryTable([{ id: "all", name: "Geral" }]); }
-    if (opt.sumGroups) { heading("Resumo por grupo"); summaryTable(areas()); }
-
-    if (opt.totals) {
-      var tt = A.monthlyTotals(view, { from: state.period.from, to: state.period.to, area: "all" });
-      if (tt.months.length) {
-        heading("Totais mensais (toda a congregação)");
-        for (var a = 0; a < tt.months.length; a += 6) {
-          var ms = tt.months.slice(a, a + 6), lw = 170, cw = (W - 2 * M - lw) / ms.length;
-          need(40);
-          page.drawRectangle({ x: M, y: y - 20, width: W - 2 * M, height: 20, color: accent });
-          ms.forEach(function (k, j) { page.drawText(pdfSafe(A.label(k)), { x: M + lw + j * cw + 4, y: y - 14, size: 8.5, font: bold, color: white }); });
-          y -= 22;
-          A.TOTAL_SECTIONS.forEach(function (sec) {
-            need(16); page.drawText(pdfSafe(sec.label), { x: M + 4, y: y - 10, size: 9.5, font: bold, color: accent }); y -= 15;
-            sec.rows.forEach(function (rw, n) {
-              need(16); band(n, 15);
-              page.drawText(fit(rw[1], font, 9.5, lw - 14), { x: M + 12, y: y - 9.5, size: 9.5, font: font, color: ink });
-              ms.forEach(function (k, j) { page.drawText(String(Math.round(tt.rows[k][rw[0]] * 10) / 10), { x: M + lw + j * cw + 4, y: y - 9.5, size: 9.5, font: bold, color: ink }); });
-              y -= 15;
-            });
-          });
-          y -= 10;
-        }
-      }
-    }
-
-    var gy = rpYear(), goals = gy ? A.pioneerYear(view, gy) : null;
-    if (opt.goals && goals && goals.list.length) {
-      heading("Pioneiros regulares - meta anual " + gy + " (600 h)");
-      goals.list.forEach(function (x) {
-        need(40);
-        text(x.name + (x.late ? " (iniciou em " + A.label(x.start) + ")" : "") + ": " + (x.consideration ? "Consideração especial" : x.diff < 0 ? "atrasado " + hrs(-x.diff) : "em dia +" + hrs(x.diff)), { bold: true, gap: 1, color: !x.consideration && x.diff < 0 ? red : ink });
-        if ((!x.consideration && x.shortYear) || x.prevMissing) text("(Ano anterior faltou: " + hrs(!x.consideration && x.shortYear ? x.missing : x.prevMissing) + ")", { indent: 10, color: red, gap: 2 });
-        text("Feitas " + hrs(x.done) + " - meta até agora " + hrs(x.goalNow) + " - meta do ano " + hrs(x.goalYear) + " - média " + hrs(x.avg) + "/mês" + (x.left ? " - precisa " + hrs(x.need) + "/mês" : ""), { indent: 10, color: grey, gap: 2 });
-        (x.low || []).forEach(function (l) { text("Abaixo de 50 h em " + A.label(l.month) + ": " + (l.hours == null ? "sem horas" : hrs(l.hours)) + (l.comments ? ' - "' + l.comments + '"' : ""), { indent: 20, size: 9, color: grey, gap: 2 }); });
-        y -= 6;
-      });
-    }
-
-    if (opt.inactive) {
-      var seen = {}, ina = [], risk = [];
-      state.cards.forEach(function (p) { var i = INFO[p.id], k = A.fullName(p).toLowerCase(); if (!i || seen[k]) return; if (i.inactive) { ina.push([A.fullName(p), i.reason, areaName(p.area)]); seen[k] = 1; } else if (i.risk) { risk.push([A.fullName(p), i.streak + " meses seguidos sem pregar", areaName(p.area)]); seen[k] = 1; } });
-      if (ina.length || risk.length) {
-        heading("Inativos e em perigo de ficar inativo");
-        [["Inativos (" + ina.length + ")", ina], ["Em perigo: 4 ou 5 meses sem pregar (" + risk.length + ")", risk]].forEach(function (b) {
-          if (!b[1].length) return;
-          text(b[0], { size: 11, bold: true, gap: 3 });
-          b[1].sort(function (x, z) { return x[0].localeCompare(z[0], "pt"); }).forEach(function (r) { text(r[0] + " - " + r[2] + " - " + r[1], { indent: 10, gap: 3 }); });
-          y -= 6;
-        });
-      }
-    }
-
-    if (opt.lists) {
-      heading("Listas (toda a congregação)");
-      A.exportTiles(A.TILES, opt).filter(function (t) { return t.list; }).forEach(function (t) {
-        var items = general.lists[t.key];
-        need(30); text(t.label + " (" + items.length + ")", { size: 11, bold: true, gap: 3 });
-        if (!items.length) text("Ninguém neste período.", { indent: 10, color: grey, gap: 8 });
-        items.forEach(function (it, n) { text(it.name + " - " + areaName(it.area), { indent: 10, bold: true, gap: 1 }); text(it.detail, { indent: 20, color: grey, gap: n === items.length - 1 ? 8 : 4 }); });
-      });
-    }
-
-    if (opt.notes) {
-      var notes = [["Geral", state.notes]].concat(state.groups.map(function (g) { return [g.name || "Grupo sem nome", g.note]; })).concat([["Pioneiros regulares", state.pioneersNote]]).filter(function (n) { return (n[1] || "").trim(); });
-      if (notes.length) {
-        heading("Anotações do superintendente");
-        notes.forEach(function (n) { text(n[0], { size: 11, bold: true, gap: 3 }); text(n[1].trim(), { indent: 10, gap: 8 }); });
-      }
-    }
-
-    if (opt.legend) {
-      heading("Legenda");
-      [["Irregular", "pessoa que ficou pelo menos um mês do período sem pregar."],
-       ["Inativo", "6 meses seguidos ou mais sem pregar até o último mês do período analisado."],
-       ["Em perigo", "4 ou 5 meses seguidos sem pregar."],
-       ["Pioneiros auxiliares diferentes", "cada pessoa conta uma vez, mesmo servindo em vários meses."],
-       ["Meta anual", "600 horas no ano de serviço (setembro a agosto) = 50 h por mês. Quem começou no meio do ano tem meta de 50 h por mês restante. Ano completo (12 meses com relatório) e pioneiro desde setembro com menos de 600 h: aviso “(Ano anterior faltou: X h)” com os meses abaixo de 50 h."],
-       ["Dirigem estudos", rl ? rl.label + "." : ""]].forEach(function (l) { text(l[0] + ": " + l[1], { gap: 4 }); });
-    }
-
-    var pages = doc.getPages();
-    pages.forEach(function (pg, k) {
-      pg.drawLine({ start: { x: M, y: 34 }, end: { x: W - M, y: 34 }, thickness: 0.5, color: line });
-      pg.drawText(fit(state.congregation || "Análise da congregação", font, 8, 300), { x: M, y: 22, size: 8, font: font, color: grey });
-      pg.drawText(pdfSafe("Página " + (k + 1) + " de " + pages.length), { x: W - M - 70, y: 22, size: 8, font: font, color: grey });
-    });
-    return doc.save();
-  }
-  $("pdf").addEventListener("click", function () {
-    if (!state.cards.length) { say("Adicione cartões antes de gerar o relatório."); return; }
-    var o = pdfPrefs();
-    lastList = null;
-    $("sheetTitle").textContent = "Relatório PDF";
-    $("sheetBody").innerHTML = '<p class="muted small">Escolha o que entra no documento:</p>' + PDF_PARTS.map(function (x) {
-      return '<label class="chk"><input type="checkbox" data-part="' + x[0] + '"' + (o[x[0]] ? " checked" : "") + "> " + esc(x[1]) + "</label>";
-    }).join("") + '<div class="sheetbtns"><button class="ghost" data-pdfcancel>Cancelar</button><button class="primary" data-pdfgo>⬇ Gerar PDF</button></div>';
-    showSheet();
-  });
-  $("sheetBody").addEventListener("click", async function (e) {
-    if (e.target.closest("[data-pdfcancel]")) { $("sheet").close(); return; }
-    var go = e.target.closest("[data-pdfgo]"); if (!go) return;
-    var o = {}; $("sheetBody").querySelectorAll("[data-part]").forEach(function (c) { o[c.dataset.part] = c.checked; });
-    try { localStorage.setItem("analisador.pdfParts", JSON.stringify(o)); } catch (err) {}
-    go.disabled = true;
-    try { download(new Blob([await buildPdf(o)], { type: "application/pdf" }), "analise-" + slug(state.congregation) + "-" + today() + ".pdf"); $("sheet").close(); }
-    catch (err) { say("Não foi possível gerar o PDF. Tente de novo."); }
-    finally { go.disabled = false; }
-  });
-
-  // ---------- PDF por grupo / pioneiros (uma página por área, sem nome da ferramenta) ----------
-  function totalsSecs(id) { return A.TOTAL_SECTIONS.filter(function (s) { return id === "rp" ? s.key === "rp" : s.key !== "rp"; }); }
-  async function buildAreaPdf(ids, withNotes, withNoStudies) {
-    var doc = await PDFLib.PDFDocument.create();
-    var font = await doc.embedFont(PDFLib.StandardFonts.Helvetica), bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
-    var W = 595.28, H = 841.89, M = 40, page, y, cur = "";
-    var grey = PDFLib.rgb(0.42, 0.42, 0.45), ink = PDFLib.rgb(0.1, 0.1, 0.12), line = PDFLib.rgb(0.86, 0.86, 0.89);
-    var accent = PDFLib.rgb(0.16, 0.36, 0.62), soft = PDFLib.rgb(0.95, 0.96, 0.98), white = PDFLib.rgb(1, 1, 1);
-    var labels = [];
-    function fit(t, f, z, w) { t = pdfSafe(t); while (t.length > 1 && f.widthOfTextAtSize(t, z) > w) t = t.slice(0, -1); return t; }
-    function wrap(t, f, z, w) {
-      var out = [];
-      pdfSafe(t).split("\n").forEach(function (para) { var c = ""; para.split(/\s+/).forEach(function (wd) { var x = c ? c + " " + wd : wd; if (f.widthOfTextAtSize(x, z) <= w) c = x; else { if (c) out.push(c); c = fit(wd, f, z, w); } }); out.push(c); });
-      return out;
-    }
-    function header(title, cont) {
-      page = doc.addPage([W, H]); labels.push(cur);
-      page.drawRectangle({ x: 0, y: H - 78, width: W, height: 78, color: accent });
-      page.drawText(fit(state.congregation || "Congregação", bold, 16, W - 2 * M), { x: M, y: H - 34, size: 16, font: bold, color: white });
-      page.drawText(fit("Resumo — " + title + (cont ? " (continuação)" : "") + (periodLabel() ? " · Período: " + periodLabel() : ""), font, 10.5, W - 2 * M), { x: M, y: H - 56, size: 10.5, font: font, color: white });
-      y = H - 100;
-    }
-    function need(h, title) { if (y - h < M + 20) header(title, true); }
-    function sec(t, title) { need(30, title); page.drawText(pdfSafe(t.toUpperCase()), { x: M, y: y - 11, size: 10, font: bold, color: accent }); y -= 20; }
-    ids.forEach(function (id) {
-      var title = areaName(id); cur = title; header(title);
-      var r = analysis(id), tiles = A.exportTiles(id === "rp" ? A.RP_TILES : A.TILES, { apptNoStudies: withNoStudies });
-      sec("Resumo", title);
-      var cols = 4, gap = 8, tw = (W - 2 * M - gap * (cols - 1)) / cols, th = 50;
-      tiles.forEach(function (t, i) {
-        var cx = i % cols; if (cx === 0) { if (i) y -= th + gap; need(th, title); }
-        var x = M + cx * (tw + gap);
-        page.drawRectangle({ x: x, y: y - th, width: tw, height: th, color: soft, borderColor: line, borderWidth: 0.6 });
-        page.drawText(String(r.counts[t.key]), { x: x + 8, y: y - 20, size: 15, font: bold, color: ink });
-        wrap(t.label, font, 8, tw - 14).slice(0, 2).forEach(function (l, k) { page.drawText(l, { x: x + 8, y: y - 32 - k * 9, size: 8, font: font, color: grey }); });
-      });
-      y -= th + 18;
-      var tt = A.monthlyTotals(view, { from: state.period.from, to: state.period.to, area: id });
-      if (tt.months.length) {
-        sec("Totais mensais", title);
-        for (var a = 0; a < tt.months.length; a += 6) {
-          var ms = tt.months.slice(a, a + 6), last = a + 6 >= tt.months.length, lw = 160, nc = ms.length + (last ? 1 : 0), cw = (W - 2 * M - lw) / nc;
-          need(40, title);
-          page.drawRectangle({ x: M, y: y - 18, width: W - 2 * M, height: 18, color: accent });
-          ms.forEach(function (k, j) { page.drawText(pdfSafe(A.label(k)), { x: M + lw + j * cw + 4, y: y - 12.5, size: 8.5, font: bold, color: white }); });
-          if (last) page.drawText("Total", { x: M + lw + ms.length * cw + 4, y: y - 12.5, size: 8.5, font: bold, color: white });
-          y -= 20;
-          totalsSecs(id).forEach(function (s) {
-            need(16, title); page.drawText(pdfSafe(s.label), { x: M + 4, y: y - 10, size: 9, font: bold, color: accent }); y -= 15;
-            s.rows.forEach(function (rw, n) {
-              need(16, title);
-              if (n % 2 === 0) page.drawRectangle({ x: M, y: y - 12, width: W - 2 * M, height: 15, color: soft });
-              page.drawText(fit(rw[1], font, 9, lw - 14), { x: M + 12, y: y - 9, size: 9, font: font, color: ink });
-              ms.forEach(function (k, j) { page.drawText(String(Math.round(tt.rows[k][rw[0]] * 10) / 10), { x: M + lw + j * cw + 4, y: y - 9, size: 9, font: font, color: ink }); });
-              var tv = A.totalOf(tt, rw[0]); if (last && tv !== "") { page.drawText(String(tv), { x: M + lw + ms.length * cw + 4, y: y - 9, size: 9, font: bold, color: ink }); }
-              y -= 15;
-            });
-          });
-          y -= 12;
-        }
-      }
-      var note = (noteOf(id) || "").trim();
-      if (withNotes && note) {
-        sec("Anotações", title);
-        wrap(note, font, 10, W - 2 * M - 16).forEach(function (l) { need(14, title); page.drawText(l, { x: M + 8, y: y - 10, size: 10, font: font, color: ink }); y -= 14; });
-      }
-    });
-    var pages = doc.getPages();
-    pages.forEach(function (pg, k) {
-      pg.drawLine({ start: { x: M, y: 30 }, end: { x: W - M, y: 30 }, thickness: 0.5, color: line });
-      pg.drawText(fit((state.congregation ? state.congregation + " · " : "") + labels[k], font, 8, 380), { x: M, y: 18, size: 8, font: font, color: grey });
-      pg.drawText("Página " + (k + 1) + " de " + pages.length, { x: W - M - 70, y: 18, size: 8, font: font, color: grey });
-    });
-    return doc.save();
-  }
-  function openAreaPdf(id) {
-    if (!state.cards.length) { say("Adicione cartões antes de gerar o PDF."); return; }
-    lastList = null;
-    var multi = id === "all", body;
-    if (multi) {
-      $("sheetTitle").textContent = "PDF dos grupos";
-      body = '<p class="muted small">Cada item sai em uma página separada, no mesmo arquivo.</p>' +
-        areas().filter(function (a) { return a.id !== "in"; }).map(function (a) { return '<label class="chk"><input type="checkbox" data-apdf="' + esc(a.id) + '" checked> ' + esc(a.name) + "</label>"; }).join("");
-    } else {
-      $("sheetTitle").textContent = "PDF — " + areaName(id);
-      body = '<p class="muted small">Resumo e totais mensais ' + (id === "rp" ? "dos pioneiros regulares." : "deste grupo.") + '</p><input type="hidden" data-apdf="' + esc(id) + '">';
-    }
-    $("sheetBody").innerHTML = body + '<label class="chk"><input type="checkbox" data-apnotes checked> Incluir anotações</label>' +
-      '<label class="chk"><input type="checkbox" data-apnostudies' + (pdfPrefs().apptNoStudies ? " checked" : "") + '> Incluir card Anciãos e servos sem estudos</label>' +
-      '<div class="sheetbtns"><button class="ghost" data-pdfcancel>Cancelar</button><button class="primary" data-apgo>⬇ Gerar PDF</button></div>';
-    showSheet();
-  }
+  // ---------- PDFs, arquivo da Pauta e envio sem fio: cada parte fica no seu arquivo (pdf-export.js, pauta-export.js, drop.js) ----------
+  // "host" entrega só leitura do que já foi calculado; state, view e INFO são lidos na hora, porque mudam ao abrir outra análise.
+  var host = { $: $, esc: esc, say: say, showSheet: showSheet, sheetOpen: sheetOpen, download: download, slug: slug, today: today, clearList: function () { lastList = null; },
+    analysis: analysis, periodLabel: periodLabel, areas: areas, areaName: areaName, noteOf: noteOf, rpYear: rpYear, hrs: hrs, num1: num1, dash: dash, recKey: recKey,
+    desigData: desigData, hasTotals: hasTotals, hasS1: hasS1, checkNow: checkNow, checkMark: checkMark, progressVisits: progressVisits, pFmt: pFmt, pPct: pPct, stepTrend: stepTrend,
+    ST: ST, IN_TILES: IN_TILES, DESIG_NAMES: DESIG_NAMES, P_ICON: P_ICON, P_LEGEND: P_LEGEND, dropPayload: dropPayload, openReceived: openReceived };
+  Object.defineProperty(host, "state", { get: function () { return state; } });
+  Object.defineProperty(host, "view", { get: function () { return view; } });
+  Object.defineProperty(host, "INFO", { get: function () { return INFO; } });
+  var pautaExport = window.AnalisadorPauta(host).pautaExport;
+  window.AnalisadorPdf(host);
   // ---------- arquivo para o Circuit Manager (mesmo formato do Conversor S-21 + grupos de campo) ----------
   var CONG_KEY = "s21.cong";
   function openCircuit() {
@@ -2405,141 +2065,24 @@
     download(JSON.stringify(S.toCircuit(state.cards, { name: c.name, number: c.number, country: c.country, today: new Date(), groupOf: groupOf })), "hourglass-export.json", "application/json;charset=utf-8");
     $("sheet").close(); say("Arquivo do Circuit Manager gerado.");
   });
-  $("areaPdf").addEventListener("click", function () { openAreaPdf(state.active); });
-  $("groupsPdf").addEventListener("click", function () { openAreaPdf("all"); });
   $("pautaFile").addEventListener("click", function () {
     if (!state.cards.length) { say("Adicione cartões antes de enviar para a Pauta."); return; }
     download(JSON.stringify(pautaExport()), "pauta-" + slug(state.congregation) + "-" + today() + ".visitasc", "application/json");
     say("Arquivo gerado. No Visita SC, abra a Pauta › Preparar › Importar do Analisador.");
   });
-  $("sheetBody").addEventListener("click", async function (e) {
-    var go = e.target.closest("[data-apgo]"); if (!go) return;
-    var ids = []; $("sheetBody").querySelectorAll("[data-apdf]").forEach(function (c) { if (c.type === "hidden" || c.checked) ids.push(c.dataset.apdf); });
-    if (!ids.length) { say("Marque pelo menos um grupo."); return; }
-    var notes = $("sheetBody").querySelector("[data-apnotes]").checked;
-    var noStudies = $("sheetBody").querySelector("[data-apnostudies]").checked;
-    var prefs = pdfPrefs(); prefs.apptNoStudies = noStudies;
-    try { localStorage.setItem("analisador.pdfParts", JSON.stringify(prefs)); } catch (err) { console.warn("[Analisador] Preferências de PDF não salvas:", err); }
-    go.disabled = true;
-    try { download(new Blob([await buildAreaPdf(ids, notes, noStudies)], { type: "application/pdf" }), "resumo-" + slug(ids.length === 1 ? areaName(ids[0]) : "grupos") + "-" + slug(state.congregation) + "-" + today() + ".pdf"); $("sheet").close(); }
-    catch (err) { say("Não foi possível gerar o PDF. Tente de novo."); }
-    finally { go.disabled = false; }
-  });
 
   // ---------- Ponte Rápida (enviar/receber sem fio) — mesmo formato de src/lib/transfer-drop.ts ----------
-  var DROP_IT = 200000, dropTimer = null;
-  function b64(u8) { var s = ""; for (var i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
-  function unb64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
-  function dropCode(raw) { var m = String(raw || "").match(/(\d{3})\D?(\d{3})(?!.*\d{3}\D?\d{3})/); return m ? m[1] + m[2] : null; }
-  async function dropLookup(code) { var h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("visitasc-drop|" + code))); return Array.from(h, function (b) { return b.toString(16).padStart(2, "0"); }).join(""); }
-  async function dropKey(code, salt) { var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"]); return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: DROP_IT, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]); }
+  var Drop = window.AnalisadorDrop(host);
   function dropPayload(kind) { return kind === "visitasc" ? JSON.stringify(pautaExport()) : JSON.stringify(Object.assign(snapshot(), { savedAt: new Date().toISOString() })); }
-  async function sendDrop(kind) {
-    var text = dropPayload(kind);
-    for (var tries = 0; tries < 3; tries++) {
-      var n = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000, code = String(n).padStart(6, "0");
-      var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-      var ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, await dropKey(code, salt), new TextEncoder().encode(text)));
-      var r = await fetch("/api/public/drop", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lookup: await dropLookup(code), kind: kind, salt: b64(salt), iv: b64(iv), data: b64(ct) }) });
-      if (r.status === 409) continue;
-      if (r.status === 413) throw new Error("A análise é grande demais para enviar sem fio. Use o arquivo.");
-      if (r.status === 429) throw new Error("Muitos envios seguidos. Aguarde um pouco.");
-      if (!r.ok) throw new Error("Não foi possível enviar agora.");
-      return code;
-    }
-    throw new Error("Não foi possível gerar um código. Tente de novo.");
-  }
-  async function receiveDrop(raw) {
-    var code = dropCode(raw); if (!code) throw new Error("Digite os 6 números do código.");
-    var r; try { r = await fetch("/api/public/drop?l=" + (await dropLookup(code)), { cache: "no-store" }); } catch (e) { throw new Error("Sem conexão. A Ponte Rápida precisa de internet; use o arquivo."); }
-    if (r.status === 429) throw new Error("Muitas tentativas erradas. Aguarde 10 minutos.");
-    if (r.status === 404) throw new Error("Código não encontrado ou expirado. Gere um novo.");
-    if (!r.ok) throw new Error("Não foi possível receber agora.");
-    var box = await r.json();
-    try { var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(box.iv) }, await dropKey(code, unb64(box.salt)), unb64(box.data)); return { kind: box.kind, text: new TextDecoder().decode(pt) }; }
-    catch (e) { throw new Error("O pacote recebido está danificado."); }
-  }
-  function sheetOpen(title, html) { clearInterval(dropTimer); $("sheetTitle").textContent = title; $("sheetBody").innerHTML = html; showSheet(); }
+  function sheetOpen(title, html) { Drop.stopTimer(); $("sheetTitle").textContent = title; $("sheetBody").innerHTML = html; showSheet(); }
   // O "close" do <dialog> chega atrasado: se a janela já reabriu para a etapa seguinte, a etapa nova não pode ser cancelada por ele.
-  $("sheet").addEventListener("close", function () { if ($("sheet").open) return; clearInterval(dropTimer); dropStopCam(); finishClosedLink(); cancelStaged(); });
-  function openDropSend(kind) {
-    if (!state.cards.length) { say("Adicione cartões antes de enviar."); return; }
-    sheetOpen(kind === "analise" ? "📡 Enviar cópia sem fio" : "📡 Enviar sem fio", '<p class="muted small">O pacote é criptografado neste aparelho; o servidor não consegue ler. Vale 10 minutos e uma única leitura.</p>' +
-      (kind ? "" : '<div class="sheetlist"><button class="mitem" type="button" data-dropk="visitasc">Para a Pauta (Visita SC)<small>Seções e recomendações escolhidas em “Enviar para a Pauta”</small></button>' +
-      '<button class="mitem" type="button" data-dropk="analise">Análise completa<small>Abrir no Analisador de outro aparelho</small></button></div>'));
-    if (kind) startDropSend(kind);
+  $("sheet").addEventListener("close", function () { if ($("sheet").open) return; Drop.stop(); finishClosedLink(); cancelStaged(); });
+  /** Abre a análise que chegou sem fio (drop.js já conferiu e decifrou o pacote). */
+  function openReceived(d) {
+    var apply = function () { try { protect("análise recebida"); loadData(d); dirty = false; render(); $("sheet").close(); say("Análise recebida."); } catch (err) { $("dropErr").textContent = "O conteúdo recebido não é uma análise válida."; } };
+    if (dirty && !noData()) { $("sheet").close(); askConfirm("Abrir a análise recebida? O que não foi salvo nesta será perdido.", function () { protect("análise recebida"); loadData(d); dirty = false; render(); say("Análise recebida."); }, "Abrir recebida"); }
+    else apply();
   }
-  $("dropOut").addEventListener("click", function () { openDropSend(); });
-  $("backupDropOut").addEventListener("click", function () { openDropSend("analise"); });
-  $("sheetBody").addEventListener("click", async function (e) {
-    var b = e.target.closest("[data-dropk]"); if (!b) return;
-    await startDropSend(b.dataset.dropk);
-  });
-  async function startDropSend(kind) {
-    $("sheetBody").innerHTML = '<p class="muted">Criptografando e enviando…</p>';
-    try {
-      var code = await sendDrop(kind), shown = code.slice(0, 3) + " " + code.slice(3);
-      var url = kind === "visitasc" ? "https://visitasc.com.br/pauta-ancioes?receber=" + code : location.origin + "/ferramentas/Analisador/?receber=" + code;
-      var svg = await window.QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
-      var end = Date.now() + 600000;
-      $("sheetBody").innerHTML = '<div class="dropbox"><div class="dropqr">' + svg + '</div><p class="muted small">ou digite no ' + (kind === "visitasc" ? "Visita SC (Pauta › Preparar › Importar do Analisador)" : "Analisador (Nova análise › Receber sem fio)") + ':</p>' +
-        '<p class="dropcode">' + shown + '</p><p class="muted small" id="dropLeft"></p></div>';
-      var tick = function () { var s = Math.max(0, Math.round((end - Date.now()) / 1000)); var el = $("dropLeft"); if (!el) return clearInterval(dropTimer); el.textContent = s ? "Válido por " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + " · uma única leitura" : "Expirado. Feche e gere outro."; if (!s) clearInterval(dropTimer); };
-      tick(); dropTimer = setInterval(tick, 1000);
-    } catch (err) { $("sheetBody").innerHTML = '<p class="muted">' + esc(err.message || "Não foi possível enviar.") + '</p>'; }
-  }
-  $("shareOut").addEventListener("click", function () {
-    if (!state.cards.length) { say("Adicione cartões antes de compartilhar."); return; }
-    sheetOpen("📲 Compartilhar neste aparelho", '<div class="sheetlist"><button class="mitem" type="button" data-sharek="visitasc">Para a Pauta (Visita SC)<small>Arquivo .visitasc</small></button><button class="mitem" type="button" data-sharek="analise">Análise completa<small>Arquivo .json</small></button></div>');
-  });
-  $("sheetBody").addEventListener("click", async function (e) {
-    var b = e.target.closest("[data-sharek]"); if (!b) return;
-    var kind = b.dataset.sharek, name = (kind === "visitasc" ? "pauta-" : "analise-") + slug(state.congregation) + "-" + today() + (kind === "visitasc" ? ".visitasc" : ".json");
-    var file = new File([dropPayload(kind)], name, { type: "application/json" });
-    try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); $("sheet").close(); return; }
-    } catch (err) { if (err && err.name === "AbortError") return; }
-    download(file, name, "application/json"); $("sheet").close(); say("Este aparelho não tem o menu de compartilhar; o arquivo foi baixado.");
-  });
-  var camStream = null, camStop = false;
-  function dropStopCam() { camStop = true; if (camStream) camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; }
-  function openReceive(pre) {
-    var canScan = "BarcodeDetector" in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
-    sheetOpen("📡 Receber sem fio", '<p class="muted small">No outro aparelho: Back-up › Enviar cópia sem fio. Precisa de internet.</p>' +
-      '<video id="dropCam" playsinline muted hidden class="dropcam"></video>' +
-      '<div class="droprow"><input id="dropInCode" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" aria-label="Código de 6 números" value="' + esc(pre || "") + '"><button class="btn" id="dropGo" type="button">Receber</button></div>' +
-      (canScan ? '<button class="btn ghost" id="dropScan" type="button">📷 Ler QR Code</button>' : "") + '<p class="muted small" id="dropErr" role="alert"></p>');
-  }
-  async function doReceive(raw) {
-    var go = $("dropGo"); if (go) go.disabled = true; $("dropErr").textContent = "Recebendo…";
-    try {
-      var r = await receiveDrop(raw);
-      if (r.kind !== "analise") throw new Error("Este código é para a Pauta do Visita SC, não para o Analisador.");
-      var d = JSON.parse(r.text);
-      var apply = function () { try { protect("análise recebida"); loadData(d); dirty = false; render(); $("sheet").close(); say("Análise recebida."); } catch (err) { $("dropErr").textContent = "O conteúdo recebido não é uma análise válida."; } };
-      if (dirty && !noData()) { $("sheet").close(); askConfirm("Abrir a análise recebida? O que não foi salvo nesta será perdido.", function () { protect("análise recebida"); loadData(d); dirty = false; render(); say("Análise recebida."); }, "Abrir recebida"); }
-      else apply();
-    } catch (err) { if ($("dropErr")) $("dropErr").textContent = err.message || "Não foi possível receber."; }
-    finally { if (go) go.disabled = false; }
-  }
-  $("dropIn").addEventListener("click", function () { openReceive(""); });
-  $("sheetBody").addEventListener("click", async function (e) {
-    if (e.target.closest("#dropGo")) { doReceive($("dropInCode").value); return; }
-    if (!e.target.closest("#dropScan")) return;
-    var v = $("dropCam"); if (!v.hidden) { dropStopCam(); v.hidden = true; return; }
-    try {
-      camStop = false; camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-      v.srcObject = camStream; v.hidden = false; await v.play();
-      var det = new window.BarcodeDetector({ formats: ["qr_code"] });
-      while (!camStop) {
-        var f = await det.detect(v).catch(function () { return []; });
-        var c = f.map(function (x) { return dropCode(x.rawValue); }).filter(Boolean)[0];
-        if (c) { dropStopCam(); v.hidden = true; $("dropInCode").value = c; doReceive(c); return; }
-        await new Promise(function (res) { setTimeout(res, 250); });
-      }
-    } catch (err) { dropStopCam(); v.hidden = true; $("dropErr").textContent = "Não foi possível usar a câmera. Digite o código."; }
-  });
-  (function () { var m = /[?&]receber=(\d{6})/.exec(location.search); if (m) setTimeout(function () { openReceive(m[1]); }, 300); })();
 
   // ---------- topo fixo e menus ----------
   function openMenu(id) { var d = $(id); if (d.open) return; if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }

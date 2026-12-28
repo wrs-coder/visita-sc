@@ -130,3 +130,8 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 ### Analisador — consideração especial e cartão compacto (26/12/2026)
 - Consideração especial é por ano de serviço e só para pioneiros regulares: o ano marcado sai de “Abaixo da média” e “Não completaram 600 h no ano anterior”, sem alterar horas, relatórios ou totais; o outro ano mantém sua própria avaliação. A marca vai no Back-up e é preservada ao reimportar o mesmo ano.
 - Cartão S-21: Contínua/Por página no topo; período e anos acessíveis sem fechar o cartão. Notas “Para os anciãos” usam a mesma anotação do grupo com o nome da pessoa; “Pessoal” usa o roteiro privado (fora da Pauta). Confirmar situação é recolhível no cartão; Consideração especial fica abaixo da recomendação, sempre identificando o ano. Dados e troca de PDF ficam na gaveta lateral.
+
+### Analisador — partes separadas e Totais mensais iguais (28/12/2026)
+- PDFs (`pdf-export.js`), arquivo da Pauta (`pauta-export.js`) e envio sem fio/compartilhar (`drop.js`) ficam em arquivos próprios, carregados antes do `app.js`. Todo arquivo novo entra junto na página, na lista do modo sem internet (`sw.js`) e no número da versão.
+- "Totais mensais" usa uma só regra na tela, nos PDFs e no arquivo da Pauta: Geral mostra todas as seções (inclusive Pioneiros regulares), grupo não mostra Pioneiros regulares, e a aba Pioneiros mostra só a deles.
+- A opção "Incluir card Anciãos e servos sem estudos" vale só para os PDFs. O arquivo da Pauta leva sempre esse card; o superintendente escolhe o que usar ao importar no Visita SC.
