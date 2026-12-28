@@ -1,30 +1,30 @@
 // Analisador — modo sem internet próprio (escopo só /ferramentas/Analisador/).
 // Independente do public/sw.js do app VisitaSC. Página: rede primeiro; arquivos: versão exata guardada, senão rede.
-const BUILD = 55;
+const BUILD = 56;
 const CACHE = "analisador-v" + BUILD;
 const PAGE = "/ferramentas/Analisador/";
 // Endereços exatamente como a página os pede. Arquivo com "?v=" muda de endereço a cada versão.
 const FILES = [
   PAGE,
-  "/ferramentas/S21_Export/style.css?v=55",
-  "/ferramentas/Analisador/style.css?v=55",
+  "/ferramentas/S21_Export/style.css?v=56",
+  "/ferramentas/Analisador/style.css?v=56",
   "/ferramentas/S21_Export/document-review.css?v=7",
   "/ferramentas/S21_Export/pdf-lib.min.js",
-  "/ferramentas/S21_Export/converter.js?v=55",
-  "/ferramentas/Analisador/qrcode.min.js?v=55",
-  "/ferramentas/Analisador/analyzer.js?v=55",
+  "/ferramentas/S21_Export/converter.js?v=56",
+  "/ferramentas/Analisador/qrcode.min.js?v=56",
+  "/ferramentas/Analisador/analyzer.js?v=56",
   "/ferramentas/S21_Export/document-reader.js?v=8",
   "/ferramentas/S21_Export/document-review.js?v=7",
-  "/ferramentas/Analisador/excel-special-reader.js?v=55",
-  "/ferramentas/Analisador/s1-reader.js?v=55",
-  "/ferramentas/Analisador/a2-reader.js?v=55",
-  "/ferramentas/Analisador/pdf-export.js?v=55",
-  "/ferramentas/Analisador/pauta-export.js?v=55",
-  "/ferramentas/Analisador/drop.js?v=55",
-  "/ferramentas/Analisador/progress.js?v=55",
-  "/ferramentas/Analisador/docs.js?v=55",
-  "/ferramentas/Analisador/import.js?v=55",
-  "/ferramentas/Analisador/app.js?v=55",
+  "/ferramentas/Analisador/excel-special-reader.js?v=56",
+  "/ferramentas/Analisador/s1-reader.js?v=56",
+  "/ferramentas/Analisador/a2-reader.js?v=56",
+  "/ferramentas/Analisador/pdf-export.js?v=56",
+  "/ferramentas/Analisador/pauta-export.js?v=56",
+  "/ferramentas/Analisador/drop.js?v=56",
+  "/ferramentas/Analisador/progress.js?v=56",
+  "/ferramentas/Analisador/docs.js?v=56",
+  "/ferramentas/Analisador/import.js?v=56",
+  "/ferramentas/Analisador/app.js?v=56",
   "/ferramentas/S21_Export/vendor/pdf.min.mjs",
   "/ferramentas/S21_Export/vendor/pdf.worker.min.mjs",
   "/ferramentas/S21_Export/vendor/jszip.min.js",

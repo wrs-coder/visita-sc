@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 55;
+  window.ANALISADOR_BUILD = 56;
   var A = window.Analisador, S = window.S21;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });
@@ -544,7 +544,7 @@
     if (byKey.studies) { var ns = A.apptSub(lists.apptNoStudies || []); hints.studies = ns ? "Sem estudos: " + ns : ""; }
     if (scope !== "in") {
       if (scope === "all") { var rs = rpSum(); byKey.rpAll = { key: "rpAll", label: "Pioneiros regulares", list: true }; cnt.rpAll = rs.count; hints.rpAll = rs.sub; lists.rpAll = rs.list; }
-      byKey.inactive = { key: "inactive", label: "Inativos", list: true }; cnt.inactive = inactiveList(scope).length; lists.inactive = inactiveList(scope);
+      if (scope !== "rp") { byKey.inactive = { key: "inactive", label: "Inativos", list: true }; cnt.inactive = inactiveList(scope).length; lists.inactive = inactiveList(scope); }
     }
     return { r: r, tiles: tiles, byKey: byKey, cnt: cnt, hints: hints, lists: lists };
   }

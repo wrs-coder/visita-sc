@@ -51,7 +51,7 @@ function summaryFor(host: Record<string, unknown>, scope: string, forPauta: bool
     }
     const info = host["INFO"] as Record<string, { inactive?: boolean; reason?: string }>;
     const inactive = cards.filter((p) => info[p.id]?.inactive).map((p) => ({ id: p.id, name: p.id, area: p.area, detail: info[p.id]?.reason ?? "" }));
-    byKey["inactive"] = { key: "inactive", label: "Inativos", list: true }; cnt["inactive"] = inactive.length; lists["inactive"] = inactive;
+    if (scope !== "rp") { byKey["inactive"] = { key: "inactive", label: "Inativos", list: true }; cnt["inactive"] = inactive.length; lists["inactive"] = inactive; }
   }
   const tile = (key: string) => ({ key, label: byKey[key]!.label, value: String(cnt[key] ?? 0), hint: hints[key] ?? "", tap: true, list: lists[key] ?? [] });
   const used: Record<string, number> = { apptAux: 1, apptNoStudies: 1, rpAll: 1, inactive: 1 };

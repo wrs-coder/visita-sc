@@ -159,3 +159,7 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - Quem a regra dos 6 meses marca como inativo fica só no cartão e na aba Inativos: no resumo Geral não entra em Irregulares, Batizados, Não batizados nem nos demais cartões, igual aos grupos de campo e ao Progresso. Vale para qualquer origem dos cartões.
 - Nos Totais mensais (tela, PDF e Pauta) a linha Irregulares não conta inativos; os meses em que a pessoa relatou continuam somando normalmente.
 - Com "Não está inativo" a pessoa volta a contar em tudo. Versão do Analisador: 55.
+
+### Analisador — resumo dos pioneiros regulares e texto dos batizados (28/12/2026, versão 56)
+- O resumo "Pioneiros regulares" não mostra os cartões **Irregulares** nem **Inativos**, na tela, no PDF e no arquivo da Pauta (uma única lista: `RP_TILES`).
+- O cartão de batizados chama-se **"Publicadores batizados Ativos"** na tela, no PDF e na Pauta. Nenhum cálculo mudou.
