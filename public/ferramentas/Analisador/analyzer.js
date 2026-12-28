@@ -391,29 +391,69 @@
   /** Circuit Manager / Hourglass (hourglass-export.json) → { file, groups: [{ key, name, rp, cards }] } */
   function fromCircuitJson(d, file) {
     if (!d || !Array.isArray(d.publishers) || !Array.isArray(d.reports)) throw new Error("formato");
-    var byUser = {};
+    // Regras só deste arquivo: 0 minuto e sem estudos = não pregou; a marca do mês (Regular/Especial) só vale como pioneiro regular
+    // com a situação de pioneiro no cadastro ou em 3+ meses seguidos; marca solta vira P.A. com aviso.
+    var byUser = {}, first = "", last = "";
     d.reports.forEach(function (r) {
       var u = r.user && r.user.id; if (u == null || !r.year || !r.month) return;
-      var k = ym(r.year, r.month), hrs = r.minutes != null ? Math.round(r.minutes / 6) / 10 : Number(r.minutes_as_hours) || 0;
-      (byUser[u] = byUser[u] || {})[k] = { hours: hrs, studies: Number(r.studies) || 0, aux: r.pioneer === "Auxiliary", rp: r.pioneer === "Regular", remark: String(r.remarks || "").trim(), any: true };
+      var k = ym(r.year, r.month), hrs = r.minutes != null ? Math.round(r.minutes / 6) / 10 : Number(r.minutes_as_hours) || 0, st = Number(r.studies) || 0;
+      var raw = r.minutes != null ? Number(r.minutes) || 0 : hrs;
+      (byUser[u] = byUser[u] || {})[k] = { hours: hrs, studies: st, aux: r.pioneer === "Auxiliary", mark: r.pioneer === "Regular" || r.pioneer === "Special", rp: false, remark: String(r.remarks || "").trim(), any: raw > 0 || st > 0 };
+      if (!first || k < first) first = k; if (k > last) last = k;
     });
     var fsg = Array.isArray(d.fsGroups) ? d.fsGroups : [], gname = {};
     fsg.forEach(function (g, i) { gname[g.id] = String(g.name || "").trim() || "Grupo " + (i + 1); });
-    var out = [], byKey = {};
+    var out = [], byKey = {}, issues = [], all = [], n = 0;
+    var lastY = last ? yearOfMonth(last) : null, blankYears = lastY ? (yearOfMonth(first) < lastY ? [lastY - 1, lastY] : [lastY]) : [];
     d.publishers.forEach(function (pb) {
-      var recs = byUser[pb.id]; if (!recs) return;
+      var recs = byUser[pb.id], isPub = /Publisher|Pioneer|FieldMissionary/.test(pb.status || "");
+      if (!recs && !(isPub && blankYears.length)) return;
       var rpStatus = /Regular Pioneer|FieldMissionary|Special Pioneer/.test(pb.status || "");
       var info = Object.assign(nameParts([pb.firstname, pb.middlename].filter(Boolean).join(" "), pb.lastname), {
         file: file, sex: pb.sex === "Female" ? "Female" : pb.sex === "Male" ? "Male" : "", birth: iso(pb.birth), baptism: iso(pb.baptism),
-        appt: pb.appt === "Elder" ? "Elder" : pb.appt === "MS" ? "MS" : "", rp: rpStatus, special: pb.status === "FieldMissionary" ? "fm" : pb.status === "Special Pioneer" ? "sp" : "" });
-      var cards = cardsFrom(info, recs);
-      var rp = cards.some(function (c) { return c.status === "Regular Pioneer"; });
+        appt: pb.appt === "Elder" ? "Elder" : pb.appt === "MS" ? "MS" : "", rp: false, special: pb.status === "FieldMissionary" ? "fm" : pb.status === "Special Pioneer" ? "sp" : "" });
+      var who = fullName(info), cards;
+      if (recs) {
+        var keys = Object.keys(recs).sort(), rpYear = {}, loose = [];
+        keys.forEach(function (k) {
+          if (!recs[k].mark) return;
+          var run = 1, a, b;
+          for (a = addMonths(k, -1); recs[a] && recs[a].mark; a = addMonths(a, -1)) run++;
+          for (b = addMonths(k, 1); recs[b] && recs[b].mark; b = addMonths(b, 1)) run++;
+          if (run >= 3) rpYear[yearOfMonth(k)] = true;
+        });
+        keys.forEach(function (k) {
+          var r = recs[k];
+          if (rpStatus || rpYear[yearOfMonth(k)]) { r.rp = true; return; }
+          if (r.mark && r.any) { r.aux = true; loose.push(k); }
+        });
+        if (loose.length) issues.push({ note: true, name: who, why: "Mês marcado “Regular” no Hourglass contado como pioneiro auxiliar: " + loose.slice(0, 6).map(label).join(", ") + (loose.length > 6 ? "…" : "") + ". Confira a marcação." });
+        cards = cardsFrom(info, recs);
+      } else {
+        cards = blankYears.map(function (y) { return blankCard(Object.assign({}, info, { status: rpStatus ? "Regular Pioneer" : info.baptism ? "Baptized Publisher" : "Unbaptized Publisher" }), y); });
+        issues.push({ note: true, name: who, why: "Sem nenhum relatório no arquivo: entrou com cartão em branco e aparece como inativo. Confira no Hourglass." });
+      }
+      n++; all = all.concat(cards);
       var name = pb.group_id != null ? (gname[pb.group_id] || "Grupo " + pb.group_id) : null;
-      var key = rp ? "rp" : name === null ? "" : normName(name);
-      if (!byKey[key]) { byKey[key] = { key: key, name: rp ? "Pioneiros regulares" : name, rp: rp, cards: [] }; out.push(byKey[key]); }
-      byKey[key].cards = byKey[key].cards.concat(cards);
+      // Cada cartão vai para a pasta do seu ano: quem deixou de ser pioneiro volta ao grupo pelo cartão mais recente.
+      cards.forEach(function (c) {
+        var rp = c.status === "Regular Pioneer", key = rp ? "rp" : name === null ? "" : normName(name);
+        if (!byKey[key]) { byKey[key] = { key: key, name: rp ? "Pioneiros regulares" : name, rp: rp, cards: [] }; out.push(byKey[key]); }
+        byKey[key].cards.push(c);
+      });
     });
-    return { file: file, people: d.publishers.filter(function (pb) { return byUser[pb.id]; }).length, groups: out, s88: circuitAttendance(d), totals: circuitTotals(d) };
+    return { file: file, people: n, groups: out, s88: circuitAttendance(d), totals: first ? reportTotals(all, first, last) : circuitTotals(d), issues: issues };
+  }
+  /** Totais do .json pelo mês trabalhado, somados dos próprios relatórios (o bloco do arquivo soma pelo mês em que foi lançado). */
+  function reportTotals(cards, from, to) {
+    var out = { pub: {}, aux: {}, rp: {} }, tt = monthlyTotals(cards, { from: from, to: to }), r1 = function (v) { return Math.round(v * 10) / 10; };
+    tt.months.forEach(function (k) {
+      var t = tt.rows[k];
+      if (t.pubReported) out.pub[k] = { count: t.pubReported, studies: t.pubStudies, hours: null };
+      if (t.auxReported) out.aux[k] = { count: t.auxReported, studies: t.auxStudies, hours: r1(t.auxHours) };
+      if (t.rpReported) out.rp[k] = { count: t.rpReported, studies: t.rpStudies, hours: r1(t.rpHours) };
+    });
+    return out;
   }
   function ymOf(x) { var m = /^(\d{4})-(\d{1,2})/.exec(String((x && x.month) || "")); if (m) return ym(+m[1], +m[2]); return x && x.year && x.month ? ym(+x.year, +x.month) : ""; }
   /** Assistência do .json (Hourglass / Circuit Manager) → mesmo formato do S-88. Meses zerados são ignorados; grupos de assistência do mesmo mês somam. */
@@ -431,7 +471,7 @@
     });
     return out;
   }
-  /** Totais mensais do .json → mesmo formato dos S-21 de totais. Mês sem ninguém relatando é ignorado. */
+  /** Totais mensais prontos do .json (reserva, só quando o arquivo não traz relatórios individuais). Mês sem ninguém relatando é ignorado. */
   function circuitTotals(d) {
     var out = { pub: {}, aux: {}, rp: {} };
     (d && Array.isArray(d.monthlyTotals) ? d.monthlyTotals : []).forEach(function (x) {
@@ -1154,7 +1194,7 @@
   }
   var api = { searchPeople: searchPeople, reviewKey: reviewKey, reviewSig: reviewSig, isReviewed: isReviewed, backupDue: backupDue, alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, inPeriod: inPeriod, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, suggestVisits: suggestVisits, checkVisitPeriod: checkVisitPeriod, missingMonths: missingMonths, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
   api.specialConsideration = specialConsideration; api.outOfTotals = outOfTotals; api.isDoc = isDoc; api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
-  api.BUILD = 52; api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
+  api.BUILD = 53; api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
   api.countFromObs = countFromObs; api.obsPending = obsPending; api.obsKey = obsKey; api.totalOf = totalOf; api.TOTAL_NOTE = TOTAL_NOTE; api.totalsSecs = totalsSecs; api.groupKey = groupKey; api.sameGroupName = sameGroupName; api.nextGroupName = nextGroupName; api.autoEmptyGroup = autoEmptyGroup; api.numIn = numIn; api.serviceMonths = serviceMonths; api.pruneTotals = pruneTotals; api.pruneS88 = pruneS88; api.pruneS1 = pruneS1; api.s88Sides = s88Sides; api.s88TitleSide = s88TitleSide;
   api.rpSummary = rpSummary; api.a2Key = a2Key; api.a2Clean = a2Clean; api.a2Link = a2Link; api.a2Summary = a2Summary; api.roleSub = roleSub; api.apptSub = apptSub; api.apptRole = apptRole;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;

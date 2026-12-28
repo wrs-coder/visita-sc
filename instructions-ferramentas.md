@@ -82,7 +82,7 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - Back-up (.json) vence a sugestão que encostar no mesmo período. Nos períodos sugeridos entram só os cartões até o ano de serviço daquele período, e as confirmações manuais e "Não está inativo" não se aplicam. Limite total continua em 6 visitas.
 
 ### Analisador — assistência e totais do .json (08/12/2026)
-- O .json (Hourglass / Circuit Manager) também alimenta "Assistência às reuniões (S-88)" (bloco `attendance`) e "Conferência dos totais" (bloco `monthlyTotals`), no mesmo formato guardado pelos PDFs. Meses zerados são ignorados. A conferência antes de importar mostra "DADOS RECONHECIDOS". O Active.xml do TSWin não traz esses blocos.
+- O .json (Hourglass / Circuit Manager) também alimenta "Assistência às reuniões (S-88)" (bloco `attendance`) e "Conferência dos totais", no mesmo formato guardado pelos PDFs (desde 28/12/2026 os totais são somados dos próprios relatórios pelo mês trabalhado; o bloco `monthlyTotals` só é usado quando o arquivo não traz relatórios individuais). Meses zerados são ignorados. A conferência antes de importar mostra "DADOS RECONHECIDOS". O Active.xml do TSWin não traz esses blocos.
 
 ### Analisador — navegação e alerta no cartão S-21 (09/12/2026)
 - No topo fixo do cartão S-21 ficam as setas `‹ N de M ›` (seguem a ordem da lista de onde o cartão foi aberto, sem fechar a janela) e o botão `⚠️` (Alerta), que grava `• Nome: observação` nas anotações do grupo da pessoa (ou Pioneiros/Geral), preservando o que já estava escrito.
@@ -145,3 +145,12 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - “Anciãos e servos sem estudos” fica ligado ao cartão “Dirigem estudos” como uma segunda lista; não vira mais uma lista solta nem depende da preferência do PDF.
 - Potenciais designações é um único cartão inteligente no resumo. Na capa mostra total e as três contagens; ao abrir, mantém as três pílulas, filtros e listas. A opção “Incluir cartão Potenciais designações” fica desmarcada por padrão e é a única forma de levar esse bloco ao `.visitasc`; sem ela o arquivo fica menor.
 - A Pauta abre os mesmos pares e cartões individuais do resumo, os nomes continuam tocáveis e o S-21 tem “S-21 anterior”/“Próximo S-21” dentro da lista aberta. Arquivos antigos continuam aceitos. Versão do Analisador: 50.
+
+### Analisador — regras próprias do arquivo do Hourglass (28/12/2026)
+- Valem só para o `.json` (Hourglass / Circuit Manager), dentro de `fromCircuitJson`; PDFs S-21, S-88, Excel e TSWin não mudam.
+- **Pioneiro regular:** situação de pioneiro no cadastro (Pioneiro regular, Pioneiro especial, Missionário em campo) ou 3 ou mais meses seguidos marcados "Regular"/"Especial" (a sequência pode cruzar a virada do ano de serviço e vale para os dois anos). Assim quem foi pioneiro e parou mantém o histórico e volta ao grupo pelo cartão mais recente.
+- **Marca solta:** 1 ou 2 meses marcados "Regular" sem a situação de pioneiro viram P.A. com as horas, a pessoa fica no grupo e sai um aviso para conferir no Hourglass.
+- **0 minuto e sem estudos** = mês sem pregar (o Hourglass grava 1 minuto quando pregou).
+- **Publicador sem nenhum relatório** entra com cartão em branco nos dois últimos anos de serviço do arquivo e a regra dos 6 meses o mostra como inativo; quem não é publicador continua de fora.
+- **Totais mensais** pelo mês trabalhado, nunca pelo mês em que o relatório foi lançado.
+- Os avisos aparecem em Pendências › "Avisos da importação", separados de "Arquivos não lidos". Análises já salvas não são recalculadas: a correção vale ao importar de novo. Versão do Analisador: 53.

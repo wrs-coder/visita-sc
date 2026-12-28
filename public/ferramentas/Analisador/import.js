@@ -3,7 +3,7 @@
 (function (root) {
   root.AnalisadorImport = function (host) {
     var A = root.Analisador, S = root.S21, $ = host.$, esc = host.esc, say = host.say, showSheet = host.showSheet, dash = host.dash, areaName = host.areaName;
-    var pending = null, pendingExtras = [], pendingBad = [];
+    var pending = null, pendingExtras = [], pendingBad = [], pendingNotes = [];
     async function readPdf(file) {
       var rows = await root.S21Review.read(file, {
         specialPdf: async function (fields, ctx) {
@@ -66,7 +66,7 @@
     }
     function cleanIssues(x) {
       if (!x || typeof x !== "object" || !Array.isArray(x.items) || !x.items.length) return null;
-      return { at: String(x.at || "").slice(0, 30), items: x.items.filter(Boolean).slice(0, 60).map(function (i) { return { name: String(i.name || "").slice(0, 200), why: String(i.why || "").slice(0, 200) }; }) };
+      return { at: String(x.at || "").slice(0, 30), items: x.items.filter(Boolean).slice(0, 60).map(function (i) { var o = { name: String(i.name || "").slice(0, 200), why: String(i.why || "").slice(0, 200) }; if (i.note) o.note = true; return o; }) };
     }
     function specialLabel(rd) { return rd.special === "a2" ? "Petição A-2 (lista do JW Hub)" : rd.special === "s88" ? "S-88 (assistência)" : rd.special === "s1" ? "S-1 (totais enviados à filial)" : "S-21 de totais: " + { pub: "Publicadores", aux: "Pioneiros auxiliares", rp: "Pioneiros regulares" }[rd.data.kind]; }
     var KIND_NAMES = { pub: "Publicadores", aux: "Pioneiros auxiliares", rp: "Pioneiros regulares" };
@@ -149,11 +149,13 @@
     }
     async function previewImport(items, area) {
       var groups = A.folderGroups(area ? items : items.map(namedByFile)), bad = [], extras = [];
+      pendingNotes = [];
       var data = items.filter(function (i) { return isData(i.path); });
       for (var d = 0; d < data.length; d++) {
         try {
           var r = await readData(data[d].file);
           r.groups.forEach(function (g) { var ex = groups.filter(function (x) { return x.key === g.key && x.cards; })[0]; if (ex) ex.cards = ex.cards.concat(g.cards); else groups.push({ key: g.key, name: g.name, rp: g.rp, cards: g.cards, items: [], src: r.file }); });
+          pendingNotes = pendingNotes.concat(r.issues || []);
           if (r.s88 && Object.keys(r.s88).length) extras.push({ special: "s88", data: r.s88 });
           ["pub", "aux", "rp"].forEach(function (k) { if (r.totals && r.totals[k] && Object.keys(r.totals[k]).length) extras.push({ special: "totals", data: { kind: k, months: r.totals[k] } }); });
         } catch (e) { bad.push(data[d].file.name); }
@@ -189,9 +191,9 @@
         return '<div class="imp"><div>' + title + "<br><small>→ " + esc(dest) + '</small></div><span>' + n + unit + ' <button class="ghost" data-imprm="' + i + '" aria-label="Não importar esta pasta">🗑️</button></span></div>';
       }).join("") + '<div class="sheetbtns"><button class="ghost" data-impcancel>Cancelar</button><button class="primary" data-impgo' + (groups.length ? "" : " disabled") + ">Importar</button></div>";
     }
-    async function runImport(groups, extras, bad) {
+    async function runImport(groups, extras, bad, notes) {
       var fallback = importArea || defaultArea(), st = newStage();
-      st.specials = (extras || []).slice(); st.bad = (bad || []).slice();
+      st.specials = (extras || []).slice(); st.bad = (bad || []).slice(); st.notes = (notes || []).slice();
       say("Lendo os arquivos…");
       for (var i = 0; i < groups.length; i++) {
         var g = groups[i], area;
@@ -245,8 +247,8 @@
     /** Toques dentro das janelas de conferência; devolve true quando o botão era daqui. */
     function onClick(el) {
       var irm = el.closest("[data-imprm]"); if (irm && pending) { pending.splice(+irm.dataset.imprm, 1); renderImport(); return true; }
-      if (el.closest("[data-impcancel]")) { pending = null; pendingExtras = []; pendingBad = []; $("sheet").close(); return true; }
-      if (el.closest("[data-impgo]")) { var g = pending; pending = null; $("sheet").close(); if (g) runImport(g, pendingExtras, pendingBad); pendingExtras = []; pendingBad = []; return true; }
+      if (el.closest("[data-impcancel]")) { pending = null; pendingExtras = []; pendingBad = []; pendingNotes = []; $("sheet").close(); return true; }
+      if (el.closest("[data-impgo]")) { var g = pending; pending = null; $("sheet").close(); if (g) runImport(g, pendingExtras, pendingBad, pendingNotes); pendingExtras = []; pendingBad = []; pendingNotes = []; return true; }
       var it = el.closest("[data-imptab]"); if (it && staged) { impTab = it.dataset.imptab; renderStaged(); return true; }
       var sp = el.closest("[data-stpick]");
       if (sp && staged) { var q = sp.dataset.stpick.split("|"), srd = staged.st.specials[+q[0]], sm = srd && srd.data.months[q[1]]; if (sm) { sm.pick = sp.dataset.v === "none" ? "none" : +sp.dataset.v; sm.count = sm.pick === "none" ? null : sm.pick; renderStaged(); } return true; }

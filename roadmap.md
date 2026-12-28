@@ -424,3 +424,8 @@
 - [x] Arquivo da Pauta: todo card com lista e os nomes das listas levam o cartão S-21 (até 300 pessoas da congregação).
 - [x] Visita SC: nomes das listas e todos os cards com nomes abrem o cartão S-21, só leitura; análises antigas continuam abrindo.
 - [x] Analisador na versão 49; Ajuda e Novidades 7.2.0 atualizadas.
+
+## Analisador — leitura correta do arquivo do Hourglass (28/12, aprovado)
+- [x] Pioneiro regular pela situação ou por 3+ meses seguidos; marca solta vira P.A. com aviso; 0 minuto = não pregou; publicador sem relatório entra como inativo; totais pelo mês trabalhado.
+- [x] Avisos da importação em Pendências; versão 53; 322 testes das ferramentas; conferido com os dois arquivos enviados (cópia local) e na tela com arquivo fictício.
+- [ ] Publicar o site e pedir ao usuário que importe o arquivo do Hourglass de novo (ação do Wanderson).

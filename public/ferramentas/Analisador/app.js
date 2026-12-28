@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 52;
+  window.ANALISADOR_BUILD = 53;
   var A = window.Analisador, S = window.S21;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });
@@ -77,7 +77,7 @@
       ids.push(it.card.id);
     });
     dropAutoEmpty();
-    noteIssues(job.st.bad);
+    noteIssues(job.st.bad.concat(job.st.notes || []));
     offerLinks(ids, function (merged) {
       fixPeriod(); recalc(); touch();
       var parts = [];
@@ -88,6 +88,7 @@
       if (same) parts.push(same + " sem mudanças");
       if (merged) parts.push(merged + (merged === 1 ? " par vinculado" : " pares vinculados"));
       if (job.st.bad.length) parts.push(job.st.bad.length + (job.st.bad.length === 1 ? " não lido" : " não lidos") + " (veja em Pendências)");
+      if (job.st.notes && job.st.notes.length) parts.push("⚠ " + job.st.notes.length + (job.st.notes.length === 1 ? " aviso da importação" : " avisos da importação") + " (veja em Pendências)");
       if (importInfo.length) parts.push("lidos à parte: " + importInfo.filter(function (x, i) { return importInfo.indexOf(x) === i; }).join(", "));
       if (importWarns.length) parts.push("⚠ " + importWarns.join(" · "));
       say(parts.join(", ")); render();
@@ -1140,8 +1141,11 @@
     if (!n) { box.innerHTML = '<p class="pendok">✓ Nenhuma pendência encontrada nos dados</p>'; return; }
     var person = function (x) { return '<button class="item tap" type="button" data-person="' + esc(x.id) + '"><strong>' + esc(x.name) + "</strong><small>" + esc(x.text) + "</small></button>"; };
     var sec = function (title, hint, html) { return html ? '<div class="pendsec"><p class="divider">' + title + "</p>" + (hint ? '<p class="muted small pendhint">' + hint + "</p>" : "") + '<div class="findlist">' + html + "</div></div>" : ""; };
+    var unread = iss ? iss.items.filter(function (i) { return !i.note; }) : [], notes = iss ? iss.items.filter(function (i) { return i.note; }) : [], issAt = iss && iss.at ? " em " + iss.at.slice(8, 10) + "/" + iss.at.slice(5, 7) : "";
+    var issItem = function (i) { return '<div class="item"><strong>' + esc(i.name) + "</strong><small>" + esc(i.why) + "</small></div>"; };
     box.innerHTML = '<details class="box fold pendbox" data-fold="pend"' + (opened ? " open" : "") + "><summary><strong>Pendências · " + n + "</strong></summary>" +
-      (iss ? sec("Arquivos não lidos (" + iss.items.length + ")", "Última importação" + (iss.at ? " em " + iss.at.slice(8, 10) + "/" + iss.at.slice(5, 7) : "") + '. Ficaram de fora da análise. <button class="link" type="button" data-issclear>Dispensar aviso</button>', iss.items.map(function (i) { return '<div class="item"><strong>' + esc(i.name) + "</strong><small>" + esc(i.why) + "</small></div>"; }).join("")) : "") +
+      (unread.length ? sec("Arquivos não lidos (" + unread.length + ")", "Última importação" + issAt + '. Ficaram de fora da análise. <button class="link" type="button" data-issclear>Dispensar aviso</button>', unread.map(issItem).join("")) : "") +
+      (notes.length ? sec("Avisos da importação (" + notes.length + ")", "Última importação" + issAt + ". Os dados entraram na análise; confira estes pontos no arquivo de origem." + (unread.length ? "" : ' <button class="link" type="button" data-issclear>Dispensar aviso</button>'), notes.map(issItem).join("")) : "") +
       sec("Cobertura (" + cov.length + ")", "Meses do período sem nenhum relatório nos cartões. Pelo arquivo não é possível confirmar se ninguém relatou ou se faltou lançar.", cov.map(function (c) { return '<button class="item tap" type="button" data-gocov="' + c.month + '"><strong>' + esc(A.label(c.month)) + "</strong><small>Nenhum cartão com relatório neste mês</small></button>"; }).join("")) +
       sec("Dados dos cartões (" + p.data.length + ")", "Datas, nomes ou marcações que merecem conferência.", p.data.map(person).join("")) +
       sec("Totais (" + p.totals.length + ")", "Meses em que o cartão de totais difere da soma dos cartões.", p.totals.map(function (t) { return '<button class="item tap" type="button" data-gocheck="1"><strong>' + esc(A.label(t.month)) + "</strong><small>" + t.n + (t.n === 1 ? " diferença" : " diferenças") + " na conferência dos totais</small></button>"; }).join("")) +
