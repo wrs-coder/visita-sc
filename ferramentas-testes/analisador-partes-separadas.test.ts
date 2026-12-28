@@ -138,8 +138,8 @@ describe("Analisador — a escolha do PDF não muda o arquivo da Pauta", () => {
 describe("Analisador — arquivos separados continuam na página e no modo sem internet", () => {
   const html = read("index.html"), sw = read("sw.js"), app = read("app.js");
   const build = Number((/var BUILD=(\d+)/.exec(html) ?? [])[1]);
-  const parts = ["pdf-export.js", "pauta-export.js", "drop.js"];
-  it("os três arquivos entram na página antes do principal, com a versão atual, e na cópia guardada", () => {
+  const parts = ["pdf-export.js", "pauta-export.js", "drop.js", "progress.js", "docs.js", "import.js"];
+  it("os arquivos separados entram na página antes do principal, com a versão atual, e na cópia guardada", () => {
     for (const f of parts) {
       const ref = "/ferramentas/Analisador/" + f + "?v=" + build;
       expect(html.indexOf('src="' + ref + '"'), f).toBeGreaterThan(0);

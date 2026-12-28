@@ -201,6 +201,6 @@ describe("edição na pasta base", () => {
     expect(APP).toMatch(/state\.s1 = A\.pruneS1\(d\.s1 && typeof d\.s1 === "object" \? d\.s1 : \{\}\)/);
   });
   it("o S-1 nunca tem o ano deslocado nem vira cartão de pessoa", () => {
-    expect(APP).toMatch(/rd\.special === "s1"\) return rd;/);
+    expect(readFileSync(join(process.cwd(), "public/ferramentas/Analisador/import.js"), "utf8")).toMatch(/rd\.special === "s1"\) return rd;/);
   });
 });

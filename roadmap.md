@@ -399,3 +399,9 @@
 - [x] Tela cheia: recolher/expandir só a parte dos tópicos, regras automáticas (play, 30 s finais, 10 s após abrir) e alerta âmbar novo.
 - [x] Acessos guiados de Itinerário, Congregações e Grandes Eventos, com botões na Ajuda e textos pt/en/es.
 - [ ] Conferir no aparelho: relógio recolhido numa pauta real e os três guias nas telas do Circuito (ação do Wanderson).
+
+## Analisador — passo 2 da separação (28/12, aprovado)
+- [x] Progresso, pasta base/conferência dos totais e Importação em arquivos próprios (progress.js, docs.js, import.js); o principal ficou só com o que grava na análise.
+- [x] Análise só com documentos também ganha a cópia de recuperação ao restaurar.
+- [x] Versão 48, 302 testes das ferramentas e conferência no celular simulado sem imagens.
+- [ ] Publicar o site e conferir em 🛠 Ferramentas se aparece a versão 48 (ação do Wanderson).

@@ -10,10 +10,10 @@ describe("Analisador: assistência e conferência só no Geral", () => {
     expect(css).toMatch(/\[hidden\]\s*\{\s*display:\s*none\s*!important\s*\}/);
   });
   it("as duas caixas só são calculadas quando a aba ativa é Geral", () => {
-    const js = readFileSync(join(D, "app.js"), "utf8");
-    const fn = js.slice(js.indexOf("function renderExtras"), js.indexOf("function rpYear"));
+    const js = readFileSync(join(D, "docs.js"), "utf8");
+    const fn = js.slice(js.indexOf("function renderExtras"), js.indexOf("function checkNow"));
     expect(fn.length).toBeGreaterThan(100);
-    expect(fn).toContain('var geral = state.active === "all"');
+    expect(fn).toContain('var geral = host.state.active === "all"');
     expect(fn).toContain('$("attBox").hidden');
     expect(fn).toContain('$("checkBox").hidden');
   });
@@ -23,9 +23,10 @@ describe("Analisador: cards do Geral sempre visíveis e topo novo", () => {
   const js = readFileSync(join(D, "app.js"), "utf8");
   const html = readFileSync(join(D, "index.html"), "utf8");
   it("S-88 e Conferência aparecem no Geral mesmo sem dados importados", () => {
-    const fn = js.slice(js.indexOf("function renderExtras"), js.indexOf("function rpYear"));
-    expect(fn).toContain('$("attBox").hidden = state.active !== "all"');
-    expect(fn).toContain('$("checkBox").hidden = state.active !== "all"');
+    const docs = readFileSync(join(D, "docs.js"), "utf8");
+    const fn = docs.slice(docs.indexOf("function renderExtras"), docs.indexOf("function checkNow"));
+    expect(fn).toContain('$("attBox").hidden = host.state.active !== "all"');
+    expect(fn).toContain('$("checkBox").hidden = host.state.active !== "all"');
     expect(fn).toContain("Nenhum S-88 importado");
     expect(html.indexOf('id="totalsBox"')).toBeLessThan(html.indexOf('id="attBox"'));
     expect(html.indexOf('id="attBox"')).toBeLessThan(html.indexOf('id="checkBox"'));

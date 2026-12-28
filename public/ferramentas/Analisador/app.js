@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 47;
+  window.ANALISADOR_BUILD = 48;
   var A = window.Analisador, S = window.S21;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });
@@ -33,34 +33,7 @@
   function cardsOf(id) { return state.cards.filter(function (p) { return effArea(p) === id; }); }
   function say(text) { $("msg").textContent = text || ""; $("msg").hidden = !text; }
 
-  // ---------- leitura dos PDFs (mesma do Conversor S-21) ----------
-  async function readPdf(file) {
-    var rows = await window.S21Review.read(file, {
-      specialPdf: async function (fields, ctx) {
-        if (!A.isS88(fields)) return null;
-        // A ordem das reuniões muda conforme o modelo do S-88: vale o título impresso acima de cada quadro.
-        var sides = null; try { sides = ctx && ctx.layout ? A.s88Sides(await ctx.layout()) : null; } catch (e) { sides = null; }
-        return { special: "s88", data: A.parseS88(fields, sides) };
-      },
-      excelSpecial: window.AnalisadorExcel.read,
-      specialText: function (lines) { return window.AnalisadorA2.fromLines(lines) || window.AnalisadorS1.fromLines(lines); }
-    });
-    return rows.map(function (card) { if (A.isDoc(card)) return card; var total = A.totalsFromCard(card); return total ? { special: "totals", data: total } : card; });
-  }
-  /** Datas em qualquer formato (inclusive por extenso) → aaaa-mm-dd; o que não for entendido vira aviso. */
-  function fixDates(p, fields) {
-    p.dateIssues = [];
-    [["birth", "900_2_Text_SanSerif", "Nascimento"], ["baptism", "900_5_Text_SanSerif", "Batismo"]].forEach(function (d) {
-      var raw = String(fields[d[1]] == null ? "" : fields[d[1]]).trim();
-      if (!raw) return;
-      var v = A.parseDateAny(raw);
-      if (v) p[d[0]] = v; else p.dateIssues.push(d[2] + " não entendido: “" + raw + "”. Corrija como dd/mm/aaaa.");
-    });
-    if (p.baptism && p.status === "Unbaptized Publisher") p.status = "Baptized Publisher";
-    return p;
-  }
-  function cardKey(p) { return [A.fullName(p).toLowerCase(), p.birth || "", S.serviceYearEnd(p.serviceYear) || p.serviceYear].join("|"); }
-
+  // ---------- importação: leitura e conferência ficam em import.js; aqui só o que grava na análise ----------
   /** Coloca um cartão lido: se a mesma pessoa e o mesmo ano já existem, atualiza. */
   var importWarns = [], importInfo = [];
   function placeCard(p, area) {
@@ -83,105 +56,12 @@
     Object.keys(rd.data.months).forEach(function (k) { var m = rd.data.months[k]; t[k] = m; if (m.options && m.pick !== undefined) rememberChoice(rd.data.kind, k, m); });
     importInfo.push("S-21 de totais: " + { pub: "Publicadores", aux: "Pioneiros auxiliares", rp: "Pioneiros regulares" }[rd.data.kind]);
   }
-  /** Escolha já feita para a mesma observação (mesmo tipo, mês e texto) vale de novo: reimportar não pergunta outra vez. */
-  function applyChoices(rd) {
-    if (!rd || rd.special !== "totals") return rd;
-    Object.keys(rd.data.months).forEach(function (k) {
-      var m = rd.data.months[k]; if (!A.obsPending(m)) return;
-      var c = (state.obsChoice || {})[A.obsKey(rd.data.kind, k, m.note)];
-      if (c !== undefined) { m.pick = c; m.count = c === "none" ? null : c; }
-    });
-    return rd;
-  }
   function rememberChoice(kind, k, m) { state.obsChoice = state.obsChoice || {}; state.obsChoice[A.obsKey(kind, k, m.note)] = m.pick; }
-  function pendingObs(totals) { var n = 0; ["pub", "aux", "rp"].forEach(function (kd) { Object.keys((totals && totals[kd]) || {}).forEach(function (k) { if (A.obsPending(totals[kd][k])) n++; }); }); return n; }
-  var forceYear = null;
-  /** Ano escolhido na conferência vale para S-21, S-21 de totais e S-88; sem escolha, fica o ano lido do arquivo. */
-  function forceYearOn(rd) {
-    if (!forceYear) return rd;
-    if (rd.special === "s88") rd.data = A.shiftYearKeys(rd.data, forceYear);
-    else if (rd.special === "a2") return rd;
-    else if (rd.special === "s1") return rd; // o S-1 traz mês e ano por extenso: nunca é deslocado
-    else if (rd.special === "totals") rd.data.months = A.shiftYearKeys(rd.data.months, forceYear);
-    else S.setServiceYear(rd, (forceYear - 1) + "/" + forceYear);
-    return rd;
-  }
-  // ---------- importação com conferência: tudo é lido para uma área temporária; a análise só muda ao confirmar ----------
-  function badWhy(e) { return e && e.message ? String(e.message) : "Arquivo não reconhecido"; }
   var STALE_IMPORT = "Esta importação não está mais aberta. Importe o arquivo de novo.";
-  var BAD_DATA = "não é .json do Circuit Manager/Hourglass nem .xml do TSWin";
-  function newStage() { return { cards: [], specials: [], bad: [] }; }
-  async function stageFiles(files, area, inactive, st) {
-    for (var i = 0; i < files.length; i++) {
-      try {
-        var rows = await readPdf(files[i]);
-        rows.forEach(function (item) { var rd = forceYearOn(item); if (A.isDoc(rd)) { st.specials.push(rd); return; } if (inactive) rd.inactiveFlag = true; st.cards.push({ p: rd, area: A.outOfTotals(rd) ? "rp" : area }); });
-      } catch (e) { if (e.name === "AbortError") throw e; console.warn("[Analisador] Arquivo não lido:", e); st.bad.push({ name: files[i].name, why: badWhy(e) }); }
-    }
-  }
-  function cleanIssues(x) {
-    if (!x || typeof x !== "object" || !Array.isArray(x.items) || !x.items.length) return null;
-    return { at: String(x.at || "").slice(0, 30), items: x.items.filter(Boolean).slice(0, 60).map(function (i) { return { name: String(i.name || "").slice(0, 200), why: String(i.why || "").slice(0, 200) }; }) };
-  }
-  function specialLabel(rd) { return rd.special === "a2" ? "Petição A-2 (lista do JW Hub)" : rd.special === "s88" ? "S-88 (assistência)" : rd.special === "s1" ? "S-1 (totais enviados à filial)" : "S-21 de totais: " + { pub: "Publicadores", aux: "Pioneiros auxiliares", rp: "Pioneiros regulares" }[rd.data.kind]; }
-  var KIND_NAMES = { pub: "Publicadores", aux: "Pioneiros auxiliares", rp: "Pioneiros regulares" };
-  /** Pergunta "Qual número conta?" para uma observação com vários números. attr identifica onde gravar a escolha. */
-  function obsAsk(m, attr) {
-    if (!m || !Array.isArray(m.options) || m.options.length < 2) return "";
-    var chip = function (v, txt) { return '<button class="pill" type="button" ' + attr + '="' + v + '" aria-pressed="' + (m.pick === v || (v !== "none" && m.pick === undefined && m.count === v)) + '">' + txt + "</button>"; };
-    return '<div class="obsask' + (A.obsPending(m) ? " todo" : "") + '"><b>⚠ Qual número conta?</b><div class="pillrow">' + m.options.map(function (v) { return chip(v, String(v)); }).join("") + chip("none", "Nenhum — deixar em branco") + "</div></div>";
-  }
-  function specialPreview(rd, idx) {
-    if (rd.special === "a2") return '<details class="impcard" open><summary>' + esc(specialLabel(rd)) + " · " + rd.data.list.length + (rd.data.list.length === 1 ? " nome" : " nomes") + (rd.data.date ? " · " + esc(rd.data.date) : "") + '</summary><p class="muted small">Os nomes serão ligados aos cartões S-21. Nenhum relatório ou número muda.</p>' + rd.data.list.map(function (e) { return '<div class="item"><strong>' + esc(e.name) + "</strong>" + (e.role ? "<small>" + esc(e.role) + "</small>" : "") + "</div>"; }).join("") + "</details>";
-    var rows = [], data = rd.special === "totals" ? rd.data.months : rd.data;
-    Object.keys(data).sort().forEach(function (k) {
-      if (rd.special === "s88") ["we", "mw"].forEach(function (side) { var v = data[k][side]; if (v) rows.push("<tr><th>" + esc(A.label(k)) + " · " + (side === "we" ? "Fim de semana" : "Meio de semana") + "</th><td>" + dash(v.meetings) + " reuniões</td><td>" + dash(v.total) + " assistência</td><td>" + dash(v.average) + " média</td></tr>"); });
-      else if (rd.special === "s1") { var m = data[k], part = function (o, lbl) { return o ? lbl + " " + dash(o.count) + " rel. · " + dash(o.studies) + " est." + (o.hours != null ? " · " + dash(o.hours) + " h" : "") : lbl + " —"; };
-        rows.push("<tr><th>" + esc(A.label(k)) + "</th><td>" + dash(m.active) + " ativos · assist. " + dash(m.weekend) + "</td><td>" + part(m.pub, "Publ.") + "</td><td>" + part(m.aux, "Aux.") + "</td><td>" + part(m.rp, "Reg.") + "</td></tr>"); }
-      else { var v = data[k]; rows.push("<tr><th>" + esc(A.label(k)) + "</th><td>" + dash(v.count) + " relataram</td><td>" + dash(v.studies) + " estudos</td><td>" + dash(v.hours) + " horas</td></tr>");
-        if (v.options && v.options.length > 1) rows.push('<tr class="obsline"><td colspan="4"><small>Obs.: “' + esc(v.note || "") + "”</small>" + obsAsk(v, 'data-stpick="' + idx + "|" + k + '" data-v') + "</td></tr>"); }
-    });
-    return '<details class="impcard" open><summary>' + esc(specialLabel(rd)) + '</summary><div class="tscroll"><table class="ttable"><tbody>' + rows.join("") + '</tbody></table></div></details>';
-  }
-  var staged = null, impTab = "new";
-  var IMP_TABS = [["new", "Novos"], ["upd", "Atualizados"], ["same", "Iguais"], ["bad", "Não lidos"]];
-  function stagedCount(k) { return k === "bad" ? staged.st.bad.length : staged.items.filter(function (it) { return it.kind === k; }).length; }
-  /** Monta o plano (novos, atualizados, iguais, não lidos). Só abre a conferência quando há algo a decidir ou a avisar. */
-  function reviewImport(st, always) {
-    st.specials.forEach(applyChoices);
-    var items = A.importPlan(state.cards, st.cards.map(function (x) { return x.p; }), cardKey);
-    items.forEach(function (it) { it.area = st.cards[it.index].area; it.use = true; it.warn = it.old ? A.replaceWarning(it.old, it.card) : ""; });
-    staged = { st: st, items: items };
-    if (!items.length && !st.specials.length) { var bad = st.bad; staged = null; noteIssues(bad); say(bad.length ? "Nenhum arquivo foi lido. Veja o motivo de cada um em “Pendências › Arquivos não lidos”." : "Nenhum PDF, .json ou .xml encontrado."); render(); return; }
-    if (!always && !st.bad.length && !items.some(function (it) { return it.kind === "upd"; })) { applyImport(); return; }
-    impTab = IMP_TABS.filter(function (t) { return stagedCount(t[0]); }).map(function (t) { return t[0]; })[0] || "new";
-    renderStaged(); showSheet();
-  }
-  function stagedPend() { return staged ? staged.st.specials.reduce(function (n, rd) { return n + (rd.special === "totals" ? pendingObs((function () { var o = {}; o[rd.data.kind] = rd.data.months; return o; })()) : 0); }, 0) : 0; }
-  function looseName() { var g = A.sortGroups(state.groups)[0]; return g ? (g.name || "Grupo sem nome") : A.nextGroupName(state.groups) + " (nova pasta, cartões sem grupo)"; }
-  function destName(a) { return String(a || "").indexOf("new:") === 0 ? a.slice(4) + " (novo grupo)" : areaName(a) || looseName(); }
-  function renderStaged() {
-    if (!staged) return;
-    lastList = null; $("sheetTitle").textContent = "Conferir importação";
-    var who = function (it) { return "<strong>" + esc(A.fullName(it.card)) + "</strong><small>Cartão " + esc(A.cardYear(it.card) || "?") + " · " + esc(it.kind === "new" ? "→ " + destName(it.area) : areaName(it.old.area) || "Sem grupo") + "</small>"; };
-    var list = staged.items.filter(function (it) { return it.kind === impTab; }), body = "";
-    if (impTab === "bad") body = staged.st.bad.map(function (b) { return '<div class="item"><strong>' + esc(b.name) + "</strong><small>Não lido: " + esc(b.why) + "</small></div>"; }).join("") + '<p class="muted small">Estes arquivos ficam de fora. Os demais podem ser importados normalmente.</p>';
-    else if (impTab === "upd") body = '<p class="muted small">O grupo, as anotações e as decisões da pessoa são preservados nas duas opções.</p>' + list.map(function (it) {
-      var n = staged.items.indexOf(it), rows = it.diff.slice(0, 12).map(function (d) { return '<li><span>' + esc(d.label) + "</span><b>" + esc(d.from) + " → " + esc(d.to) + "</b></li>"; }).join("");
-      return '<section class="impcard">' + who(it) + (it.warn ? '<p class="pwarn">⚠ ' + esc(it.warn) + "</p>" : "") + '<ul class="impdiff">' + (rows || "<li><span>Outros detalhes do cartão mudaram (marcações internas)</span></li>") + (it.diff.length > 12 ? "<li><span>… e mais " + (it.diff.length - 12) + " diferenças</span></li>" : "") + "</ul>" +
-        '<div class="impchoice" role="radiogroup" aria-label="' + esc("O que fazer com o cartão de " + A.fullName(it.card)) + '"><label><input type="radio" name="impuse' + n + '" data-impuse="' + n + '" value="1"' + (it.use ? " checked" : "") + '> Usar importado</label><label><input type="radio" name="impuse' + n + '" data-impuse="' + n + '" value="0"' + (it.use ? "" : " checked") + "> Manter atual</label></div></section>";
-    }).join("");
-    else body = list.map(function (it) { return '<div class="item">' + who(it) + "</div>"; }).join("") + (impTab === "same" && list.length ? '<p class="muted small">Já estão na análise exatamente assim: nada será duplicado nem alterado.</p>' : "");
-    var sp = staged.st.specials.map(specialLabel).filter(function (x, i, a) { return a.indexOf(x) === i; });
-    $("sheetBody").innerHTML = '<div class="pillrow imptabs" role="group" aria-label="O que foi lido">' + IMP_TABS.map(function (t) { var c = stagedCount(t[0]); return '<button class="pill" type="button" data-imptab="' + t[0] + '" aria-pressed="' + (impTab === t[0]) + '"' + (c ? "" : " disabled") + ">" + t[1] + "<small>" + c + "</small></button>"; }).join("") + "</div>" +
-      '<div class="implist">' + (body || '<p class="muted small">Nada nesta lista.</p>') + "</div>" +
-      (sp.length ? '<p class="sectlabel">ASSISTÊNCIA E TOTAIS (À PARTE)</p>' + (stagedPend() ? '<p class="pwarn">⚠ ' + stagedPend() + (stagedPend() === 1 ? " observação tem" : " observações têm") + " mais de um número. Escolha qual conta; sem escolha, o mês fica em branco.</p>" : "") + staged.st.specials.map(specialPreview).join("") : "") +
-      '<div class="sheetbtns impfoot"><button class="ghost" type="button" data-stcancel>Cancelar</button><button class="primary" type="button" data-stgo>Confirmar</button></div>';
-  }
   function noteIssues(bad) { var had = !!state.importIssues; state.importIssues = bad && bad.length ? cleanIssues({ at: today(), items: bad }) : null; if (had || state.importIssues) touch(); }
   /** Confirma a importação: só aqui a análise muda, depois da cópia de recuperação. */
   function applyImport() {
-    var job = staged; if (!job) { if ($("sheet").open) $("sheet").close(); say(STALE_IMPORT); return; } staged = null;
+    var job = Import.takeStaged(); if (!job) { if ($("sheet").open) $("sheet").close(); say(STALE_IMPORT); return; }
     if ($("sheet").open) $("sheet").close();
     protect("importação"); importWarns = []; importInfo = [];
     job.st.specials.forEach(placeSpecial);
@@ -212,21 +92,6 @@
       if (importWarns.length) parts.push("⚠ " + importWarns.join(" · "));
       say(parts.join(", ")); render();
     });
-  }
-  function cancelStaged() { if (!staged) return; staged = null; say("Importação cancelada. Nada foi alterado."); }
-  function isData(name) { return /\.(json|xml)$/i.test(name || ""); }
-  /** Lê .json (Circuit Manager) ou .xml (TSWin) → grupos com cartões prontos. */
-  async function readData(file) {
-    var text = await file.text();
-    if (/\.xml$/i.test(file.name)) return A.fromTswinXml(text, file.name);
-    return A.fromCircuitJson(JSON.parse(text), file.name);
-  }
-  async function addFiles(files, area) {
-    var data = files.filter(function (f) { return isData(f.name); });
-    if (data.length) { previewImport(files.map(function (f) { return { path: f.name, file: f }; }), area); return; }
-    say("Lendo os arquivos…");
-    var st = newStage(); try { await stageFiles(files, area, false, st); } catch (e) { say(e.message); return; } say("");
-    reviewImport(st, true);
   }
   async function replaceCard(id, file) {
     var old = state.cards.filter(function (q) { return q.id === id; })[0]; if (!old) return;
@@ -605,42 +470,6 @@
   function hasS1() { return Object.keys(state.s1 || {}).length > 0; }
   function noData() { return !state.cards.length && !hasTotals() && !hasS1() && !a2Has() && !Object.keys(state.s88 || {}).length; }
   function hasTotals() { var t = state.totals || {}; return ["pub", "aux", "rp"].some(function (k) { return t[k] && Object.keys(t[k]).length; }); }
-  function renderExtras() {
-    var geral = state.active === "all", per = { from: state.period.from, to: state.period.to };
-    var att = geral && state.s88 && Object.keys(state.s88).length ? A.attendance(state.s88, view, per) : null;
-    var hasS88 = !!(state.s88 && Object.keys(state.s88).length);
-    $("attBox").hidden = state.active !== "all";
-    if (!(att && att.has)) $("attTable").innerHTML = '<tbody><tr><td class="muted">' + (hasS88 ? "Sem dados neste período." : "Nenhum S-88 importado. Importe em 📁 Nova análise.") + "</td></tr></tbody>";
-    if (att && att.has) {
-      $("attTable").innerHTML = '<thead><tr><th></th><th>Fim sem.</th><th>Meio sem.</th><th>Publ.</th><th>Estudos</th></tr></thead><tbody>' +
-        '<tr class="avg inp"><th>Média</th><td><b>' + dash(att.avg.we) + "</b></td><td><b>" + dash(att.avg.mw) + "</b></td><td><b>" + dash(att.avg.pubs) + "</b></td><td><b>" + dash(att.avg.studies) + "</b></td></tr>" +
-        att.rows.map(function (r) { return '<tr class="inp"><th>' + shortM(r.month) + "</th><td>" + dash(r.we == null ? null : Math.round(r.we * 10) / 10) + "</td><td>" + dash(r.mw == null ? null : Math.round(r.mw * 10) / 10) + "</td><td>" + dash(r.pubs) + "</td><td>" + dash(r.studies) + "</td></tr>"; }).join("") + "</tbody>";      var pt = function (lbl, v, p) { return '<div class="atile ' + A.attendanceTone(p) + '"><small>' + lbl + "</small><b>" + dash(v) + " de " + dash(att.avg.potential) + "</b><span>" + (p == null ? "—" : p + "%") + "</span></div>"; };
-            var box = $("attPot"); if (!box) { box = document.createElement("div"); box.id = "attPot"; $("attTable").parentNode.insertBefore(box, $("attTable")); }
-      box.innerHTML = '<div class="apot">' + pt("Fim de semana", att.avg.we, att.avg.pctWe) + pt("Meio de semana", att.avg.mw, att.avg.pctMw) + '</div><p class="muted small">Potencial = publicadores (inclui pioneiros, anciãos e servos) + estudos bíblicos. 🟢 80% ou mais · 🟠 60–79% · 🔴 abaixo de 60%.</p>';
-    } else if ($("attPot")) $("attPot").innerHTML = "";
-    var chk = geral && (hasTotals() || hasS1()) ? checkNow() : null;
-    $("checkBox").hidden = state.active !== "all";
-    var any = hasTotals() || hasS1();
-    if (!(chk && chk.rows.length)) { $("checkSum").textContent = pendingObs(state.totals) ? "⚠ " + pendingObs(state.totals) + " obs. para decidir" : ""; $("checkTable").innerHTML = '<tbody><tr><td class="muted">' + (any ? "Sem dados neste período." : "Nenhum S-21 de totais nem S-1 importado. Importe ou digite na pasta “" + DOCS_NAME + "”.") + "</td></tr></tbody>"; }
-    if (chk && chk.rows.length) {
-      var diffs = chk.rows.filter(function (r) { return r.bad; }).length, cmp = chk.rows.some(function (r) { return checkSources(r) > 1; }), po = pendingObs(state.totals);
-      $("checkSum").textContent = (!cmp ? "Importe também os cartões das pessoas para comparar." : diffs ? "⚠ " + diffs + (diffs === 1 ? " diferença" : " diferenças") : "✓ tudo confere") + (po ? " · ⚠ " + po + " obs. para decidir" : "");
-      var cols = chk.hasS1 ? 5 : 4;
-      $("checkTable").innerHTML = "<thead><tr><th></th><th>S-21</th>" + (chk.hasS1 ? "<th>S-1</th>" : "") + "<th>Soma</th><th>Dif.</th></tr></thead><tbody>" + chk.months.map(function (k) {
-        return '<tr class="sec inp"><th colspan="' + cols + '">' + esc(A.label(k)) + "</th></tr>" + chk.rows.filter(function (r) { return r.month === k; }).map(function (r) {
-          return '<tr class="inp"><th>' + esc(r.label) + "</th><td>" + dash(r.card) + "</td>" + (chk.hasS1 ? "<td>" + dash(r.s1) + "</td>" : "") + "<td>" + dash(r.sum) + "</td><td>" + checkMark(r, true) + "</td></tr>";
-        }).join("");
-      }).join("") + "</tbody>";
-    }
-  }
-  function checkNow() { return A.totalsCheck(view, state.totals, { from: state.period.from, to: state.period.to, s88: state.s88 }, state.s1); }
-  function checkSources(r) { return [r.card, r.s1, r.sum].filter(function (x) { return x != null; }).length; }
-  /** ✓ quando as fontes presentes conferem; ⚠ (com a diferença para a soma, se houver) quando não; — com uma só fonte. */
-  function checkMark(r, html) {
-    if (checkSources(r) < 2) return "—";
-    var txt = r.bad ? "⚠" + (r.diff ? " " + (r.diff > 0 ? "+" : "") + dash(r.diff) : "") : "✓";
-    return html ? '<span class="' + (r.bad ? "warnc" : "okc") + '">' + txt + "</span>" : txt;
-  }
 
   // ---------- pioneiros regulares: meta anual ----------
   function rpYear() { return state.preset === "year" && state.year ? state.year : A.yearOfMonth(state.period.to); }
@@ -796,7 +625,7 @@
     $("sheetBody").innerHTML = head + (items.length ? items.map(listRow).join("") : '<p class="muted">Ninguém neste período.</p>');
     lastList = key; showSheet();
   }
-  var lastList = null, pending = null, pendingLink = null, pendingExtras = [], pendingBad = [];
+  var lastList = null, pendingLink = null;
   function showSheet() { if ($("sheet").open) return; if ($("sheet").showModal) $("sheet").showModal(); else $("sheet").setAttribute("open", ""); }
 
   // ---------- cartão da pessoa (só leitura) ----------
@@ -821,141 +650,13 @@
   }
   function recsCount() { return Object.keys(state.recs || {}).length; }
   function num1(n) { return String(Math.round((Number(n) || 0) * 10) / 10).replace(".", ","); }
-  // ---------- ⚖️ Progresso: compara a visita atual com até 5 visitas anteriores (.json do Back-up) ----------
-  var P_ICON = { good: "🟢", bad: "🔴", same: "⚪" };
-  var P_LEGEND = "🟢 melhorou · 🔴 piorou · ⚪ igual. Em Irregulares e Inativos, diminuir é bom (verde). A porcentagem compara a primeira com a última visita.";
-  function pFmt(y, dec) { return y == null ? "—" : dec ? num1(y) : String(y); }
-  function pDiff(d) { return (d > 0 ? "+" : d < 0 ? "−" : "") + num1(Math.abs(d)); }
-  function pPct(p) { return p == null ? "—" : (p > 0 ? "+" : "") + num1(p) + "%"; }
-  function stepTrend(r, st) { return st == null ? "" : st === 0 ? "same" : (st > 0) === r.up ? "good" : "bad"; }
-  function cleanProgress(list) {
-    return (Array.isArray(list) ? list : []).filter(function (v) { return v && typeof v === "object" && /^\d{4}-\d{2}$/.test(v.from) && /^\d{4}-\d{2}$/.test(v.to) && v.values && typeof v.values === "object"; }).slice(0, A.MAX_VISITS - 1).map(function (v) {
-      var vals = {}; A.PROGRESS_METRICS.forEach(function (m) { var y = v.values[m.key]; vals[m.key] = typeof y === "number" && isFinite(y) ? y : null; });
-      var o = { congregation: String(v.congregation || "").slice(0, 120), from: v.from, to: v.to, months: Number(v.months) || 0, values: vals };
-      if (Number(v.span) > 0) o.span = Number(v.span); if (typeof v.people === "number" && isFinite(v.people)) o.people = v.people; // cobertura: só nos Back-ups novos
-      return o;
-    });
-  }
-  // Períodos sugeridos pelos próprios cartões. periods === null: sugestão automática; lista: ajustada pelo usuário.
-  function cleanAuto(a) {
-    var ok = function (x) { return x && /^\d{4}-\d{2}$/.test(x.from) && /^\d{4}-\d{2}$/.test(x.to) && x.from <= x.to; };
-    return { periods: a && Array.isArray(a.periods) ? a.periods.filter(ok).slice(0, A.MAX_VISITS - 1).map(function (x) { return { from: x.from, to: x.to }; }) : null };
-  }
-  function overlaps(a, b) { return a.from <= b.to && a.to >= b.from; }
-  /** Períodos sugeridos que valem agora: fora os que encostam na visita atual ou num Back-up (o Back-up vence). */
-  function autoPeriods() {
-    var per = state.period;
-    if (!state.cards.length || !per || !per.from || !per.to) return [];
-    var a = cleanAuto(state.progressAuto), backs = state.progress || [];
-    var list = (a.periods || A.suggestVisits(state.cards, per)).filter(function (x) { return !overlaps(x, per) && !backs.some(function (b) { return overlaps(x, b); }); });
-    list.sort(function (x, y) { return x.to < y.to ? 1 : -1; });
-    return list.slice(0, Math.max(0, A.MAX_VISITS - 1 - backs.length));
-  }
-  function progressVisits() {
-    var snap = state.cards.length ? snapshot() : null, cur = snap ? A.visitMetrics(snap) : null;
-    if (cur) cur.current = true;
-    var past = (state.progress || []).filter(function (x) { return !cur || x.from !== cur.from || x.to !== cur.to; });
-    var auto = !cur ? [] : autoPeriods().map(function (x) {
-      var m = A.visitMetrics(Object.assign({}, snap, { period: { from: x.from, to: x.to }, past: true }));
-      if (m) { m.suggested = true; m.missing = A.missingMonths(state.cards, x.from, x.to); }
-      return m;
-    }).filter(Boolean);
-    return A.compareVisits(past.concat(auto, cur ? [cur] : []));
-  }
-  var progMsg = "", progEdit = "";
-  var P_NOTE = "Períodos sugeridos usam só os cartões carregados hoje: quem saiu da congregação não entra, e as confirmações manuais valem só para a visita atual. Anciãos, servos e pioneiros regulares seguem o cartão do ano de cada período (em arquivos .json/.xml, a situação de hoje). O Back-up (.json) de cada visita continua sendo a comparação mais fiel.";
-  function progressHtml() {
-    var c = progressVisits(), V = c.visits, h = "";
-    if (progMsg) h += '<p class="msg pmsg" role="status">' + esc(progMsg) + "</p>";
-    h += '<section class="pcard"><h4>Visitas comparadas <span class="muted">(' + V.length + " de " + A.MAX_VISITS + ")</span></h4>";
-    var allM = A.coveredMonths(state.cards), hasAuto = false;
-    h += V.slice().reverse().map(function (v) {
-      var key = v.from + "|" + v.to, open = v.suggested && progEdit === key;
-      if (v.suggested) hasAuto = true;
-      var badge = v.current ? ' <span class="pbadge">Atual</span>' : v.suggested ? ' <span class="pbadge sug">Sugerida</span>' : ' <span class="pbadge bak">Back-up</span>';
-      var row = '<div class="pvisit"><div><b>' + esc(A.visitShort(v)) + "</b>" + badge + "<small>" + esc(A.label(v.from) + " a " + A.label(v.to) + " · " + v.months + (v.months === 1 ? " mês" : " meses") + (v.congregation && !v.suggested ? " · " + v.congregation : "")) + "</small>" +
-        (v.suggested && v.missing ? '<small class="pwarn">⚠ ' + v.missing + (v.missing === 1 ? " mês" : " meses") + " sem relatório</small>" : "") + '</div><span class="pacts">' +
-        (v.suggested ? '<button class="x" type="button" data-autoedit="' + esc(key) + '" aria-expanded="' + (open ? "true" : "false") + '" aria-label="' + esc("Ajustar período de " + A.visitShort(v)) + '">' + (open ? "⌃" : "⌄") + "</button>" : "") +
-        (v.current ? "" : '<button class="x" type="button" ' + (v.suggested ? "data-autodel" : "data-progdel") + '="' + esc(key) + '" aria-label="' + esc("Remover " + A.visitShort(v)) + '">✕</button>') + "</span></div>";
-      if (open) {
-        var opts = function (sel) { return allM.map(function (k) { return '<option value="' + k + '"' + (k === sel ? " selected" : "") + ">" + esc(A.label(k)) + "</option>"; }).join(""); };
-        row += '<div class="pedit2" data-autokey="' + esc(key) + '"><label>De<select data-autofrom>' + opts(v.from) + "</select></label><label>Até<select data-autoto>" + opts(v.to) + "</select></label></div>";
-      }
-      return row;
-    }).join("");
-    if (!state.cards.length) h += '<p class="muted small">A visita atual entra sozinha quando houver cartões abertos no Analisador.</p>';
-    if ((state.progress || []).length < A.MAX_VISITS - 1) h += '<button class="soft padd" type="button" data-progadd>+ Adicionar visita anterior (.json)</button>';
-    if (cleanAuto(state.progressAuto).periods && state.cards.length) h += '<button class="soft padd" type="button" data-autoreset>↺ Sugerir de novo</button>';
-    if (hasAuto) h += '<p class="muted small">ⓘ ' + esc(P_NOTE) + "</p>";
-    h += '<p class="muted small">Você também pode usar o arquivo de “Back-up › Salvar análise (.json)” de cada visita anterior. A comparação vai junto no arquivo “Enviar para a Pauta”.</p></section>';
-    if (V.length < 2) return h + '<p class="muted pempty">Adicione pelo menos uma visita anterior para ver a comparação.</p>';
-    h += '<section class="pcard"><h4>Indicadores principais</h4><div class="ptiles">' + c.rows.map(function (r) {
-      return '<div class="ptile"><span>' + esc(r.label) + "</span><b>" + pFmt(r.first, r.dec) + " → " + pFmt(r.last, r.dec) + '</b><em class="ptrend ' + r.trend + '">' + (P_ICON[r.trend] || "") + " " + (r.diff == null ? "" : pDiff(r.diff) + " · ") + pPct(r.pct) + "</em></div>";
-    }).join("") + "</div></section>";
-    var pc = A.progressCoverage(V), warn = [];
-    if (pc.differentSpan) warn.push("os períodos têm durações diferentes");
-    if (pc.partial) warn.push("há período com meses sem relatório");
-    h += '<section class="pcard"><h4>Cobertura de cada visita</h4>' + V.map(function (v, i) {
-      var c = pc.rows[i], kind = v.current ? "Atual" : v.suggested ? "Sugerida" : "Back-up";
-      return '<div class="pcov"><b>' + esc(A.visitShort(v)) + " · " + kind + "</b><span>" + (c.span ? c.months + " de " + c.span + (c.span === 1 ? " mês" : " meses") + " com relatório" : "Cobertura não disponível (Back-up antigo)") + " · " + (c.people == null ? "pessoas: não disponível" : c.people + (c.people === 1 ? " pessoa" : " pessoas") + " nos cartões") + (c.partial ? ' <em class="pwarn">⚠</em>' : "") + "</span></div>";
-    }).join("") + (warn.length ? '<p class="pwarn small">⚠ Atenção: ' + warn.join(" e ") + ". A comparação continua, mas leia os números com esse cuidado.</p>" : "") +
-      '<p class="muted small">Os números são totais: não mostram quem entrou ou saiu da congregação entre as visitas.</p></section>';
-    h += '<section class="pcard"><h4>Gráficos de evolução</h4>' + c.rows.map(function (r) {
-      return '<div class="pchart"><div class="pchead">' + esc(r.label) + "</div>" + V.map(function (v, i) {
-        var y = r.values[i], w = y == null || !r.max ? 0 : Math.max(3, Math.round(y / r.max * 100)), st = r.steps[i], tr = stepTrend(r, st);
-        return '<div class="pbar"><span class="pbl">' + esc(A.visitShort(v)) + '</span><span class="pbt"><i class="' + (tr || "base") + '" style="width:' + w + '%"></i></span><span class="pbv">' + pFmt(y, r.dec) + (st != null ? ' <small class="ptrend ' + tr + '">' + pPct(st) + "</small>" : "") + "</span></div>";
-      }).join("") + "</div>";
-    }).join("") + "</section>";
-    h += '<section class="pcard"><h4>Tabela comparativa</h4><div class="tscroll"><table class="ttable"><thead><tr><th></th>' + V.map(function (v) { return "<th>" + esc(A.visitShort(v)) + "</th>"; }).join("") + "<th>%</th></tr></thead><tbody>" +
-      c.rows.map(function (r) { return "<tr><th>" + esc(r.label) + "</th>" + r.values.map(function (y) { return "<td>" + pFmt(y, r.dec) + "</td>"; }).join("") + '<td class="ptrend ' + r.trend + '">' + pPct(r.pct) + "</td></tr>"; }).join("") + "</tbody></table></div></section>";
-    h += '<section class="pcard"><h4>Legenda</h4><p class="small plegend">' + esc(P_LEGEND) + "</p></section>";
-    return h;
-  }
-  function openProgress() { progMsg = ""; progEdit = ""; sheetOpen("⚖️ Progresso", progressHtml()); }
-  function refreshProgress() { if ($("sheet").open && $("sheetTitle").textContent === "⚖️ Progresso") $("sheetBody").innerHTML = progressHtml(); }
-  async function addProgressFiles(files) {
-    var cur = state.cards.length ? A.visitMetrics(snapshot()) : null, list = (state.progress || []).slice(), added = 0, bad = 0, same = 0, full = 0;
-    for (var i = 0; i < files.length; i++) {
-      var m = null;
-      try { var d = JSON.parse(await files[i].text()); if (d && d.app === "visitasc-analisador") m = A.visitMetrics(d); } catch (e) { m = null; }
-      if (!m) { bad++; continue; }
-      if (cur && m.from === cur.from && m.to === cur.to) { same++; continue; }
-      list = list.filter(function (x) { return x.from !== m.from || x.to !== m.to; });
-      if (list.length >= A.MAX_VISITS - 1) { full++; continue; }
-      list.push(m); added++;
-    }
-    state.progress = cleanProgress(list); if (added) touch();
-    var parts = [];
-    if (added) parts.push(added + (added === 1 ? " visita adicionada" : " visitas adicionadas"));
-    if (same) parts.push("o período da visita atual já entra sozinho");
-    if (full) parts.push("limite de " + A.MAX_VISITS + " visitas atingido");
-    if (bad) parts.push(bad + (bad === 1 ? " arquivo não é" : " arquivos não são") + " uma análise salva pelo Analisador");
-    progMsg = parts.join(" · "); refreshProgress(); render();
-  }
-  $("menuProgress").addEventListener("click", openProgress);
-  $("progIn").addEventListener("change", function (e) { var f = Array.from(e.target.files || []); e.target.value = ""; if (f.length) addProgressFiles(f); });
-  // Ajuste manual dos períodos sugeridos: a lista vira "do usuário" e os números são refeitos na hora.
-  function setAuto(list) { state.progressAuto = { periods: list }; touch(); refreshProgress(); render(); }
-  $("sheetBody").addEventListener("change", function (e) {
-    var box = e.target.closest("[data-autokey]"); if (!box) return;
-    var k = box.dataset.autokey.split("|"), from = box.querySelector("[data-autofrom]").value, to = box.querySelector("[data-autoto]").value;
-    var rest = autoPeriods().filter(function (x) { return x.from !== k[0] || x.to !== k[1]; });
-    var err = A.checkVisitPeriod(rest.concat(state.progress || [], [state.period]), from, to);
-    if (err) { progMsg = err === "order" ? "O mês “De” precisa vir antes do “Até”. Nada foi alterado." : "Esse período encosta em outra visita da lista. Nada foi alterado."; refreshProgress(); return; }
-    progMsg = ""; progEdit = from + "|" + to; setAuto(rest.concat([{ from: from, to: to }]));
-  });
-  $("sheetBody").addEventListener("click", function (e) {
-    if (e.target.closest("[data-progadd]")) { $("progIn").click(); return; }
-    if (e.target.closest("[data-autoreset]")) { progMsg = ""; progEdit = ""; setAuto(null); return; }
-    var ed = e.target.closest("[data-autoedit]");
-    if (ed) { progEdit = progEdit === ed.dataset.autoedit ? "" : ed.dataset.autoedit; progMsg = ""; refreshProgress(); return; }
-    var ad = e.target.closest("[data-autodel]");
-    if (ad) { var q = ad.dataset.autodel.split("|"); progMsg = ""; progEdit = ""; setAuto(autoPeriods().filter(function (x) { return x.from !== q[0] || x.to !== q[1]; })); return; }
-    var del = e.target.closest("[data-progdel]"); if (!del) return;
-    var k = del.dataset.progdel.split("|");
-    state.progress = (state.progress || []).filter(function (x) { return x.from !== k[0] || x.to !== k[1]; });
-    progMsg = ""; touch(); refreshProgress(); render();
-  });
+  // ---------- ⚖️ Progresso: cálculo e janela ficam em progress.js; aqui só o que grava na análise ----------
+  var progHost = { $: $, esc: esc, num1: num1, sheetOpen: sheetOpen, snapshot: snapshot, render: function () { render(); },
+    setProgress: function (list, changed) { state.progress = list; if (changed) touch(); },
+    setProgressAuto: function (list) { state.progressAuto = { periods: list }; touch(); } };
+  Object.defineProperty(progHost, "state", { get: function () { return state; } });
+  var Progress = window.AnalisadorProgress(progHost);
+  var P_ICON = Progress.P_ICON, P_LEGEND = Progress.P_LEGEND, pFmt = Progress.pFmt, pPct = Progress.pPct, stepTrend = Progress.stepTrend, cleanProgress = Progress.cleanProgress, cleanAuto = Progress.cleanAuto, autoPeriods = Progress.autoPeriods, progressVisits = Progress.progressVisits;
   var cardView = "page";
   try { if (localStorage.getItem("analisador.cardView") === "continuous") cardView = "continuous"; } catch (err) { console.warn("[Analisador] Visualização:", err); }
   function openPerson(id, year, scope) {
@@ -1208,12 +909,7 @@
     if (e.target.dataset && e.target.dataset.sk) { editMonth(e.target); return; }
     var fa = e.target.closest && e.target.closest("[data-recfamadd]");
     if (fa) { var rr = (state.recs || {})[fa.dataset.recfamadd]; if (rr && fa.value && rr.family.indexOf(fa.value) < 0) rr.family.push(fa.value); touch(); refreshPerson(); return; }
-    var iu = e.target.closest && e.target.closest("[data-impuse]");
-    if (iu && staged) { var si = staged.items[+iu.dataset.impuse]; if (si) si.use = iu.value === "1"; return; }
-    var iy = e.target.closest && e.target.closest("[data-impyear]");
-    if (iy) { forceYear = Number(iy.value) || null; return; }
-    var inm = e.target.closest && e.target.closest("[data-impname]");
-    if (inm && pending) { var nv = inm.value.trim(); if (nv) pending[+inm.dataset.impname].name = nv; renderImport(); return; }
+    if (Import.onChange(e.target)) return;
     var lc = e.target.closest && e.target.closest("[data-linkcheck]");
     if (lc) { var lp = lc.closest("[data-linkpair]"); if (lp) lp.classList.toggle("on", lc.checked); return; }
     var cb = e.target.closest && e.target.closest("[data-notinactive]"); if (!cb) return;
@@ -1263,84 +959,20 @@
     }
     if (el.closest("[data-linkkeep]")) { concludeLink(false); return; }
     if (el.closest("[data-linkgo]")) { concludeLink(true); return; }
-    var irm = el.closest("[data-imprm]"); if (irm && pending) { pending.splice(+irm.dataset.imprm, 1); renderImport(); return; }
-    if (el.closest("[data-impcancel]")) { pending = null; pendingExtras = []; pendingBad = []; $("sheet").close(); return; }
-    if (el.closest("[data-impgo]")) { var g = pending; pending = null; $("sheet").close(); if (g) runImport(g, pendingExtras, pendingBad); pendingExtras = []; pendingBad = []; return; }
-    var it = el.closest("[data-imptab]"); if (it && staged) { impTab = it.dataset.imptab; renderStaged(); return; }
-    var sp = el.closest("[data-stpick]");
-    if (sp && staged) { var q = sp.dataset.stpick.split("|"), srd = staged.st.specials[+q[0]], sm = srd && srd.data.months[q[1]]; if (sm) { sm.pick = sp.dataset.v === "none" ? "none" : +sp.dataset.v; sm.count = sm.pick === "none" ? null : sm.pick; renderStaged(); } return; }
+    if (Import.onClick(el)) return;
     if (el.closest("[data-stcancel]")) { $("sheet").close(); return; }
     if (el.closest("[data-stgo]")) { applyImport(); return; }
   });
 
-  // ---------- importar pastas ----------
+  // ---------- importar pastas e vincular cartões: a leitura das pastas fica em import.js ----------
+  var impHost = { $: $, esc: esc, say: say, showSheet: showSheet, dash: dash, areaName: areaName, groupByName: groupByName, noteIssues: noteIssues,
+    render: function () { render(); }, clearList: function () { lastList = null; }, applyImport: function () { applyImport(); } };
+  Object.defineProperty(impHost, "state", { get: function () { return state; } });
+  var Import = window.AnalisadorImport(impHost);
+  var readPdf = Import.readPdf, cardKey = Import.cardKey, applyChoices = Import.applyChoices, pendingObs = Import.pendingObs, cleanIssues = Import.cleanIssues, obsAsk = Import.obsAsk, addFiles = Import.addFiles, previewImport = Import.previewImport, cancelStaged = Import.cancelStaged;
   function groupByName(name) { var k = A.groupKey(name); return state.groups.filter(function (g) { return A.groupKey(g.name) === k; })[0]; }
   /** A pasta automática antiga ("Grupo 1" criada sozinha) some quando está vazia; com qualquer conteúdo, fica. */
   function dropAutoEmpty() { state.groups = state.groups.filter(function (g) { return !A.autoEmptyGroup(g, state.cards, state.done); }); }
-  function defaultArea() { return state.active === "all" || state.active === "rp" || state.active === "docs" ? (A.sortGroups(state.groups)[0] && A.sortGroups(state.groups)[0].id) : state.active; }
-  var importArea = null;
-  /** Planilha solta chamada "g1.xlsx", "Grupo 02.xlsx"… já chega sugerindo a pasta "Grupo N" (editável na conferência). */
-  function namedByFile(i) {
-    var s = String(i.path || "").split("/").filter(Boolean), m = s.length === 1 ? /^(?:g|gr|grupo)[\s_.-]*0*(\d{1,2})\.xlsx$/i.exec(s[0]) : null;
-    return m ? { path: "Grupo " + (+m[1]) + "/" + s[0], file: i.file } : i;
-  }
-  async function previewImport(items, area) {
-    var groups = A.folderGroups(area ? items : items.map(namedByFile)), bad = [], extras = [];
-    var data = items.filter(function (i) { return isData(i.path); });
-    for (var d = 0; d < data.length; d++) {
-      try {
-        var r = await readData(data[d].file);
-        r.groups.forEach(function (g) { var ex = groups.filter(function (x) { return x.key === g.key && x.cards; })[0]; if (ex) ex.cards = ex.cards.concat(g.cards); else groups.push({ key: g.key, name: g.name, rp: g.rp, cards: g.cards, items: [], src: r.file }); });
-        if (r.s88 && Object.keys(r.s88).length) extras.push({ special: "s88", data: r.s88 });
-        ["pub", "aux", "rp"].forEach(function (k) { if (r.totals && r.totals[k] && Object.keys(r.totals[k]).length) extras.push({ special: "totals", data: { kind: k, months: r.totals[k] } }); });
-      } catch (e) { bad.push(data[d].file.name); }
-    }
-    pendingBad = bad.map(function (n) { return { name: n, why: BAD_DATA }; });
-    if (bad.length) say("Arquivo não reconhecido (use .json do Circuit Manager ou .xml do TSWin): " + bad.join(", "));
-    if (!groups.length) { if (!bad.length) say("Nenhum PDF, .json ou .xml encontrado."); else if (state.cards.length) { noteIssues(pendingBad); render(); } pendingBad = []; return; }
-    importArea = area || null;
-    var fallback = importArea || defaultArea();
-    pending = groups; pendingExtras = extras; forceYear = null;
-    renderImport();
-    showSheet();
-  }
-  /** Resumo do que foi reconhecido nos arquivos de dados (.json): cartões, grupos, assistência e totais. */
-  function recognized(groups) {
-    if (!pendingExtras.length) return "";
-    var n = groups.reduce(function (q, g) { return q + (g.cards ? g.cards.length : g.items.length); }, 0), ng = groups.filter(function (g) { return g.name !== null && !g.rp && !g.inactive; }).length;
-    var rows = ["👥 " + n + (n === 1 ? " cartão de publicador" : " cartões de publicadores")];
-    if (ng) rows.push("📅 " + ng + (ng === 1 ? " grupo de serviço de campo" : " grupos de serviço de campo"));
-    if (pendingExtras.some(function (x) { return x.special === "s88"; })) rows.push("🏛️ Assistência às reuniões (S-88)");
-    if (pendingExtras.some(function (x) { return x.special === "totals"; })) rows.push("📊 Totais gerais da congregação");
-    return '<p class="sectlabel">DADOS RECONHECIDOS</p><div class="recog">' + rows.map(function (r) { return "<div>" + esc(r) + "</div>"; }).join("") + "</div>";
-  }
-  function renderImport() {
-    var groups = pending || [], fallback = importArea || defaultArea(), now = new Date(), cy = now.getFullYear() + (now.getMonth() >= 8 ? 1 : 0), opts = '<option value="">🔄 Automático (ler de cada arquivo)</option>';
-    for (var y = cy + 1; y >= cy - 4; y--) opts += '<option value="' + y + '"' + (forceYear === y ? " selected" : "") + ">" + (y - 1) + "/" + y + "</option>";
-    $("sheetTitle").textContent = "Conferir antes de importar";
-    lastList = null;
-    $("sheetBody").innerHTML = '<p class="sectlabel">ANO DE SERVIÇO DOS ARQUIVOS</p><select data-impyear aria-label="Ano de serviço dos arquivos">' + opts + '</select><p class="muted small">Escolha um ano se os anciãos esqueceram de atualizar o ano nos cartões S-21, no S-21 de totais ou no S-88.</p>' + recognized(groups) + '<p class="sectlabel">PASTAS IDENTIFICADAS (' + groups.length + ")</p>" + groups.map(function (g, i) {
-      var dest = g.rp ? "Pioneiros reg." : g.inactive ? "Inativos" : g.name === null ? (areaName(fallback) ? areaName(fallback) + " (grupo aberto)" : looseName()) : groupByName(g.name) ? g.name + " (já existe)" : g.name + " (novo grupo)";
-      var n = g.cards ? g.cards.length : g.items.length, unit = g.cards ? (n === 1 ? " cartão" : " cartões") : (n === 1 ? " PDF" : " PDFs");
-      var title = g.name === null || g.rp || g.inactive ? "<strong>" + esc(g.name === null ? (g.cards ? "Sem grupo no arquivo" : "PDFs soltos") : g.name) + "</strong>" : '<input data-impname="' + i + '" value="' + esc(g.name) + '" aria-label="Nome do grupo da pasta">';
-      return '<div class="imp"><div>' + title + "<br><small>→ " + esc(dest) + '</small></div><span>' + n + unit + ' <button class="ghost" data-imprm="' + i + '" aria-label="Não importar esta pasta">🗑️</button></span></div>';
-    }).join("") + '<div class="sheetbtns"><button class="ghost" data-impcancel>Cancelar</button><button class="primary" data-impgo' + (groups.length ? "" : " disabled") + ">Importar</button></div>";
-  }
-  async function runImport(groups, extras, bad) {
-    var fallback = importArea || defaultArea(), st = newStage();
-    st.specials = (extras || []).slice(); st.bad = (bad || []).slice();
-    say("Lendo os arquivos…");
-    for (var i = 0; i < groups.length; i++) {
-      var g = groups[i], area;
-      if (g.rp) area = "rp";
-      else if (g.name === null || g.inactive) area = fallback;
-      else { var ex = groupByName(g.name); area = ex ? ex.id : "new:" + g.name; }
-      if (g.cards) g.cards.forEach(function (c) { forceYearOn(c); st.cards.push({ p: c, area: A.outOfTotals(c) ? "rp" : area }); });
-      else try { await stageFiles(g.items.map(function (x) { return x.file; }), area, g.inactive, st); } catch (e) { say(e.message); return; }
-    }
-    say("");
-    reviewImport(st, st.specials.length > 0);
-  }
   function linkMeta(p) { return "Cartão " + (A.cardYear(p) || "?") + " · " + (areaName(p.area) || "Sem grupo"); }
   function offerLinks(ids, done, onEmpty) {
     var pairs = A.linkCandidates(state.cards, ids);
@@ -1374,34 +1006,6 @@
     job.done(merged);
   }
   function finishClosedLink() { var job = pendingLink; if (!job) return; pendingLink = null; job.done(0); }
-
-  $("importFolder").addEventListener("click", function () { $("folderIn").click(); });
-  $("folderIn").addEventListener("change", function (e) {
-    var items = Array.from(e.target.files).map(function (f) { return { path: f.webkitRelativePath || f.name, file: f }; }); e.target.value = "";
-    previewImport(items);
-  });
-  if (!("webkitdirectory" in document.createElement("input"))) {
-    $("folderBox").querySelector("p").textContent = "Este aparelho não deixa escolher pastas inteiras. Use “⬆ Importar S-21” em cada grupo.";
-    $("importFolder").disabled = true;
-  }
-  function readEntry(entry, path, out) {
-    return new Promise(function (res) {
-      if (entry.isFile) entry.file(function (f) { out.push({ path: path + f.name, file: f }); res(); }, function () { res(); });
-      else if (entry.isDirectory) {
-        var rd = entry.createReader(), all = [];
-        (function more() { rd.readEntries(function (ents) { if (!ents.length) { Promise.all(all.map(function (en) { return readEntry(en, path + entry.name + "/", out); })).then(res); return; } all = all.concat(Array.from(ents)); more(); }, function () { res(); }); })();
-      } else res();
-    });
-  }
-  ["dragenter", "dragover"].forEach(function (t) { document.addEventListener(t, function (e) { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf("Files") >= 0) { e.preventDefault(); $("folderBox").classList.add("drag"); } }); });
-  document.addEventListener("dragleave", function (e) { if (!e.relatedTarget) $("folderBox").classList.remove("drag"); });
-  document.addEventListener("drop", async function (e) {
-    if (!e.dataTransfer) return; e.preventDefault(); $("folderBox").classList.remove("drag");
-    var entries = Array.from(e.dataTransfer.items || []).map(function (it) { return it.webkitGetAsEntry && it.webkitGetAsEntry(); }).filter(Boolean), out = [];
-    if (entries.length) await Promise.all(entries.map(function (en) { return readEntry(en, "", out); }));
-    else Array.from(e.dataTransfer.files).forEach(function (f) { out.push({ path: f.name, file: f }); });
-    previewImport(out);
-  });
 
   // ---------- busca geral e conferência por pessoa ----------
   var findFilter = "all", FIND_MAX = 60;
@@ -1561,105 +1165,21 @@
   $("routeBox").addEventListener("change", function (e) { if (!e.target.matches("[data-rstatus]")) return; state.route = A.routeClean(state.route); var it = routeItem(e.target); if (it) { it.status = e.target.value; touch(); renderRoute(); } });
   $("routeBox").addEventListener("input", function (e) { if (!e.target.matches("[data-rnote]")) return; state.route = A.routeClean(state.route); var it = routeItem(e.target); if (it) { it.note = e.target.value; touch(); } });
 
-  // ---------- pasta base "S-21 Totais, S-1 e S-88": ver, digitar e corrigir; nunca vira grupo nem pessoa ----------
-  var CSH = [["count", "Relataram"], ["studies", "Estudos"], ["hours", "Horas"]], CS = CSH.slice(0, 2), ATT = [["meetings", "Reuniões"], ["total", "Total"], ["average", "Média"]];
-  var DOCS = {
-    totals: { icon: "📊", title: "S-21 de totais", tabs: [["pub", "Publicadores", CS], ["aux", "Auxiliares", CSH], ["rp", "Regulares", CSH]] },
-    s1: { icon: "🌐", title: "S-1 (jwhub)", tabs: [["gen", "Geral", [["active", "Publ. ativos"], ["weekend", "Assist. fim sem."]]], ["pub", "Publicadores", CS], ["aux", "Auxiliares", CSH], ["rp", "Regulares", CSH]] },
-    s88: { icon: "🏛️", title: "S-88 (assistência)", tabs: [["we", "Fim de semana", ATT], ["mw", "Meio de semana", ATT]] }
-  };
-  function docData(doc) { return doc === "totals" ? (state.totals || {}) : doc === "s1" ? (state.s1 || {}) : (state.s88 || {}); }
-  function docMonths(doc, data) {
-    data = data || docData(doc);
-    var keys = doc === "totals" ? ["pub", "aux", "rp"].reduce(function (a, k) { return a.concat(Object.keys(data[k] || {})); }, []) : Object.keys(data);
-    return keys.filter(function (k, i, a) { return a.indexOf(k) === i; }).sort();
-  }
-  /** Onde ficam os campos de um mês em cada documento; create = abrir espaço para digitar. */
-  function docCell(doc, data, tab, k, create) {
-    var blankM = function () { return { count: null, studies: null, hours: null }; };
-    if (doc === "totals") { if (!data[tab]) data[tab] = {}; if (!data[tab][k] && create) data[tab][k] = blankM(); return data[tab][k] || null; }
-    if (!data[k] && create) data[k] = {};
-    var m = data[k]; if (!m) return null;
-    if (doc === "s1") { if (tab === "gen") return m; if (!m[tab] && create) m[tab] = blankM(); return m[tab] || null; }
-    if (!m[tab] && create) m[tab] = { meetings: null, total: null, average: null };
-    return m[tab] || null;
-  }
-  function docInfo(doc) {
-    var ms = docMonths(doc); if (!ms.length) return "Vazio — toque para digitar";
-    var extra = doc === "totals" ? ["pub", "aux", "rp"].filter(function (k) { return Object.keys(state.totals[k] || {}).length; }).map(function (k) { return { pub: "Publicadores", aux: "Auxiliares", rp: "Regulares" }[k]; }).join(" · ") + " — " : "";
-    var selected = ms.filter(function (k) { return A.inPeriod(k, state.period); }).length;
-    return extra + ms.length + (ms.length === 1 ? " mês" : " meses") + " · " + shortM(ms[0]) + (ms.length > 1 ? " a " + shortM(ms[ms.length - 1]) : "") + (state.period.from ? " · " + selected + " no período" : "");
-  }
-  function docsHtml() {
-    var po = pendingObs(state.totals);
-    return '<section class="box docsbox"><h2 class="boxh">' + esc(DOCS_NAME) + '</h2><p class="muted small">Documentos da congregação inteira. Ficam à parte: não viram pessoas nem grupos. Toque para ver, digitar ou corrigir.</p>' + periodMark(true) +
-      ["totals", "s1", "s88"].map(function (d) { return '<button class="item tap docrow" type="button" data-doc="' + d + '"><strong>' + DOCS[d].icon + " " + DOCS[d].title + "</strong><small>" + esc(docInfo(d)) + "</small></button>"; }).join("") +
-      (po ? '<button class="pwarn docpend" type="button" data-doc="totals" data-pend="1">⚠ ' + po + (po === 1 ? " observação para decidir" : " observações para decidir") + " ›</button>" : "") +
-      '<div class="sheetbtns"><button class="soft" type="button" data-docimport>＋ Importar arquivos</button></div>' +
-      '<p class="muted small">Aceita o S-21 de totais e o S-88 em PDF ou Excel e o S-1 em PDF salvo do jwhub. A comparação aparece em Geral › Conferência dos totais.</p></section>';
-  }
-  var docEd = null;
-  function curYear() { return A.yearOfMonth(A.closedMonth()); }
-  function docYears(doc, data) {
-    var ys = docMonths(doc, data).map(A.yearOfMonth); [curYear(), curYear() - 1].forEach(function (y) { ys.push(y); });
-    return ys.filter(function (y, i, a) { return y && a.indexOf(y) === i; }).sort();
-  }
-  function openDoc(doc, pend) {
-    var data = JSON.parse(JSON.stringify(docData(doc))), ys = docYears(doc, data), ms = docMonths(doc, data);
-    var year = ms.length ? A.yearOfMonth(ms[ms.length - 1]) : curYear(), tab = DOCS[doc].tabs[0][0];
-    if (state.period.to && ms.some(function (k) { return A.yearOfMonth(k) === A.yearOfMonth(state.period.to); })) year = A.yearOfMonth(state.period.to);
-    if (pend) ["rp", "aux", "pub"].forEach(function (kd) { Object.keys(data[kd] || {}).sort().reverse().forEach(function (k) { if (A.obsPending(data[kd][k])) { tab = kd; year = A.yearOfMonth(k); } }); });
-    if (ys.indexOf(year) < 0) year = ys[ys.length - 1];
-    docEd = { doc: doc, data: data, tab: tab, year: year, dirty: false };
-    lastList = null; renderDoc(); showSheet();
-  }
-  function renderDoc() {
-    var e = docEd; if (!e) return;
-    var D = DOCS[e.doc], tab = D.tabs.filter(function (t) { return t[0] === e.tab; })[0], cols = tab[2];
-    $("sheetTitle").textContent = D.title + " · " + (e.year - 1) + "/" + e.year;
-    var pills = function (attr, list, cur, lbl) { return '<div class="pillrow" role="group" aria-label="' + lbl + '">' + list.map(function (x) { return '<button class="pill" type="button" ' + attr + '="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '">' + esc(x[1]) + "</button>"; }).join("") + "</div>"; };
-    var rows = A.serviceMonths(e.year).map(function (k) {
-      var c = docCell(e.doc, e.data, e.tab, k, false) || {};
-      var tr = '<tr class="' + periodClass(k) + '"><th>' + esc(shortM(k)) + "</th>" + cols.map(function (col) { return '<td><input type="text" inputmode="decimal" autocomplete="off" data-dk="' + col[0] + '" data-dm="' + k + '" value="' + esc(c[col[0]] == null ? "" : String(c[col[0]]).replace(".", ",")) + '" aria-label="' + esc(col[1] + " · " + A.label(k)) + '"></td>'; }).join("") + "</tr>";
-      if (e.doc === "totals" && c.note && (e.obs || (c.options && c.options.length > 1))) tr += '<tr class="obsline ' + periodClass(k) + '"><td colspan="' + (cols.length + 1) + '"><small>Obs.: “' + esc(c.note) + "”</small>" + obsAsk(c, 'data-dpick="' + k + '" data-v') + "</td></tr>";
-      return tr;
-    }).join("");
-    $("sheetBody").innerHTML = '<div class="doced">' + pills("data-dyear", docYears(e.doc, e.data).map(function (y) { return [y, (y - 1) + "/" + y]; }), e.year, "Ano de serviço") + pills("data-dtab", D.tabs, e.tab, "Parte do documento") + periodMark(true) +
-      '<div class="tscroll"><table class="ttable dtable"><thead><tr><th>Mês</th>' + cols.map(function (c) { return "<th>" + esc(c[1]) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table></div>" +
-      '<p class="muted small">Campo vazio continua vazio; o zero só vale quando digitado.' + (e.doc === "s88" ? " A média é calculada quando Reuniões e Total estão preenchidos." : e.doc === "s1" ? " “Assist. fim sem.” é comparada com o S-88." : "") + '</p>' +
-      (e.doc === "totals" ? '<label class="obstoggle"><input type="checkbox" data-dobs' + (e.obs ? " checked" : "") + '> Mostrar as observações originais do arquivo</label>' : "") +
-      '<button class="link" type="button" data-dclear>Limpar este ano</button>' +
-      '<div class="sheetbtns impfoot"><button class="ghost" type="button" data-dcancel>Cancelar</button><button class="primary" type="button" data-dsave>Salvar</button></div></div>';
-  }
-  function saveDoc() {
-    var e = docEd; if (!e) return; docEd = null;
+  // ---------- pasta base "S-21 Totais, S-1 e S-88" e conferência dos totais: telas em docs.js; aqui só o que grava na análise ----------
+  var docsHost = { $: $, esc: esc, shortM: shortM, dash: dash, hasTotals: hasTotals, hasS1: hasS1, pendingObs: pendingObs, obsAsk: obsAsk, periodMark: periodMark, periodClass: periodClass, showSheet: showSheet, DOCS_NAME: DOCS_NAME,
+    clearList: function () { lastList = null; }, addFiles: function (files, to) { addFiles(files, to); }, saveDoc: saveDoc };
+  Object.defineProperty(docsHost, "state", { get: function () { return state; } });
+  Object.defineProperty(docsHost, "view", { get: function () { return view; } });
+  var Docs = window.AnalisadorDocs(docsHost);
+  var docMonths = Docs.docMonths, docsHtml = Docs.docsHtml, renderExtras = Docs.renderExtras, checkNow = Docs.checkNow, checkMark = Docs.checkMark;
+  /** Grava o rascunho da pasta base (docs.js) na análise: campo vazio continua vazio. */
+  function saveDoc(e, title) {
+    if (!e) return;
     if (e.doc === "totals") { state.totals = A.pruneTotals(e.data); ["pub", "aux", "rp"].forEach(function (kd) { Object.keys(state.totals[kd]).forEach(function (k) { var m = state.totals[kd][k]; if (m.options && m.pick !== undefined) rememberChoice(kd, k, m); }); }); }
     else if (e.doc === "s1") state.s1 = A.pruneS1(e.data);
     else state.s88 = A.pruneS88(e.data);
-    $("sheet").close(); fixPeriod(); recalc(); touch(); render(); say(DOCS[e.doc].title + " salvo. A conferência foi recalculada.");
+    $("sheet").close(); fixPeriod(); recalc(); touch(); render(); say(title + " salvo. A conferência foi recalculada.");
   }
-  $("sheetBody").addEventListener("input", function (ev) {
-    var el = ev.target; if (!docEd || !el.dataset || !el.dataset.dk) return;
-    var c = docCell(docEd.doc, docEd.data, docEd.tab, el.dataset.dm, true); c[el.dataset.dk] = A.numIn(el.value); docEd.dirty = true;
-    if (docEd.doc === "totals" && el.dataset.dk === "count" && c.options) { if (c.count == null) delete c.pick; else c.pick = c.count; }
-    if (docEd.doc === "s88" && el.dataset.dk !== "average" && c.meetings && c.total != null) { c.average = Math.round(c.total / c.meetings); var av = $("sheetBody").querySelector('[data-dk="average"][data-dm="' + el.dataset.dm + '"]'); if (av) av.value = String(c.average); }
-  });
-  $("sheetBody").addEventListener("click", function (ev) {
-    if (!docEd) return; var el = ev.target, b;
-    if ((b = el.closest("[data-dyear]"))) { docEd.year = +b.dataset.dyear; renderDoc(); return; }
-    if ((b = el.closest("[data-dtab]"))) { docEd.tab = b.dataset.dtab; renderDoc(); return; }
-    if ((b = el.closest("[data-dpick]"))) { var c = docCell("totals", docEd.data, docEd.tab, b.dataset.dpick, false); if (c) { c.pick = b.dataset.v === "none" ? "none" : +b.dataset.v; c.count = c.pick === "none" ? null : c.pick; docEd.dirty = true; renderDoc(); } return; }
-    if (el.closest("[data-dclear]")) { A.serviceMonths(docEd.year).forEach(function (k) { if (docEd.doc === "totals") ["pub", "aux", "rp"].forEach(function (kd) { if (docEd.data[kd]) delete docEd.data[kd][k]; }); else delete docEd.data[k]; }); docEd.dirty = true; renderDoc(); return; }
-    if (el.closest("[data-dcancel]")) { docEd = null; $("sheet").close(); return; }
-    if (el.closest("[data-dsave]")) saveDoc();
-  });
-  $("sheetBody").addEventListener("change", function (ev) { if (docEd && ev.target.matches && ev.target.matches("[data-dobs]")) { docEd.obs = ev.target.checked; renderDoc(); } });
-  $("sheet").addEventListener("close", function () { docEd = null; });
-  $("area").addEventListener("click", function (ev) {
-    var b = ev.target.closest("[data-doc]"); if (b) { openDoc(b.dataset.doc, !!b.dataset.pend); return; }
-    if (ev.target.closest("[data-docimport]")) { $("docsIn").click(); }
-  });
-  $("docsIn").addEventListener("change", function (ev) { var files = Array.from(ev.target.files); ev.target.value = ""; if (files.length) addFiles(files, null); });
   document.addEventListener("click", function (ev) { if (!ev.target.closest("[data-opendocs]")) return; state.active = "docs"; render(); window.scrollTo({ top: 0 }); });
 
   // ---------- anotações (da pílula ativa) ----------
@@ -2000,7 +1520,7 @@
     askConfirm("Restaurar a análise guardada? " + recLabel(recMeta) + ". A análise aberta agora passa a ser a cópia de recuperação.", function () {
       readRecovery().then(function (r) {
         if (!r || !r.data) { say("A cópia de recuperação não está mais neste aparelho."); dropRecovery(); return; }
-        var had = state.cards.length;
+        var had = !noData();
         if (had) protect("restauração");
         try { loadData(r.data); dirty = false; render(); say("Análise restaurada" + (had ? ". A anterior ficou guardada em 📤 Back-up › Recuperação local." : ".")); if (!had) dropRecovery(); }
         catch (e) { say("Não foi possível restaurar esta cópia."); }
