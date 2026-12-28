@@ -211,6 +211,7 @@ export const RELEASE_HISTORY: ReleaseEntry[] = [
         items: [
           "Em Montar, os cartões do Analisador mostram o título real, como Resumo dos grupos e Progresso das visitas, facilitando organizar a ordem.",
           "Edite o Título na pauta durante a importação ou pelo lápis em Preparar e Montar, sem alterar os dados. Os anciãos recebem o título depois de enviar a pauta.",
+          "Todo card com nomes abre a lista, e cada nome abre o cartão S-21 da pessoa, como no Analisador, para até 300 pessoas. Reenvie a análise para a Pauta para ganhar os novos toques.",
         ],
       },
       {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestMatch, nameScore, parseAnalysisFile } from "./analysis-import";
+import { MAX_ANALYSIS_PEOPLE, bestMatch, nameScore, parseAnalysisFile } from "./analysis-import";
 
 const file = (extra: Record<string, unknown> = {}) => JSON.stringify({
   app: "visitasc-analise", version: 1, congregation: "Nova Jacareí", period: "set 2025 a ago 2026",
@@ -38,6 +38,24 @@ describe("resumo interativo", () => {
     expect(t?.t === "tiles" && t.items[0]?.people?.[0]?.ref).toBe("ana");
     expect(f.sections[0]?.s21?.["ana"]?.sex).toBe("F");
     expect(f.sections[0]?.s21?.["bad"]).toBeUndefined();
+  });
+  it("nomes das listas com cartão S-21 guardam a referência; listas antigas ficam como estavam", () => {
+    const sec = { key: "pr", title: "Pioneiros", s21: { dina: { name: "Dina Reg", cards: [] } },
+      pages: [{ label: "Ano 2026", blocks: [{ t: "list", title: "Ano 2026", items: [{ name: "Dina Reg", detail: "Feitas 330 h", ref: "dina" }, { name: "Sem Cartão", detail: "" }] }] }] };
+    const b = parseAnalysisFile(file({ sections: [sec] })).sections[0]?.pages[0]?.blocks[0];
+    expect(b?.t === "list" && b.items[0]).toEqual({ name: "Dina Reg", detail: "Feitas 330 h", ref: "dina" });
+    expect(b?.t === "list" && b.items[1]).toEqual({ name: "Sem Cartão", detail: "" });
+  });
+  it("aceita até 300 pessoas num card e 300 cartões S-21 na seção", () => {
+    expect(MAX_ANALYSIS_PEOPLE).toBe(300);
+    const people = Array.from({ length: 320 }, (_, i) => ({ name: "Pessoa " + i, detail: "", ref: "p" + i }));
+    const s21 = Object.fromEntries(people.map((p) => [p.ref, { name: p.name, cards: [] }]));
+    const sec = { key: "summary", title: "Resumo", s21, pages: [{ label: "Geral", blocks: [{ t: "tiles", items: [{ label: "Publicadores batizados", value: 320, people }] }] }] };
+    const out = parseAnalysisFile(file({ sections: [sec] })).sections[0];
+    const t = out?.pages[0]?.blocks[0];
+    expect(t?.t === "tiles" && t.items[0]?.people?.length).toBe(300);
+    expect(Object.keys(out?.s21 ?? {}).length).toBe(300);
+    expect(out?.s21?.["p299"]?.name).toBe("Pessoa 299");
   });
   it("arquivo antigo continua válido, sem pessoas", () => {
     const f = parseAnalysisFile(file());

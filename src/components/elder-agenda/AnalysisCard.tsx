@@ -18,7 +18,7 @@ function useClosed(id: string): [boolean, () => void] {
   return [closed, toggle];
 }
 
-function Block({ b, onTile }: { b: AnalysisBlock; onTile?: (t: AnalysisTile) => void }) {
+function Block({ b, onTile, onPerson }: { b: AnalysisBlock; onTile?: (t: AnalysisTile) => void; onPerson?: (p: AnalysisPerson) => void }) {
   if (b.t === "tiles") return (
     <div className="grid grid-cols-3 gap-2">
       {b.items.map((t, i) => {
@@ -36,12 +36,21 @@ function Block({ b, onTile }: { b: AnalysisBlock; onTile?: (t: AnalysisTile) => 
     <section className="space-y-1">
       <h4 className="text-xs font-semibold uppercase tracking-wide text-primary">{b.title} <span className="text-muted-foreground">({b.items.length})</span></h4>
       <div className="divide-y rounded-2xl border">
-        {b.items.map((x, i) => (
-          <div key={i} className="px-3 py-2 min-w-0">
-            <p className="text-sm font-medium break-words">{x.name}</p>
-            {x.detail ? <p className="text-xs text-muted-foreground break-words">{x.detail}</p> : null}
-          </div>
-        ))}
+        {b.items.map((x, i) => {
+          const ref = x.ref;
+          return ref && onPerson ? (
+            <button key={i} type="button" onClick={() => onPerson({ name: x.name, detail: x.detail, ref })} aria-label={`Abrir cartão S-21 de ${x.name}`}
+              className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 text-left active:bg-muted">
+              <span className="min-w-0"><span className="block text-sm font-medium break-words">{x.name}</span>{x.detail ? <span className="block text-xs text-muted-foreground break-words">{x.detail}</span> : null}</span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </button>
+          ) : (
+            <div key={i} className="px-3 py-2 min-w-0">
+              <p className="text-sm font-medium break-words">{x.name}</p>
+              {x.detail ? <p className="text-xs text-muted-foreground break-words">{x.detail}</p> : null}
+            </div>
+          );
+        })}
       </div>
     </section>
   );
@@ -106,14 +115,14 @@ export function AnalysisCard({ id, section, onEditTitle }: { id: string; section
             <button type="button" aria-label="Próxima" disabled={open == null || open >= section.pages.length - 1} onClick={() => setOpen((v) => (v == null ? v : v + 1))} className="flex h-9 w-9 items-center justify-center rounded-full bg-muted disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
           </SheetHeader>
           <p className="mt-1 text-center text-[11px] text-muted-foreground">{section.title}{section.congregation ? ` · ${section.congregation}` : ""}</p>
-          {tile ? (
+          {tile || person ? (
             <div className="mt-3 space-y-3">
               <button type="button" onClick={() => (person ? setPerson(null) : setTile(null))} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-muted px-3 text-xs font-semibold"><ChevronLeft className="h-3.5 w-3.5" />Voltar</button>
               {person ? (s21 ? <S21Official s={s21} /> : <p className="text-sm text-muted-foreground">Cartão S-21 de {person.name} não veio no arquivo.</p>) : (
                 <section className="space-y-1">
-                  <h4 className="text-xs font-semibold uppercase tracking-wide text-primary">{tile.label} <span className="text-muted-foreground">({tile.people?.length})</span></h4>
+                  <h4 className="text-xs font-semibold uppercase tracking-wide text-primary">{tile?.label} <span className="text-muted-foreground">({tile?.people?.length})</span></h4>
                   <div className="divide-y rounded-2xl border">
-                    {tile.people?.map((x, i) => (
+                    {tile?.people?.map((x, i) => (
                       <button key={i} type="button" onClick={() => setPerson(x)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 text-left active:bg-muted">
                         <span className="min-w-0"><span className="block text-sm font-medium break-words">{x.name}</span>{x.detail ? <span className="block text-xs text-muted-foreground break-words">{x.detail}</span> : null}</span>
                         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -123,7 +132,7 @@ export function AnalysisCard({ id, section, onEditTitle }: { id: string; section
                 </section>
               )}
             </div>
-          ) : <div className="mt-3 space-y-4">{page?.blocks.map((b, i) => <Block key={i} b={b} onTile={section.s21 ? setTile : undefined} />)}</div>}
+          ) : <div className="mt-3 space-y-4">{page?.blocks.map((b, i) => <Block key={i} b={b} {...(section.s21 ? { onTile: setTile, onPerson: setPerson } : {})} />)}</div>}
         </SheetContent>
       </Sheet>
     </div>

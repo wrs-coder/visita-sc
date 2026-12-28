@@ -405,3 +405,10 @@
 - [x] Análise só com documentos também ganha a cópia de recuperação ao restaurar.
 - [x] Versão 48, 302 testes das ferramentas e conferência no celular simulado sem imagens.
 - [ ] Publicar o site e conferir em 🛠 Ferramentas se aparece a versão 48 (ação do Wanderson).
+
+## Analisador — Buscar atualização e cartões S-21 na Pauta (28/12, aprovado)
+- [x] "Buscar atualização" responde dentro do menu, com "Atualizar agora" quando há versão nova; faixa presa no alto.
+- [x] Arquivo da Pauta: todo card com lista e os nomes das listas levam o cartão S-21 (até 300 pessoas da congregação).
+- [x] Visita SC: nomes das listas e todos os cards com nomes abrem o cartão S-21, só leitura; análises antigas continuam abrindo.
+- [x] Analisador na versão 49; Ajuda e Novidades 7.2.0 atualizadas.
+- [ ] Revisão visual iOS/One UI do Analisador (computador primeiro), com mockups — aguardando pedido do Wanderson.

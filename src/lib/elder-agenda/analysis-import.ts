@@ -3,10 +3,14 @@
 
 export type AnalysisBlock =
   | { t: "tiles"; items: AnalysisTile[] }
-  | { t: "list"; title: string; items: { name: string; detail: string }[] }
+  | { t: "list"; title: string; items: AnalysisListItem[] }
   | { t: "table"; head: string[]; rows: string[][] }
   | { t: "text"; title: string; text: string };
 export interface AnalysisPerson { name: string; detail: string; ref: string }
+/** Linha de lista; com `ref` o nome abre o cartão S-21 (arquivos antigos não trazem `ref`). */
+export interface AnalysisListItem { name: string; detail: string; ref?: string }
+/** Teto de pessoas com cartão S-21 por seção: a congregação inteira, cada pessoa uma vez. */
+export const MAX_ANALYSIS_PEOPLE = 300;
 /** Card do resumo; com `people` fica interativo (pessoas → cartão S-21 em `section.s21[ref]`). */
 export interface AnalysisTile { label: string; value: string; people?: AnalysisPerson[] }
 export interface AnalysisPage { label: string; blocks: AnalysisBlock[] }
@@ -48,12 +52,12 @@ function normBlock(raw: unknown): AnalysisBlock | null {
   if (r.t === "tiles") return { t: "tiles", items: arr(r.items, 30).map((x): AnalysisTile => {
     const q = o(x), t: AnalysisTile = { label: plain(q.label, 120), value: plain(q.value, 20) };
     if (Array.isArray(q.people)) {
-      const people = arr(q.people, 60).map((y) => ({ name: plain(o(y).name, 120), detail: plain(o(y).detail, 300), ref: plain(o(y).ref, 120) })).filter((y) => y.name);
+      const people = arr(q.people, MAX_ANALYSIS_PEOPLE).map((y) => ({ name: plain(o(y).name, 120), detail: plain(o(y).detail, 300), ref: plain(o(y).ref, 120) })).filter((y) => y.name);
       if (people.length) t.people = people;
     }
     return t;
   }) };
-  if (r.t === "list") return { t: "list", title: plain(r.title, 120), items: arr(r.items, 400).map((x) => ({ name: plain(o(x).name, 120), detail: plain(o(x).detail, 300) })).filter((x) => x.name) };
+  if (r.t === "list") return { t: "list", title: plain(r.title, 120), items: arr(r.items, 400).map((x): AnalysisListItem => { const ref = plain(o(x).ref, 120); return { name: plain(o(x).name, 120), detail: plain(o(x).detail, 300), ...(ref ? { ref } : {}) }; }).filter((x) => x.name) };
   if (r.t === "table") return { t: "table", head: arr(r.head, 20).map((x) => plain(x, 40)), rows: arr(r.rows, 300).map((row) => arr(row, 20).map((x) => plain(x, 80))) };
   if (r.t === "text") return { t: "text", title: plain(r.title, 120), text: plain(r.text, 5000) };
   return null;
@@ -71,7 +75,7 @@ export function normalizeSection(raw: unknown): AnalysisSection | null {
   if (!pages.length) return null;
   const out: AnalysisSection = { key, title: plain(r.title, 120) || "Análise", congregation: plain(r.congregation, 120), period: plain(r.period, 80), createdAt: plain(r.createdAt, 40), pages };
   const s21: Record<string, AnalysisS21> = {};
-  Object.entries(o(r.s21)).slice(0, 200).forEach(([k, v]) => { const ref = plain(k, 120), c = normS21(v); if (ref && c) s21[ref] = c; });
+  Object.entries(o(r.s21)).slice(0, MAX_ANALYSIS_PEOPLE).forEach(([k, v]) => { const ref = plain(k, 120), c = normS21(v); if (ref && c) s21[ref] = c; });
   if (Object.keys(s21).length) out.s21 = s21;
   return out;
 }
