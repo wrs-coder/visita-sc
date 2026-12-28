@@ -32,14 +32,15 @@
 │ └──────────────────┘  │ Sem estudos: 1     │    │
 │                       └──────────────────┘     │
 │                                                │
-│ ┌──────────────────┐  ┌──────────────────┐     │
-│ │ 3 Potenciais     › │  │ 1 Potencial      ›│    │
-│ │   pioneiros       │  │   servo           │    │
-│ └──────────────────┘  └──────────────────┘     │
-│ ┌──────────────────┐                           │
-│ │ 2 Potenciais     ›                           │
-│ │   anciãos          │                           │
-│ └──────────────────┘                           │
+│ ┌────────────────────────────────────────┐     │
+│ │ 6 Potenciais designações              › │     │
+│ │ 3 pioneiros · 1 servo · 2 anciãos       │     │
+│ └────────────────────────────────────────┘     │
+│                                                │
+│ Ao abrir Potenciais:                           │
+│ [Pioneiros 3] [Servos 1] [Anciãos 2]           │
+│ Filtros · Pioneiros regulares                › │
+│ [nomes, motivos e cartões S-21]                │
 │                                                │
 │ Totais mensais                                 │
 │ [tabela que já existe hoje]                    │
@@ -51,9 +52,12 @@
 - Não aparecem mais listas de nomes soltas embaixo dos cartões.
 - Ao tocar num cartão com pessoas, abre a lista; ao tocar no nome, abre o S-21 somente para leitura.
 - Cartões zerados continuam sem abrir uma lista vazia.
-- `Potenciais pioneiros`, `Potenciais servos` e `Potenciais anciãos` entram no resumo de Geral e de cada grupo. No Geral, contam a congregação inteira; num grupo, contam só aquele grupo.
-- O motivo de cada pessoa continua visível na lista que abre ao tocar no cartão.
-- O cartão separado `Potenciais designações` deixa de ser gerado nas novas exportações, para não duplicar. O Analisador continua mostrando essa área como está.
+- Entra **um único cartão inteligente `Potenciais designações`** no resumo de Geral e de cada grupo.
+- Na capa, ele mostra o total e a quantidade de cada tipo: pioneiros, servos e anciãos. No Geral, conta a congregação inteira; num grupo, conta só aquele grupo.
+- Ao abrir, continua exatamente como hoje: três pílulas (`Pioneiros`, `Servos`, `Anciãos`), filtros, motivos e nomes com acesso ao S-21.
+- Muda apenas a localização; os recursos internos, os filtros e as regras não mudam.
+- No Analisador, o bloco separado sai de sua posição atual e passa a ser aberto por esse cartão do resumo; as três pílulas e o filtro continuam funcionando como hoje.
+- Na Pauta, o mesmo cartão aparece no resumo com o conteúdo para leitura; o card separado deixa de ser gerado nas novas exportações, para não duplicar.
 
 ### Pioneiros regulares
 
@@ -75,7 +79,7 @@
 
 - A retirada de **Irregulares** e **Inativos** vale somente para o resumo de Pioneiros regulares **na Pauta**.
 - No Geral e nos grupos da Pauta, esses dois cartões continuam.
-- No Analisador, os resumos continuam como estão; nenhum dado ou regra é removido.
+- No Analisador, Irregulares e Inativos continuam como estão; nenhum dado ou regra é removido.
 
 ### Navegação entre cartões S-21
 
@@ -98,19 +102,21 @@
 - As setas percorrem somente a lista que foi aberta: Anciãos, Dirigem estudos, Potenciais servos etc.; não misturam listas diferentes.
 - Na primeira pessoa, a seta de anterior fica desativada; na última, a de próximo fica desativada.
 - `Voltar` retorna à lista de nomes; `×` fecha a janela, como já acontece hoje.
-- Também funciona nas listas de Potenciais e nas demais listas da análise que trouxerem cartões S-21.
+- Também funciona dentro de Potenciais: as setas percorrem a pílula aberta (Pioneiros, Servos ou Anciãos) e as demais listas da análise que trouxerem cartões S-21.
 
 ## Mudanças
 
 1. **Uma única montagem do resumo no Analisador**
    - Reunir a ordem dos cartões, os pares duplos, os subtítulos e as listas de pessoas num mesmo modelo usado pela tela e pelo arquivo da Pauta.
+   - `Potenciais designações` entra como um único cartão inteligente; o conteúdo interno existente é reutilizado, não recriado.
    - Esse modelo apenas lê os resultados já calculados; não recalcula nem altera classificações.
 
 2. **Arquivo `.visitasc` mais enxuto**
    - As páginas `Geral`, grupos e `Pioneiros` deixam de receber os blocos de lista de nomes do resumo.
    - Os nomes continuam dentro dos cartões, como dados para o toque, e os cartões S-21 continuam no arquivo.
    - Anotações e Totais mensais continuam no mesmo lugar.
-   - As três listas de Potenciais viram cartões do resumo, usando os dados e os filtros já existentes.
+   - Potenciais vira um único cartão do resumo, com as três contagens na capa e o conteúdo atual ao abrir, usando os dados e os filtros já existentes.
+   - No Analisador, o antigo bloco separado é apenas realocado; pílulas, filtros, decisões e anotações continuam os mesmos.
    - A seção `Pioneiros regulares · meta 600 h` e a página `Inativos` não mudam.
 
 3. **Pauta com a mesma organização visual**
@@ -131,7 +137,7 @@
 ## Conferência
 
 - Testes do arquivo: resumo sem listas soltas; nomes e referências S-21 preservados; cartões duplos e subtítulos preservados na importação; Pioneiros regulares sem Irregulares/Inativos; Geral e grupos mantendo esses cartões.
-- Testes de Potenciais: Geral mostra todas as pessoas; cada grupo mostra só as suas; motivos e cartões S-21 continuam ligados; o card separado não é gerado no arquivo novo.
+- Testes de Potenciais: um único cartão com as três contagens; Geral mostra todas as pessoas; cada grupo mostra só as suas; pílulas, filtros, motivos e cartões S-21 continuam funcionando; o card separado não é gerado no arquivo novo.
 - Testes da Pauta: tocar em cada metade de um cartão duplo abre a lista certa; nome abre o S-21; anterior/próximo respeitam a ordem e os limites; Voltar retorna à lista; arquivo antigo continua funcionando.
 - Conferência no computador e no celular simulado: Geral, um grupo e Pioneiros regulares, sem listas duplicadas e sem texto cortado; abrir dois S-21 seguidos pelas setas.
 - Rodar todos os testes das ferramentas e do Visita SC, além da conferência automática do projeto.
@@ -139,8 +145,8 @@
 
 ## Detalhes técnicos
 
-- `public/ferramentas/Analisador/app.js`: disponibilizar o modelo do resumo já usado pela tela, sem duplicar regras; `desigData()` continua sendo a única fonte dos Potenciais.
-- `public/ferramentas/Analisador/pauta-export.js`: usar esse modelo, retirar os blocos `list` somente do resumo, omitir `irregular`/`inactive` apenas na página de Pioneiros regulares e transformar as três listas de Potenciais em cartões por escopo.
-- `src/lib/elder-agenda/analysis-import.ts`: aceitar de forma opcional a identificação dos cartões, os subtítulos e os pares duplos; arquivos antigos seguem válidos, inclusive a antiga seção `desig`.
-- `src/components/elder-agenda/AnalysisCard.tsx`: desenhar os pares duplos e subtítulos, manter `tile.people`/`section.s21` e guardar a lista atual para anterior/próximo no S-21.
+- `public/ferramentas/Analisador/app.js`: disponibilizar o modelo do resumo já usado pela tela, sem duplicar regras; `desigData()` e `desigHtml()` continuam sendo a fonte e o conteúdo dos Potenciais, apenas abertos a partir do novo cartão.
+- `public/ferramentas/Analisador/pauta-export.js`: usar esse modelo, retirar os blocos `list` somente do resumo, omitir `irregular`/`inactive` apenas na página de Pioneiros regulares e colocar um único cartão de Potenciais por escopo, com as três contagens e o conteúdo atual.
+- `src/lib/elder-agenda/analysis-import.ts`: aceitar de forma opcional a identificação dos cartões, os subtítulos, os pares duplos e o resumo de Potenciais; arquivos antigos seguem válidos, inclusive a antiga seção `desig`.
+- `src/components/elder-agenda/AnalysisCard.tsx`: desenhar os pares duplos e subtítulos, abrir Potenciais com as três pílulas e o filtro atuais, manter `tile.people`/`section.s21` e guardar a lista atual para anterior/próximo no S-21.
 - A revisão do Analisador e os arquivos de versão/cache sobem juntos; o Visita SC não precisa de nova versão de loja para este ajuste.
