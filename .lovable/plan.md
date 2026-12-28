@@ -37,6 +37,11 @@
 │ │ 3 pioneiros · 1 servo · 2 anciãos       │     │
 │ └────────────────────────────────────────┘     │
 │                                                │
+│ Ao abrir Potenciais:                           │
+│ [Pioneiros 3] [Servos 1] [Anciãos 2]           │
+│ Filtros · Pioneiros regulares                › │
+│ [nomes, motivos e cartões S-21]                │
+│                                                │
 │ Totais mensais                                 │
 │ [tabela que já existe hoje]                    │
 └────────────────────────────────────────────────┘
@@ -51,7 +56,8 @@
 - Na capa, ele mostra o total e a quantidade de cada tipo: pioneiros, servos e anciãos. No Geral, conta a congregação inteira; num grupo, conta só aquele grupo.
 - Ao abrir, continua exatamente como hoje: três pílulas (`Pioneiros`, `Servos`, `Anciãos`), filtros, motivos e nomes com acesso ao S-21.
 - Muda apenas a localização; os recursos internos, os filtros e as regras não mudam.
-- O cartão separado deixa de ser gerado nas novas exportações, para não duplicar. O Analisador continua mostrando essa área como está.
+- No Analisador, o bloco separado sai de sua posição atual e passa a ser aberto por esse cartão do resumo; as três pílulas e o filtro continuam funcionando como hoje.
+- Na Pauta, o mesmo cartão aparece no resumo com o conteúdo para leitura; o card separado deixa de ser gerado nas novas exportações, para não duplicar.
 
 ### Pioneiros regulares
 
@@ -73,7 +79,7 @@
 
 - A retirada de **Irregulares** e **Inativos** vale somente para o resumo de Pioneiros regulares **na Pauta**.
 - No Geral e nos grupos da Pauta, esses dois cartões continuam.
-- No Analisador, os resumos continuam como estão; nenhum dado ou regra é removido.
+- No Analisador, Irregulares e Inativos continuam como estão; nenhum dado ou regra é removido.
 
 ### Navegação entre cartões S-21
 
@@ -102,6 +108,7 @@
 
 1. **Uma única montagem do resumo no Analisador**
    - Reunir a ordem dos cartões, os pares duplos, os subtítulos e as listas de pessoas num mesmo modelo usado pela tela e pelo arquivo da Pauta.
+   - `Potenciais designações` entra como um único cartão inteligente; o conteúdo interno existente é reutilizado, não recriado.
    - Esse modelo apenas lê os resultados já calculados; não recalcula nem altera classificações.
 
 2. **Arquivo `.visitasc` mais enxuto**
@@ -109,6 +116,7 @@
    - Os nomes continuam dentro dos cartões, como dados para o toque, e os cartões S-21 continuam no arquivo.
    - Anotações e Totais mensais continuam no mesmo lugar.
    - Potenciais vira um único cartão do resumo, com as três contagens na capa e o conteúdo atual ao abrir, usando os dados e os filtros já existentes.
+   - No Analisador, o antigo bloco separado é apenas realocado; pílulas, filtros, decisões e anotações continuam os mesmos.
    - A seção `Pioneiros regulares · meta 600 h` e a página `Inativos` não mudam.
 
 3. **Pauta com a mesma organização visual**
@@ -137,7 +145,7 @@
 
 ## Detalhes técnicos
 
-- `public/ferramentas/Analisador/app.js`: disponibilizar o modelo do resumo já usado pela tela, sem duplicar regras; `desigData()` continua sendo a única fonte dos Potenciais.
+- `public/ferramentas/Analisador/app.js`: disponibilizar o modelo do resumo já usado pela tela, sem duplicar regras; `desigData()` e `desigHtml()` continuam sendo a fonte e o conteúdo dos Potenciais, apenas abertos a partir do novo cartão.
 - `public/ferramentas/Analisador/pauta-export.js`: usar esse modelo, retirar os blocos `list` somente do resumo, omitir `irregular`/`inactive` apenas na página de Pioneiros regulares e colocar um único cartão de Potenciais por escopo, com as três contagens e o conteúdo atual.
 - `src/lib/elder-agenda/analysis-import.ts`: aceitar de forma opcional a identificação dos cartões, os subtítulos, os pares duplos e o resumo de Potenciais; arquivos antigos seguem válidos, inclusive a antiga seção `desig`.
 - `src/components/elder-agenda/AnalysisCard.tsx`: desenhar os pares duplos e subtítulos, abrir Potenciais com as três pílulas e o filtro atuais, manter `tile.people`/`section.s21` e guardar a lista atual para anterior/próximo no S-21.
