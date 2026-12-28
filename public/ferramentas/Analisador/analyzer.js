@@ -422,25 +422,26 @@
           for (b = addMonths(k, 1); recs[b] && recs[b].mark; b = addMonths(b, 1)) run++;
           if (run >= 3) rpYear[yearOfMonth(k)] = true;
         });
+        // Com a situação de pioneiro, vale a partir do ano do primeiro mês marcado; sem nenhuma marca não há como saber o início: todos os anos.
+        var firstMark = keys.filter(function (k) { return recs[k].mark; })[0], sinceY = firstMark ? yearOfMonth(firstMark) : 0;
         keys.forEach(function (k) {
           var r = recs[k];
-          if (rpStatus || rpYear[yearOfMonth(k)]) { r.rp = true; return; }
+          if ((rpStatus && yearOfMonth(k) >= sinceY) || rpYear[yearOfMonth(k)]) { r.rp = true; return; }
           if (r.mark && r.any) { r.aux = true; loose.push(k); }
         });
         if (loose.length) issues.push({ note: true, name: who, why: "Mês marcado “Regular” no Hourglass contado como pioneiro auxiliar: " + loose.slice(0, 6).map(label).join(", ") + (loose.length > 6 ? "…" : "") + ". Confira a marcação." });
         cards = cardsFrom(info, recs);
+        cards.forEach(function (c) { if (c.status !== "Regular Pioneer") c.special = ""; }); // antes de ser pioneiro especial os meses contam nos totais
       } else {
         cards = blankYears.map(function (y) { return blankCard(Object.assign({}, info, { status: rpStatus ? "Regular Pioneer" : info.baptism ? "Baptized Publisher" : "Unbaptized Publisher" }), y); });
         issues.push({ note: true, name: who, why: "Sem nenhum relatório no arquivo: entrou com cartão em branco e aparece como inativo. Confira no Hourglass." });
       }
       n++; all = all.concat(cards);
       var name = pb.group_id != null ? (gname[pb.group_id] || "Grupo " + pb.group_id) : null;
-      // Cada cartão vai para a pasta do seu ano: quem deixou de ser pioneiro volta ao grupo pelo cartão mais recente.
-      cards.forEach(function (c) {
-        var rp = c.status === "Regular Pioneer", key = rp ? "rp" : name === null ? "" : normName(name);
-        if (!byKey[key]) { byKey[key] = { key: key, name: rp ? "Pioneiros regulares" : name, rp: rp, cards: [] }; out.push(byKey[key]); }
-        byKey[key].cards.push(c);
-      });
+      // Todos os cartões acompanham o mais recente (pasta única por pessoa); cada mês continua contando pela situação do seu cartão.
+      var rp = cards[cards.length - 1].status === "Regular Pioneer", key = rp ? "rp" : name === null ? "" : normName(name);
+      if (!byKey[key]) { byKey[key] = { key: key, name: rp ? "Pioneiros regulares" : name, rp: rp, cards: [] }; out.push(byKey[key]); }
+      byKey[key].cards = byKey[key].cards.concat(cards);
     });
     return { file: file, people: n, groups: out, s88: circuitAttendance(d), totals: first ? reportTotals(all, first, last) : circuitTotals(d), issues: issues };
   }
@@ -1194,7 +1195,7 @@
   }
   var api = { searchPeople: searchPeople, reviewKey: reviewKey, reviewSig: reviewSig, isReviewed: isReviewed, backupDue: backupDue, alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, inPeriod: inPeriod, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, suggestVisits: suggestVisits, checkVisitPeriod: checkVisitPeriod, missingMonths: missingMonths, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
   api.specialConsideration = specialConsideration; api.outOfTotals = outOfTotals; api.isDoc = isDoc; api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
-  api.BUILD = 53; api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
+  api.BUILD = 54; api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
   api.countFromObs = countFromObs; api.obsPending = obsPending; api.obsKey = obsKey; api.totalOf = totalOf; api.TOTAL_NOTE = TOTAL_NOTE; api.totalsSecs = totalsSecs; api.groupKey = groupKey; api.sameGroupName = sameGroupName; api.nextGroupName = nextGroupName; api.autoEmptyGroup = autoEmptyGroup; api.numIn = numIn; api.serviceMonths = serviceMonths; api.pruneTotals = pruneTotals; api.pruneS88 = pruneS88; api.pruneS1 = pruneS1; api.s88Sides = s88Sides; api.s88TitleSide = s88TitleSide;
   api.rpSummary = rpSummary; api.a2Key = a2Key; api.a2Clean = a2Clean; api.a2Link = a2Link; api.a2Summary = a2Summary; api.roleSub = roleSub; api.apptSub = apptSub; api.apptRole = apptRole;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;

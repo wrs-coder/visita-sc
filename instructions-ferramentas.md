@@ -138,7 +138,7 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 
 ### Analisador — cartões S-21 em toda a Pauta e Buscar atualização (28/12/2026)
 - No arquivo da Pauta, todo card com lista leva os nomes e os cartões S-21, e os nomes das listas (resumo, Pioneiros regulares · meta 600 h, Potenciais designações) levam o cartão de cada pessoa. Limite: 300 pessoas da congregação inteira por seção, cada pessoa uma vez; além disso o nome continua na lista, sem cartão. O arquivo continua limitado a 3 MB. Na Pauta os cartões são só leitura.
-- "Buscar atualização" mantém o menu Ferramentas aberto e responde no próprio botão: "Procurando…", depois versão mais recente, sem internet ou nova versão com "Atualizar agora" (mesma atualização da faixa, que guarda a análise antes). A faixa de nova versão fica presa no alto da tela.
+- "Buscar atualização" mantém o menu Ferramentas aberto e responde no próprio botão: "Procurando…", depois versão mais recente ou sem internet. Desde a versão 54, ao achar versão nova atualiza em um toque só (sem "Atualizar agora"): guarda a análise, apaga só a cópia do programa, desliga o modo sem internet antigo e abre a página nova direto do site; ao voltar mostra "✓ Atualizado · Versão N" ou, se a cópia antiga voltar, o aviso com Ctrl+F5. A faixa de nova versão fica presa no alto da tela e usa a mesma atualização.
 
 ### Analisador — resumo igual na Pauta e Potenciais opcional (28/12/2026)
 - O resumo do `.visitasc` usa a mesma montagem da tela: pares duplos Anciãos/Servos, Batizados/Não batizados, Novos batizados/Novos publicadores, P.A./Pioneiros regulares e Irregulares/Inativos, além dos cartões individuais, subtítulos e Petição A-2. Na página Pioneiros regulares, o par Irregulares/Inativos não entra no arquivo.
@@ -148,9 +148,9 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 
 ### Analisador — regras próprias do arquivo do Hourglass (28/12/2026)
 - Valem só para o `.json` (Hourglass / Circuit Manager), dentro de `fromCircuitJson`; PDFs S-21, S-88, Excel e TSWin não mudam.
-- **Pioneiro regular:** situação de pioneiro no cadastro (Pioneiro regular, Pioneiro especial, Missionário em campo) ou 3 ou mais meses seguidos marcados "Regular"/"Especial" (a sequência pode cruzar a virada do ano de serviço e vale para os dois anos). Assim quem foi pioneiro e parou mantém o histórico e volta ao grupo pelo cartão mais recente.
+- **Pioneiro regular:** situação de pioneiro no cadastro (Pioneiro regular, Pioneiro especial, Missionário em campo), valendo a partir do ano de serviço do primeiro mês marcado "Regular"/"Especial" (sem nenhuma marca no arquivo, vale em todos os anos), ou 3 ou mais meses seguidos marcados "Regular"/"Especial" (a sequência pode cruzar a virada do ano de serviço e vale para os dois anos). Todos os cartões da pessoa acompanham o cartão mais recente (uma pasta só por pessoa), e cada mês conta nos totais e na Meta anual · 600 h pela situação do seu cartão: os anos antes de começar contam como publicador ou P.A. e não entram na meta; os anos como pioneiro de quem parou continuam contando como pioneiro.
 - **Marca solta:** 1 ou 2 meses marcados "Regular" sem a situação de pioneiro viram P.A. com as horas, a pessoa fica no grupo e sai um aviso para conferir no Hourglass.
 - **0 minuto e sem estudos** = mês sem pregar (o Hourglass grava 1 minuto quando pregou).
 - **Publicador sem nenhum relatório** entra com cartão em branco nos dois últimos anos de serviço do arquivo e a regra dos 6 meses o mostra como inativo; quem não é publicador continua de fora.
 - **Totais mensais** pelo mês trabalhado, nunca pelo mês em que o relatório foi lançado.
-- Os avisos aparecem em Pendências › "Avisos da importação", separados de "Arquivos não lidos". Análises já salvas não são recalculadas: a correção vale ao importar de novo. Versão do Analisador: 53.
+- Os avisos aparecem em Pendências › "Avisos da importação", separados de "Arquivos não lidos". Análises já salvas não são recalculadas: a correção vale ao importar de novo. Versão do Analisador: 54.

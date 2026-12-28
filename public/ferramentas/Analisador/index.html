@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=53">
-<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=53">
+<link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=54">
+<link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=54">
 <link rel="stylesheet" href="/ferramentas/S21_Export/document-review.css?v=7">
 </head>
 <body>
@@ -162,8 +162,7 @@
   <div class="menuhead">🛠 Ferramentas</div>
   <button class="mitem" id="recalc" type="button">⟳ Recalcular dados<small>Também acontece sozinho ao atualizar a página (F5)</small></button>
   <button class="mitem" id="mergePeople" type="button">🔗 Unir publicadores<small>Vincule anos com nomes parecidos e a mesma data de nascimento</small></button>
-  <button class="mitem" id="updCheck" type="button" data-keep aria-describedby="buildInfo">⬇ Buscar atualização<small id="buildInfo" role="status" aria-live="polite">Versão 53</small></button>
-  <button class="mitem" id="updNow" type="button" hidden>⟳ Atualizar agora<small>Guarda a análise aberta antes de atualizar</small></button>
+  <button class="mitem" id="updCheck" type="button" data-keep aria-describedby="buildInfo">⬇ Buscar atualização<small id="buildInfo" role="status" aria-live="polite">Versão 54</small></button>
   <button class="mitem danger" id="clear" type="button">🗑 Limpar tudo<small>Apaga grupos, cartões e anotações deste aparelho</small></button>
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
 </dialog>
@@ -212,67 +211,76 @@
   <p class="muted small">Vale apenas para os anos marcados. Não altera horas nem totais.</p>
   <div class="confirmbtns"><button class="soft" id="considerationCancel" type="button">Cancelar</button><button class="primary" id="considerationApply" type="button">Aplicar</button></div>
 </dialog>
-<script src="/ferramentas/S21_Export/converter.js?v=53"></script>
-<script src="/ferramentas/Analisador/qrcode.min.js?v=53"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=53"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=54"></script>
+<script src="/ferramentas/Analisador/qrcode.min.js?v=54"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=54"></script>
 <script src="/ferramentas/S21_Export/document-reader.js?v=8"></script>
 <script src="/ferramentas/S21_Export/document-review.js?v=7"></script>
-<script src="/ferramentas/Analisador/excel-special-reader.js?v=53"></script>
-<script src="/ferramentas/Analisador/s1-reader.js?v=53"></script>
-<script src="/ferramentas/Analisador/a2-reader.js?v=53"></script>
-<script src="/ferramentas/Analisador/pdf-export.js?v=53"></script>
-<script src="/ferramentas/Analisador/pauta-export.js?v=53"></script>
-<script src="/ferramentas/Analisador/drop.js?v=53"></script>
-<script src="/ferramentas/Analisador/progress.js?v=53"></script>
-<script src="/ferramentas/Analisador/docs.js?v=53"></script>
-<script src="/ferramentas/Analisador/import.js?v=53"></script>
-<script src="/ferramentas/Analisador/app.js?v=53"></script>
+<script src="/ferramentas/Analisador/excel-special-reader.js?v=54"></script>
+<script src="/ferramentas/Analisador/s1-reader.js?v=54"></script>
+<script src="/ferramentas/Analisador/a2-reader.js?v=54"></script>
+<script src="/ferramentas/Analisador/pdf-export.js?v=54"></script>
+<script src="/ferramentas/Analisador/pauta-export.js?v=54"></script>
+<script src="/ferramentas/Analisador/drop.js?v=54"></script>
+<script src="/ferramentas/Analisador/progress.js?v=54"></script>
+<script src="/ferramentas/Analisador/docs.js?v=54"></script>
+<script src="/ferramentas/Analisador/import.js?v=54"></script>
+<script src="/ferramentas/Analisador/app.js?v=54"></script>
 <script>
 (function(){ // guarda de versão: a página e os arquivos dela precisam ter o mesmo número; nunca apaga análises, só a cópia do programa
-  var BUILD=53, FLAG="analisador.fixTried", bar=document.getElementById("updBar"), txt=document.getElementById("updText"), go=document.getElementById("updGo"), info=document.getElementById("buildInfo"), now=document.getElementById("updNow");
-  function tell(text,offer){ if(info) info.textContent=text; if(now) now.hidden=!offer; } // resposta do botão "Buscar atualização", dentro do menu
+  var BUILD=54, FLAG="analisador.fixTried", WANT="analisador.updWant", PAGE="/ferramentas/Analisador/", bar=document.getElementById("updBar"), txt=document.getElementById("updText"), go=document.getElementById("updGo"), info=document.getElementById("buildInfo");
+  function tell(text){ if(info) info.textContent=text; } // resposta do botão "Buscar atualização", dentro do menu
   function cssBuild(){ try{ return parseInt(getComputedStyle(document.documentElement).getPropertyValue("--an-build"),10)||0; }catch(e){ return 0; } }
   function mixed(){ return window.ANALISADOR_BUILD!==BUILD || !window.Analisador || window.Analisador.BUILD!==BUILD || cssBuild()!==BUILD; }
   function remote(){ // número publicado; espera no máximo 3 s e nunca trava nada
     var c=typeof AbortController!=="undefined"?new AbortController():null, t=setTimeout(function(){ if(c) c.abort(); },3000);
-    return fetch("/ferramentas/Analisador/version.json?t="+Date.now(),{cache:"no-store",signal:c?c.signal:undefined}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ clearTimeout(t); return j&&Number(j.build)||0; },function(){ clearTimeout(t); return 0; });
+    return fetch(PAGE+"version.json?t="+Date.now(),{cache:"no-store",signal:c?c.signal:undefined}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ clearTimeout(t); return j&&Number(j.build)||0; },function(){ clearTimeout(t); return 0; });
   }
-  function clean(hard){ // apaga só os arquivos guardados do programa
+  function clean(){ // apaga só os arquivos guardados do programa e desliga o modo sem internet antigo (a página nova liga o dela)
     var jobs=[];
     if(window.caches) jobs.push(caches.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return k.indexOf("analisador-")===0; }).map(function(k){ return caches.delete(k); })); }));
-    if("serviceWorker" in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){ return Promise.all(rs.filter(function(r){ var a=r.active||r.installing||r.waiting; return a&&a.scriptURL.indexOf("/ferramentas/Analisador/sw.js")>=0; }).map(function(r){ return hard?r.unregister():r.update(); })); }));
+    if("serviceWorker" in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){ return Promise.all(rs.filter(function(r){ var a=r.active||r.installing||r.waiting; return a&&a.scriptURL.indexOf(PAGE+"sw.js")>=0; }).map(function(r){ return r.unregister(); })); }));
     return Promise.all(jobs.map(function(p){ return p.catch(function(){}); }));
   }
   function flush(){ try{ return window.AnalisadorApp&&window.AnalisadorApp.flush?window.AnalisadorApp.flush().catch(function(){}):Promise.resolve(); }catch(e){ return Promise.resolve(); } }
-  function reload(hard){ return flush().then(function(){ return clean(hard); }).then(function(){ location.reload(); }); }
-  function show(text,danger,hard){ txt.textContent=text; bar.className="updbar"+(danger?" danger":""); bar.hidden=false; go.disabled=false; go.textContent=danger?"Atualizar agora":"Atualizar";
-    go.onclick=function(){ go.disabled=true; go.textContent="Atualizando…"; remote().then(function(n){ if(!n){ go.disabled=false; go.textContent=danger?"Atualizar agora":"Atualizar"; txt.textContent="Sem internet agora. Conecte-se e toque de novo; o que está guardado continua aqui."; return; } try{ sessionStorage.removeItem(FLAG); }catch(e){} reload(hard); }); }; }
+  // Atualização reforçada: guarda a análise, limpa a cópia do programa e pede a página nova direto ao site (endereço novo, como um Ctrl+F5).
+  function reload(n){ try{ if(n) sessionStorage.setItem(WANT,String(n)); }catch(e){} return flush().then(clean).then(function(){ location.replace(PAGE+"?u="+(n||Date.now())); }); }
+  function show(text,danger){ txt.textContent=text; bar.className="updbar"+(danger?" danger":""); bar.hidden=false; go.hidden=false; go.disabled=false; go.textContent=danger?"Atualizar agora":"Atualizar";
+    go.onclick=function(){ go.disabled=true; go.textContent="Atualizando…"; remote().then(function(n){ if(!n){ go.disabled=false; go.textContent=danger?"Atualizar agora":"Atualizar"; txt.textContent="Sem internet agora. Conecte-se e toque de novo; o que está guardado continua aqui."; return; } try{ sessionStorage.removeItem(FLAG); }catch(e){} reload(n); }); }; }
   function tried(){ try{ return sessionStorage.getItem(FLAG)==="1"; }catch(e){ return true; } }
   function mark(v){ try{ if(v) sessionStorage.setItem(FLAG,"1"); else sessionStorage.removeItem(FLAG); }catch(e){} }
   var last=0;
   function check(manual){
     var at=Date.now(); if(!manual && at-last<600000) return; last=at;
-    if(manual) tell("Procurando…",false);
+    if(manual) tell("Procurando…");
     remote().then(function(n){
       if(mixed()){ // página e arquivos de versões diferentes: cópia antiga misturada
-        if(n && !tried()){ mark(true); reload(false); return; }
-        show("⚠ Esta cópia do Analisador está desatualizada. Suas análises continuam guardadas.",true,true);
-        if(manual) tell("⚠ Esta cópia está desatualizada. Suas análises continuam guardadas.",true); return;
+        if(n && (manual || !tried())){ mark(true); if(manual) tell("Atualizando…"); reload(n); return; }
+        show("⚠ Esta cópia do Analisador está desatualizada. Suas análises continuam guardadas.",true);
+        if(manual) tell("⚠ Sem internet agora. Conecte-se e toque de novo"); return;
       }
       mark(false);
       if(n>BUILD){
+        if(manual){ tell("Atualizando para a versão "+n+"…"); reload(n); return; } // um toque só
         var empty=false; try{ empty=!!(window.AnalisadorApp&&window.AnalisadorApp.empty()); }catch(e){}
         var k="analisador.autoUpd", done=false; try{ done=sessionStorage.getItem(k)===String(n); }catch(e){ done=true; }
-        if(empty && !done && !manual){ try{ sessionStorage.setItem(k,String(n)); }catch(e){} reload(false); return; }
-        show("⟳ Nova versão disponível (versão "+n+").",false,false);
-        if(manual) tell("⟳ Nova versão "+n+" disponível",true);
-      } else if(manual) tell(n?"✓ Você já está na versão mais recente ("+BUILD+")":"⚠ Sem internet agora. Versão "+BUILD+" continua funcionando",false);
+        if(empty && !done){ try{ sessionStorage.setItem(k,String(n)); }catch(e){} reload(n); return; }
+        show("⟳ Nova versão disponível (versão "+n+").",false);
+      } else if(manual) tell(n?"✓ Você já está na versão mais recente ("+BUILD+")":"⚠ Sem internet agora. Versão "+BUILD+" continua funcionando");
     });
   }
   if(info) info.textContent="Versão "+(window.ANALISADOR_BUILD||"?")+(mixed()?" (cópia misturada)":"");
   var btn=document.getElementById("updCheck"); if(btn) btn.addEventListener("click",function(){ check(true); });
-  if(now) now.addEventListener("click",function(){ go.click(); });
-  check(false);
+  // Volta de uma atualização pedida: confirma o número ou avisa claramente que a cópia antiga voltou.
+  var want=0; try{ want=parseInt(sessionStorage.getItem(WANT),10)||0; sessionStorage.removeItem(WANT); }catch(e){}
+  try{ if(/[?&]u=/.test(location.search||"") && window.history && history.replaceState) history.replaceState(null,"",PAGE); }catch(e){}
+  if(want && (BUILD<want || mixed())){
+    tell("⚠ A versão antiga voltou. Pressione Ctrl+F5");
+    show("⚠ Não foi possível trocar para a versão "+want+". No computador, pressione Ctrl+F5; no celular, feche e abra o Analisador. Suas análises continuam guardadas.",true);
+  } else {
+    if(want){ tell("✓ Atualizado · Versão "+BUILD); txt.textContent="✓ Analisador atualizado para a versão "+BUILD+"."; bar.className="updbar"; go.hidden=true; bar.hidden=false; setTimeout(function(){ if(go.hidden) bar.hidden=true; },8000); }
+    check(false);
+  }
   document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible") check(false); });
 })();
 </script>

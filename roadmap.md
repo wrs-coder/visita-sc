@@ -429,3 +429,8 @@
 - [x] Pioneiro regular pela situação ou por 3+ meses seguidos; marca solta vira P.A. com aviso; 0 minuto = não pregou; publicador sem relatório entra como inativo; totais pelo mês trabalhado.
 - [x] Avisos da importação em Pendências; versão 53; 322 testes das ferramentas; conferido com os dois arquivos enviados (cópia local) e na tela com arquivo fictício.
 - [ ] Publicar o site e pedir ao usuário que importe o arquivo do Hourglass de novo (ação do Wanderson).
+
+## Analisador — pioneiro novo no Hourglass e Buscar atualização em um toque (28/12, aprovado)
+- [x] Situação de pioneiro vale a partir do ano do primeiro mês marcado; cartões acompanham o mais recente; meses antigos contam como publicador/P.A. e ficam fora da meta de 600 h.
+- [x] "Buscar atualização" atualiza em um toque, com atualização reforçada e confirmação; versão 54; 324 testes das ferramentas; simulação de atualização com e sem análise e abertura sem internet.
+- [ ] Publicar o site, dar um Ctrl+F5 uma última vez para chegar à versão 54 e, na próxima versão, conferir o botão no seu navegador (ação do Wanderson).

@@ -142,12 +142,13 @@ describe("Analisador — Buscar atualização responde dentro do menu", () => {
   const el = (): El => { const e: El = { textContent: "", hidden: true, disabled: false, className: "", onclick: null, handlers: [], addEventListener: (_n, f) => { e.handlers.push(f); }, click: () => { e.onclick?.(); e.handlers.forEach((f) => f()); } }; return e; };
   /** Roda a guarda da página com a resposta do site simulada: número publicado, ou null para "sem internet". */
   async function run(published: number | null) {
-    const els: Record<string, El> = { updBar: el(), updText: el(), updGo: el(), buildInfo: el(), updNow: el(), updCheck: el() };
+    const els: Record<string, El> = { updBar: el(), updText: el(), updGo: el(), buildInfo: el(), updCheck: el() };
+    const went: string[] = [], kept: Record<string, string> = {};
     const said: string[] = [];
     const win: Record<string, unknown> = { ANALISADOR_BUILD: build, Analisador: { BUILD: build }, AnalisadorApp: { empty: () => false, say: (t: string) => said.push(t), flush: () => Promise.resolve() } };
     const sandbox: Record<string, unknown> = {
-      window: win, Date, Promise, Number, String, parseInt, setTimeout, clearTimeout, navigator: {}, location: { reload() {} },
-      sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+      window: win, Date, Promise, Number, String, parseInt, setTimeout, clearTimeout, navigator: {}, location: { search: "", replace(u: string) { went.push(u); } },
+      sessionStorage: { getItem: (k: string) => kept[k] ?? null, setItem(k: string, v: string) { kept[k] = v; }, removeItem(k: string) { delete kept[k]; } },
       getComputedStyle: () => ({ getPropertyValue: () => String(build) }),
       document: { documentElement: {}, visibilityState: "visible", getElementById: (id: string) => els[id] ?? null, addEventListener() {} },
       fetch: () => (published == null ? Promise.reject(new Error("offline")) : Promise.resolve({ ok: true, json: () => Promise.resolve({ build: published }) })),
@@ -157,28 +158,27 @@ describe("Analisador — Buscar atualização responde dentro do menu", () => {
     els["updCheck"]!.click();
     const during = els["buildInfo"]!.textContent;
     await new Promise((r) => setTimeout(r, 5));
-    return { els, said, during };
+    return { els, said, during, went, kept };
   }
   it("mostra que está procurando e depois diz que já é a versão mais recente", async () => {
     const r = await run(build);
     expect(r.during).toBe("Procurando…");
     expect(r.els["buildInfo"]!.textContent).toBe("✓ Você já está na versão mais recente (" + build + ")");
-    expect(r.els["updNow"]!.hidden).toBe(true);
+    expect(r.went).toEqual([]);
     expect(r.els["updBar"]!.hidden).toBe(true);
     expect(r.said).toEqual([]);
   });
   it("sem internet avisa no botão que a versão atual continua funcionando", async () => {
     const r = await run(null);
     expect(r.els["buildInfo"]!.textContent).toBe("⚠ Sem internet agora. Versão " + build + " continua funcionando");
-    expect(r.els["updNow"]!.hidden).toBe(true);
+    expect(r.went).toEqual([]);
   });
-  it("com versão nova mostra o número e oferece Atualizar agora, que usa a mesma atualização da faixa", async () => {
+  it("com versão nova atualiza em um toque só: guarda o número pedido e abre a página nova direto do site", async () => {
     const r = await run(build + 1);
-    expect(r.els["buildInfo"]!.textContent).toBe("⟳ Nova versão " + (build + 1) + " disponível");
-    expect(r.els["updNow"]!.hidden).toBe(false);
-    expect(r.els["updBar"]!.hidden).toBe(false);
-    r.els["updNow"]!.click();
-    expect(r.els["updGo"]!.textContent).toBe("Atualizando…");
+    expect(r.els["buildInfo"]!.textContent).toBe("Atualizando para a versão " + (build + 1) + "…");
+    expect(r.went).toEqual(["/ferramentas/Analisador/?u=" + (build + 1)]);
+    expect(r.kept["analisador.updWant"]).toBe(String(build + 1));
+    expect(html).not.toContain('id="updNow"');
   });
   it("o menu fica aberto ao tocar em Buscar atualização e a faixa de versão nova fica presa no alto", () => {
     expect(html).toMatch(/<button class="mitem" id="updCheck" type="button" data-keep/);

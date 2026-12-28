@@ -18,6 +18,7 @@ const A = (an && "analyze" in an ? an : g["Analisador"]) as {
   fromTswinXml: (t: string, f: string) => { groups: Grp[] };
   inactiveMap: (c: Card[], upTo: string, o: Record<string, unknown>) => Record<string, { inactive: boolean }>;
   monthlyTotals: (c: Card[], o: { from: string; to: string }) => { rows: Record<string, Record<string, number>> };
+  pioneerYear: (c: Card[], y: number, upTo?: string) => { list: { start: string; goalYear: number; goalNow: number; done: number }[] };
   totalsCheck: (c: Card[], t: Tot, o: { from: string; to: string }, s1: Record<string, unknown>) => { rows: { bad: boolean }[] };
 };
 const S21 = g["S21"] as { toCircuit: (c: Card[], o: Record<string, unknown>) => unknown };
@@ -58,8 +59,31 @@ describe("Hourglass — pioneiro regular pela situação ou pelo período", () =
     for (let m = 1; m <= 8; m++) reps.push(rep(1, 2026, m, 3000, "Regular"));
     reps.push(rep(1, 2026, 9, 1), rep(1, 2026, 10, 1));
     const r = A.fromCircuitJson(file([pub(1, "Dora")], reps), "h.json");
-    const by = Object.fromEntries(r.groups.map((x) => [x.rp ? "rp" : "grupo", x.cards.map((c) => `${c.serviceYear} ${c.status}`)]));
-    expect(by).toEqual({ rp: ["2025/2026 Regular Pioneer"], grupo: ["2026/2027 Baptized Publisher"] });
+    expect(r.groups.map((x) => [x.name, x.rp, x.cards.map((c) => `${c.serviceYear} ${c.status}`)])).toEqual([["Grupo 1", false, ["2025/2026 Regular Pioneer", "2026/2027 Baptized Publisher"]]]);
+    expect(A.pioneerYear(cardsOf(r), 2026).list.map((x) => x.start)).toEqual(["2025-09"]);
+  });
+  it("pioneiro novo: anos anteriores ao início contam como publicador ou P.A., os cartões ficam em Pioneiros regulares e a meta começa no mês certo", () => {
+    const reps: Rep[] = [];
+    for (let m = 9; m <= 12; m++) reps.push(rep(1, 2024, m, 1));
+    for (let m = 1; m <= 8; m++) reps.push(rep(1, 2025, m, m === 3 ? 1800 : 1, m === 3 ? "Auxiliary" : null));
+    for (let m = 9; m <= 12; m++) reps.push(rep(1, 2025, m, m === 12 ? 1800 : 1, m === 12 ? "Auxiliary" : null));
+    for (let m = 1; m <= 6; m++) reps.push(rep(1, 2026, m, 3000, "Regular"));
+    const r = A.fromCircuitJson(file([pub(1, "Nora", "Regular Pioneer")], reps), "h.json");
+    expect(r.groups.map((x) => [x.name, x.rp, x.cards.map((c) => `${c.serviceYear} ${c.status}`)])).toEqual([["Pioneiros regulares", true, ["2024/2025 Baptized Publisher", "2025/2026 Regular Pioneer"]]]);
+    expect(r.issues).toEqual([]);
+    const cards = cardsOf(r);
+    expect(A.pioneerYear(cards, 2025).list).toEqual([]);
+    const goal = A.pioneerYear(cards, 2026, "2026-06").list;
+    expect(goal).toHaveLength(1);
+    expect(goal[0]).toMatchObject({ start: "2026-01", goalYear: 400, goalNow: 300, done: 300 });
+    expect(r.totals["rp"]?.["2025-03"]).toBeUndefined();
+    expect(r.totals["aux"]?.["2025-03"]).toEqual({ count: 1, studies: 0, hours: 30 });
+    expect(r.totals["pub"]?.["2024-10"]).toEqual({ count: 1, studies: 0, hours: null });
+    expect(r.totals["rp"]?.["2026-02"]).toEqual({ count: 1, studies: 0, hours: 50 });
+  });
+  it("situação de pioneiro sem nenhum mês marcado continua pioneiro em todos os anos", () => {
+    const r = A.fromCircuitJson(file([pub(1, "Olga", "Regular Pioneer")], [rep(1, 2025, 3, 3000), rep(1, 2026, 3, 3000)]), "h.json");
+    expect(cardsOf(r).map((c) => c.status)).toEqual(["Regular Pioneer", "Regular Pioneer"]);
   });
   it("situação de pioneiro no cadastro continua pioneiro regular mesmo com marca vazia", () => {
     const r = A.fromCircuitJson(file([pub(1, "Eva", "Regular Pioneer")], [rep(1, 2026, 3, 3000), rep(1, 2026, 4, 3300, "Regular")]), "h.json");
