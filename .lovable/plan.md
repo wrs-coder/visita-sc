@@ -14,6 +14,7 @@ Regra nova, pela data do aparelho, só para o mês anterior (exemplo: em dezembr
 
 - Enquanto o mês está no prazo (dias 1 a 20), esse mês em branco também não conta para: Inativos (6 meses seguidos), "em risco de inatividade", "abaixo de 50 h" e a meta de 600 h dos pioneiros.
 - A partir do dia 21 tudo passa a valer sozinho, sem precisar importar de novo.
+- **Totais já enviados encerram o prazo:** se o S-21 de totais ou o S-1 carregados na pasta de documentos já trazem os números desse mês, o mês conta como fechado em qualquer dia (inclusive de 1 a 5). Quem está sem relatório vira **irregular**, não atrasado, porque os dados já foram para Betel.
 - Quando o arquivo diz claramente "não pregou" (Hourglass com 0 minuto), a pessoa continua irregular, porque ela já respondeu.
 - Os meses anteriores seguem as regras de hoje.
 
@@ -76,7 +77,7 @@ Hoje, se o pioneiro não relata horas em setembro, o Analisador entende que ele 
 
 ## 4. Conferência
 
-- Testes novos: dia 3 (nem atrasado nem irregular), dia 6 e dia 15 (atrasado, não irregular, não inativo), dia 20 (ainda atrasado), dia 21 (irregular); Hourglass com 0 minuto dentro do prazo continua irregular; cartão e Totais mensais com o mesmo número de irregulares; meta de 600 h com setembro em branco, com início real em outubro e com pioneiro vindo do ano anterior.
+- Testes novos: mês no prazo com totais do S-21 de totais ou com S-1 do mês (irregular nos dias 3, 15 e 20, sem atrasados); dia 3 (nem atrasado nem irregular), dia 6 e dia 15 (atrasado, não irregular, não inativo), dia 20 (ainda atrasado), dia 21 (irregular); Hourglass com 0 minuto dentro do prazo continua irregular; cartão e Totais mensais com o mesmo número de irregulares; meta de 600 h com setembro em branco, com início real em outubro e com pioneiro vindo do ano anterior.
 - Rodar todos os testes das ferramentas e reler os dois arquivos do Hourglass enviados para comparar antes e depois.
 - Conferir na tela (computador e celular) o cartão Irregulares com o subtítulo, a pílula Atrasados, o S-21 e os Totais mensais.
 - Conferir o PDF e o arquivo da Pauta abrindo no Visita SC (Importar do Analisador), incluindo um arquivo antigo, para garantir que o subtítulo e a lista de atrasados chegam e nada é cortado.
@@ -85,6 +86,7 @@ Hoje, se o pioneiro não relata horas em setembro, o Analisador entende que ele 
 ## Detalhes técnicos
 
 - `analyzer.js`: função `pendingMonth()` (mês de `closedMonth()` quando o dia de `TODAY` ≤ 20), `overdue(h, k)` (mês em prazo sem dado no cartão) e a lista `overdue` preenchida só nos dias 6 a 20. Usadas em `analyze` (lista nova `overdue`, fora de `irregular`, `rpLow` e do critério de estudos), `monthlyTotals` (campo `overdue` por mês; `irregular` do Geral com pioneiros), `inactiveMap` (mês em prazo fora da sequência) e `pioneerYear` (`prStart` novo; mês em prazo fora de `elapsed`).
+- `app.js` informa ao `analyzer.js` os meses já fechados pelos documentos (meses presentes em `state.totals` ou `state.s1`); `pendingMonth()` devolve vazio quando o mês está nessa lista. Primeiro passo: confirmar o formato desses dois dados e que mês só com assistência (S-88) não fecha o prazo.
 - `fromCircuitJson` não muda; o relatório de 0 minuto precisa continuar distinguível de mês em branco (primeiro passo: confirmar como ele chega ao cartão).
 - Nenhum item novo em `A.TILES`: o cartão `irregular` ganha subtítulo e a pílula de filtro da janela, no mesmo mecanismo de `apptNoStudies` em "Dirigem estudos"; `app.js`, `pdf-export.js` e `pauta-export.js` leem a mesma lista. `analysis-import.ts` só é tocado se o subtítulo ou a lista não passarem pela normalização atual.
 - Nada novo é gravado na análise: tudo é recalculado pela data, então backups antigos continuam abrindo.
