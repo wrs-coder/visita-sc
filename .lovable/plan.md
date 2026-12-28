@@ -22,14 +22,16 @@ Não há cartão novo. A informação fica dentro do cartão **Irregulares**, do
 ```text
 ┌──────────────────────────────────────────────────────────┐
 │ Resumo — Geral                     Período: jun – nov    │
-│ ┌──────────────────────┐ ┌───────────────┐               │
-│ │ Irregulares          │ │ Inativos      │               │
-│ │        4             │ │      3        │               │
-│ │ 10 relatórios        │ │               │               │
-│ │ atrasados            │ │               │               │
-│ └──────────────────────┘ └───────────────┘               │
+│ ┌──────────────────────────┐                             │
+│ │ Irregulares           4  │  ← cartão duplo, como hoje  │
+│ │ 10 relatórios atrasados  │  ← linha nova               │
+│ ├──────────────────────────┤                             │
+│ │ Inativos              3  │                             │
+│ └──────────────────────────┘                             │
 └──────────────────────────────────────────────────────────┘
 ```
+
+O cartão continua sendo o cartão duplo **Irregulares + Inativos**, no mesmo lugar e tamanho; a metade Inativos não muda. Só a metade Irregulares ganha a linha dos atrasados.
 
 Ao abrir o cartão, aparecem os irregulares e uma pílula para ver os atrasados:
 
