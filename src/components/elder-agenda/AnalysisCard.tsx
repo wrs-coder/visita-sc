@@ -153,6 +153,11 @@ export function AnalysisCard({ id, section, onEditTitle }: { id: string; section
   };
   const tilePeople = tile ? (tileRelated ? tile.related?.people : tile.people) : undefined;
   const personPosition = personCtx ? `${personCtx.index + 1} de ${personCtx.list.length}` : "";
+  const personNav = person && personCtx && personCtx.list.length > 1 ? <div className="flex items-center gap-1 rounded-full bg-muted px-1 py-0.5">
+    <button type="button" aria-label="S-21 anterior" disabled={personCtx.index <= 0} onClick={() => goPerson(-1)} className="flex h-8 w-8 items-center justify-center rounded-full disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
+    <span className="min-w-14 text-center text-xs font-semibold tabular-nums">{personPosition}</span>
+    <button type="button" aria-label="Próximo S-21" disabled={personCtx.index >= personCtx.list.length - 1} onClick={() => goPerson(1)} className="flex h-8 w-8 items-center justify-center rounded-full disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
+  </div> : null;
   return (
     <div className="rounded-2xl border bg-card" data-guide="analysis">
       <div className="flex items-center pr-2">
@@ -180,21 +185,21 @@ export function AnalysisCard({ id, section, onEditTitle }: { id: string; section
       <Sheet open={open != null} onOpenChange={(v) => { if (!v) setOpen(null); }}>
         <SheetContent side="bottom" className="max-h-[92dvh] overflow-y-auto rounded-t-3xl px-4 pb-8">
           <SheetHeader className="flex-row items-center gap-2 space-y-0 pr-8">
-            <button type="button" aria-label="Anterior" disabled={!open} onClick={() => setOpen((v) => (v ? v - 1 : v))} className="flex h-9 w-9 items-center justify-center rounded-full bg-muted disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
-            <SheetTitle className="flex-1 min-w-0 truncate text-center text-base">{page?.label}</SheetTitle>
-            <span className="text-xs text-muted-foreground tabular-nums">{(open ?? 0) + 1}/{section.pages.length}</span>
-            <button type="button" aria-label="Próxima" disabled={open == null || open >= section.pages.length - 1} onClick={() => setOpen((v) => (v == null ? v : v + 1))} className="flex h-9 w-9 items-center justify-center rounded-full bg-muted disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
+            {personNav ? <>
+              <SheetTitle className="sr-only">{person?.name}</SheetTitle>
+              <div className="flex flex-1 justify-center">{personNav}</div>
+            </> : <>
+              <button type="button" aria-label="Anterior" disabled={!open} onClick={() => setOpen((v) => (v ? v - 1 : v))} className="flex h-9 w-9 items-center justify-center rounded-full bg-muted disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
+              <SheetTitle className="flex-1 min-w-0 truncate text-center text-base">{page?.label}</SheetTitle>
+              <span className="text-xs text-muted-foreground tabular-nums">{(open ?? 0) + 1}/{section.pages.length}</span>
+              <button type="button" aria-label="Próxima" disabled={open == null || open >= section.pages.length - 1} onClick={() => setOpen((v) => (v == null ? v : v + 1))} className="flex h-9 w-9 items-center justify-center rounded-full bg-muted disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
+            </>}
           </SheetHeader>
           <p className="mt-1 text-center text-[11px] text-muted-foreground">{section.title}{section.congregation ? ` · ${section.congregation}` : ""}</p>
           {tile || person || potentials ? (
             <div className="mt-3 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <button type="button" onClick={back} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-muted px-3 text-xs font-semibold"><ChevronLeft className="h-3.5 w-3.5" />Voltar</button>
-                {person && personCtx && personCtx.list.length > 1 ? <div className="flex items-center gap-1 rounded-full bg-muted px-1 py-0.5">
-                  <button type="button" aria-label="S-21 anterior" disabled={personCtx.index <= 0} onClick={() => goPerson(-1)} className="flex h-8 w-8 items-center justify-center rounded-full disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
-                  <span className="min-w-14 text-center text-xs font-semibold tabular-nums">{personPosition}</span>
-                  <button type="button" aria-label="Próximo S-21" disabled={personCtx.index >= personCtx.list.length - 1} onClick={() => goPerson(1)} className="flex h-8 w-8 items-center justify-center rounded-full disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
-                </div> : null}
               </div>
               {person ? (s21 ? <S21Official s={s21} /> : <p className="text-sm text-muted-foreground">Cartão S-21 de {person.name} não veio no arquivo.</p>) : potentials ? (
                 <section className="space-y-3">
