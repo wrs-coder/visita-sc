@@ -1,56 +1,90 @@
-# Plano — Inativos fora do cartão "Irregulares" no resumo Geral
+# Analisador — relatório em atraso, irregulares e meta dos pioneiros (versão 57)
 
-## O que encontrei no arquivo enviado
+Um único pacote, só no Analisador (`public/ferramentas/Analisador/`). O Visita SC, o Conversor e os outros formatos de arquivo não mudam de regra.
 
-Li o arquivo numa cópia local (44 pessoas, último mês novembro/2026, período de junho a novembro/2026).
+## 1. Relatório em atraso (prazo até o dia 20)
 
-- O Analisador reconheceu corretamente as 3 pessoas como inativas (8 meses seguidos sem pregar), entre elas o Bruno Santos Nascimento. Elas aparecem na aba Inativos e no cartão Inativos.
-- O defeito está só no resumo Geral: o cartão Irregulares mostra 7 pessoas, e 3 delas são essas inativas. O correto é 4.
-- Nos resumos dos grupos de campo isso não acontece: lá as inativas já ficam de fora dos Irregulares.
-- Os "Totais mensais" do Geral têm o mesmo defeito: a linha Irregulares soma as inativas todo mês (por exemplo, novembro mostra 5 e o correto é 2).
-- O Progresso já calcula sem as inativas, então hoje ele não bate com o resumo Geral.
+Regra nova, pela data do aparelho:
 
-A causa não é do arquivo do Hourglass. É uma regra antiga do resumo Geral, que vale também para cartões importados em PDF: o Geral olha todas as pessoas e não tirava as inativas da lista de irregulares.
+- Até o dia 20 (inclusive), o mês anterior ainda está "dentro do prazo". Exemplo: em 15 de dezembro, novembro está dentro do prazo.
+- Quem não tem relatório nesse mês **não entra em Irregulares**. Aparece em um cartão novo: **Relatórios em atraso**.
+- Esse mês em branco também não conta para: Inativos (6 meses seguidos), "em risco de inatividade", "abaixo de 50 h" e a meta de 600 h dos pioneiros.
+- A partir do dia 21, o mês passa a valer normalmente: quem continuar sem relatório vira irregular sozinho, sem precisar importar de novo.
+- Quando o arquivo diz claramente "não pregou" (caso do Hourglass com 0 minuto), a pessoa continua irregular, porque ela já respondeu.
+- Os meses anteriores ao mês em prazo seguem as regras de hoje.
 
-## O que muda
+Resumo (Geral e grupos), no computador:
 
 ```text
-+----------------------------------+
-| Resumo — Geral                   |
-|  ...                             |
-| +--------------+---------------+ |
-| | 4 ›          | 3 ›           | |
-| | Irregulares  | Inativos      | |
-| +--------------+---------------+ |
-|  (antes: 7 Irregulares, com as   |
-|   3 inativas repetidas)          |
-+----------------------------------+
+┌──────────────────────────────────────────────────────────┐
+│ Resumo — Geral                     Período: jun – nov    │
+│ ┌───────────────┐ ┌───────────────┐ ┌──────────────────┐ │
+│ │ Irregulares   │ │ Inativos      │ │ Relatórios em    │ │
+│ │      4        │ │      3        │ │ atraso      6    │ │
+│ │               │ │               │ │ nov · até 20/dez │ │
+│ └───────────────┘ └───────────────┘ └──────────────────┘ │
+└──────────────────────────────────────────────────────────┘
 ```
 
-1. Cartão Irregulares do resumo Geral: quem está inativo não entra mais. Fica só em Inativos.
-2. Totais mensais do Geral (tela, PDF e arquivo da Pauta): a linha Irregulares deixa de contar os inativos.
-3. Quem tem a marcação manual "Não está inativo" continua contando como irregular, como hoje.
-4. Vale para qualquer origem dos cartões (Hourglass, PDF S-21, Excel, TSWin), porque a regra do inativo é uma só.
+Ao tocar no cartão, abre a janela com a lista de nomes (como os outros cartões), e cada nome abre o S-21.
 
-Nenhum botão ou tela muda de lugar; só os números dessas duas contagens.
+No celular e no cartão S-21:
 
-## O que não muda
+```text
+┌───────────────────────────┐
+│ Relatórios em atraso  (6) │
+│ Novembro · prazo até 20/12│
+│ ───────────────────────── │
+│ Ana Souza            ›    │
+│ Bruno Lima           ›    │
+│ ...                       │
+└───────────────────────────┘
 
-- A regra dos 6 meses para inativo e a de perigo de ficar inativo (4 ou 5 meses).
-- Os outros cartões do resumo Geral (Batizados, Não batizados, Anciãos, Servos etc.) continuam contando os inativos como hoje.
-- Resumos dos grupos, aba Inativos, Progresso, Meta anual · 600 h, Conferência dos totais e as regras do Hourglass.
-- Conversor, Visita SC e a versão do app.
+ S-21 · mês de novembro
+ │ Nov │  —  │ ⏳ em atraso │
+```
 
-## Ideia opcional (não incluída)
+- O cartão só aparece quando existe alguém em atraso; depois do dia 20 ele some.
+- Nos Totais mensais, o mês em prazo não soma essas pessoas em Irregulares, e uma nota abaixo da tabela avisa: "Novembro: 6 relatórios em atraso (prazo até 20/12)".
+- O cartão e a nota vão iguais para a tela, o PDF e o arquivo da Pauta.
 
-Hoje o resumo Geral conta os inativos em "Publicadores batizados" (43 neste arquivo), enquanto os grupos e o Progresso não contam. Se quiser, posso deixar o Geral igual aos grupos também nesse cartão. Diga ao aprovar.
+## 2. Pioneiro que não relatou um mês
+
+Hoje o cartão **Irregulares** do Geral conta esse pioneiro, mas a linha **Irregulares** dos Totais mensais (parte Geral) não conta.
+
+- A linha **Geral → Irregulares** passa a contar também o pioneiro que não relatou, igual ao cartão.
+- A linha **Publicadores → Irregulares** continua só com publicadores.
+- Pioneiro especial e missionário continuam fora dos totais.
+
+## 3. Meta de 600 h sem horas em setembro
+
+Hoje, se o pioneiro não relata horas em setembro, o Analisador entende que ele começou em outubro e baixa a meta para 550 h.
+
+- Mês em branco ou sem pregar antes da primeira hora passa a contar como mês de pioneiro com 0 h. A meta fica em 600 h e ele aparece em "Não completaram 600 h" quando faltar.
+- O início só fica mais tarde quando o próprio cartão mostra que a pessoa ainda era publicadora naquele mês (pregou sem horas, ou foi pioneiro auxiliar).
+- Quem já era pioneiro regular no ano anterior começa sempre em setembro.
+- No Hourglass continua valendo o primeiro mês marcado como pioneiro.
+- A "Consideração especial" não muda.
+
+## 4. Conferência
+
+- Testes novos: dia 15 (em atraso, não irregular, não inativo), dia 20 (ainda em atraso), dia 21 (irregular); Hourglass com 0 minuto dentro do prazo continua irregular; cartão e Totais mensais com o mesmo número de irregulares; meta de 600 h com setembro em branco, com início real em outubro e com pioneiro vindo do ano anterior.
+- Rodar todos os testes das ferramentas e reler os dois arquivos do Hourglass enviados para comparar antes e depois.
+- Conferir na tela (computador e celular) o cartão novo, a janela da lista, o S-21 e os Totais mensais.
+- Conferir o PDF e o arquivo da Pauta abrindo no Visita SC (Importar do Analisador), incluindo um arquivo antigo, para garantir que o cartão novo chega e nada é cortado.
+- Confirmar que a Conferência dos totais (S-1 e totais em Excel) não mostra diferenças novas.
 
 ## Detalhes técnicos
 
-- `public/ferramentas/Analisador/analyzer.js`:
-  - `analyze`: não colocar em `irregular` a pessoa com `h.area === "in"` (a tela já entrega os cartões com a área "in" para os inativos).
-  - `monthlyTotals`: não somar `pubIrregular`/`irregular` (nem os distintos) para `h.area === "in"`.
-- Versão 55 nos seis pontos (`index.html`, `app.js`, `analyzer.js`, `style.css`, `sw.js`, `version.json`).
-- Testes em `ferramentas-testes/analisador-inativos-regra.test.ts`: pessoa inativa (6+ meses) fica fora de Irregulares no Geral e da linha Irregulares dos Totais mensais; pessoa com 2 meses sem pregar continua irregular; "Não está inativo" volta a contar como irregular.
-- Conferência: `bunx vitest run ferramentas-testes`; nova leitura do arquivo enviado numa cópia local (esperado: 4 irregulares e 3 inativos no Geral); tela no computador e no celular simulado com arquivo fictício.
-- Atualizar `instructions-ferramentas.md`, `AGENTS.md` do Analisador e `roadmap.md`.
+- `analyzer.js`: função `pendingMonth()` (mês de `closedMonth()` quando o dia de `TODAY` ≤ 20) e `overdue(h, k)` (mês em prazo sem dado no cartão). Usadas em `analyze` (lista nova `overdue`, fora de `irregular`, `rpLow` e do critério de estudos), `monthlyTotals` (campo `overdue` por mês; `irregular` do Geral com pioneiros), `inactiveMap` (mês em prazo fora da sequência) e `pioneerYear` (`prStart` novo; mês em prazo fora de `elapsed`).
+- `fromCircuitJson` não muda; o relatório de 0 minuto precisa continuar distinguível de mês em branco (primeiro passo: confirmar como ele chega ao cartão).
+- `A.TILES` ganha `overdue`; `summaryModel`/`tilesFor` em `app.js`, `pdf-export.js` e `pauta-export.js` leem a mesma lista. `analysis-import.ts` só é tocado se o cartão novo não passar pela normalização atual.
+- Nada novo é gravado na análise: tudo é recalculado pela data, então backups antigos continuam abrindo.
+- Versão 57 nos seis pontos (index.html, app.js, analyzer.js, style.css, sw.js, version.json).
+- Atualizar `instructions-ferramentas.md`, `AGENTS.md` do Analisador, `roadmap.md` e a memória com a regra do dia 20.
+
+## Ideias opcionais (não entram sem você pedir)
+
+- Pessoa sem o cartão do ano atual: avisar em Pendências "sem cartão do ano de serviço atual".
+- Horas de crédito do Hourglass: somar o crédito na meta dos pioneiros, mostrando separado.
+- Cópia guardada: abrir sempre a cópia mais recente, em vez da que tem mais cartões.
