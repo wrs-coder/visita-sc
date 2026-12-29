@@ -1,4 +1,10 @@
 # Roadmap
+## JW Hub — extensão exclusiva e importação (29/12)
+- [x] Plano aprovado com leitura multilíngue, primeiro nome na frente, lista para acesso por código e criação de congregações após conferência.
+- [x] Verificada a ausência de trava de quantidade de congregações nos gatilhos atuais; cadastro existente exige nome, código de acesso e circuito.
+- [ ] Viabilidade: falta amostra sanitizada da estrutura de um registro e do contador na página real; capturas/PDF não comprovam o leitor. Condições públicas do JW.ORG consultadas, mas autorização específica do JW Hub não confirmada.
+- [ ] Extensão, formato, importação e testes dependem da viabilidade; não alterar o app nem entregar leitor baseado em seletores presumidos.
+- [ ] Validação final da leitura no computador do Wanderson (Chrome e Edge).
 ## Analisador — relatórios atrasados, irregulares e meta dos pioneiros (28/12) — versão 57
 - [x] Prazo do dia 20 (dias 1–5 sem marca, 6–20 atrasado, 21+ irregular), fechado antes quando o S-21 de totais ou o S-1 trazem o mês; linha e pílula no cartão Irregulares, nota nos Totais mensais e "⏳ atrasado" no S-21.
 - [x] Geral → Irregulares conta o pioneiro que não relatou; início do pioneiro com setembro em branco; crédito do Hourglass na meta; aviso de cartão do ano; cópia guardada mais recente.
