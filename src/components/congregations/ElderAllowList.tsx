@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import type { CodeAccessAllowed, CodeAccessDevice } from "@/lib/guest-access.functions";
 import { JwHubExtensionGuideDialog } from "./JwHubExtensionGuideDialog";
 import { usernameFromEmail } from "@/lib/elder-list";
+import { isNativeApp } from "@/lib/whatsapp-open";
 
 const SHOWN = 3;
 
@@ -53,9 +54,12 @@ export function ElderAllowList({ allowed, devices, needsApproval, fromCopy, busy
           <Plus className="mr-1 h-4 w-4" />{t("guestAccess.list.addByHand")}
         </Button>
       </div>
-      <Button type="button" variant="outline" className="h-11 w-full rounded-full text-xs sm:text-sm" onClick={() => setGuideOpen(true)}>
-        <Puzzle className="mr-1 h-4 w-4" />{t("guestAccess.list.extensionGuide.button")}
-      </Button>
+      {/* A extensão é do computador: no aplicativo Android o botão e o guia não aparecem. */}
+      {!isNativeApp() && (
+        <Button type="button" variant="outline" className="h-11 w-full rounded-full text-xs sm:text-sm" onClick={() => setGuideOpen(true)}>
+          <Puzzle className="mr-1 h-4 w-4" />{t("guestAccess.list.extensionGuide.button")}
+        </Button>
+      )}
       {adding && (
         <form className="space-y-2 rounded-lg border bg-card p-2" onSubmit={async (e) => {
           e.preventDefault();

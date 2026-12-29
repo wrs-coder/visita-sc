@@ -2963,8 +2963,8 @@
         "loadLabel": "Cargar sin empaquetar",
         "folderLabel": "Carpeta descomprimida",
         "step6Title": "Después de instalar",
-        "after1": "En JW Hub, abra la lista de ancianos y use “Cargar más” hasta completarla.",
-        "after2": "Abra la extensión, revise la lista y pulse “Generar archivo”.",
+        "after1": "En JW Hub, filtre la lista por “Anciano” y use “Cargar más” hasta completarla.",
+        "after2": "Abra la extensión, confirme “Anciãos” (ancianos) y pulse “Arquivo para o Visita SC”.",
         "after3": "En Visita SC, pulse “Importar archivo” y revise antes de guardar.",
         "privacy": "La extensión no pide contraseña ni envía la lista a la nube.",
         "close": "Entendido"

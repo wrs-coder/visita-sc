@@ -2,6 +2,8 @@
 // de tradução (labelKey), então o texto acompanha o nome do botão na tela.
 // O teste help-content.test.ts garante que rotas e chaves existem.
 
+import { isNativeApp } from "@/lib/whatsapp-open";
+
 export type HelpStep = {
   /** Texto antes do rótulo. */
   before: string;
@@ -9,6 +11,8 @@ export type HelpStep = {
   labelKey?: string;
   /** Texto depois do rótulo. */
   after?: string;
+  /** Passo só do site (computador): não aparece no aplicativo Android. */
+  webOnly?: true;
 };
 
 export type HelpTopic = {
@@ -175,8 +179,8 @@ const RAW_TOPICS: HelpTopic[] = [
       { before: "Abra uma congregação para ver ", labelKey: "guestAccess.sc.title", after: ": cada ancião que entrou com o código aparece com nome, último nome, usuário do JW Hub, aparelhos e último uso. Só você vê essa lista." },
       { before: "Um ancião novo só entra depois da sua aprovação: o pedido aparece em “Aguardando aprovação”. Confira o nome e o usuário do JW Hub e toque em ", labelKey: "guestAccess.sc.approve", after: " ou “Recusar”. O Início mostra um aviso quando há pedido, e a tela só verifica isso ao ser aberta." },
       { before: "Para não depender da sua internet, monte a ", labelKey: "guestAccess.list.title", after: " da congregação: toque em “Importar arquivo” e escolha o arquivo .csv de contatos baixado do JW Hub ou o arquivo .json da extensão Visita SC, ou use “À mão”. O arquivo é lido só no aparelho e o app guarda apenas nome completo e usuário. Quem está na lista e informa um dos nomes dele entra aprovado na hora." },
-      { before: "Para instalar a extensão no computador, toque em ", labelKey: "guestAccess.list.extensionGuide.button", after: " na Lista de anciãos. O guia baixa o ZIP e mostra como descompactar, copiar chrome://extensions ou edge://extensions, ativar o Modo do desenvolvedor e usar “Carregar sem compactação”. A instalação não é feita no celular." },
-      { before: "No computador, a extensão Visita SC lê a lista de anciãos que já está aberta no JW Hub. Use “Carregar mais” no próprio JW Hub até completar, abra a extensão, toque em “Conferir novamente” e depois em “Gerar arquivo”. Ela não pede senha nem envia a lista para a nuvem." },
+      { before: "Para instalar a extensão no computador, toque em ", labelKey: "guestAccess.list.extensionGuide.button", after: " na Lista de anciãos. O guia baixa o ZIP e mostra como descompactar, copiar chrome://extensions ou edge://extensions, ativar o Modo do desenvolvedor e usar “Carregar sem compactação”. A instalação não é feita no celular.", webOnly: true },
+      { before: "No computador, a extensão Visita SC lê a lista que já está aberta e filtrada no JW Hub. Use “Carregar mais” no próprio JW Hub até completar e abra a extensão: ela confere sozinha. Confirme em “Esta lista é de” (Anciãos, Servos ministeriais, Pioneiros regulares ou Petição A-2) e toque em “Arquivo para o Visita SC” (só anciãos) ou “Arquivo para o Analisador”. Ela não pede senha nem envia a lista para a nuvem.", webOnly: true },
       { before: "Se uma congregação do arquivo ainda não existe, escolha “Criar esta congregação”, “Escolher cadastrada” ou “Ignorar”. Nada é criado sem a sua escolha; se a nuvem falhar, a conferência permanece aberta para tentar de novo sem repetir as congregações já criadas." },
       { before: "Se preferir aprovar todos, ligue ", labelKey: "guestAccess.list.strict", after: " naquela congregação. Quando um pedido não confere com a lista, aparece “Parece ser…”: toque em “Vincular” e escolha qual usuário vale, para a pessoa não ficar duplicada." },
       { before: "Não reconheceu alguém? Toque em ", labelKey: "guestAccess.sc.disconnect", after: ": o ancião sai de todos os aparelhos, a programação guardada é apagada e o usuário dele fica bloqueado. Ele vê o aviso e pode exportar as próprias anotações e esboços em Word." },
@@ -549,8 +553,10 @@ export const ELDER_HELP_TOPICS: HelpTopic[] = [
 ];
 
 /** Temas exibidos na Ajuda conforme o perfil. */
-export function helpTopicsFor(role: string | null | undefined): HelpTopic[] {
-  return role === "elder" ? ELDER_HELP_TOPICS : HELP_TOPICS;
+export function helpTopicsFor(role: string | null | undefined, native: boolean = isNativeApp()): HelpTopic[] {
+  const topics = role === "elder" ? ELDER_HELP_TOPICS : HELP_TOPICS;
+  if (!native) return topics;
+  return topics.map((topic) => topic.steps.some((step) => step.webOnly) ? { ...topic, steps: topic.steps.filter((step) => !step.webOnly) } : topic);
 }
 
 

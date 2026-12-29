@@ -129,7 +129,10 @@
     async function readData(file) {
       var text = await file.text();
       if (/\.xml$/i.test(file.name)) return A.fromTswinXml(text, file.name);
-      return A.fromCircuitJson(JSON.parse(text), file.name);
+      var obj = JSON.parse(text);
+      // Arquivo da extensão Visita SC · JW Hub: só nomes, tratado à parte (nunca vira cartão).
+      if (root.AnalisadorJwhubList.isList(obj)) return { jwhub: root.AnalisadorJwhubList.parse(obj) };
+      return A.fromCircuitJson(obj, file.name);
     }
     async function addFiles(files, area) {
       var data = files.filter(function (f) { return isData(f.name); });
@@ -150,16 +153,20 @@
     async function previewImport(items, area) {
       var groups = A.folderGroups(area ? items : items.map(namedByFile)), bad = [], extras = [];
       pendingNotes = [];
-      var data = items.filter(function (i) { return isData(i.path); });
+      var data = items.filter(function (i) { return isData(i.path); }), jw = [], jwBad = [];
       for (var d = 0; d < data.length; d++) {
         try {
           var r = await readData(data[d].file);
+          if (r.jwhub) { jw.push(r.jwhub); continue; }
           r.groups.forEach(function (g) { var ex = groups.filter(function (x) { return x.key === g.key && x.cards; })[0]; if (ex) ex.cards = ex.cards.concat(g.cards); else groups.push({ key: g.key, name: g.name, rp: g.rp, cards: g.cards, items: [], src: r.file }); });
           pendingNotes = pendingNotes.concat(r.issues || []);
           if (r.s88 && Object.keys(r.s88).length) extras.push({ special: "s88", data: r.s88 });
           ["pub", "aux", "rp"].forEach(function (k) { if (r.totals && r.totals[k] && Object.keys(r.totals[k]).length) extras.push({ special: "totals", data: { kind: k, months: r.totals[k] } }); });
-        } catch (e) { bad.push(data[d].file.name); }
+        } catch (e) { if (/extensão/.test(String(e && e.message))) jwBad.push(data[d].file.name + ": " + e.message); else bad.push(data[d].file.name); }
       }
+      if (jwBad.length) { say("Lista do JW Hub não lida — " + jwBad.join("; ") + ". Nada foi alterado."); if (!jw.length) return; }
+      // Listas do JW Hub têm conferência própria; os outros arquivos do mesmo lote ficam para a próxima importação.
+      if (jw.length) { pendingNotes = []; host.jwhubStage(jw, items.length - jw.length - jwBad.length); return; }
       pendingBad = bad.map(function (n) { return { name: n, why: BAD_DATA }; });
       if (bad.length) say("Arquivo não reconhecido (use .json do Circuit Manager ou .xml do TSWin): " + bad.join(", "));
       if (!groups.length) { if (!bad.length) say("Nenhum PDF, .json ou .xml encontrado."); else if (host.state.cards.length) { host.noteIssues(pendingBad); host.render(); } pendingBad = []; return; }

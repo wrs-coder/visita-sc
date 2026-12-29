@@ -94,4 +94,17 @@ describe("guia da extensão JW Hub", () => {
     await act(async () => button("Entendi")!.click());
     expect(document.body.textContent).not.toContain("Instalar a extensão no computador");
   });
+
+  it("no aplicativo Android o botão da extensão não aparece", async () => {
+    (window as unknown as { Capacitor?: unknown }).Capacitor = { isNativePlatform: () => true };
+    try {
+      await act(async () => root.render(
+        <ElderAllowList allowed={[]} devices={[]} needsApproval={false} fromCopy busy={null} onToggle={vi.fn()} onImport={vi.fn()} onAdd={vi.fn(async () => true)} onRemove={vi.fn()} />,
+      ));
+      expect(button("Importar arquivo")).toBeTruthy();
+      expect(button("Extensão JW Hub")).toBeUndefined();
+    } finally {
+      delete (window as unknown as { Capacitor?: unknown }).Capacitor;
+    }
+  });
 });

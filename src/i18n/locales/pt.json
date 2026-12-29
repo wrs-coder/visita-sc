@@ -2930,8 +2930,8 @@
         "loadLabel": "Carregar sem compactação",
         "folderLabel": "Pasta descompactada",
         "step6Title": "Depois de instalar",
-        "after1": "No JW Hub, abra a lista de anciãos e use “Carregar mais” até completar.",
-        "after2": "Abra a extensão, confira a lista e toque em “Gerar arquivo”.",
+        "after1": "No JW Hub, filtre a lista por “Ancião” e use “Carregar mais” até completar.",
+        "after2": "Abra a extensão, confirme “Anciãos” e toque em “Arquivo para o Visita SC”.",
         "after3": "No Visita SC, toque em “Importar arquivo” e confira antes de salvar.",
         "privacy": "A extensão não pede senha e não envia a lista para a nuvem.",
         "close": "Entendi"

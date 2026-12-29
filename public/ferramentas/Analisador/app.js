@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 57;
+  window.ANALISADOR_BUILD = 58;
   var A = window.Analisador, S = window.S21;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });
@@ -592,6 +592,7 @@
     if (state.active !== "in") {
       var smart = desigTile(state.active); if (smart) out.push(one(smart));
       out.push(one(a2Tile(state.active)));
+      var jt = state.active === "all" ? Jwhub.tile() : null; if (jt) out.push(one(jt));
     }
     $("tiles").innerHTML = out.join("");
   }
@@ -613,7 +614,7 @@
   function listRow(i) { return '<button class="item tap" data-person="' + esc(i.id) + '"><strong>' + esc(i.name) + "</strong><small>" + esc(areaName(i.area)) + "</small><p>" + esc(i.detail) + "</p></button>"; }
   function openA2() {
     $("sheetTitle").textContent = "Petição A-2 · " + scopeName() + (state.a2 && state.a2.date ? " · lista de " + state.a2.date : "");
-    if (!a2Has()) { $("sheetBody").innerHTML = '<p class="muted">Nenhuma lista importada ainda.</p><p class="muted small">No JW Hub, abra “Registros de pessoa”, filtre por “Petição para Fazer Mais no Serviço” e guarde em PDF. Depois traga esse PDF por “Importar S-21”: o Analisador liga cada nome ao cartão S-21 da pessoa, sem mudar relatórios nem números.</p>'; return; }
+    if (!a2Has()) { $("sheetBody").innerHTML = '<p class="muted">Nenhuma lista importada ainda.</p><p class="muted small">No JW Hub, abra “Registros de pessoa”, filtre por “Petição para Fazer Mais no Serviço” e guarde em PDF. Depois traga esse PDF por “Importar S-21” (ou o arquivo da extensão Visita SC por “Arquivo .json ou .xml”): o Analisador liga cada nome ao cartão S-21 da pessoa, sem mudar relatórios nem números.</p>'; return; }
     var a = a2Sum(state.active), geral = state.active === "all";
     var free = geral && a.unmatched.length ? A.people(view).filter(function (h) { return !a.ids[h.main.id]; }).map(function (h) { return { k: A.reviewKey(h), name: h.name, area: areaName(h.area) }; }).sort(function (x, y) { return x.name.localeCompare(y.name, "pt"); }) : [];
     var opts = free.map(function (f) { return '<option value="' + esc(f.k) + '">' + esc(f.name + (f.area ? " · " + f.area : "")) + "</option>"; }).join("");
@@ -636,9 +637,45 @@
     if (lf && lastList) { var k = lf.dataset.lf; if (k === "all") listFilter.elder = listFilter.ms = false; else listFilter[k] = !listFilter[k]; openList(lastList); var again = $("sheetBody").querySelector('[data-lf="' + k + '"]'); if (again) again.focus(); return; }
     if (e.target.closest("[data-a2clear]")) askConfirm("Remover a lista da Petição A-2 desta análise? Os cartões e os números não mudam.", function () { protect("remoção da lista A-2"); state.a2 = { list: [], links: {}, date: "" }; a2Cache = null; touch(); render(); if ($("sheet").open) $("sheet").close(); say("Lista da Petição A-2 removida."); }, "Remover");
   });
+  // ---------- Conferência com o JW Hub: telas em jwhub-list.js; aqui só o que grava na análise ----------
+  var jwHost = { $: $, esc: esc, say: say, showSheet: showSheet, listRow: listRow, askConfirm: function (text, fn, ok) { askConfirm(text, fn, ok); }, clearList: function () { lastList = null; },
+    /** Guarda as listas conferidas. A Petição A-2 alimenta o mesmo cartão do PDF, preservando os vínculos feitos à mão. */
+    apply: function (lists, cong) {
+      protect("importação das listas do JW Hub");
+      var jw = A.jwhubClean(state.jwhub), done = [], roles = 0;
+      lists.forEach(function (l) {
+        var list = l.names.map(function (n) { return { name: n }; });
+        if (l.kind === "a2") { if (!list.length) return; state.a2 = A.a2Clean({ list: list.map(function (e) { return { name: e.name, cong: cong, role: "" }; }), links: A.a2Clean(state.a2).links, date: l.date }); a2Cache = null; }
+        else { jw[l.kind] = { list: list, date: l.date }; roles++; }
+        done.push(l.label + ": " + list.length);
+      });
+      if (roles) { jw.cong = cong; state.jwhub = A.jwhubClean(jw); }
+      recalc(); touch(); render();
+      say(done.length ? "Listas do JW Hub guardadas — " + done.join(" · ") + ". Nenhum cartão foi alterado." : "Nenhum nome desta congregação no arquivo. Nada foi alterado.");
+      if (roles) openList("jwhub"); else if (done.length) openList("a2"); else if ($("sheet").open) $("sheet").close();
+    },
+    /** Marca ou desmarca ancião/servo em todos os cartões da pessoa, como o editor do cartão faz. Só depois do Sim. */
+    mark: function (jobs) {
+      protect("marcação pelo JW Hub");
+      var hs = A.people(state.cards), n = 0;
+      jobs.forEach(function (j) {
+        var h = hs.filter(function (x) { return x.main.id === j.id; })[0], appt = j.kind === "elder" ? "Elder" : j.kind === "ms" ? "MS" : ""; if (!h || !appt) return;
+        state.cards.filter(function (p) { return p === h.main || Object.keys(h.months).some(function (k) { return h.months[k].p === p; }); }).forEach(function (p) { if (j.on) p.appt = appt; else if (p.appt === appt) p.appt = ""; });
+        n++;
+      });
+      recalc(); touch(); render(); openList("jwhub");
+      say(n === 1 ? "1 cartão ajustado pela conferência com o JW Hub." : n + " pessoas ajustadas pela conferência com o JW Hub.");
+    },
+    clear: function () { protect("remoção das listas do JW Hub"); delete state.jwhub; recalc(); touch(); render(); if ($("sheet").open) $("sheet").close(); say("Listas do JW Hub removidas. Os cartões não mudaram."); } };
+  Object.defineProperty(jwHost, "state", { get: function () { return state; } });
+  Object.defineProperty(jwHost, "view", { get: function () { return view; } });
+  var Jwhub = window.AnalisadorJwhub(jwHost);
+  $("sheetBody").addEventListener("change", function (e) { Jwhub.onChange(e.target); });
+  $("sheetBody").addEventListener("click", function (e) { Jwhub.onClick(e.target); });
   function periodLabel() { return state.period.from ? A.label(state.period.from) + " a " + A.label(state.period.to) : ""; }
   function openList(key) {
     if (key === "a2") { openA2(); lastList = key; showSheet(); return; }
+    if (key === "jwhub") { Jwhub.open(); lastList = key; showSheet(); return; }
     if (key === "potentials") { openDesig(state.active); lastList = key; showSheet(); return; }
     if (key === "rpAll") {
       var rs = rpSum(); $("sheetTitle").textContent = "Pioneiros regulares · Geral" + (rs.sub ? " · " + rs.sub : "");
@@ -1016,7 +1053,7 @@
 
   // ---------- importar pastas e vincular cartões: a leitura das pastas fica em import.js ----------
   var impHost = { $: $, esc: esc, say: say, showSheet: showSheet, dash: dash, areaName: areaName, groupByName: groupByName, noteIssues: noteIssues,
-    render: function () { render(); }, clearList: function () { lastList = null; }, applyImport: function () { applyImport(); } };
+    render: function () { render(); }, clearList: function () { lastList = null; }, applyImport: function () { applyImport(); }, jwhubStage: function (files, skipped) { Jwhub.stage(files, skipped); } };
   Object.defineProperty(impHost, "state", { get: function () { return state; } });
   var Import = window.AnalisadorImport(impHost);
   var readPdf = Import.readPdf, cardKey = Import.cardKey, applyChoices = Import.applyChoices, pendingObs = Import.pendingObs, cleanIssues = Import.cleanIssues, obsAsk = Import.obsAsk, addFiles = Import.addFiles, previewImport = Import.previewImport, cancelStaged = Import.cancelStaged;
@@ -1496,7 +1533,7 @@
       state = { congregation: String(d.congregation || ""), period: d.period || { from: "", to: "" }, studyRule: d.studyRule || "last", year: yr, preset: d.preset || (d.period && d.period.from ? "custom" : "6m"), active: "all", groups: groups, pioneersNote: String(d.pioneersNote || ""), notes: String(d.notes || ""), done: d.done && typeof d.done === "object" ? d.done : {}, prDecisions: d.prDecisions && typeof d.prDecisions === "object" ? d.prDecisions : {}, notInactive: d.notInactive && typeof d.notInactive === "object" ? d.notInactive : {}, confirm: d.confirm && typeof d.confirm === "object" ? d.confirm : {}, desigFilters: Object.assign(A.desigDefaults(), d.desigFilters && typeof d.desigFilters === "object" ? d.desigFilters : {}), desigDecisions: Object.assign({ ms: {}, el: {} }, d.desigDecisions && typeof d.desigDecisions === "object" ? d.desigDecisions : {}), totals: Object.assign({ pub: {}, aux: {}, rp: {} }, d.totals && typeof d.totals === "object" ? d.totals : {}), s88: d.s88 && typeof d.s88 === "object" ? d.s88 : {}, decMeta: d.decMeta && typeof d.decMeta === "object" ? d.decMeta : {}, recs: d.recs && typeof d.recs === "object" ? d.recs : {}, progress: cleanProgress(d.progress), progressAuto: cleanAuto(d.progressAuto), cards: cards };
       state.reviewed = d.reviewed && typeof d.reviewed === "object" ? d.reviewed : {};
       state.s1 = A.pruneS1(d.s1 && typeof d.s1 === "object" ? d.s1 : {}); state.obsChoice = d.obsChoice && typeof d.obsChoice === "object" ? d.obsChoice : {};
-      state.a2 = A.a2Clean(d.a2);
+      state.a2 = A.a2Clean(d.a2); state.jwhub = A.jwhubClean(d.jwhub);
       dropAutoEmpty();
       state.route = A.routeClean(d.route); state.importIssues = cleanIssues(d.importIssues);
       if (d.active) state.active = String(d.active);
@@ -1519,7 +1556,7 @@
     function tx(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction("kv", mode), st = t.objectStore("kv"), q = fn(st); t.oncomplete = function () { res(q && q.result); }; t.onerror = function () { rej(t.error); }; }); }); }
     return { get: function (k) { return tx("readonly", function (s) { return s.get(k || "state"); }); }, put: function (v, k) { return tx("readwrite", function (s) { s.put(v, k || "state"); }); }, del: function (k) { return tx("readwrite", function (s) { s.delete(k || "state"); }); } };
   })();
-  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, confirm: state.confirm || {}, reviewed: state.reviewed || {}, route: A.routeClean(state.route), importIssues: cleanIssues(state.importIssues), desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, s1: state.s1 || {}, obsChoice: state.obsChoice || {}, a2: A.a2Clean(state.a2), recs: state.recs, progress: state.progress || [], progressAuto: cleanAuto(state.progressAuto), cards: state.cards }; }
+  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, confirm: state.confirm || {}, reviewed: state.reviewed || {}, route: A.routeClean(state.route), importIssues: cleanIssues(state.importIssues), desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, s1: state.s1 || {}, obsChoice: state.obsChoice || {}, a2: A.a2Clean(state.a2), jwhub: A.jwhubClean(state.jwhub), recs: state.recs, progress: state.progress || [], progressAuto: cleanAuto(state.progressAuto), cards: state.cards }; }
   /** Cópia guardada no aparelho leva a hora da gravação (rev), para abrir sempre a mais recente. Arquivos de back-up não levam. */
   function stamped() { return Object.assign(snapshot(), { rev: Date.now() }); }
   // Só mostra "Guardado" depois que a gravação terminou; se os dois meios falharem, avisa e oferece o Back-up.

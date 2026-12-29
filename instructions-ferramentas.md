@@ -174,3 +174,11 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - **Horas de crédito do Hourglass** (`credithours`) somam na meta dos pioneiros e aparecem em separado ("inclui X h de crédito"); não entram nas horas dos Totais mensais.
 - Pendências avisa "Sem cartão do ano de serviço AAAA/AAAA" quando a congregação já tem cartões do ano do fim do período e a pessoa não.
 - A cópia guardada no aparelho leva a hora da gravação e ao abrir vale a mais recente; cópias antigas sem hora seguem a regra anterior. Arquivos de back-up não mudam.
+
+### Analisador — Conferência com o JW Hub (29/12/2026, versão 58)
+- O arquivo da extensão Visita SC (formato `visita-sc-jwhub-list`: Anciãos, Servos ministeriais, Pioneiros regulares ou Petição A-2) entra por “Arquivo .json ou .xml”. Leitura estrita só no aparelho; leva apenas nome e congregação.
+- Arquivo do circuito inteiro: o Analisador pede a congregação (sugere pelo número ou nome da análise) e guarda só os nomes dela. Arquivo lido sem ninguém da congregação = 0 no JW Hub; a Petição A-2 vazia mantém a lista atual.
+- Cartão “Conferência com o JW Hub” só no resumo Geral da tela: no JW Hub sem marcação no cartão, marcado no cartão fora da lista, nome sem cartão S-21. Não entra em PDF nem na Pauta.
+- Nada muda sozinho: “Marcar”/“Desmarcar” (ancião e servo) e “Marcar todos os que faltam” pedem confirmação e fazem cópia de recuperação; pioneiro regular é só aviso (ajuste no cartão S-21). Relatórios, horas e totais nunca mudam.
+- A Petição A-2 da extensão alimenta o mesmo cartão do PDF, preservando vínculos manuais; o PDF continua aceito.
+

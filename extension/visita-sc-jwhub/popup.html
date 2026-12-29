@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Visita SC · Lista de anciãos</title>
+  <title>Visita SC · JW Hub</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -12,21 +12,30 @@
       <div class="mark" aria-hidden="true">SC</div>
       <div>
         <h1>Visita SC</h1>
-        <p>Lista de anciãos</p>
+        <p>Listas do JW Hub</p>
       </div>
     </header>
     <section class="card" aria-live="polite">
       <div class="source">JW Hub</div>
-      <strong id="state">Confira a lista na página aberta</strong>
-      <div id="counts" class="counts">Nenhum dado é enviado agora.</div>
-      <p id="message" class="message">Abra a lista de anciãos no JW Hub e toque em Conferir novamente.</p>
+      <strong id="state">Conferindo a página…</strong>
+      <div id="counts" class="counts">Nenhum dado é enviado.</div>
+      <p id="message" class="message">Aguarde um instante.</p>
       <div id="details" class="details"></div>
     </section>
+    <fieldset id="kinds" class="kinds">
+      <legend>Esta lista é de:</legend>
+      <label><input type="radio" name="kind" value="elder"> Anciãos</label>
+      <label><input type="radio" name="kind" value="ms"> Servos ministeriais</label>
+      <label><input type="radio" name="kind" value="rp"> Pioneiros regulares</label>
+      <label><input type="radio" name="kind" value="a2"> Petição A-2</label>
+      <p id="kindHint" class="hint"></p>
+    </fieldset>
     <div class="actions">
+      <button id="exportVisita" type="button" class="primary" disabled>Arquivo para o Visita SC</button>
+      <button id="exportAnalisador" type="button" class="primary" disabled>Arquivo para o Analisador</button>
       <button id="again" type="button" class="secondary">Conferir novamente</button>
-      <button id="export" type="button" class="primary" disabled>Gerar arquivo</button>
     </div>
-    <p class="privacy">A leitura acontece só nesta página. O arquivo é criado no computador e deve ser conferido no Visita SC antes de salvar.</p>
+    <p class="privacy">A leitura acontece só nesta página, depois que você abre a extensão. O arquivo é criado no computador; o do Analisador leva apenas nome e congregação.</p>
   </main>
   <script src="reader-core.js"></script>
   <script src="popup.js"></script>

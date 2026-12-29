@@ -98,4 +98,11 @@ describe("ajuda do ancião", () => {
     expect(helpTopicsFor("elder")).toBe(ELDER_HELP_TOPICS);
     expect(helpTopicsFor("superintendent").some((t) => t.id === "big-events")).toBe(true);
   });
+  it("no Android a Ajuda não cita a instalação da extensão; no site cita", () => {
+    const text = (native: boolean) => helpTopicsFor("superintendent", native).flatMap((tp) => tp.steps).map((st) => `${st.before} ${st.after ?? ""}`).join(" ");
+    expect(text(false)).toContain("chrome://extensions");
+    expect(text(true)).not.toContain("chrome://extensions");
+    expect(text(true)).not.toMatch(/a extensão Visita SC lê/);
+    expect(helpTopicsFor("superintendent", true).length).toBe(helpTopicsFor("superintendent", false).length);
+  });
 });

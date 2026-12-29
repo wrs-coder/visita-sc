@@ -2963,8 +2963,8 @@
         "loadLabel": "Load unpacked",
         "folderLabel": "Unzipped folder",
         "step6Title": "After installing",
-        "after1": "In JW Hub, open the elders list and use “Load more” until it is complete.",
-        "after2": "Open the extension, check the list and click “Generate file”.",
+        "after1": "In JW Hub, filter the list by “Elder” and use “Load more” until it is complete.",
+        "after2": "Open the extension, confirm “Anciãos” (elders) and click “Arquivo para o Visita SC”.",
         "after3": "In Visita SC, click “Import file” and review before saving.",
         "privacy": "The extension does not ask for a password and does not send the list to the cloud.",
         "close": "Got it"
