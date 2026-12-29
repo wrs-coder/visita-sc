@@ -2933,8 +2933,10 @@
       "ignore": "Ignore",
       "actionFor": "Action for {{name}}",
       "saveCreate": "Create {{create}} and save lists ({{count}} names)",
+      "congregationNotInFile": "Congregation {{name}} was not found in this file.",
       "extensionGuide": {
         "button": "JW Hub extension · download and install",
+        "shortButton": "JW Hub extension",
         "title": "Install the extension on your computer",
         "subtitle": "Installation is done in Chrome or Edge on your computer, not on your phone.",
         "download": "Download extension (ZIP)",

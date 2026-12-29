@@ -2933,8 +2933,10 @@
       "ignore": "Ignorar",
       "actionFor": "Acción para {{name}}",
       "saveCreate": "Crear {{create}} y guardar listas ({{count}} nombres)",
+      "congregationNotInFile": "La congregación {{name}} no se encontró en este archivo.",
       "extensionGuide": {
         "button": "Extensión JW Hub · descargar e instalar",
+        "shortButton": "Extensión JW Hub",
         "title": "Instalar la extensión en el ordenador",
         "subtitle": "La instalación se hace en Chrome o Edge del ordenador, no en el celular.",
         "download": "Descargar extensión (ZIP)",

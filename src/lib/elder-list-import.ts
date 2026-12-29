@@ -72,3 +72,20 @@ export function matchCongregation(group: { congregation: string; number: string 
   const loose = list.filter((c) => words(splitNumber(c.name).name) === words(group.congregation));
   return loose.length === 1 && loose[0] ? loose[0].id : null;
 }
+
+/** Filtra o arquivo importado para manter apenas os anciãos da congregação aberta. */
+export function filterElderImportForCongregation(
+  parsed: ElderListImport,
+  congregation: { id: string; name: string },
+): ElderListImport {
+  const groups = parsed.groups.filter((g) => matchCongregation(g, [congregation]) === congregation.id);
+  const total = groups.reduce((n, g) => n + g.elders.length, 0);
+  return {
+    groups,
+    total,
+    skippedNoUser: parsed.skippedNoUser,
+    skippedOther: parsed.skippedOther,
+    ...(parsed.source ? { source: parsed.source } : {}),
+    ...(parsed.warnings ? { warnings: parsed.warnings } : {}),
+  };
+}

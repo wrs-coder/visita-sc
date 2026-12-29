@@ -38,7 +38,7 @@ import {
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Plus, Building2, Trash2, Pencil, KeyRound, Copy, Users, UserCog, ChevronDown } from "lucide-react";
+import { Plus, Building2, Trash2, Pencil, KeyRound, Copy, Users, UserCog, ChevronDown, Puzzle } from "lucide-react";
 import { toast } from "sonner";
 import { FileDown, FileUp } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -55,7 +55,9 @@ import { setPendingCodeAccess } from "@/components/congregations/CodeAccessPendi
 import { decideCodeAccess, linkCodeAccess, listCodeAccess, revokeCodeAccess, saveAccessList, setAccessListApproval, unblockCodeAccess, type CodeAccessAllowed, type CodeAccessBlock, type CodeAccessDevice } from "@/lib/guest-access.functions";
 import { ElderAllowList } from "@/components/congregations/ElderAllowList";
 import { ElderListImportDialog, type ElderListSaveGroup } from "@/components/congregations/ElderListImportDialog";
-import { parseElderListFile, type ElderListGroup, type ElderListImport } from "@/lib/elder-list-import";
+import { JwHubExtensionGuideDialog } from "@/components/congregations/JwHubExtensionGuideDialog";
+import { filterElderImportForCongregation, parseElderListFile, type ElderListGroup, type ElderListImport } from "@/lib/elder-list-import";
+import { isNativeApp } from "@/lib/whatsapp-open";
 import { useCircuits } from "@/hooks/use-circuits";
 import { keepActiveCongs } from "@/lib/circuits";
 import { useTranslation } from "react-i18next";
@@ -112,7 +114,8 @@ function Page() {
   const [accessBlocks, setAccessBlocks] = useState<CodeAccessBlock[]>([]);
   const [accessAllowed, setAccessAllowed] = useState<CodeAccessAllowed[]>([]);
   const [accessStrict, setAccessStrict] = useState<string[]>([]);
-  const [elderImport, setElderImport] = useState<ElderListImport | null>(null);
+  const [elderImport, setElderImport] = useState<{ data: ElderListImport; onlyCongregation: { id: string; name: string } | null } | null>(null);
+  const [extensionGuideOpen, setExtensionGuideOpen] = useState(false);
   const fnSaveList = useServerFn(saveAccessList);
   const fnListApproval = useServerFn(setAccessListApproval);
   const fnLinkAccess = useServerFn(linkCodeAccess);
@@ -260,13 +263,22 @@ function Page() {
       return { ok: false as const, error: t("guestAccess.list.fail") };
     }
   };
-  const startElderImport = async () => {
+  const startElderImport = async (onlyCongregation?: { id: string; name: string }) => {
     const file = await pickFile(".csv,.txt,.json,text/csv,application/json");
     if (!file) return;
     try {
       const parsed = await parseElderListFile(file);
       if (!parsed.total) { toast.error(t("guestAccess.list.nothingFound")); return; }
-      setElderImport(parsed);
+      if (onlyCongregation) {
+        const scoped = filterElderImportForCongregation(parsed, onlyCongregation);
+        if (!scoped.total) {
+          toast.error(t("guestAccess.list.congregationNotInFile", { name: onlyCongregation.name }));
+          return;
+        }
+        setElderImport({ data: scoped, onlyCongregation });
+        return;
+      }
+      setElderImport({ data: parsed, onlyCongregation: null });
     } catch (e) {
       toast.error(describeError(e, t("guestAccess.list.fail")));
     }
@@ -430,9 +442,16 @@ function Page() {
   };
 
   const startImport = async () => {
-    const file = await pickFile(".csv,.docx,.xlsx,text/csv");
+    const native = isNativeApp();
+    const file = await pickFile(native ? ".csv,.docx,.xlsx,text/csv" : ".csv,.docx,.xlsx,.json,text/csv,application/json");
     if (!file) return;
     try {
+      if (!native && file.name.toLowerCase().endsWith(".json")) {
+        const parsed = await parseElderListFile(file);
+        if (!parsed.total) { toast.error(t("guestAccess.list.nothingFound")); return; }
+        setElderImport({ data: parsed, onlyCongregation: null });
+        return;
+      }
       const parsed = await parseCongregationFile(file);
       if (!parsed.items.length) { toast.error("Nenhuma congregação encontrada no arquivo."); return; }
       setImportCircuit(parsed.circuit);
@@ -478,7 +497,7 @@ function Page() {
         ))}
       </div>
       <div hidden={section !== "congregations"} className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div>
           <h1 className="sr-only text-lg font-semibold flex items-center gap-2">
             <Building2 className="h-5 w-5" /> {t("congregations.title")}
@@ -489,7 +508,14 @@ function Page() {
               : t("congregations.activeMany", { count: activeCount })}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+        {!isNativeApp() && (
+          <Button type="button" variant="outline" size="sm" className="h-10 rounded-full" onClick={() => setExtensionGuideOpen(true)}>
+            <Puzzle className="h-4 w-4 mr-1 shrink-0" />
+            <span className="sm:hidden">{t("guestAccess.list.extensionGuide.shortButton")}</span>
+            <span className="hidden sm:inline">{t("guestAccess.list.extensionGuide.button")}</span>
+          </Button>
+        )}
         <Button variant="outline" size="sm" className="h-10 rounded-full" onClick={exportDocx} disabled={!list.length}>
           <FileDown className="h-4 w-4 mr-1" /> Exportar
         </Button>
@@ -506,9 +532,13 @@ function Page() {
         </DropdownMenu>
         </div>
         {elderImport && (
-          <ElderListImportDialog data={elderImport} congregations={importCongregations.map((c) => ({ id: c.id, name: c.name }))} allowed={accessAllowed}
+          <ElderListImportDialog
+            data={elderImport.data}
+            congregations={elderImport.onlyCongregation ? [elderImport.onlyCongregation] : importCongregations.map((c) => ({ id: c.id, name: c.name }))}
+            allowed={accessAllowed}
             onClose={() => setElderImport(null)} onSave={(groups) => saveElderList(groups, "import")} onCreate={createElderCongregation} />
         )}
+        {!isNativeApp() && extensionGuideOpen && <JwHubExtensionGuideDialog onClose={() => setExtensionGuideOpen(false)} />}
         {importRows && (
           <CongregationImportDialog open onOpenChange={(v) => { if (!v) setImportRows(null); }} initial={importRows} existing={list}
             onCreate={async (name, code) => { const r = await fnCreate({ data: { name, inviteCode: code, ...(circuitId ? { circuitId } : {}) } }); if (r.ok) void reloadCircuits(true); return r.ok ? { ok: true } : { ok: false, error: r.error }; }}
@@ -630,7 +660,7 @@ function Page() {
               <div className="px-4 pb-4">
                 {(() => { const mine = access.filter((d) => d.congregationId === c.id); const mineAllowed = accessAllowed.filter((a) => a.congregationId === c.id); return (<div className="space-y-3">
                   <ElderAllowList allowed={mineAllowed} devices={mine} needsApproval={accessStrict.includes(c.id)} fromCopy={accessFromCopy} busy={accessBusy}
-                    onToggle={(v) => void toggleStrict(c.id, v)} onImport={() => void startElderImport()} onRemove={(e) => void removeAllowed(e)}
+                    onToggle={(v) => void toggleStrict(c.id, v)} onImport={() => void startElderImport({ id: c.id, name: c.name })} onRemove={(e) => void removeAllowed(e)}
                     onAdd={(e) => saveElderList([{ congregationId: c.id, elders: [e], removeIds: [], disconnectRemoved: false }], "add")} />
                   <CodeAccessList allowed={mineAllowed} onLink={(d, entry, keep) => void linkAccess(d, entry, keep)} devices={mine} blocks={accessBlocks.filter((b) => b.congregationId === c.id)} fromCopy={accessFromCopy} busy={accessBusy} onRefresh={() => void loadAccess()}
                     onDisconnectMember={(m) => void disconnectMember(m)} onRemoveDevice={(d) => void disconnectAccess([d], false)}

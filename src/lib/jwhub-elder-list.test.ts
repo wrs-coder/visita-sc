@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { filterElderImportForCongregation } from "./elder-list-import";
 import { parseJwHubElderList } from "./jwhub-elder-list";
 
 const file = {
@@ -30,5 +31,17 @@ describe("arquivo da extensão JW Hub", () => {
   it("não aceita o mesmo usuário em duas congregações", () => {
     const other = { congregation: "Bairro Alto", number: "22222", elders: [file.groups[0]!.elders[0]!] };
     expect(() => parseJwHubElderList(JSON.stringify({ ...file, source: { loaded: 3, total: 3, elders: 3 }, groups: [file.groups[0], other] }))).toThrow("mais de uma congregação");
+  });
+
+  it("filtra apenas a congregação aberta quando importado de dentro da congregação", () => {
+    const other = { congregation: "Bairro Alto", number: "22222", elders: [{ fullName: "Pedro Lima", jwUsername: "5PedroLima" }] };
+    const parsed = parseJwHubElderList(JSON.stringify({ ...file, source: { loaded: 3, total: 3, elders: 3 }, groups: [file.groups[0], other] }));
+    const onlyVila = filterElderImportForCongregation(parsed, { id: "c1", name: "Vila Nova 02 (12345)" });
+    expect(onlyVila.groups).toHaveLength(1);
+    expect(onlyVila.groups[0]?.congregation).toBe("Vila Nova 02");
+    expect(onlyVila.total).toBe(2);
+    const missing = filterElderImportForCongregation(parsed, { id: "c9", name: "Centro (99999)" });
+    expect(missing.groups).toHaveLength(0);
+    expect(missing.total).toBe(0);
   });
 });
