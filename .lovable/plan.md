@@ -1,4 +1,4 @@
-# Extensão JW Hub — reconhecer os filtros de verdade
+# Extensão JW Hub — filtros de verdade e designações de cada pessoa
 
 ## O que o trecho mostrou
 
@@ -50,15 +50,43 @@ Sem filtro:
 │ pessoas. Aplique o filtro.   │
 ```
 
-O Visita SC, o Analisador e o Android não mudam neste pacote.
+## Designações de cada pessoa (extensão + Analisador versão 59)
+
+1. **A extensão lê, de cada pessoa, o que ela é:** Ancião, Servo ministerial e Pioneiro regular (pelos selos, lidos um a um, e pelo campo "Modalidades"). Isso vale para qualquer lista — Petição A-2, Pioneiros regulares, Anciãos ou Servos.
+   - Os selos **não bloqueiam** nada: se a extensão não reconhecer um selo (outro idioma), a pessoa segue na lista sem designação e a janela avisa quantas ficaram assim.
+2. **O arquivo do Analisador leva nome, congregação e designações.** Continua sem e-mail, telefone ou idade.
+3. **No Analisador, importar nunca cria cartão S-21.** Cada nome é ligado a um cartão que já existe (mesma regra da Petição A-2: nome igual liga direto; parecido só quando é único; o resto fica "sem cartão" para você vincular).
+4. **Diferença vira alerta, nunca alteração automática:**
+   - no JW Hub é ancião/servo e o cartão não está marcado (ou o contrário);
+   - no JW Hub é pioneiro regular e o cartão não está como pioneiro (ou o contrário).
+   O alerta aparece no cartão "Conferência com o JW Hub", na lista da Petição A-2 e na conferência antes de confirmar a importação.
+5. **Petição A-2:** cada pessoa passa a mostrar a designação que veio do JW Hub ao lado da que está no cartão.
+6. Corrigir continua igual: "Marcar/Desmarcar" com confirmação para ancião e servo; pioneiro regular se ajusta no cartão S-21. Relatórios, horas, totais, PDF e Pauta não mudam.
+
+```text
+┌ Petição A-2 · Geral ──────────────────┐
+│ José Amadeu ›            Grupo 2      │
+│ Ancião · Pioneiro regular             │
+│                                       │
+│ Carlos Costa ›           Grupo 1      │
+│ ⚠ JW Hub: Ancião · cartão: sem        │
+│   designação              [Marcar]    │
+│                                       │
+│ SEM CARTÃO VINCULADO (1)              │
+│ Nunes, Zé · Servo ministerial         │
+│ Vincular a [ Escolher pessoa…      ▾] │
+└───────────────────────────────────────┘
+```
+
+O Visita SC e o Android não mudam neste pacote. Arquivos já gerados pela versão anterior continuam aceitos.
 
 ## Depois da entrega
 
-Publicar o site, baixar o ZIP de novo, substituir a pasta e tocar em "Atualizar" na tela de extensões.
+Publicar o site, baixar o ZIP de novo, substituir a pasta e tocar em "Atualizar" na tela de extensões. No Analisador, "Buscar atualização".
 
 ## Ideia opcional
 
-- Mostrar no Analisador e no Visita SC, na conferência da importação, a linha "Filtros usados: …" lida do arquivo (exigiria Analisador versão 59).
+- Mostrar no Analisador, na conferência da importação, a linha "Filtros usados: …" lida do arquivo.
 
 ## Detalhes técnicos
 
@@ -72,3 +100,9 @@ Publicar o site, baixar o ZIP de novo, substituir a pasta e tocar em "Atualizar"
 - `popup.html/js/css`: linha "Filtros ativos", avisos em âmbar, textos dos novos motivos; manifest 1.2.0; regerar `public/extensoes/visita-sc-jwhub.zip`.
 - Testes (`src/lib/jwhub-extension.test.ts`) com o trecho real sanitizado: um filtro; filtro + congregação; A-2 + Ancião (não sugere); sem filtro (bloqueia Visita SC); contador divergente; botão ligado em outro idioma; página sem área de filtros (comportamento atual); arquivos com `filters` aceitos pelos dois leitores.
 - `README.md`, `extension/AGENTS.md`, `roadmap.md` (fechar o item do reconhecimento do filtro) e memória.
+- Designações: `readDocument` guarda em cada pessoa `roles` (subconjunto de `elder`, `ms`, `rp`) lendo cada folha de `.badges` separadamente (pt/en/es) e o `dd` do par "Modalidades" (pioneiro regular); `rolesUnknown` conta cartões com selo não reconhecido. Nada disso entra em `reason`.
+- Arquivo do Analisador passa a `visita-sc-jwhub-list` versão 2: `groups[].people: [{ name, roles }]`; `jwhub-list.js` aceita v1 (`names`) e v2. O arquivo do Visita SC não muda.
+- Analisador: `state.jwhub[kind].list` e `state.a2.list` guardam `roles` opcionais (ausente = desconhecido, sem alerta); `jwhubCompare` ganha, por pessoa ligada, `hubRoles` × cartão e uma lista `roleDiffs`; `a2Summary` devolve `hubRoles`/`diff` por item sem mudar contagens; `openA2`, `Jwhub.open` e a conferência de importação mostram os alertas. Nenhuma função de importação chama `placeCard`. Versão 59 nos seis pontos e nas listas offline.
+- Testes: selos lidos um a um (Pioneiro+Ancião), Modalidades, selo desconhecido não bloqueia; v1 e v2 aceitos; importação não cria cartão; alertas de diferença nos três tipos e na A-2; análises e back-ups antigos abrem iguais; PDF e Pauta sem mudança.
+- `instructions-ferramentas.md`, `AGENTS.md` do Analisador, `roadmap.md` (inclui este pedido) e memória da extensão.
+
