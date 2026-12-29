@@ -9,7 +9,8 @@
 - [x] Extensão 1.1.0 (29/12): confia no filtro aplicado (selo não bloqueia mais), confere ao abrir, tipo da lista confirmado na janela e dois arquivos (Visita SC só anciãos; Analisador com nome e congregação).
 - [x] Botão, guia e Ajuda da extensão escondidos no aplicativo Android (só no site).
 - [x] Analisador 58: importação das listas da extensão, escolha da congregação e cartão “Conferência com o JW Hub” com marcação só após confirmação; Petição A-2 pelo mesmo arquivo.
-- [ ] Reconhecimento automático do filtro ativo: implementado por estimativa; falta um trecho real da pílula do filtro (“Ancião ✕”) para confirmar. Sem ele, o usuário escolhe o tipo na janela.
+- [x] Extensão 1.2.0: filtros lidos pela estrutura real (pílulas, contador, botões rápidos), aviso de sem filtro/filtros combinados, Visita SC só com filtro Ancião; arquivo guarda os filtros usados.
+- [x] Designações por pessoa (ancião, servo, pioneiro regular) no arquivo do Analisador; Analisador 59 liga a cartões existentes, nunca cria cartão e alerta diferenças (A-2, Conferência e prévia da importação).
 - [ ] Validação final da leitura na página real do JW Hub no computador do Wanderson (Chrome e Edge) e de uma importação real, sem apagar dados.
 - [ ] Condições públicas do JW.ORG foram consultadas, mas a autorização específica do JW Hub para esse uso não foi confirmada.
 ## Analisador — relatórios atrasados, irregulares e meta dos pioneiros (28/12) — versão 57

@@ -8,6 +8,9 @@
   const details = document.getElementById("details");
   const again = document.getElementById("again");
   const kindHint = document.getElementById("kindHint");
+  const filtersBox = document.getElementById("filters");
+  const warn = document.getElementById("warn");
+  const KIND_NAME = { elder: "Anciãos", ms: "Servos ministeriais", rp: "Pioneiros regulares", a2: "Petição A-2" };
   const exportVisita = document.getElementById("exportVisita");
   const exportAnalisador = document.getElementById("exportAnalisador");
   const radios = Array.from(document.querySelectorAll('input[name="kind"]'));
@@ -32,6 +35,8 @@
     if (!kind) return "Lista completa. Escolha abaixo de que é esta lista para gerar o arquivo.";
     if (kind === "elder" && !result.canExportElders) {
       const elders = {
+        noFilter: "Nenhum filtro ativo: a página mostra todas as pessoas. Aplique o filtro “Ancião” para gerar o arquivo do Visita SC.",
+        notElderFilter: "O filtro “Ancião” não está ativo nesta página: o arquivo do Visita SC não pode ser gerado.",
         noUser: `${result.missingUser} pessoa(s) sem usuário do JW Hub: o arquivo do Visita SC não pode ser gerado. O do Analisador pode.`,
         conflicts: "O mesmo usuário aparece em congregações diferentes: o arquivo do Visita SC não pode ser gerado.",
         limit: "Uma congregação passa de 60 anciãos, o limite do Visita SC. Nada foi truncado.",
@@ -51,6 +56,18 @@
     counts.textContent = result ? `Carregados: ${result.loaded} de ${result.totalOnPage}` : "Nenhum dado é enviado.";
     message.textContent = busy ? "Aguarde um instante." : textFor(result, kind);
     details.textContent = result ? `${result.total} pessoa(s) · ${result.groups.length} congregação(ões)${result.duplicates ? `\n${result.duplicates} registro(s) repetido(s) ignorado(s)` : ""}` : "";
+    const f = result?.filters;
+    filtersBox.textContent = !result || !f?.found ? "" : f.pills.length ? `Filtros ativos (${f.pills.length}): ${f.pills.join(" · ")}` : "Filtros ativos: nenhum";
+    const notes = [];
+    if (result && f?.found && !busy) {
+      if (!f.consistent) notes.push("Não consegui conferir todos os filtros da página. Confira o tipo da lista antes de gerar.");
+      else if (f.none) notes.push("Nenhum filtro ativo: a página mostra todas as pessoas. Aplique o filtro antes de gerar.");
+      else if (f.kinds.length > 1) notes.push(`Filtros combinados (${f.kinds.map((k) => KIND_NAME[k]).join(" + ")}): a lista traz a combinação deles. Escolha o tipo que ela representa.`);
+      else if (kind && f.kinds.length === 1 && f.kinds[0] !== kind) notes.push(`O filtro ativo é “${KIND_NAME[f.kinds[0]]}”, mas você escolheu “${KIND_NAME[kind]}”. Confira antes de gerar.`);
+      else if (kind && !f.kinds.length) notes.push("Nenhum filtro de tipo reconhecido na página. Confira se a lista é mesmo a que você escolheu.");
+    }
+    if (result?.rolesUnread && !busy) notes.push("Não reconheci os selos desta página (outro idioma?): o arquivo do Analisador sai sem as designações.");
+    warn.textContent = notes.join(" ");
     again.disabled = busy;
     again.textContent = busy ? "Conferindo…" : "Conferir novamente";
     exportAnalisador.disabled = busy || !ready || !kind;

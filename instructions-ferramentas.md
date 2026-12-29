@@ -182,3 +182,9 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - Nada muda sozinho: “Marcar”/“Desmarcar” (ancião e servo) e “Marcar todos os que faltam” pedem confirmação e fazem cópia de recuperação; pioneiro regular é só aviso (ajuste no cartão S-21). Relatórios, horas e totais nunca mudam.
 - A Petição A-2 da extensão alimenta o mesmo cartão do PDF, preservando vínculos manuais; o PDF continua aceito.
 
+### Analisador — designações vindas do JW Hub (29/12/2026, versão 59)
+- O arquivo da extensão (versão 2; a versão 1 continua aceita) traz, por pessoa, se é ancião, servo ministerial e/ou pioneiro regular. Vale para qualquer lista, inclusive Petição A-2 e Pioneiros regulares.
+- Importar nunca cria cartão S-21: cada nome é ligado a um cartão existente pela regra da Petição A-2; o que não liga fica “sem cartão” para vincular à mão.
+- Diferença entre o JW Hub e o cartão é só alerta (na conferência antes de confirmar, na lista da Petição A-2 e na Conferência com o JW Hub). “Marcar/Desmarcar” (ancião e servo) pede confirmação; pioneiro regular se ajusta no cartão. Lista sem designações não gera alerta.
+- Contagens, relatórios, totais, PDF e Pauta não mudam.
+

@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 58;
+  window.ANALISADOR_BUILD = 59;
   var A = window.Analisador, S = window.S21;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });
@@ -619,7 +619,12 @@
     var free = geral && a.unmatched.length ? A.people(view).filter(function (h) { return !a.ids[h.main.id]; }).map(function (h) { return { k: A.reviewKey(h), name: h.name, area: areaName(h.area) }; }).sort(function (x, y) { return x.name.localeCompare(y.name, "pt"); }) : [];
     var opts = free.map(function (f) { return '<option value="' + esc(f.k) + '">' + esc(f.name + (f.area ? " · " + f.area : "")) + "</option>"; }).join("");
     $("sheetBody").innerHTML = '<p class="muted small">' + esc(a.count + (geral ? " de " + a.total + " nomes da lista ligados a cartões" : a.count === 1 ? " pessoa deste grupo na lista" : " pessoas deste grupo na lista") + (a.sub ? " · " + a.sub : "")) + "</p>" +
-      (a.list.length ? a.list.map(function (i) { return i.how === "exact" ? listRow(i) : '<div class="a2row">' + listRow(i) + '<button class="back" type="button" data-a2un="' + esc(A.a2Key(i.entry)) + '">Desvincular</button></div>'; }).join("") : '<p class="muted">Ninguém ' + (geral ? "vinculado ainda." : "deste grupo na lista.") + "</p>") +
+      (a.list.length ? a.list.map(function (i) {
+        // Designações vindas do JW Hub que diferem do cartão: só alerta; "Marcar/Desmarcar" pede confirmação.
+        var df = i.diffs || [], fx = df.filter(function (d) { return d.fix; })[0], btn = (fx ? Jwhub.markBtn(fx.fix.kind, fx.fix.on, i.id) : "") + (i.how === "exact" ? "" : '<button class="back" type="button" data-a2un="' + esc(A.a2Key(i.entry)) + '">Desvincular</button>');
+        var r = listRow(df.length ? Object.assign({}, i, { detail: i.detail + " · ⚠ " + df.map(function (d) { return d.text; }).join(" · ") }) : i);
+        return btn ? '<div class="a2row">' + r + btn + "</div>" : r;
+      }).join("") : '<p class="muted">Ninguém ' + (geral ? "vinculado ainda." : "deste grupo na lista.") + "</p>") +
       (a.unmatched.length ? '<p class="sectlabel">SEM CARTÃO VINCULADO (' + a.unmatched.length + ")</p>" + a.unmatched.map(function (u) {
         return '<div class="item"><strong>' + esc(u.entry.name) + "</strong><small>" + esc([u.why, u.entry.role].filter(Boolean).join(" · ")) + '</small><label class="a2link">Vincular a<select data-a2link="' + esc(A.a2Key(u.entry.name)) + '"><option value="">Escolher pessoa…</option>' + opts + "</select></label></div>";
       }).join("") : "") +
@@ -638,14 +643,14 @@
     if (e.target.closest("[data-a2clear]")) askConfirm("Remover a lista da Petição A-2 desta análise? Os cartões e os números não mudam.", function () { protect("remoção da lista A-2"); state.a2 = { list: [], links: {}, date: "" }; a2Cache = null; touch(); render(); if ($("sheet").open) $("sheet").close(); say("Lista da Petição A-2 removida."); }, "Remover");
   });
   // ---------- Conferência com o JW Hub: telas em jwhub-list.js; aqui só o que grava na análise ----------
-  var jwHost = { $: $, esc: esc, say: say, showSheet: showSheet, listRow: listRow, askConfirm: function (text, fn, ok) { askConfirm(text, fn, ok); }, clearList: function () { lastList = null; },
+  var jwHost = { $: $, esc: esc, say: say, showSheet: showSheet, listRow: listRow, personName: function (id) { var h = A.people(view).filter(function (x) { return x.main.id === id; })[0]; return h ? h.name : ""; }, askConfirm: function (text, fn, ok) { askConfirm(text, fn, ok); }, clearList: function () { lastList = null; },
     /** Guarda as listas conferidas. A Petição A-2 alimenta o mesmo cartão do PDF, preservando os vínculos feitos à mão. */
     apply: function (lists, cong) {
       protect("importação das listas do JW Hub");
       var jw = A.jwhubClean(state.jwhub), done = [], roles = 0;
       lists.forEach(function (l) {
-        var list = l.names.map(function (n) { return { name: n }; });
-        if (l.kind === "a2") { if (!list.length) return; state.a2 = A.a2Clean({ list: list.map(function (e) { return { name: e.name, cong: cong, role: "" }; }), links: A.a2Clean(state.a2).links, date: l.date }); a2Cache = null; }
+        var list = l.people;
+        if (l.kind === "a2") { if (!list.length) return; state.a2 = A.a2Clean({ list: list.map(function (e) { return { name: e.name, cong: cong, role: e.roles && e.roles.length ? A.jwRolesLabel(e.roles) : "", roles: e.roles }; }), links: A.a2Clean(state.a2).links, date: l.date }); a2Cache = null; }
         else { jw[l.kind] = { list: list, date: l.date }; roles++; }
         done.push(l.label + ": " + list.length);
       });
@@ -663,7 +668,7 @@
         state.cards.filter(function (p) { return p === h.main || Object.keys(h.months).some(function (k) { return h.months[k].p === p; }); }).forEach(function (p) { if (j.on) p.appt = appt; else if (p.appt === appt) p.appt = ""; });
         n++;
       });
-      recalc(); touch(); render(); openList("jwhub");
+      var back = lastList === "a2" ? "a2" : "jwhub"; recalc(); touch(); render(); openList(back);
       say(n === 1 ? "1 cartão ajustado pela conferência com o JW Hub." : n + " pessoas ajustadas pela conferência com o JW Hub.");
     },
     clear: function () { protect("remoção das listas do JW Hub"); delete state.jwhub; recalc(); touch(); render(); if ($("sheet").open) $("sheet").close(); say("Listas do JW Hub removidas. Os cartões não mudaram."); } };

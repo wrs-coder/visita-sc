@@ -5,7 +5,7 @@
   const FORMAT = "visita-sc-jwhub-elders";
   const VERSION = 1;
   const LIST_FORMAT = "visita-sc-jwhub-list";
-  const LIST_VERSION = 1;
+  const LIST_VERSION = 2;
   const MAX_PER_CONGREGATION = 60;
 
   const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -58,16 +58,49 @@
     return null;
   }
 
-  /** Sugere o tipo só quando a página mostra um único filtro ativo conhecido; na dúvida devolve null e o usuário escolhe. */
-  function detectFilter(doc) {
-    const found = new Set();
-    const marked = '[aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [class*="chip"], [class*="tag"], [class*="pill"], [class*="active"], [class*="selected"]';
-    for (const node of Array.from(doc.querySelectorAll(marked))) {
-      if (node.closest("article")) continue;
-      const kind = kindOfLabel(node.textContent);
-      if (kind) found.add(kind);
+  const QUICK = ["elder", "ms", "rp"];
+
+  /**
+   * Lê a área de filtros do JW Hub: pílulas dos filtros ativos, o contador "Filtros ativos: N" e os três botões rápidos
+   * (Ancião, Servo ministerial, Pioneiro regular — a posição é a mesma em qualquer idioma; ligado = bg-p100).
+   * Só sugere o tipo com um único filtro de tipo e contador coerente; na dúvida devolve null e o usuário escolhe.
+   */
+  function readFilters(doc) {
+    const root = doc.querySelector("ptrn-pills");
+    const pills = root ? Array.from(root.querySelectorAll(".pill__text")).map((node) => clean(node.textContent)).filter(Boolean) : [];
+    let declared = null;
+    if (root) {
+      const numbers = clean(root.querySelector("p.text-normal")?.textContent).match(/\d+/g) ?? [];
+      if (numbers.length === 1) declared = Number(numbers[0]);
     }
-    return found.size === 1 ? [...found][0] : null;
+    const bar = doc.querySelector(".grid.buttons");
+    const buttons = bar ? Array.from(bar.children).filter((node) => node.tagName === "BUTTON").slice(0, 3) : [];
+    const quickFound = buttons.length === 3 && buttons.every((button) => button.classList.contains("bg-p100") || button.classList.contains("bg-g0"));
+    const quick = quickFound ? QUICK.filter((_, index) => buttons[index].classList.contains("bg-p100")) : [];
+    const kinds = [...new Set([...quick, ...pills.map(kindOfLabel).filter(Boolean)])];
+    const found = Boolean(root) || quickFound;
+    // Contador diferente das pílulas lidas, ou botão ligado sem pílula correspondente = leitura duvidosa.
+    const consistent = found && (declared === null || declared === pills.length) && (!root || quick.length <= pills.length);
+    return {
+      found,
+      consistent,
+      pills: pills.slice(0, 20).map((text) => text.slice(0, 120)),
+      kinds,
+      none: found && consistent && !pills.length && !quick.length,
+      suggestedKind: consistent && kinds.length === 1 ? kinds[0] : null,
+    };
+  }
+
+  const RP_VALUE = /^(pioneiros? regular(es)?|regular pioneers?|precursor(es)? regular(es)?)$/;
+  /** Designações da pessoa: ancião/servo pelos selos (lidos um a um) e pioneiro regular pelo campo "Modalidades". */
+  function rolesOf(card) {
+    const badges = Array.from(card.querySelectorAll(".badges li")).map((node) => kindOfLabel(node.textContent));
+    const roles = [];
+    if (badges.includes("elder")) roles.push("elder");
+    if (badges.includes("ms")) roles.push("ms");
+    const values = Array.from(card.querySelectorAll("dl.data .data__pair dd")).flatMap((node) => fold(node.textContent).split(/[,;\n]/).map((part) => part.replace(/\s+/g, " ").trim()));
+    if (values.some((value) => RP_VALUE.test(value))) roles.push("rp");
+    return { roles, badges: badges.length };
   }
 
   function congregationOf(card) {
@@ -110,6 +143,9 @@
     let invalid = 0;
     let duplicates = 0;
     let conflicts = 0;
+    let withBadges = 0;
+    let withRoles = 0;
+    const filters = readFilters(doc);
 
     for (const card of cards) {
       const name = visibleName(card);
@@ -132,7 +168,10 @@
       const personKey = user ? `u:${user.toLowerCase()}` : `n:${fold(name)}`;
       if (group.seen.has(personKey)) { duplicates++; continue; }
       group.seen.add(personKey);
-      group.people.push({ name, fullName, jwUsername: user });
+      const read = rolesOf(card);
+      if (read.badges) withBadges++;
+      if (read.roles.length) withRoles++;
+      group.people.push({ name, fullName, jwUsername: user, roles: read.roles });
       if (!user) missingUser++;
       total++;
     }
@@ -150,6 +189,8 @@
     // O arquivo do Visita SC alimenta o acesso por código: exige usuário em todos e respeita o limite por congregação.
     let eldersReason = "ready";
     if (!canExport) eldersReason = reason;
+    else if (filters.none) eldersReason = "noFilter";
+    else if (filters.found && filters.consistent && !filters.kinds.includes("elder")) eldersReason = "notElderFilter";
     else if (missingUser) eldersReason = "noUser";
     else if (conflicts) eldersReason = "conflicts";
     else if (tooMany) eldersReason = "limit";
@@ -158,7 +199,10 @@
       canExportElders: canExport && eldersReason === "ready",
       reason,
       eldersReason,
-      suggestedKind: detectFilter(doc),
+      suggestedKind: filters.suggestedKind,
+      filters,
+      // Selos existem mas nenhum foi reconhecido: provavelmente outro idioma; as designações ficam em branco.
+      rolesUnread: withBadges > 0 && withRoles === 0,
       loaded,
       totalOnPage,
       cards: cards.length,
@@ -181,6 +225,7 @@
     if (!KINDS.includes(kind)) throw new Error("Escolha o tipo da lista.");
     if (!result?.canExport) throw new Error("A lista ainda não pode ser exportada.");
     const warnings = result.duplicates ? [`${result.duplicates} registro(s) repetido(s) foram ignorados.`] : [];
+    const filters = Array.isArray(result.filters?.pills) ? result.filters.pills.slice(0, 20).map((text) => clean(text).slice(0, 120)).filter(Boolean) : [];
     if (target === "visitasc") {
       if (kind !== "elder" || !result.canExportElders) throw new Error("O arquivo do Visita SC é só para a lista de anciãos com usuário.");
       return {
@@ -190,6 +235,7 @@
         source: { loaded: result.loaded, total: result.totalOnPage, elders: result.total },
         groups: result.groups.map((group) => ({ congregation: group.congregation, number: group.number, elders: group.people.map((person) => ({ fullName: person.fullName, jwUsername: person.jwUsername })) })),
         warnings,
+        filters,
       };
     }
     if (target !== "analisador") throw new Error("Destino desconhecido.");
@@ -199,10 +245,11 @@
       kind,
       createdAt,
       source: { loaded: result.loaded, total: result.totalOnPage, people: result.total },
-      groups: result.groups.map((group) => ({ congregation: group.congregation, number: group.number, names: group.people.map((person) => person.name) })),
+      groups: result.groups.map((group) => ({ congregation: group.congregation, number: group.number, people: group.people.map((person) => ({ name: person.name, roles: result.rolesUnread ? null : QUICK.filter((role) => (person.roles ?? []).includes(role)) })) })),
       warnings,
+      filters,
     };
   }
 
-  root.VisitaScJwHubReader = { FORMAT, VERSION, LIST_FORMAT, LIST_VERSION, KINDS, MAX_PER_CONGREGATION, detectFilter, clean, fold, usernameFromEmail, firstNameFirst, parseCongregation, readDocument, buildExport };
+  root.VisitaScJwHubReader = { FORMAT, VERSION, LIST_FORMAT, LIST_VERSION, KINDS, MAX_PER_CONGREGATION, readFilters, clean, fold, usernameFromEmail, firstNameFirst, parseCongregation, readDocument, buildExport };
 })(globalThis);

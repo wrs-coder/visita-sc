@@ -5,20 +5,25 @@ import { describe, expect, it } from 'vitest';
 
 type Card = { id: string; firstname: string; lastname: string; area: string; status: string; appt: string; special?: string; months: unknown[] };
 type Item = { id: string; name: string; entry?: string; how?: string };
-type Kind = { kind: string; label: string; hub: number; marked: number; missing: Item[]; extra: Item[]; noCard: { name: string; why: string }[]; ok: boolean };
-type Group = { congregation: string; number: string | null; key: string; names: string[] };
-type File = { kind: string; label: string; date: string; groups: Group[]; people: number };
+type Diff = Item & { text: string; fix?: { kind: string; on: boolean } };
+type Kind = { kind: string; label: string; hub: number; marked: number; missing: Item[]; extra: Item[]; roleDiffs: Diff[]; noCard: { name: string; why: string; roles: string }[]; ok: boolean };
+type Who = { name: string; roles?: string[] };
+type Group = { congregation: string; number: string | null; key: string; people: Who[] };
+type File = { kind: string; label: string; date: string; groups: Group[]; people: number; filters: string[] };
 const ctx = createContext({});
 for (const file of ['S21_Export/converter.js', 'Analisador/analyzer.js', 'Analisador/jwhub-list.js']) runInContext(readFileSync(`public/ferramentas/${file}`, 'utf8'), ctx);
 const A = ctx['Analisador'] as {
   jwhubClean: (d: unknown) => Record<string, { list: { name: string }[]; date: string }> & { cong?: string };
   jwhubCompare: (c: Card[], d: unknown) => Kind[];
+  jwhubPreview: (c: Card[], kind: string, list: Who[]) => { linked: number; noCard: number; diffs: { name: string; text: string }[] };
+  a2Summary: (c: Card[], d: unknown, area?: string) => { count: number; elder: number; list: { id: string; detail: string; diffs: { text: string; fix?: { kind: string; on: boolean } }[] }[]; unmatched: unknown[] };
+  a2Clean: (d: unknown) => { list: (Who & { role: string })[] };
   monthlyTotals: (c: Card[], o: unknown) => unknown;
 };
 const S = ctx['S21'] as { fromFields: (f: unknown, file?: string) => Card };
 const L = ctx['AnalisadorJwhubList'] as {
   isList: (o: unknown) => boolean; parse: (o: unknown) => File; congKey: (n: string) => string;
-  congOptions: (f: File[]) => { key: string; label: string }[]; suggest: (o: { key: string }[], c: string) => string; pick: (f: File, k: string) => string[];
+  congOptions: (f: File[]) => { key: string; label: string }[]; suggest: (o: { key: string }[], c: string) => string; pick: (f: File, k: string) => Who[];
 };
 function card(name: string, id: string, area = 'g1', appt = '', status = 'Baptized Publisher'): Card {
   const c = S.fromFields({ '900_1_Text_SanSerif': name, '900_13_Text_C_SanSerif': '2025/2026' }, 'test.pdf');
@@ -53,7 +58,7 @@ describe('arquivo da extensão para o Analisador', () => {
   });
   it('guarda só os nomes da congregação escolhida; sem ninguém dela a lista fica vazia', () => {
     const elders = L.parse(file('elder', two)), ms = L.parse(file('ms', [two[1]!])), key = L.congOptions([elders])[0]!.key;
-    expect(L.pick(elders, key)).toEqual(['Alberto, José dos Santos', 'Costa, Carlos']);
+    expect(L.pick(elders, key)).toEqual([{ name: 'Alberto, José dos Santos' }, { name: 'Costa, Carlos' }]);
     expect(L.pick(ms, key)).toEqual([]);
   });
 });
@@ -63,7 +68,7 @@ describe('conferência com o JW Hub', () => {
   const jw = { cong: 'Mayé-Mayé 02 (21891)', elder: { list: [{ name: 'Alberto, José dos Santos' }, { name: 'Costa, Carlos' }, { name: 'Nunes, Zé' }], date: '29/12/2026' }, ms: { list: [{ name: 'Lima, Pedro' }], date: '29/12/2026' }, rp: { list: [{ name: 'Dias, Ivo' }], date: '' } };
   it('mostra quem falta marcar, quem sobra e nome sem cartão, por tipo', () => {
     const [elder, ms, rp] = A.jwhubCompare(cards, jw);
-    expect(elder).toMatchObject({ kind: 'elder', hub: 3, marked: 2, ok: false });
+    expect(elder).toMatchObject({ kind: 'elder', hub: 3, marked: 2, ok: false, roleDiffs: [] });
     expect(elder?.missing.map(i => i.id)).toEqual(['2']);
     expect(elder?.extra.map(i => i.id)).toEqual(['3']);
     expect(elder?.noCard.map(i => i.name)).toEqual(['Nunes, Zé']);
@@ -92,6 +97,49 @@ describe('conferência com o JW Hub', () => {
   });
 });
 
+describe('designações vindas do JW Hub (arquivo versão 2)', () => {
+  const v2 = (kind: string, people: { name: string; roles: string[] | null }[]) => ({ format: 'visita-sc-jwhub-list', version: 2, kind, createdAt: '2026-12-29T12:00:00Z', source: { loaded: people.length, total: people.length, people: people.length }, groups: [{ congregation: 'Teste', number: '12345', people }], warnings: [], filters: ['Petição (A-2)', 'Teste'] });
+  const cards = [card('Carlos Costa', '1', 'g1', ''), card('José Amadeu', '2', 'rp', 'Elder', 'Regular Pioneer'), card('Pedro Lima', '3', 'g1', 'MS'), card('Ana Dias', '4', 'g1', '')];
+  it('lê nomes com designações, aceita null e recusa designação inventada', () => {
+    const f = L.parse(v2('a2', [{ name: 'Costa, Carlos', roles: ['rp', 'elder'] }, { name: 'Dias, Ana', roles: null }]));
+    expect(f.filters).toEqual(['Petição (A-2)', 'Teste']);
+    expect(L.pick(f, f.groups[0]!.key)).toEqual([{ name: 'Costa, Carlos', roles: ['elder', 'rp'] }, { name: 'Dias, Ana' }]);
+    expect(() => L.parse(v2('a2', [{ name: 'Costa, Carlos', roles: ['admin'] }]))).toThrow(/extensão/);
+    expect(() => L.parse({ ...v2('a2', [{ name: 'Costa, Carlos', roles: [] }]), version: 3 })).toThrow(/extensão/);
+  });
+  it('Petição A-2: diferença vira alerta com correção oferecida, sem mudar contagens nem cartões', () => {
+    const list = [{ name: 'Costa, Carlos', roles: ['elder'] }, { name: 'Amadeu, José', roles: ['elder', 'rp'] }, { name: 'Lima, Pedro', roles: [] }, { name: 'Dias, Ana', roles: ['rp'] }, { name: 'Nunes, Zé', roles: ['ms'] }];
+    const before = JSON.stringify(cards), sum = A.a2Summary(cards, { list }, 'all'), by = (id: string) => sum.list.find(i => i.id === id)!;
+    expect(sum.count).toBe(4); expect(sum.unmatched).toHaveLength(1);
+    expect(by('1').diffs).toEqual([{ text: 'JW Hub: Ancião · cartão: sem designação', fix: { kind: 'elder', on: true } }]);
+    expect(by('2').diffs).toEqual([]);
+    expect(by('3').diffs).toEqual([{ text: 'JW Hub: sem designação · cartão: Servo ministerial', fix: { kind: 'ms', on: false } }]);
+    expect(by('4').diffs.map(d => d.text)).toEqual(['JW Hub: pioneiro regular · cartão: não está como pioneiro regular']);
+    expect(JSON.stringify(cards)).toBe(before);
+    expect(A.a2Summary(cards, { list: list.map(e => ({ name: e.name })) }, 'all').list.every(i => i.diffs.length === 0)).toBe(true);
+    expect(A.a2Clean({ list: [{ name: 'Costa, Carlos' }] }).list[0]).toEqual({ name: 'Costa, Carlos', cong: '', role: '' });
+  });
+  it('lista de pioneiros regulares alerta ancião/servo diferente; lista de anciãos alerta pioneiro diferente', () => {
+    const [rp] = A.jwhubCompare(cards, { rp: { list: [{ name: 'Amadeu, José', roles: ['rp'] }], date: '' } });
+    expect(rp?.missing).toEqual([]);
+    expect(rp?.roleDiffs.map(d => [d.id, d.text, d.fix])).toEqual([['2', 'JW Hub: sem designação · cartão: Ancião', { kind: 'elder', on: false }]]);
+    expect(rp?.ok).toBe(false);
+    const [elder] = A.jwhubCompare(cards, { elder: { list: [{ name: 'Amadeu, José', roles: ['elder'] }], date: '' } });
+    expect(elder?.roleDiffs.map(d => d.text)).toEqual(['Cartão: pioneiro regular · JW Hub: não é pioneiro regular']);
+    expect(A.jwhubCompare(cards, { elder: { list: [{ name: 'Amadeu, José' }], date: '' } })[0]?.ok).toBe(true);
+  });
+  it('a prévia da importação liga a cartões existentes e nunca cria cartão', () => {
+    const before = cards.length, pv = A.jwhubPreview(cards, 'a2', [{ name: 'Costa, Carlos', roles: ['elder'] }, { name: 'Nunes, Zé', roles: [] }]);
+    expect(pv).toEqual({ linked: 1, noCard: 1, diffs: [{ name: 'Carlos Costa', text: 'JW Hub: Ancião · cartão: sem designação' }] });
+    expect(A.jwhubPreview(cards, 'elder', [{ name: 'Costa, Carlos' }]).diffs).toEqual([{ name: 'Carlos Costa', text: 'cartão não está marcado como ancião' }]);
+    expect(cards.length).toBe(before);
+    const ui = readFileSync('public/ferramentas/Analisador/jwhub-list.js', 'utf8'), app = readFileSync('public/ferramentas/Analisador/app.js', 'utf8');
+    expect(ui).not.toMatch(/placeCard|cards\.push/);
+    const host = app.slice(app.indexOf('var jwHost = {'), app.indexOf('var Jwhub = window.AnalisadorJwhub'));
+    expect(host).not.toMatch(/placeCard|cards\.push|uid\(/);
+  });
+});
+
 describe('ligação da conferência à página, à importação e ao salvamento', () => {
   const D = 'public/ferramentas/Analisador/';
   const app = readFileSync(D + 'app.js', 'utf8'), imp = readFileSync(D + 'import.js', 'utf8'), html = readFileSync(D + 'index.html', 'utf8'), sw = readFileSync(D + 'sw.js', 'utf8'), ui = readFileSync(D + 'jwhub-list.js', 'utf8'), pauta = readFileSync(D + 'pauta-export.js', 'utf8'), pdf = readFileSync(D + 'pdf-export.js', 'utf8');
@@ -107,7 +155,7 @@ describe('ligação da conferência à página, à importação e ao salvamento'
   });
   it('marcar só acontece depois da confirmação e com cópia de recuperação', () => {
     expect(ui).not.toMatch(/state\.[a-zA-Z0-9]+\s*=[^=]/);
-    for (const m of ui.matchAll(/host\.(mark|clear)\(/g)) expect(ui.slice(Math.max(0, m.index - 400), m.index)).toContain('host.askConfirm(');
+    for (const m of ui.matchAll(/host\.(mark|clear)\(/g)) expect(ui.slice(Math.max(0, m.index - 500), m.index)).toContain('host.askConfirm(');
     expect(app).toMatch(/mark: function \(jobs\) \{\s*protect\("marcação pelo JW Hub"\);/);
     expect(app).toContain('jwhub: A.jwhubClean(state.jwhub)');
     expect(app).toContain('state.jwhub = A.jwhubClean(d.jwhub)');

@@ -1157,11 +1157,16 @@
   var A2_SKIP = { da: 1, de: 1, do: 1, das: 1, dos: 1, e: 1 };
   function a2Words(s) { return normName(s).replace(/[^a-z ]/g, " ").split(/\s+/).filter(function (w) { return w && !A2_SKIP[w]; }); }
   function a2Key(name) { return a2Words(name).sort().join(" "); }
+  // Designações lidas no JW Hub pela extensão: opcionais (ausente = não lidas, sem alerta). Nunca mudam cartões sozinhas.
+  var JW_ROLES = [["elder", "Ancião"], ["ms", "Servo ministerial"], ["rp", "Pioneiro regular"]];
+  function jwRoles(r) { return Array.isArray(r) ? JW_ROLES.map(function (k) { return k[0]; }).filter(function (k) { return r.indexOf(k) >= 0; }) : null; }
+  function jwRolesLabel(r) { var l = JW_ROLES.filter(function (k) { return (r || []).indexOf(k[0]) >= 0; }).map(function (k) { return k[1]; }); return l.length ? l.join(" · ") : "sem designação"; }
   function a2Clean(x) {
     var o = x && typeof x === "object" ? x : {}, seen = {}, list = [];
     (Array.isArray(o.list) ? o.list : []).slice(0, 2000).forEach(function (e) {
       var name = String((e && e.name) || "").slice(0, 160).trim(), k = a2Key(name); if (!k || seen[k]) return; seen[k] = 1;
-      list.push({ name: name, cong: String((e && e.cong) || "").slice(0, 120), role: String((e && e.role) || "").slice(0, 120) });
+      var it = { name: name, cong: String((e && e.cong) || "").slice(0, 120), role: String((e && e.role) || "").slice(0, 120) }, rl = jwRoles(e && e.roles); if (rl) it.roles = rl;
+      list.push(it);
     });
     var links = {}; Object.keys(o.links && typeof o.links === "object" ? o.links : {}).slice(0, 2000).forEach(function (k) { if (typeof o.links[k] === "string") links[k] = o.links[k].slice(0, 220); });
     return { list: list, links: links, date: String(o.date || "").slice(0, 20) };
@@ -1222,7 +1227,8 @@
       if (area && area !== "all" && h.area !== area) return;
       var isRp = h.area === "rp" || statusOf(p) === "Regular Pioneer", role = [p.appt === "Elder" ? "Ancião" : p.appt === "MS" ? "Servo ministerial" : "", isRp ? "Pioneiro regular" : ""].filter(Boolean);
       if (p.appt === "Elder") c.elder++; if (p.appt === "MS") c.ms++; if (isRp) c.rp++;
-      items.push({ id: p.id, name: h.name, area: h.area, key: h._rk, entry: m.entry.name, how: m.how, detail: (role.join(" · ") || "Publicador") + (m.how === "similar" ? " · nome parecido na lista: " + m.entry.name : m.how === "manual" ? " · vinculado por você: " + m.entry.name : "") });
+      var jd = jwRoleDiffs(h, m.entry.roles, JW_OTHER.a2);
+      items.push({ id: p.id, name: h.name, area: h.area, key: h._rk, entry: m.entry.name, how: m.how, diffs: jd, detail: (role.join(" · ") || "Publicador") + (m.how === "similar" ? " · nome parecido na lista: " + m.entry.name : m.how === "manual" ? " · vinculado por você: " + m.entry.name : "") });
     });
     items.sort(function (a, b) { return a.name.localeCompare(b.name, "pt"); });
     return { count: items.length, elder: c.elder, ms: c.ms, rp: c.rp, sub: roleSub(c, true), list: items, unmatched: !area || area === "all" ? lk.unmatched : [], total: a2Clean(a2).list.length, ids: ids };
@@ -1235,7 +1241,7 @@
     JW_KINDS.forEach(function (k) {
       var d = o[k[0]]; if (!d || typeof d !== "object" || !Array.isArray(d.list)) return;
       var seen = {}, list = [];
-      d.list.slice(0, 2000).forEach(function (e) { var name = String((e && e.name) || "").slice(0, 160).trim(), key = a2Key(name); if (!key || seen[key]) return; seen[key] = 1; list.push({ name: name }); });
+      d.list.slice(0, 2000).forEach(function (e) { var name = String((e && e.name) || "").slice(0, 160).trim(), key = a2Key(name); if (!key || seen[key]) return; seen[key] = 1; var it = { name: name }, rl = jwRoles(e && e.roles); if (rl) it.roles = rl; list.push(it); });
       out[k[0]] = { list: list, date: String(d.date || "").slice(0, 20) };
     });
     if (Object.keys(out).length && o.cong) out.cong = String(o.cong).slice(0, 140);
@@ -1245,24 +1251,55 @@
     var p = h.main;
     return kind === "elder" ? p.appt === "Elder" : kind === "ms" ? p.appt === "MS" : !outOfTotals(p) && (h.area === "rp" || statusOf(p) === "Regular Pioneer");
   }
+  var APPT_PT = { Elder: "Ancião", MS: "Servo ministerial", "": "sem designação" };
   /**
-   * Compara cada lista do JW Hub com as marcações dos cartões, usando a mesma ligação de nomes da Petição A-2 (nunca adivinha).
-   * missing: está no JW Hub e o cartão não está marcado; extra: marcado no cartão e fora da lista; noCard: nome sem cartão S-21.
+   * Diferenças entre as designações do JW Hub e o cartão da pessoa. dims: "appt" (ancião/servo) e/ou "rp" (pioneiro regular).
+   * Sem designações lidas não há alerta. Devolve [{ text, fix? }]; fix só existe para ancião/servo e nunca é aplicado sozinho.
+   */
+  function jwRoleDiffs(h, roles, dims) {
+    var rl = jwRoles(roles), p = h.main, out = []; if (!rl) return out;
+    if (dims.indexOf("appt") >= 0) {
+      var hub = rl.indexOf("elder") >= 0 ? "Elder" : rl.indexOf("ms") >= 0 ? "MS" : "", card = p.appt === "Elder" || p.appt === "MS" ? p.appt : "";
+      if (hub !== card) out.push({ text: "JW Hub: " + APPT_PT[hub] + " · cartão: " + APPT_PT[card], fix: hub ? { kind: hub === "Elder" ? "elder" : "ms", on: true } : { kind: card === "Elder" ? "elder" : "ms", on: false } });
+    }
+    if (dims.indexOf("rp") >= 0 && !outOfTotals(p)) {
+      var hubRp = rl.indexOf("rp") >= 0, cardRp = jwhubMarked("rp", h);
+      if (hubRp !== cardRp) out.push({ text: hubRp ? "JW Hub: pioneiro regular · cartão: não está como pioneiro regular" : "Cartão: pioneiro regular · JW Hub: não é pioneiro regular" });
+    }
+    return out;
+  }
+  var JW_OTHER = { elder: ["rp"], ms: ["rp"], rp: ["appt"], a2: ["appt", "rp"] };
+  /**
+   * Compara cada lista do JW Hub com as marcações dos cartões, usando a mesma ligação de nomes da Petição A-2 (nunca adivinha, nunca cria cartão).
+   * missing: está no JW Hub e o cartão não está marcado; extra: marcado no cartão e fora da lista; noCard: nome sem cartão S-21;
+   * roleDiffs: as outras designações da pessoa no JW Hub diferem do cartão.
    */
   function jwhubCompare(cards, jwhub) {
     var jw = jwhubClean(jwhub), out = [];
     JW_KINDS.forEach(function (k) {
       var d = jw[k[0]]; if (!d) return;
-      var lk = a2Link(cards, { list: d.list, links: {} }), inHub = {}, missing = [];
+      var lk = a2Link(cards, { list: d.list, links: {} }), inHub = {}, missing = [], roleDiffs = [];
       var item = function (h) { return { id: h.main.id, name: h.name, area: h.area }; };
-      lk.matched.forEach(function (m) { inHub[m.h.main.id] = 1; if (!jwhubMarked(k[0], m.h)) missing.push(Object.assign(item(m.h), { entry: m.entry.name, how: m.how })); });
+      lk.matched.forEach(function (m) {
+        inHub[m.h.main.id] = 1; if (!jwhubMarked(k[0], m.h)) missing.push(Object.assign(item(m.h), { entry: m.entry.name, how: m.how }));
+        jwRoleDiffs(m.h, m.entry.roles, JW_OTHER[k[0]]).forEach(function (x) { roleDiffs.push(Object.assign(item(m.h), x)); });
+      });
       var marked = people(cards).filter(function (h) { return jwhubMarked(k[0], h); });
       var extra = marked.filter(function (h) { return !inHub[h.main.id]; }).map(item);
       var byName = function (a, b) { return a.name.localeCompare(b.name, "pt"); };
-      var noCard = lk.unmatched.map(function (u) { return { name: u.entry.name, why: u.why }; });
-      out.push({ kind: k[0], label: k[1], date: d.date, hub: d.list.length, marked: marked.length, missing: missing.sort(byName), extra: extra.sort(byName), noCard: noCard, ok: !missing.length && !extra.length && !noCard.length });
+      var noCard = lk.unmatched.map(function (u) { return { name: u.entry.name, why: u.why, roles: u.entry.roles ? jwRolesLabel(u.entry.roles) : "" }; });
+      out.push({ kind: k[0], label: k[1], date: d.date, hub: d.list.length, marked: marked.length, missing: missing.sort(byName), extra: extra.sort(byName), roleDiffs: roleDiffs.sort(byName), noCard: noCard, ok: !missing.length && !extra.length && !noCard.length && !roleDiffs.length });
     });
     return out;
+  }
+  /** Prévia antes de guardar uma lista: quantos nomes ligam a cartões existentes e o que difere. Só lê; nunca cria cartão. */
+  function jwhubPreview(cards, kind, list) {
+    var lk = a2Link(cards, { list: list, links: {} }), diffs = [], own = { elder: "ancião", ms: "servo ministerial", rp: "pioneiro regular" }[kind];
+    lk.matched.forEach(function (m) {
+      if (own && !jwhubMarked(kind, m.h)) diffs.push({ name: m.h.name, text: "cartão não está marcado como " + own });
+      jwRoleDiffs(m.h, m.entry.roles, JW_OTHER[kind] || []).forEach(function (x) { diffs.push({ name: m.h.name, text: x.text }); });
+    });
+    return { linked: lk.matched.length, noCard: lk.unmatched.length, diffs: diffs };
   }
   /** Meses fechados pelos documentos: S-1 ou S-21 de totais digitado/importado (totais somados do Hourglass não contam). */
   function docMonths(totals, s1) {
@@ -1285,8 +1322,8 @@
   }
   var api = { searchPeople: searchPeople, reviewKey: reviewKey, reviewSig: reviewSig, isReviewed: isReviewed, backupDue: backupDue, alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, inPeriod: inPeriod, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, suggestVisits: suggestVisits, checkVisitPeriod: checkVisitPeriod, missingMonths: missingMonths, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
   api.specialConsideration = specialConsideration; api.outOfTotals = outOfTotals; api.isDoc = isDoc; api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
-  api.BUILD = 58; api.setClosedMonths = setClosedMonths; api.deadline = deadline; api.pendingState = pendingState; api.overdueLabel = overdueLabel; api.totalsNote = totalsNote; api.docMonths = docMonths; api.noYearCard = noYearCard; api.pickCopy = pickCopy; api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
+  api.BUILD = 59; api.setClosedMonths = setClosedMonths; api.deadline = deadline; api.pendingState = pendingState; api.overdueLabel = overdueLabel; api.totalsNote = totalsNote; api.docMonths = docMonths; api.noYearCard = noYearCard; api.pickCopy = pickCopy; api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
   api.countFromObs = countFromObs; api.obsPending = obsPending; api.obsKey = obsKey; api.totalOf = totalOf; api.TOTAL_NOTE = TOTAL_NOTE; api.totalsSecs = totalsSecs; api.groupKey = groupKey; api.sameGroupName = sameGroupName; api.nextGroupName = nextGroupName; api.autoEmptyGroup = autoEmptyGroup; api.numIn = numIn; api.serviceMonths = serviceMonths; api.pruneTotals = pruneTotals; api.pruneS88 = pruneS88; api.pruneS1 = pruneS1; api.s88Sides = s88Sides; api.s88TitleSide = s88TitleSide;
-  api.rpSummary = rpSummary; api.a2Key = a2Key; api.a2Clean = a2Clean; api.a2Link = a2Link; api.a2Summary = a2Summary; api.roleSub = roleSub; api.apptSub = apptSub; api.apptRole = apptRole; api.jwhubClean = jwhubClean; api.jwhubCompare = jwhubCompare;
+  api.rpSummary = rpSummary; api.a2Key = a2Key; api.a2Clean = a2Clean; api.a2Link = a2Link; api.a2Summary = a2Summary; api.roleSub = roleSub; api.apptSub = apptSub; api.apptRole = apptRole; api.jwhubClean = jwhubClean; api.jwhubCompare = jwhubCompare; api.jwhubPreview = jwhubPreview; api.jwRolesLabel = jwRolesLabel; api.jwRoleDiffs = jwRoleDiffs;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
