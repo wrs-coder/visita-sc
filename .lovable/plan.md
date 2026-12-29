@@ -82,7 +82,12 @@ O exemplo 119 não define limite. O total real vem da página aberta.
 
 - Ampliar “Importar arquivo” em Congregações para aceitar o arquivo da extensão, mantendo CSV/TXT antigo e cadastro à mão.
 - Alimentar a lista prévia de anciãos de cada congregação para o controle de acesso por código, não apenas exibir os nomes numa prévia ou criar contatos separados. Gravar nome completo com primeiro nome na frente e usuário do JW Hub no fluxo existente.
-- Usar a conferência existente de congregações e não selecionar uma correspondência ambígua. Confirmar com Wanderson se congregações ausentes também devem ser criadas; manter essa parte pendente até a resposta. Se autorizada, a criação exige conferência explícita, reaproveita o cadastro existente e não inventa dados ausentes.
+- Usar a conferência existente de congregações e não selecionar uma correspondência ambígua.
+- Congregação do arquivo que ainda não existe no Visita SC (decisão de Wanderson: criar após conferir): a conferência oferece “Criar esta congregação” ao lado de “Escolher uma já cadastrada” e “Ignorar”. Nada é criado sem essa escolha explícita, congregação por congregação.
+- A criação usa o mesmo cadastro já existente (`createCongregation`), no circuito escolhido, apenas com o nome e o número vindos do arquivo. Endereço, horários e demais campos ficam vazios para preencher depois; nenhum dado é inventado.
+- Antes de oferecer a criação, comparar nome e número com as congregações cadastradas (inclusive inativas) e sugerir a correspondência provável, para não duplicar por diferença de acento ou abreviação.
+- Ordem ao salvar: criar as congregações escolhidas e, só depois, gravar a lista de anciãos de cada uma. Se uma criação falhar, as demais continuam, a lista daquela congregação não é gravada e o resultado mostra o que foi salvo e o que ficou pendente.
+- Conferido no banco: hoje não há trava de quantidade de congregações ativas, então o circuito inteiro pode ser criado numa única importação.
 - Mostrar contagem de registros válidos, avisos e diferenças antes de salvar.
 - Manter desmarcadas as opções de remover ausentes e desconectar. Nada é apagado ou desconectado pela simples leitura do arquivo.
 - Salvar apenas pelo fluxo existente do superintendente, respeitando o circuito escolhido e as permissões atuais.
@@ -98,17 +103,25 @@ A conferência reaproveita a tela existente; apenas identificação da origem e 
 | Importar lista de anciãos      X  |
 +----------------------------------+
 | Origem: extensão Visita SC        |
-| Lista conferida na extensão      |
+| 12 congregações · 119 anciãos     |
 |                                  |
-| [v] Congregação do arquivo       |
-|     [ Congregação no app     v ] |
-|     Novos · Existentes · Ausentes|
+| [v] Central (nº 12345)           |
+|     [ Central             v ]    |
+|     8 novos · 2 já na lista      |
+|                                  |
+| [v] Jardim das Flores  ● Nova    |
+|     ( ) Escolher cadastrada      |
+|     (•) Criar esta congregação   |
+|     ( ) Ignorar                  |
+|     9 anciãos serão incluídos    |
 |                                  |
 | [ ] Remover quem não veio        |
 |                                  |
-| [ Salvar lista selecionada ]     |
+| [ Criar 1 e salvar as listas ]   |
 +----------------------------------+
 ```
+
+Nomes e números acima são fictícios. Congregação nova só é criada com “Criar esta congregação” marcado; o botão final informa quantas serão criadas.
 
 ## 4. Sem internet e segurança dos dados
 
@@ -135,7 +148,7 @@ Os nomes novos são propostas. Confirmar a estrutura do projeto e os guias antes
 
 Dependências: estrutura confirmada da página → leitor da extensão → formato validado → leitor do Visita SC → conferência e salvamento existente.
 
-Nenhuma mudança de tabela está prevista. Verificar o salvamento atual antes de declarar que nenhuma adaptação de persistência será necessária. Não alterar Analisador, Conversor, entrada da conta, Bíblia, regras de visitas ou números da versão Android neste pacote.
+Nenhuma mudança de tabela está prevista; a criação de congregações reutiliza `createCongregation`. Verificar o salvamento atual antes de declarar que nenhuma adaptação de persistência será necessária. Não alterar Analisador, Conversor, entrada da conta, Bíblia, regras de visitas ou números da versão Android neste pacote.
 
 ## Conferência obrigatória
 
@@ -147,6 +160,7 @@ Nenhuma mudança de tabela está prevista. Verificar o salvamento atual antes de
 - Falha ao reconhecer a página gera aviso, não arquivo vazio apresentado como sucesso.
 - Arquivo adulterado, versão desconhecida, acima dos limites ou com conteúdo executável é recusado sem mudar a lista atual.
 - CSV antigo, cadastro à mão e regras atuais de aprovação permanecem funcionando.
+- Congregação nova: criar, escolher uma cadastrada e ignorar; nome parecido com uma existente sugere a correspondência em vez de duplicar; falha ao criar uma não impede as outras nem grava lista sem congregação; após salvar, a congregação aparece em Congregações com a lista prévia preenchida.
 - Importar e cancelar não altera dados; importar duas vezes não duplica; ausentes não são removidos sem escolha explícita.
 - Testar a conferência no computador e celular, mais falha de rede no salvamento com preservação dos dados.
 - Rodar os testes relevantes, checagem de tipos conforme o projeto e verificação de que os arquivos da extensão não entram no Android.
@@ -154,7 +168,6 @@ Nenhuma mudança de tabela está prevista. Verificar o salvamento atual antes de
 
 ## Pendências para a execução
 
-- Escolha de Wanderson sobre criar congregações ainda não cadastradas.
 - Confirmação das condições de uso aplicáveis.
 - Amostra sanitizada da estrutura da página ou teste local autorizado, necessária para provar a leitura.
 - Validação final no computador de Wanderson, pois o agente não tem acesso à sessão autenticada do JW Hub.
