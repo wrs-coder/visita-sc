@@ -1,0 +1,187 @@
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Check, Copy, Download, Loader2, Puzzle, RefreshCw } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { saveBlob } from "@/lib/share";
+import { DeveloperModeIllustration, ExtractIllustration, LoadUnpackedIllustration } from "./jwhub-guide/Illustrations";
+
+const ZIP_URL = "/extensoes/visita-sc-jwhub.zip";
+const ZIP_NAME = "visita-sc-jwhub.zip";
+type LoadState = "loading" | "ready" | "error";
+type Browser = "chrome" | "edge";
+
+async function copyText(text: string) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  const copied = document.execCommand("copy");
+  area.remove();
+  if (!copied) throw new Error("copy failed");
+}
+
+function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <div className="flex items-start gap-3">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">{number}</span>
+        <h3 className="pt-0.5 text-sm font-semibold">{title}</h3>
+      </div>
+      <div className="ml-10 space-y-3">{children}</div>
+    </section>
+  );
+}
+
+export function JwHubExtensionGuideDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [zip, setZip] = useState<Blob | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [copied, setCopied] = useState<Browser | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoadState("loading");
+    setZip(null);
+    setSaveError(false);
+    try {
+      const response = await fetch(ZIP_URL);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const blob = await response.blob();
+      if (!blob.size) throw new Error("empty file");
+      setZip(blob);
+      setLoadState("ready");
+    } catch (error) {
+      console.error("[Extensão JW Hub] preparar download:", error);
+      setLoadState("error");
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const download = () => {
+    if (!zip || saving) return;
+    setSaving(true);
+    setSaveError(false);
+    // Chamado diretamente no toque, antes de qualquer await, para preservar a ativação do navegador.
+    void saveBlob(zip, {
+      filename: ZIP_NAME,
+      mimeType: "application/zip",
+      pickerTypes: [{ description: "ZIP", accept: { "application/zip": [".zip"] } }],
+    }).catch((error: unknown) => {
+      console.error("[Extensão JW Hub] salvar ZIP:", error);
+      setSaveError(true);
+    }).finally(() => setSaving(false));
+  };
+
+  const copyAddress = async (browser: Browser, address: string) => {
+    setCopied(null);
+    setCopyFailed(false);
+    try {
+      await copyText(address);
+      setCopied(browser);
+    } catch (error) {
+      console.error("[Extensão JW Hub] copiar endereço:", error);
+      setCopyFailed(true);
+    }
+  };
+
+  const downloadLabel = saving
+    ? t("guestAccess.list.extensionGuide.saving")
+    : loadState === "loading"
+      ? t("guestAccess.list.extensionGuide.preparing")
+      : t("guestAccess.list.extensionGuide.download");
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="block max-h-[90dvh] max-w-lg overflow-y-auto p-5">
+        <DialogHeader className="space-y-2 text-left">
+          <DialogTitle className="pr-8 text-xl">{t("guestAccess.list.extensionGuide.title")}</DialogTitle>
+          <DialogDescription>{t("guestAccess.list.extensionGuide.subtitle")}</DialogDescription>
+        </DialogHeader>
+
+        <div className="mt-5 space-y-6">
+          <Step number={1} title={t("guestAccess.list.extensionGuide.step1Title")}>
+            <p className="text-sm text-muted-foreground">{t("guestAccess.list.extensionGuide.step1Text")}</p>
+            <Button type="button" className="h-11 w-full rounded-full" disabled={loadState !== "ready" || saving} onClick={download}>
+              {saving || loadState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              {downloadLabel}
+            </Button>
+            {loadState === "error" && (
+              <div className="space-y-2" role="alert">
+                <p className="text-sm text-destructive">{t("guestAccess.list.extensionGuide.loadError")}</p>
+                <Button type="button" variant="outline" className="h-10 rounded-full" onClick={() => void load()}>
+                  <RefreshCw className="h-4 w-4" />{t("guestAccess.list.extensionGuide.retry")}
+                </Button>
+              </div>
+            )}
+            {saveError && <p role="alert" className="text-sm text-destructive">{t("guestAccess.list.extensionGuide.saveError")}</p>}
+          </Step>
+
+          <Step number={2} title={t("guestAccess.list.extensionGuide.step2Title")}>
+            <p className="text-sm text-muted-foreground">{t("guestAccess.list.extensionGuide.step2Text")}</p>
+            <div className="rounded-xl border bg-muted/30 p-2 text-muted-foreground">
+              <ExtractIllustration fileLabel={t("guestAccess.list.extensionGuide.fileLabel")} actionLabel={t("guestAccess.list.extensionGuide.extractLabel")} />
+            </div>
+          </Step>
+
+          <Step number={3} title={t("guestAccess.list.extensionGuide.step3Title")}>
+            <p className="text-sm text-muted-foreground">{t("guestAccess.list.extensionGuide.step3Text")}</p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Button type="button" variant="outline" className="h-11 whitespace-normal rounded-full" onClick={() => void copyAddress("chrome", "chrome://extensions")}>
+                {copied === "chrome" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{t("guestAccess.list.extensionGuide.copyChrome")}
+              </Button>
+              <Button type="button" variant="outline" className="h-11 whitespace-normal rounded-full" onClick={() => void copyAddress("edge", "edge://extensions")}>
+                {copied === "edge" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{t("guestAccess.list.extensionGuide.copyEdge")}
+              </Button>
+            </div>
+            <div className="space-y-1 text-xs text-muted-foreground">
+              <p><code>chrome://extensions</code></p>
+              <p><code>edge://extensions</code></p>
+            </div>
+            {copied && <p role="status" className="text-sm text-primary">{t("guestAccess.list.extensionGuide.copied")}</p>}
+            {copyFailed && <p role="alert" className="text-sm text-destructive">{t("guestAccess.list.extensionGuide.copyFailed")}</p>}
+          </Step>
+
+          <Step number={4} title={t("guestAccess.list.extensionGuide.step4Title")}>
+            <p className="text-sm text-muted-foreground">{t("guestAccess.list.extensionGuide.step4Text")}</p>
+            <div className="rounded-xl border bg-muted/30 p-2 text-muted-foreground">
+              <DeveloperModeIllustration label={t("guestAccess.list.extensionGuide.developerLabel")} />
+            </div>
+          </Step>
+
+          <Step number={5} title={t("guestAccess.list.extensionGuide.step5Title")}>
+            <p className="text-sm text-muted-foreground">{t("guestAccess.list.extensionGuide.step5Text")}</p>
+            <div className="rounded-xl border bg-muted/30 p-2 text-muted-foreground">
+              <LoadUnpackedIllustration buttonLabel={t("guestAccess.list.extensionGuide.loadLabel")} folderLabel={t("guestAccess.list.extensionGuide.folderLabel")} />
+            </div>
+          </Step>
+
+          <Step number={6} title={t("guestAccess.list.extensionGuide.step6Title")}>
+            <ol className="ml-4 list-decimal space-y-2 text-sm text-muted-foreground">
+              <li>{t("guestAccess.list.extensionGuide.after1")}</li>
+              <li>{t("guestAccess.list.extensionGuide.after2")}</li>
+              <li>{t("guestAccess.list.extensionGuide.after3")}</li>
+            </ol>
+            <div className="flex items-start gap-2 rounded-lg bg-primary/5 p-3 text-sm text-muted-foreground">
+              <Puzzle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <span>{t("guestAccess.list.extensionGuide.privacy")}</span>
+            </div>
+          </Step>
+        </div>
+
+        <DialogFooter className="mt-5 border-t pt-4">
+          <Button type="button" variant="outline" className="h-11 w-full rounded-full" onClick={onClose}>{t("guestAccess.list.extensionGuide.close")}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

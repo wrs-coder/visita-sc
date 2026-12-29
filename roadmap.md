@@ -4,6 +4,8 @@
 - [x] Amostra sanitizada do registro e do contador recebida; leitor testado com cópia fictícia da estrutura, sem dados pessoais.
 - [x] Extensão manual para Chrome/Edge, arquivo versionado, leitor no Visita SC, conferência e criação opcional pelo fluxo existente; ZIP público excluído do Android.
 - [x] Testes da leitura, idiomas do contador, duplicados, falhas, conferência, Ajuda e isolamento; gravação real na nuvem não foi executada.
+- [x] Guia ilustrado no Visita SC: botão na Lista de anciãos, download do ZIP, cópia dos endereços Chrome/Edge e instruções em três idiomas; rolagem do celular corrigida.
+- [x] 1.621 testes aprovados; guia conferido no navegador em 1280×1800 e 393×770, com download válido e cópia confirmada.
 - [ ] Validação final da leitura na página real do JW Hub no computador do Wanderson (Chrome e Edge) e de uma importação real, sem apagar dados.
 - [ ] Condições públicas do JW.ORG foram consultadas, mas a autorização específica do JW Hub para esse uso não foi confirmada.
 ## Analisador — relatórios atrasados, irregulares e meta dos pioneiros (28/12) — versão 57

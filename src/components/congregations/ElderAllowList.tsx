@@ -1,12 +1,13 @@
 // Congregações → "Lista de anciãos": quem está na lista entra aprovado na hora
 // (a menos que o superintendente exija aprovar todos). Só o superintendente vê.
 import { useState } from "react";
-import { FileUp, ListChecks, Loader2, Plus, X } from "lucide-react";
+import { FileUp, ListChecks, Loader2, Plus, Puzzle, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import type { CodeAccessAllowed, CodeAccessDevice } from "@/lib/guest-access.functions";
+import { JwHubExtensionGuideDialog } from "./JwHubExtensionGuideDialog";
 import { usernameFromEmail } from "@/lib/elder-list";
 
 const SHOWN = 3;
@@ -24,6 +25,7 @@ export function ElderAllowList({ allowed, devices, needsApproval, fromCopy, busy
 }) {
   const { t } = useTranslation();
   const [all, setAll] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [user, setUser] = useState("");
@@ -51,6 +53,9 @@ export function ElderAllowList({ allowed, devices, needsApproval, fromCopy, busy
           <Plus className="mr-1 h-4 w-4" />{t("guestAccess.list.addByHand")}
         </Button>
       </div>
+      <Button type="button" variant="outline" className="h-11 w-full rounded-full text-xs sm:text-sm" onClick={() => setGuideOpen(true)}>
+        <Puzzle className="mr-1 h-4 w-4" />{t("guestAccess.list.extensionGuide.button")}
+      </Button>
       {adding && (
         <form className="space-y-2 rounded-lg border bg-card p-2" onSubmit={async (e) => {
           e.preventDefault();
@@ -88,6 +93,7 @@ export function ElderAllowList({ allowed, devices, needsApproval, fromCopy, busy
           {all ? t("guestAccess.list.seeLess") : t("guestAccess.list.seeAll", { count: allowed.length })}
         </Button>
       )}
+      {guideOpen && <JwHubExtensionGuideDialog onClose={() => setGuideOpen(false)} />}
     </section>
   );
 }
