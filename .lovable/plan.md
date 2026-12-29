@@ -1,100 +1,160 @@
-# Analisador — relatórios atrasados, irregulares e meta dos pioneiros (versão 57)
+# Importação de anciãos do JW Hub para o Visita SC
 
-Um único pacote, só no Analisador (`public/ferramentas/Analisador/`). O Visita SC, o Conversor e os outros formatos de arquivo não mudam de regra.
+## Objetivo
 
-## 1. Relatórios atrasados (prazo até o dia 20)
+Criar uma extensão exclusiva do Visita SC para Chrome e Edge no computador. O superintendente entra no próprio JW Hub, carrega a lista de anciãos, aciona a extensão e gera um arquivo para conferir e importar no Visita SC.
 
-Regra nova, pela data do aparelho, só para o mês anterior (exemplo: em dezembro, o mês de novembro):
+Um único pacote, com uma etapa inicial de viabilidade. Não criar integração oficial, não pedir senha do JW Hub e não prometer leitura comprovada antes do teste na página real.
 
-| Dia do mês | Quem não tem relatório do mês anterior |
-|---|---|
-| 1 a 5 | Não conta como atrasado nem como irregular (ainda é cedo) |
-| 6 a 20 | Conta como **relatório atrasado**, não como irregular |
-| 21 em diante | Conta como **irregular**, como hoje |
+## O que foi confirmado
 
-- Enquanto o mês está no prazo (dias 1 a 20), esse mês em branco também não conta para: Inativos (6 meses seguidos), "em risco de inatividade", "abaixo de 50 h" e a meta de 600 h dos pioneiros.
-- A partir do dia 21 tudo passa a valer sozinho, sem precisar importar de novo.
-- **Totais já enviados encerram o prazo:** se o S-21 de totais ou o S-1 carregados na pasta de documentos já trazem os números desse mês, o mês conta como fechado em qualquer dia (inclusive de 1 a 5). Quem está sem relatório vira **irregular**, não atrasado, porque os dados já foram para Betel.
-- Quando o arquivo diz claramente "não pregou" (Hourglass com 0 minuto), a pessoa continua irregular, porque ela já respondeu.
-- Os meses anteriores seguem as regras de hoje.
+- As capturas mostram registros com nome, e-mail, congregação e identificação de ancião, além do contador “Mostrando: 75 de 119” e do botão “Carregar mais 44”.
+- Wanderson explicou que o primeiro carregamento mostra até 75 pessoas e cada toque em “Carregar mais” acrescenta até 75. O total varia por circuito.
+- O Visita SC já lê contatos em CSV/TXT por `elder-list-import.ts`, agrupa por congregação e apresenta uma conferência em `ElderListImportDialog.tsx` antes de salvar.
+- A conferência existente distingue novos, existentes e ausentes. A remoção de ausentes é uma escolha separada.
+- O leitor atual tem um limite de 60 anciãos por congregação; esse limite não é o tamanho do circuito. Este plano não o altera e a nova leitura deve avisar, nunca truncar silenciosamente.
+- As imagens e o PDF não comprovam a estrutura interna da página nem as condições de uso do JW Hub.
 
-Não há cartão novo. A informação fica dentro do cartão **Irregulares**, do mesmo jeito que "Dirigem estudos" mostra os anciãos e servos sem estudos:
+## 1. Verificar a viabilidade antes da integração
+
+1. Verificar as condições de uso aplicáveis ao JW Hub por fontes oficiais acessíveis. Se não for possível confirmar a autorização para esse uso, informar a pendência; não contornar bloqueios ou restrições.
+2. Obter uma amostra sanitizada da estrutura dos registros e do contador, sem senha, cookies, dados de sessão ou dados pessoais. Orientar Wanderson em passos curtos; não pedir o HTML completo autenticado.
+3. Confirmar como reconhecer nome, e-mail, congregação, designação e contagem sem misturar dados de registros diferentes.
+4. Confirmar se registros recolhidos continuam disponíveis na página e se todos os lotes permanecem acessíveis depois de carregar a lista completa.
+5. Se for necessário, realizar um teste local da extensão no computador de Wanderson. A sessão dele não será enviada nem usada pelo agente.
+
+Se a página não permitir uma leitura confiável, parar esta integração e apresentar a limitação antes de propor outro caminho. Não entregar um leitor baseado apenas em suposições sobre as capturas.
+
+## 2. Extensão exclusiva, acionada pelo usuário
+
+- Instalação manual inicial no Chrome ou Edge; publicação em loja fica fora do pacote.
+- Leitura somente depois de o usuário clicar na extensão e autorizar a ação na página correta do JW Hub.
+- Nenhum acesso a senhas, cookies, tokens ou histórico de navegação. Nenhuma chamada às interfaces privadas do JW Hub e nenhum envio automático de pessoas à nuvem.
+- O usuário mantém o filtro de anciãos e toca em “Carregar mais” no próprio JW Hub até completar a lista. A extensão não automatiza esses cliques nesta primeira versão.
+- Contagem dinâmica: não fixar 75 nem 119 como total permitido. Comparar carregados, total informado na tela e registros realmente lidos.
+- Bloquear a geração do arquivo se a lista estiver incompleta, a contagem não puder ser confirmada ou houver ambiguidade estrutural.
+- Se faltar identificação em algum registro, mostrar a quantidade e permitir conferir; nunca inventar nome, usuário ou congregação.
+- Ler apenas nome, usuário derivado do e-mail do JW Hub e congregação com seu número, quando presente. Ignorar foto, telefone, idade, cônjuge e outras designações pessoais.
+- Deduplicar pelo usuário dentro da congregação. Conflitos entre congregações devem ser apresentados para conferência, não resolvidos automaticamente.
+- Gerar um arquivo local específico e versionado, sem URLs privadas do circuito. O usuário escolhe quando levá-lo ao Visita SC.
+
+### Prévia da extensão
+
+Janela compacta com hierarquia simples, medidas uniformes e estados claros, inspirada em iOS/One UI. Exemplo ilustrativo, não resultado real de leitura:
 
 ```text
-┌──────────────────────────────────────────────────────────┐
-│ Resumo — Geral                     Período: jun – nov    │
-│ ┌──────────────────────────┐                             │
-│ │ Irregulares           4  │  ← cartão duplo, como hoje  │
-│ │ 10 relatórios atrasados  │  ← linha nova               │
-│ ├──────────────────────────┤                             │
-│ │ Inativos              3  │                             │
-│ └──────────────────────────┘                             │
-└──────────────────────────────────────────────────────────┘
++----------------------------------+
+| Visita SC · Lista de anciãos      |
++----------------------------------+
+| JW Hub                           |
+| Carregados: 75 de 119             |
+|                                  |
+| A lista está incompleta.          |
+| Use "Carregar mais" no JW Hub.    |
+|                                  |
+| [ Conferir novamente ]           |
+| [ Gerar arquivo ]  indisponível  |
++----------------------------------+
 ```
 
-O cartão continua sendo o cartão duplo **Irregulares + Inativos**, no mesmo lugar e tamanho; a metade Inativos não muda. Só a metade Irregulares ganha a linha dos atrasados.
-
-Ao abrir o cartão, aparecem os irregulares e uma pílula para ver os atrasados:
+Depois da leitura completa:
 
 ```text
-┌───────────────────────────┐
-│ Irregulares             × │
-│ (Irregulares 4)(Atrasados 10)
-│ ───────────────────────── │
-│ Novembro · prazo até 20/12│
-│ Ana Souza            ›    │
-│ Bruno Lima           ›    │
-│ ...                       │
-└───────────────────────────┘
-
- S-21 · mês de novembro
- │ Nov │  —  │ ⏳ atrasado │
++----------------------------------+
+| Visita SC · Lista de anciãos      |
++----------------------------------+
+| Carregados: 119 de 119            |
+| Lista completa                   |
+|                                  |
+| Nome, usuário e congregação      |
+| serão incluídos no arquivo.      |
+|                                  |
+| [ Gerar arquivo ]                |
+| Nenhum dado é enviado agora.     |
++----------------------------------+
 ```
 
-- O número grande do cartão continua sendo só os irregulares; a linha "10 relatórios atrasados" e a pílula só aparecem quando existe alguém atrasado (dias 6 a 20).
-- Com 1 pessoa, o texto fica "1 relatório atrasado".
-- Cada nome da lista abre o S-21, como nas outras listas.
-- Nos Totais mensais, o mês no prazo não soma essas pessoas em Irregulares, e uma nota abaixo da tabela avisa: "Novembro: 10 relatórios atrasados (prazo até 20/12)".
-- O subtítulo e a lista de atrasados vão iguais para a tela, o PDF e o arquivo da Pauta.
+O exemplo 119 não define limite. O total real vem da página aberta.
 
-## 2. Pioneiro que não relatou um mês
+## 3. Importação no Visita SC
 
-Hoje o cartão **Irregulares** do Geral conta esse pioneiro, mas a linha **Irregulares** dos Totais mensais (parte Geral) não conta.
+- Ampliar “Importar arquivo” em Congregações para aceitar o arquivo da extensão, mantendo CSV/TXT antigo e cadastro à mão.
+- Usar a conferência existente de congregações; não criar congregações automaticamente e não selecionar uma correspondência ambígua.
+- Mostrar contagem de registros válidos, avisos e diferenças antes de salvar.
+- Manter desmarcadas as opções de remover ausentes e desconectar. Nada é apagado ou desconectado pela simples leitura do arquivo.
+- Salvar apenas pelo fluxo existente do superintendente, respeitando o circuito escolhido e as permissões atuais.
+- Não afirmar que o arquivo prova a identidade do ancião ou constitui autenticação oficial do JW Hub. Preservar as regras atuais de acesso por código e aprovação.
 
-- A linha **Geral → Irregulares** passa a contar também o pioneiro que não relatou, igual ao cartão.
-- A linha **Publicadores → Irregulares** continua só com publicadores.
-- Pioneiro especial e missionário continuam fora dos totais.
+### Prévia no celular
 
-## 3. Meta de 600 h sem horas em setembro
+A conferência reaproveita a tela existente; apenas identificação da origem e avisos necessários são acrescentados.
 
-Hoje, se o pioneiro não relata horas em setembro, o Analisador entende que ele começou em outubro e baixa a meta para 550 h.
+```text
++----------------------------------+
+| Importar lista de anciãos      X  |
++----------------------------------+
+| Origem: extensão Visita SC        |
+| Lista conferida na extensão      |
+|                                  |
+| [v] Congregação do arquivo       |
+|     [ Congregação no app     v ] |
+|     Novos · Existentes · Ausentes|
+|                                  |
+| [ ] Remover quem não veio        |
+|                                  |
+| [ Salvar lista selecionada ]     |
++----------------------------------+
+```
 
-- Mês em branco ou sem pregar antes da primeira hora passa a contar como mês de pioneiro com 0 h. A meta fica em 600 h e ele aparece em "Não completaram 600 h" quando faltar.
-- O início só fica mais tarde quando o próprio cartão mostra que a pessoa ainda era publicadora naquele mês (pregou sem horas, ou foi pioneiro auxiliar).
-- Quem já era pioneiro regular no ano anterior começa sempre em setembro.
-- No Hourglass continua valendo o primeiro mês marcado como pioneiro.
-- A "Consideração especial" não muda.
+## 4. Sem internet e segurança dos dados
 
-## 4. Conferência
+- O JW Hub precisa estar acessível para carregar pessoas ainda não exibidas; a extensão não consegue obter registros que não chegaram à página.
+- A leitura do arquivo e a conferência no Visita SC devem ocorrer no aparelho, sem depender de uma consulta ao JW Hub.
+- Verificar como o salvamento atual da lista trata sinal fraco e indisponibilidade da Lovable Cloud antes de reutilizá-lo. Se depender da nuvem, preservar o arquivo e a conferência e explicar o estado real, sem anunciar sucesso antes de salvar.
+- Se faltar fila local neste caminho, propor a adaptação somente para essa gravação, sem alterar arquivos protegidos de entrada ou sincronização. Nada guardado anteriormente pode desaparecer por falha de rede.
+- O arquivo contém dados pessoais: avisar para guardá-lo com cuidado e não compartilhá-lo publicamente.
+- Não enviar capturas, PDF ou página autenticada a serviços externos para desenvolver o leitor.
 
-- Testes novos: mês no prazo com totais do S-21 de totais ou com S-1 do mês (irregular nos dias 3, 15 e 20, sem atrasados); dia 3 (nem atrasado nem irregular), dia 6 e dia 15 (atrasado, não irregular, não inativo), dia 20 (ainda atrasado), dia 21 (irregular); Hourglass com 0 minuto dentro do prazo continua irregular; cartão e Totais mensais com o mesmo número de irregulares; meta de 600 h com setembro em branco, com início real em outubro e com pioneiro vindo do ano anterior.
-- Rodar todos os testes das ferramentas e reler os dois arquivos do Hourglass enviados para comparar antes e depois.
-- Conferir na tela (computador e celular) o cartão Irregulares com o subtítulo, a pílula Atrasados, o S-21 e os Totais mensais.
-- Conferir o PDF e o arquivo da Pauta abrindo no Visita SC (Importar do Analisador), incluindo um arquivo antigo, para garantir que o subtítulo e a lista de atrasados chegam e nada é cortado.
-- Confirmar que a Conferência dos totais (S-1 e totais em Excel) não mostra diferenças novas.
+## Detalhes técnicos e arquivos envolvidos
 
-## Detalhes técnicos
+Os nomes novos são propostas. Confirmar a estrutura do projeto e os guias antes de implementar.
 
-- `analyzer.js`: função `pendingMonth()` (mês de `closedMonth()` quando o dia de `TODAY` ≤ 20), `overdue(h, k)` (mês em prazo sem dado no cartão) e a lista `overdue` preenchida só nos dias 6 a 20. Usadas em `analyze` (lista nova `overdue`, fora de `irregular`, `rpLow` e do critério de estudos), `monthlyTotals` (campo `overdue` por mês; `irregular` do Geral com pioneiros), `inactiveMap` (mês em prazo fora da sequência) e `pioneerYear` (`prStart` novo; mês em prazo fora de `elapsed`).
-- `app.js` informa ao `analyzer.js` os meses já fechados pelos documentos (meses presentes em `state.totals` ou `state.s1`); `pendingMonth()` devolve vazio quando o mês está nessa lista. Primeiro passo: confirmar o formato desses dois dados e que mês só com assistência (S-88) não fecha o prazo.
-- `fromCircuitJson` não muda; o relatório de 0 minuto precisa continuar distinguível de mês em branco (primeiro passo: confirmar como ele chega ao cartão).
-- Nenhum item novo em `A.TILES`: o cartão `irregular` ganha subtítulo e a pílula de filtro da janela, no mesmo mecanismo de `apptNoStudies` em "Dirigem estudos"; `app.js`, `pdf-export.js` e `pauta-export.js` leem a mesma lista. `analysis-import.ts` só é tocado se o subtítulo ou a lista não passarem pela normalização atual.
-- Nada novo é gravado na análise: tudo é recalculado pela data, então backups antigos continuam abrindo.
-- Versão 57 nos seis pontos (index.html, app.js, analyzer.js, style.css, sw.js, version.json).
-- Atualizar `instructions-ferramentas.md`, `AGENTS.md` do Analisador, `roadmap.md` e a memória com a regra do dia 20.
+- Novo diretório dedicado `extension/visita-sc-jwhub/`: Manifest V3, janela, leitura da página, testes com amostras fictícias e instruções de instalação. Permissões mínimas de aba ativa e execução da leitura, sem permissão de cookies ou acesso permanente a todos os sites.
+- Novo arquivo de intercâmbio com identificador, versão, contagens, avisos e lista mínima de pessoas. Validar tamanho, campos e limites; aceitar dados como texto, nunca executar conteúdo do arquivo.
+- `src/lib/elder-list-import.ts`: leitor adicional separado, normalizado para `ElderListImport`; preservar o leitor CSV existente.
+- `src/lib/elder-list.test.ts` e testes novos do leitor: compatibilidade e regras de importação.
+- `src/routes/_app.congregacoes.tsx`: permitir a seleção do novo arquivo no controle existente.
+- `src/components/congregations/ElderListImportDialog.tsx`: origem e avisos, apenas se necessários.
+- `src/i18n/locales/pt.json`, `en.json`, `es.json`: textos do app.
+- `src/lib/help/help-content.ts`: instruções reais de instalar, carregar a lista, gerar arquivo e importar.
+- `AGENTS.md`: registrar o isolamento e o formato da nova extensão. Empacotamento e download serão definidos após confirmar os scripts existentes, garantindo que extensão e ZIP não entrem no APK/AAB.
 
-## Ideias opcionais (não entram sem você pedir)
+Dependências: estrutura confirmada da página → leitor da extensão → formato validado → leitor do Visita SC → conferência e salvamento existente.
 
-- Pessoa sem o cartão do ano atual: avisar em Pendências "sem cartão do ano de serviço atual".
-- Horas de crédito do Hourglass: somar o crédito na meta dos pioneiros, mostrando separado.
-- Cópia guardada: abrir sempre a cópia mais recente, em vez da que tem mais cartões.
+Nenhuma mudança de tabela está prevista. Verificar o salvamento atual antes de declarar que nenhuma adaptação de persistência será necessária. Não alterar Analisador, Conversor, entrada da conta, Bíblia, regras de visitas ou números da versão Android neste pacote.
+
+## Conferência obrigatória
+
+- Lotes de 75: 75/119 bloqueado; 119/119 completo; circuitos de 150 e de mais de 150 exigem todos os lotes. Total desconhecido ou divergente bloqueia exportação.
+- Lista com filtros incorretos, sem anciãos, com duplicados, registros incompletos, nomes compostos e conflito de congregações.
+- Falha ao reconhecer a página gera aviso, não arquivo vazio apresentado como sucesso.
+- Arquivo adulterado, versão desconhecida, acima dos limites ou com conteúdo executável é recusado sem mudar a lista atual.
+- CSV antigo, cadastro à mão e regras atuais de aprovação permanecem funcionando.
+- Importar e cancelar não altera dados; importar duas vezes não duplica; ausentes não são removidos sem escolha explícita.
+- Testar a conferência no computador e celular, mais falha de rede no salvamento com preservação dos dados.
+- Rodar os testes relevantes, checagem de tipos conforme o projeto e verificação de que os arquivos da extensão não entram no Android.
+- Testar leitura na página real com Wanderson em Chrome e Edge antes de dizer que ambos funcionam. Testes com amostras não substituem essa validação.
+
+## Pendências para a execução
+
+- Confirmação das condições de uso aplicáveis.
+- Amostra sanitizada da estrutura da página ou teste local autorizado, necessária para provar a leitura.
+- Validação final no computador de Wanderson, pois o agente não tem acesso à sessão autenticada do JW Hub.
+
+A aprovação autoriza executar as etapas viáveis; não elimina essas pendências nem autoriza contornar proteções do JW Hub.
+
+## Fora deste pacote
+
+- Leitura automática de novos lotes, sincronização contínua com o JW Hub e importação sem confirmação.
+- Publicação da extensão nas lojas.
+- Importação do PDF, telefones, fotos, informações familiares ou outras categorias de pessoas.
