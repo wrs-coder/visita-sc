@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Visita SC · Lista de anciãos",
+  "version": "1.0.0",
+  "description": "Lê a lista de anciãos já carregada no JW Hub e gera um arquivo para conferir no Visita SC.",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

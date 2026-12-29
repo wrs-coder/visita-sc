@@ -2892,7 +2892,14 @@
       "fromList": "da lista",
       "typed": "digitado",
       "linked": "Vinculado a {{name}} e aprovado",
-      "byList": "pela lista"
+      "byList": "pela lista",
+      "fromExtension": "Arquivo da extensão Visita SC · JW Hub",
+      "new": "Nova",
+      "create": "Criar esta congregação",
+      "chooseExisting": "Escolher cadastrada",
+      "ignore": "Ignorar",
+      "actionFor": "Ação para {{name}}",
+      "saveCreate": "Criar {{create}} e salvar listas ({{count}} nomes)"
     }
   },
   "visitDetails": {

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visita SC · Lista de anciãos</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="panel">
+    <header class="header">
+      <div class="mark" aria-hidden="true">SC</div>
+      <div>
+        <h1>Visita SC</h1>
+        <p>Lista de anciãos</p>
+      </div>
+    </header>
+    <section class="card" aria-live="polite">
+      <div class="source">JW Hub</div>
+      <strong id="state">Confira a lista na página aberta</strong>
+      <div id="counts" class="counts">Nenhum dado é enviado agora.</div>
+      <p id="message" class="message">Abra a lista de anciãos no JW Hub e toque em Conferir novamente.</p>
+      <div id="details" class="details"></div>
+    </section>
+    <div class="actions">
+      <button id="again" type="button" class="secondary">Conferir novamente</button>
+      <button id="export" type="button" class="primary" disabled>Gerar arquivo</button>
+    </div>
+    <p class="privacy">A leitura acontece só nesta página. O arquivo é criado no computador e deve ser conferido no Visita SC antes de salvar.</p>
+  </main>
+  <script src="reader-core.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

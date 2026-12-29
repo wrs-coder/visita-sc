@@ -44,7 +44,7 @@ export function ElderAllowList({ allowed, devices, needsApproval, fromCopy, busy
         <Switch checked={needsApproval} disabled={off} onCheckedChange={onToggle} aria-label={t("guestAccess.list.strict")} />
       </label>
       <div className="grid grid-cols-2 gap-2">
-        <Button type="button" variant="outline" className="h-10 rounded-full" disabled={off} onClick={onImport}>
+        <Button type="button" variant="outline" className="h-10 rounded-full" disabled={busy !== null} onClick={onImport}>
           {busy === "import" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="mr-1 h-4 w-4" />}{t("guestAccess.list.import")}
         </Button>
         <Button type="button" variant="outline" className="h-10 rounded-full" disabled={off} onClick={() => setAdding((v) => !v)}>

@@ -2,9 +2,10 @@
 // Roda só no aparelho; guarda apenas nome completo e usuário, o resto é descartado.
 import { IMPORT_MAX_BYTES, normalizeName, parseCsvRows, splitNumber } from "@/lib/congregation-import";
 import { MAX_ALLOWED_PER_CONGREGATION, usernameFromEmail, usernameKey, type ListedElder } from "@/lib/elder-list";
+import { parseJwHubElderList } from "@/lib/jwhub-elder-list";
 
 export interface ElderListGroup { congregation: string; number: string | null; elders: ListedElder[] }
-export interface ElderListImport { groups: ElderListGroup[]; total: number; skippedNoUser: number; skippedOther: number }
+export interface ElderListImport { groups: ElderListGroup[]; total: number; skippedNoUser: number; skippedOther: number; source?: "jwhub-extension"; warnings?: string[] }
 
 const has = (h: string, ...parts: string[]) => parts.some((p) => h.includes(p));
 
@@ -51,8 +52,10 @@ export function parseElderList(text: string): ElderListImport {
 export async function parseElderListFile(file: { name: string; size: number; arrayBuffer: () => Promise<ArrayBuffer> }): Promise<ElderListImport> {
   if (file.size > IMPORT_MAX_BYTES) throw new Error("Arquivo grande demais (máx. 10 MB).");
   const ext = file.name.toLowerCase().split(".").pop();
-  if (ext !== "csv" && ext !== "txt") throw new Error("Use o arquivo .csv de contatos baixado do JW Hub.");
-  return parseElderList(new TextDecoder("utf-8").decode(await file.arrayBuffer()));
+  const text = new TextDecoder("utf-8").decode(await file.arrayBuffer());
+  if (ext === "json") return parseJwHubElderList(text);
+  if (ext !== "csv" && ext !== "txt") throw new Error("Use o arquivo .csv de contatos ou o arquivo .json da extensão Visita SC.");
+  return parseElderList(text);
 }
 
 /** Liga a congregação do arquivo à do app pelo nome ou pelo número. */

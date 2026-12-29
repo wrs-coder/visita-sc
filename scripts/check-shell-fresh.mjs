@@ -40,7 +40,7 @@ function checkIsolation(dir) {
     const full = path.join(dir, entry.name);
     const relative = path.relative(packageDir, full).replaceAll("\\", "/");
     if (entry.isSymbolicLink()) fail(`Link simbólico não permitido no pacote: ${relative}.`);
-    if (/(^|\/)(ferramentas|S21_Export|Analisador)(\/|$)/i.test(relative)) {
+    if (/(^|\/)(ferramentas|S21_Export|Analisador|extensoes)(\/|$)/i.test(relative)) {
       fail(`Ferramenta do site encontrada no pacote Android: ${relative}.`);
     }
     if (entry.isDirectory()) checkIsolation(full);

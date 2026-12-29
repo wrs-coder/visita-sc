@@ -35,6 +35,13 @@ describe("conferência dos arquivos reais do pacote Android", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Ferramenta do site encontrada");
   });
+  it("bloqueia a pasta pública da extensão do JW Hub", () => {
+    const root = fixture();
+    mkdirSync(join(root, "dist-app", "extensoes"), { recursive: true });
+    const result = check(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Ferramenta do site encontrada");
+  });
   it.each(["Conversor S-21", "Analisador de congregações", "/ferramentas/Analisador/", "S21_Export"])("bloqueia conteúdo incorporado: %s", (marker) => {
     const root = fixture();
     writeFileSync(join(root, "dist-app", "assets", "extra.js"), JSON.stringify(marker));

@@ -2925,7 +2925,14 @@
       "fromList": "from the list",
       "typed": "typed",
       "linked": "Linked to {{name}} and approved",
-      "byList": "via the list"
+      "byList": "via the list",
+      "fromExtension": "File from the Visita SC · JW Hub extension",
+      "new": "New",
+      "create": "Create this congregation",
+      "chooseExisting": "Choose an existing one",
+      "ignore": "Ignore",
+      "actionFor": "Action for {{name}}",
+      "saveCreate": "Create {{create}} and save lists ({{count}} names)"
     }
   },
   "visitDetails": {

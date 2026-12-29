@@ -2,7 +2,7 @@ import { describeError } from "@/lib/error-messages";
 import { appConfirm } from "@/components/ui/app-dialogs";
 import { createFileRoute } from "@tanstack/react-router";
 import { readFnWithMirrorSafe } from "@/lib/local-first";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -43,7 +43,7 @@ import { toast } from "sonner";
 import { FileDown, FileUp } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { CongregationImportDialog, buildRows } from "@/components/circuit/CongregationImportDialog";
-import { parseCongregationFile, congregationsExportHtml } from "@/lib/congregation-import";
+import { parseCongregationFile, congregationsExportHtml, displayName, generateCode } from "@/lib/congregation-import";
 import { htmlToDocx, safeFileName, DOCX_MIME } from "@/lib/docx-export";
 import { pickFile, saveBlob } from "@/lib/share";
 import { supabase } from "@/integrations/supabase/client";
@@ -55,7 +55,7 @@ import { setPendingCodeAccess } from "@/components/congregations/CodeAccessPendi
 import { decideCodeAccess, linkCodeAccess, listCodeAccess, revokeCodeAccess, saveAccessList, setAccessListApproval, unblockCodeAccess, type CodeAccessAllowed, type CodeAccessBlock, type CodeAccessDevice } from "@/lib/guest-access.functions";
 import { ElderAllowList } from "@/components/congregations/ElderAllowList";
 import { ElderListImportDialog, type ElderListSaveGroup } from "@/components/congregations/ElderListImportDialog";
-import { parseElderListFile, type ElderListImport } from "@/lib/elder-list-import";
+import { parseElderListFile, type ElderListGroup, type ElderListImport } from "@/lib/elder-list-import";
 import { useCircuits } from "@/hooks/use-circuits";
 import { keepActiveCongs } from "@/lib/circuits";
 import { useTranslation } from "react-i18next";
@@ -118,7 +118,9 @@ function Page() {
   const fnLinkAccess = useServerFn(linkCodeAccess);
   const [accessFromCopy, setAccessFromCopy] = useState(false);
   const [accessBusy, setAccessBusy] = useState<string | null>(null);
+  const createdImportCodes = useRef<Set<string>>(new Set());
   const [list, setList] = useState<Congregation[]>([]);
+  const [allList, setAllList] = useState<Congregation[]>([]);
   const [elders, setElders] = useState<Elder[]>([]);
   const [loading, setLoading] = useState(true);
   const [openNew, setOpenNew] = useState(false);
@@ -134,6 +136,7 @@ function Page() {
   const { name: profileCircuit, activeId: circuitId, reload: reloadCircuits } = useCircuits();
 
   const isSuper = role === "superintendent";
+  const importCongregations = keepActiveCongs(allList);
   const [section, setSection] = useState<"congregations" | "events">("congregations");
   const [openCong, setOpenCong] = useState<Set<string>>(new Set());
   useEffect(() => {
@@ -154,7 +157,11 @@ function Page() {
     if (!user) return;
     setLoading(true);
     const { data: res } = await readFnWithMirrorSafe("congregations:list", () => fnList());
-    if (res?.ok) setList(keepActiveCongs(res.data as Congregation[]));
+    if (res?.ok) {
+      const rows = res.data as Congregation[];
+      setAllList(rows);
+      setList(keepActiveCongs(rows));
+    }
     else if (res) toast.error(res.error);
     const { data: er } = await readFnWithMirrorSafe("congregations:elders", () => fnElders());
     if (er?.ok) setElders(er.data as Elder[]);
@@ -235,8 +242,26 @@ function Page() {
       setAccessBusy(null);
     }
   };
+  const createElderCongregation = async (group: ElderListGroup) => {
+    const used = new Set([...allList.map((c) => c.invite_code.toUpperCase()), ...createdImportCodes.current]);
+    const code = generateCode(used);
+    const name = displayName(group.congregation, group.number, true);
+    try {
+      const res = await fnCreate({ data: { name, inviteCode: code, ...(circuitId ? { circuitId } : {}) } });
+      if (!res.ok) return { ok: false as const, error: res.error };
+      createdImportCodes.current.add(code);
+      const created = res.data;
+      setAllList((prev) => [...prev, created]);
+      setList((prev) => [...prev, { ...created, is_active: true }]);
+      void reloadCircuits(true);
+      return { ok: true as const, id: created.id, name: created.name };
+    } catch (error) {
+      console.error("[Congregações] Falha ao criar pela importação:", error);
+      return { ok: false as const, error: t("guestAccess.list.fail") };
+    }
+  };
   const startElderImport = async () => {
-    const file = await pickFile(".csv,text/csv");
+    const file = await pickFile(".csv,.txt,.json,text/csv,application/json");
     if (!file) return;
     try {
       const parsed = await parseElderListFile(file);
@@ -481,8 +506,8 @@ function Page() {
         </DropdownMenu>
         </div>
         {elderImport && (
-          <ElderListImportDialog data={elderImport} congregations={list.map((c) => ({ id: c.id, name: c.name }))} allowed={accessAllowed}
-            onClose={() => setElderImport(null)} onSave={(groups) => saveElderList(groups, "import")} />
+          <ElderListImportDialog data={elderImport} congregations={importCongregations.map((c) => ({ id: c.id, name: c.name }))} allowed={accessAllowed}
+            onClose={() => setElderImport(null)} onSave={(groups) => saveElderList(groups, "import")} onCreate={createElderCongregation} />
         )}
         {importRows && (
           <CongregationImportDialog open onOpenChange={(v) => { if (!v) setImportRows(null); }} initial={importRows} existing={list}
