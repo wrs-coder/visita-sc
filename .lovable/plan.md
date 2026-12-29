@@ -31,10 +31,12 @@ Se a página não permitir uma leitura confiável, parar esta integração e apr
 - Leitura somente depois de o usuário clicar na extensão e autorizar a ação na página correta do JW Hub.
 - Nenhum acesso a senhas, cookies, tokens ou histórico de navegação. Nenhuma chamada às interfaces privadas do JW Hub e nenhum envio automático de pessoas à nuvem.
 - O usuário mantém o filtro de anciãos e toca em “Carregar mais” no próprio JW Hub até completar a lista. A extensão não automatiza esses cliques nesta primeira versão.
+- Reconhecimento independente do texto português “Carregar mais”: usar a estrutura do controle e os números do contador, após confirmação na página real. Apoiar os idiomas disponíveis no JW Hub sem depender apenas de uma lista de traduções; se a estrutura ou a contagem não puder ser reconhecida, bloquear a exportação com aviso. Validar português, inglês e espanhol e qualquer outro idioma com amostra disponível; não anunciar compatibilidade universal sem teste.
+- A orientação da extensão usa o rótulo real do botão encontrado na página, quando reconhecido com segurança.
 - Contagem dinâmica: não fixar 75 nem 119 como total permitido. Comparar carregados, total informado na tela e registros realmente lidos.
 - Bloquear a geração do arquivo se a lista estiver incompleta, a contagem não puder ser confirmada ou houver ambiguidade estrutural.
 - Se faltar identificação em algum registro, mostrar a quantidade e permitir conferir; nunca inventar nome, usuário ou congregação.
-- Ler apenas nome, usuário derivado do e-mail do JW Hub e congregação com seu número, quando presente. Ignorar foto, telefone, idade, cônjuge e outras designações pessoais.
+- Ler apenas nome completo, usuário derivado do e-mail do JW Hub e congregação com seu número, quando presente. Normalizar nomes no formato “Sobrenome, Nomes” para “Nomes Sobrenome”: exemplo fictício “Silva, João Carlos” → “João Carlos Silva”. Preservar acentos e nomes compostos; nomes já em ordem direta ficam intactos. Nomes ambíguos devem poder ser corrigidos na conferência, sem adivinhar qual palavra é o primeiro nome. Ignorar foto, telefone, idade, cônjuge e outras designações pessoais.
 - Deduplicar pelo usuário dentro da congregação. Conflitos entre congregações devem ser apresentados para conferência, não resolvidos automaticamente.
 - Gerar um arquivo local específico e versionado, sem URLs privadas do circuito. O usuário escolhe quando levá-lo ao Visita SC.
 
@@ -79,10 +81,12 @@ O exemplo 119 não define limite. O total real vem da página aberta.
 ## 3. Importação no Visita SC
 
 - Ampliar “Importar arquivo” em Congregações para aceitar o arquivo da extensão, mantendo CSV/TXT antigo e cadastro à mão.
-- Usar a conferência existente de congregações; não criar congregações automaticamente e não selecionar uma correspondência ambígua.
+- Alimentar a lista prévia de anciãos de cada congregação para o controle de acesso por código, não apenas exibir os nomes numa prévia ou criar contatos separados. Gravar nome completo com primeiro nome na frente e usuário do JW Hub no fluxo existente.
+- Usar a conferência existente de congregações e não selecionar uma correspondência ambígua. Confirmar com Wanderson se congregações ausentes também devem ser criadas; manter essa parte pendente até a resposta. Se autorizada, a criação exige conferência explícita, reaproveita o cadastro existente e não inventa dados ausentes.
 - Mostrar contagem de registros válidos, avisos e diferenças antes de salvar.
 - Manter desmarcadas as opções de remover ausentes e desconectar. Nada é apagado ou desconectado pela simples leitura do arquivo.
 - Salvar apenas pelo fluxo existente do superintendente, respeitando o circuito escolhido e as permissões atuais.
+- A lista importada participa das regras atuais de identificação e aprovação por código; não cria contas, códigos novos ou aparelhos conectados. A escolha “Exigir minha aprovação mesmo para quem está na lista” continua valendo.
 - Não afirmar que o arquivo prova a identidade do ancião ou constitui autenticação oficial do JW Hub. Preservar as regras atuais de acesso por código e aprovação.
 
 ### Prévia no celular
@@ -136,6 +140,9 @@ Nenhuma mudança de tabela está prevista. Verificar o salvamento atual antes de
 ## Conferência obrigatória
 
 - Lotes de 75: 75/119 bloqueado; 119/119 completo; circuitos de 150 e de mais de 150 exigem todos os lotes. Total desconhecido ou divergente bloqueia exportação.
+- Botão e contador em português, inglês e espanhol, além das amostras de outros idiomas disponíveis; texto desconhecido não pode causar falsa confirmação de lista completa.
+- Nomes com vírgula, nomes compostos, acentos, nomes em ordem direta e nomes ambíguos; nome final com primeiro nome na frente.
+- Após salvar e reabrir Congregações, conferir a lista prévia e um pedido por código usando nome e usuário importados, tanto com aprovação obrigatória quanto sem ela.
 - Lista com filtros incorretos, sem anciãos, com duplicados, registros incompletos, nomes compostos e conflito de congregações.
 - Falha ao reconhecer a página gera aviso, não arquivo vazio apresentado como sucesso.
 - Arquivo adulterado, versão desconhecida, acima dos limites ou com conteúdo executável é recusado sem mudar a lista atual.
@@ -147,6 +154,7 @@ Nenhuma mudança de tabela está prevista. Verificar o salvamento atual antes de
 
 ## Pendências para a execução
 
+- Escolha de Wanderson sobre criar congregações ainda não cadastradas.
 - Confirmação das condições de uso aplicáveis.
 - Amostra sanitizada da estrutura da página ou teste local autorizado, necessária para provar a leitura.
 - Validação final no computador de Wanderson, pois o agente não tem acesso à sessão autenticada do JW Hub.
