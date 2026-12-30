@@ -26,6 +26,9 @@ describe("Escola de Pioneiros — requisitos aprovados", () => {
     expect(evaluate().status).toBe("eligible");
     expect(evaluate({ lastSchool: "27/08/2022" }).status).toBe("excluded");
     expect(evaluate({ lastSchool: "" }).status).toBe("eligible");
+    for (const noneText of ["Nenhum", "nenhuma", "None", "Ninguno", "-", "—", "N/A"]) {
+      expect(evaluate({ lastSchool: noneText }).status).toBe("eligible");
+    }
   });
   it("um ano completo ou início até setembro do ano anterior basta", () => {
     expect(evaluate({ pioneerStart: "26/08/2026" }).status).toBe("eligible");
@@ -71,22 +74,37 @@ describe("Escola de Pioneiros — leitura e Excel verdadeiro", () => {
     expect(file).not.toMatch(/example.com|90000|pioneerStart|age|lastSchool/);
   });
   it("três abas ordenadas, telefones como texto e excluídos sem identidade nem contatos no ZIP", async () => {
-    const data = api.school.buildSchoolData({ canExport: true, schoolPeople: [person({ fullName: "Zélia Costa" }), person({ fullName: "Ana Alves" }), person({ fullName: "Carlos Lima", age: 16 }), person({ fullName: "EXCLUIDO SECRETO", lastSchool: "26/08/2023", phone: "CONTATO EXCLUIDO", email: "excluido@example.com", congregation: "Congregação Excluída" })] }, { schoolDate: "2027-08-26", createdAt: "2026-12-30T10:00:00Z" });
+    const data = api.school.buildSchoolData({ canExport: true, schoolPeople: [person({ fullName: "Zélia Costa", lastSchool: "Nenhum" }), person({ fullName: "Ana Alves", congregation: "Centro", number: "11111" }), person({ fullName: "Carlos Lima", age: 16 }), person({ fullName: "EXCLUIDO SECRETO", lastSchool: "26/08/2023", phone: "CONTATO EXCLUIDO", email: "excluido@example.com", congregation: "Congregação Excluída" })] }, { schoolDate: "2027-08-26", createdAt: "2026-12-30T10:00:00Z" });
     expect(data.eligible.map((p) => p.fullName)).toEqual(["Ana Alves", "Zélia Costa"]);
     expect(data.check.map((p) => p.fullName)).toEqual(["Carlos Lima"]);
     expect(data.excludedCount).toBe(1);
-    expect(data.congregations).toHaveLength(1);
+    expect(data.congregations).toHaveLength(2);
     const bytes = new Uint8Array(api.school.writeXlsx(api.school.buildWorkbook(data)));
     expect(Array.from(bytes.slice(0, 2))).toEqual([80, 75]);
     const wb = api.xlsx.read(bytes, { type: "array" });
     expect(wb.SheetNames).toEqual(["Resumo", "Aptos", "Conferir"]);
-    const rows = api.xlsx.utils.sheet_to_json(wb.Sheets["Aptos"], { header: 1, defval: "" });
-    expect(rows[1]?.[7]).toBe("+55 11 90000-0000");
-    expect(rows[1]?.[8]).toBe("ana@example.com");
+    const eligibleRows = api.xlsx.utils.sheet_to_json(wb.Sheets["Aptos"], { header: 1, defval: "" });
+    expect(eligibleRows[0]).toEqual(["Nome completo", "Congregação", "Início como pioneiro regular", "Última Escola de Pioneiros", "Telefone", "E-mail", "Idade estimada na escola", "Número"]);
+    expect(eligibleRows[1]?.[4]).toBe("+55 11 90000-0000");
+    expect(eligibleRows[1]?.[5]).toBe("ana@example.com");
+    expect(eligibleRows[2]?.[3]).toBe("Nunca cursou");
+    const checkRows = api.xlsx.utils.sheet_to_json(wb.Sheets["Conferir"], { header: 1, defval: "" });
+    expect(checkRows[0]).toEqual(["Nome completo", "Congregação", "Idade estimada na escola", "Início como pioneiro regular", "Telefone", "E-mail", "Última Escola de Pioneiros", "Motivo"]);
     const zip = await JSZip.loadAsync(bytes);
     const xml = (await Promise.all(Object.values(zip.files).filter((f) => !f.dir).map((f) => f.async("string")))).join("\n");
     expect(xml).not.toMatch(/EXCLUIDO SECRETO|CONTATO EXCLUIDO|excluido@example.com|Congregação Excluída/);
     expect(xml).not.toContain("<f>");
+    const styles = await zip.file("xl/styles.xml")?.async("string");
+    expect(styles).toContain('rgb="FF134E4A"');
+    const sheet2 = await zip.file("xl/worksheets/sheet2.xml")?.async("string");
+    expect(sheet2).toContain('state="frozen"');
+    expect(sheet2).toContain("<autoFilter");
+    // Congregações diferentes recebem estilos de cor diferentes
+    const a2Style = sheet2?.match(/r="A2"[^>]*s="(\d+)"/)?.[1];
+    const a3Style = sheet2?.match(/r="A3"[^>]*s="(\d+)"/)?.[1];
+    expect(a2Style).toBeTruthy();
+    expect(a3Style).toBeTruthy();
+    expect(a2Style).not.toBe(a3Style);
   });
   it("nomes que parecem fórmula continuam texto e nenhuma pessoa é perdida em listas de 400", () => {
     const people = Array.from({ length: 400 }, (_, i) => person({ fullName: `Pessoa ${i}`, lastSchool: i < 100 ? "" : "2023-08-26" }));
@@ -106,7 +124,7 @@ describe("Escola de Pioneiros — pacote entregue", () => {
       expect(await zip.file(file)?.async("string")).toBe(readFileSync(base + file, "utf8"));
     }
     const manifest = JSON.parse(readFileSync(base + "manifest.json", "utf8")) as { version: string; permissions: string[] };
-    expect(manifest.version).toBe("1.3.0");
+    expect(manifest.version).toBe("1.4.0");
     expect(manifest.permissions).toEqual(["activeTab", "scripting"]);
     expect(readFileSync(base + "popup.html", "utf8")).not.toMatch(/<script[^>]+src=["']https?:/);
   });
