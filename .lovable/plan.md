@@ -1,122 +1,102 @@
-# Pacote único do Analisador e novos pioneiros no período
+# Plano — "Buscar atualização" e aviso de nova versão (Analisador 62)
+
+## O que eu conferi
+
+Sua reclamação procede. Comparei os seus toques no botão, registrados pelo site, com a hora da publicação:
+
+| Hora (UTC) | O que aconteceu |
+|---|---|
+| 17:07:18 | Você abriu o Analisador (versão 60) |
+| 17:12:45 | A versão 61 foi publicada |
+| 17:13:16 a 17:13:31 | Você tocou 13 vezes no botão, que respondeu "Você já está na versão mais recente (60)" |
+| 17:14:47 | Consultei o site e ele já respondia 61 |
+
+**Defeito 1 — O botão confia em uma única resposta.** De 32 a 46 segundos depois da publicação, o número recebido ainda era o antigo. O botão tratou essa resposta como certeza e não procurou de novo. O mais provável é que o site leve alguns instantes para entregar a versão nova em todo lugar. Ainda não consegui provar isso, por isso o plano não depende só dessa explicação.
+
+**Defeito 2 — O aviso quase nunca tem chance de aparecer.** Este está confirmado no código e no teste:
+- o Analisador só procura versão nova ao abrir ou ao voltar para a aba;
+- se já procurou nos últimos 10 minutos, não procura de novo;
+- com a tela aberta e parada, nunca procura.
+
+No teste, publiquei uma versão simulada, voltei para a aba e o Analisador não fez nenhuma consulta ao site.
+
+**O que já funciona:** com o site respondendo 61, uma tela na versão 60 atualizou corretamente com um toque. A troca funciona; o que falha é descobrir a versão nova.
 
 ## O que muda
 
-### 1. Extensão JW Hub (versão 1.5.0) — visual reorganizado e pacote único
-Para deixar a janela mais limpa e sem opções misturadas, a extensão passa a ter **duas abas no topo** (estilo iOS / One UI) separando cada destino:
+### 1. O botão procura em dois lugares
+- Consulta o número da versão e também a própria página publicada, e vale o maior número. Se um responder atrasado, o outro corrige.
+- Se os dois ainda mostrarem a mesma versão, continua procurando sozinho por até 3 minutos, sem travar a tela.
+- Ao achar a versão nova depois do seu toque, guarda a análise e atualiza. Se houver uma janela aberta ou um campo em uso, mostra a faixa com **Atualizar**, para não interromper você.
+- A mensagem deixa de afirmar o que não sabe: mostra o que o site respondeu e a hora.
 
-- **Aba Analisador:** mostra somente o que serve ao Analisador (**Anciãos**, **Servos ministeriais**, **Pioneiros regulares** e **Petição A-2**), junto com o bloco recolhível **Pacote do Analisador**.
-- **Aba Visita SC:** mostra somente o que serve ao Visita SC (**Lista de anciãos** para acesso por código e **Escola de Pioneiros** em Excel — já preparada para receber o futuro arquivo de convites).
+### 2. O aviso aparece sozinho
+- Procura a cada 5 minutos com a tela aberta e visível.
+- Procura ao voltar para a aba, no máximo uma vez por minuto, e quando a internet voltar.
+- Com análise aberta, só mostra a faixa e nunca recarrega sozinho. Com a tela vazia, continua atualizando sozinho, como hoje.
+- Sem internet ou com sinal fraco, tudo continua funcionando com a cópia guardada.
 
-#### Pacote único do Analisador (recolhível e expansível)
-Como o JW Hub mostra um filtro por vez (e a Petição A-2 só aparece quando o filtro A-2 está ligado), a extensão passa a montar um **Pacote do Analisador** temporário enquanto você troca os filtros:
+### 3. Se a troca não acontecer
+- Se o site ainda entregar a página antiga, a análise continua guardada e o Analisador volta a procurar, em vez de só pedir Ctrl+F5.
+- No máximo 2 tentativas automáticas por versão, para nunca ficar recarregando sem parar.
 
-- O bloco **Pacote do Analisador** tem opção de **recolher e expandir** com um toque, mostrando no cabeçalho quantas listas já estão no pacote (ex.: `3 de 4`).
-- Você filtra **Anciãos** no JW Hub, abre a extensão e toca em **Adicionar ao pacote**.
-- Repete para **Servos ministeriais**, **Pioneiros regulares** e **Petição A-2** (pode montar com 2, 3 ou as 4 listas).
-- No final, toca uma única vez em **Baixar pacote para o Analisador** e recebe **1 único arquivo** (`analisador-jwhub-pacote.json`).
-- O pacote fica só na memória do navegador durante o uso: apaga sozinho ao fechar o navegador ou ao tocar em **Limpar pacote**.
-- O arquivo individual do Analisador, o arquivo de anciãos do Visita SC e o Excel da Escola de Pioneiros continuam funcionando normalmente.
-- O arquivo baixado no site passa a vir como `VisitaSC_JwHub-v1.5.0.zip` (continuando fora do aplicativo Android).
+## Prévia no celular
 
-### 2. Data de "Início como pioneiro regular" na lista de pioneiros
-- Quando a lista lida for **Pioneiros regulares** (no pacote único ou no arquivo avulso), a extensão também lê a data de **Início como pioneiro regular** de cada cartão do JW Hub.
-- O arquivo do Analisador continua levando **somente** nome, congregação, designações e (para pioneiros) a data de início — **sem telefone, sem e-mail e sem idade**.
-
-### 3. Analisador (versão 60) — importar o pacote e contar novos pioneiros no período
-- **Importação em um passo:** ao importar o arquivo do pacote no Analisador, você escolhe a congregação **uma só vez**, confere o resumo das 4 listas na mesma janela e toca em **Confirmar** (os arquivos individuais antigos continuam sendo aceitos).
-- **Novos pioneiros regulares no período selecionado:**
-  - Com base nas datas de início vindas da lista de Pioneiros regulares do JW Hub, o Analisador conta quantos pioneiros começaram dentro do **período selecionado** no topo (`De` até `Até`).
-  - **Na aba Pioneiros regulares:** aparece um cartão clicável **Novos no período** com a quantidade; ao tocar, abre a lista com cada pioneiro e a data de início (ex.: `Início em 01/09/2026`), abrindo o cartão S-21 ao tocar no nome.
-  - **Na aba Geral:** o cartão **Pioneiros regulares** também mostra na legenda quantos iniciaram no período (ex.: `2 Anciãos · 3 novos no período`).
-  - **Ao mudar o período:** a quantidade e a lista se atualizam automaticamente.
-  - **Na Pauta (.visitasc):** o cartão **Novos no período** e a legenda no Geral acompanham automaticamente o resumo exportado.
-  - **Segurança dos dados:** nenhum cartão S-21 é criado e nenhum relatório ou hora muda. Se algum pioneiro da lista não tiver cartão S-21 na análise, ele aparece identificado como `Sem cartão S-21`.
-- **Arrastar e soltar direto na tela "Bem-vindo ao Analisador":**
-  - Passa a reconhecer o **arquivo de Back-up do Analisador** (`.json`) ao arrastar e soltar em qualquer tela, incluindo a tela inicial (com a mesma proteção de cópia de recuperação quando já houver análise aberta).
-  - Passa a aceitar o **arquivo da extensão JW Hub** (avulso ou pacote) **junto** com os demais arquivos no mesmo arraste (cartões S-21, pastas, Excel, Hourglass/Circuit Manager ou Back-up do Analisador): primeiro importa os cartões ou abre o backup e, em seguida, abre automaticamente a conferência **Listas do JW Hub** sem descartar nenhum arquivo.
-  - A tela **Bem-vindo ao Analisador** ganha aviso discreto de que aceita arrastar arquivos e destaque visual enquanto você arrasta por cima dela.
-
-## Prévia visual
-
-### Janela da extensão JW Hub — aba Analisador
+Logo após tocar:
 ```text
-========================================
-| SC  Visita SC · Listas do JW Hub     |
-========================================
-| Lista completa                       |
-| Carregados: 48 de 48                 |
-| 48 pessoa(s) · 12 congregação(ões)   |
-| Filtros ativos (1): Pioneiro regular |
-----------------------------------------+
-| [ *Analisador* ]   [  Visita SC  ]   |
-----------------------------------------+
-| Esta lista é de:                     |
-| ( ) Anciãos                          |
-| ( ) Servos ministeriais              |
-| (•) Pioneiros regulares              |
-| ( ) Petição A-2                      |
-----------------------------------------+
-| v Pacote do Analisador (3 de 4)      |  <-- toque para recolher/expandir
-|   ✓ Anciãos (60)   ✓ Servos (45)     |
-|   ✓ Pioneiros (48) ○ Petição A-2     |
-|   [ + Adicionar esta lista ]         |
-|   [ Baixar pacote (3 listas) .json ] |
-|   [ Limpar pacote ]                  |
-----------------------------------------+
-| [ Baixar só esta lista (.json) ]     |
-| [ Conferir novamente ]               |
-========================================
+┌──────────────────────────────┐
+│ Ferramentas                  │
+│ ┌──────────────────────────┐ │
+│ │ ⬇ Buscar atualização     │ │
+│ │ Procurando…              │ │
+│ └──────────────────────────┘ │
+└──────────────────────────────┘
 ```
 
-### Janela da extensão JW Hub — aba Visita SC
+O site ainda responde a mesma versão:
 ```text
-========================================
-| [  Analisador  ]   [ *Visita SC* ]   |
-----------------------------------------+
-| O que deseja gerar:                  |
-| (•) Lista de anciãos (acesso)        |
-| ( ) Escola de Pioneiros (Excel)      |
-----------------------------------------+
-| [ Arquivo para o Visita SC (.json) ] |
-| [ Conferir novamente ]               |
-========================================
+│ ⬇ Buscar atualização         │
+│ Versão 62 · conferido 18:13  │
+│ Procurando por mais 3 min…   │
 ```
 
-### Analisador — Resumo de Pioneiros regulares (celular)
+Terminou de procurar, sem novidade:
 ```text
-+--------------------------------------+
-| Resumo — Pioneiros regulares         |
---------------------------------------+
-| +----------------+ +---------------+ |
-| | 4  Anciãos PR  | | 3  Servos PR  | |
-| +----------------+ +---------------+ |
-| +----------------------------------+ |
-| | 18  Dirigem estudos              | |
-| +----------------------------------+ |
-| +----------------------------------+ |
-| | 3   Novos no período             | |
-| |     início entre set/26 e fev/27 | |
-| +----------------------------------+ |
-| +----------------------------------+ |
-| | 2   Abaixo da média              | |
-| +----------------------------------+ |
---------------------------------------+
+│ ⬇ Buscar atualização         │
+│ ✓ Versão 62 é a mais recente │
+│ no site · conferido 18:16    │
 ```
+
+Aviso automático, com análise aberta:
+```text
+┌──────────────────────────────┐
+│ ⟳ Nova versão (63)           │
+│   disponível.    [Atualizar] │
+├──────────────────────────────┤
+│ Central · Jun a Nov 2026     │
+└──────────────────────────────┘
+```
+
+## O que não muda
+- Análises, cartões, Back-up, relatórios, PDF e Pauta.
+- O modo sem internet do Analisador.
+- O Conversor S-21, o aplicativo Visita SC e o Android.
+
+## Como vou conferir
+1. Número atrasado e página nova: o botão acha a versão nova.
+2. Os dois atrasados e depois atualizados: atualiza sem novo toque.
+3. Tela aberta e parada: o aviso aparece sozinho.
+4. Voltar para a aba 2 minutos depois: procura de novo.
+5. Sem internet e sinal fraco: nada trava e nada se perde.
+6. Página antiga insistente: não entra em repetição.
+7. Análise aberta com alterações: tudo continua lá depois de atualizar.
+
+Os testes serão em tamanho de computador e de celular, além de todos os testes das ferramentas. A prova final depende de duas publicações: a 62 leva o botão novo, e a publicação seguinte mostra se ele a encontra no seu navegador.
 
 ## Detalhes técnicos
-
-- **Extensão (`extension/visita-sc-jwhub/`):**
-  - `manifest.json`: sobe para `1.5.0` e inclui permissão `"storage"` para usar `chrome.storage.session` (memória temporária da sessão do navegador, sem gravar em disco).
-  - `reader-core.js`: extrai e normaliza `pioneerStart` (`AAAA-MM-DD`, aceitando dd/mm/aaaa, ISO e meses por extenso em pt/en/es; ignora "Nenhum(a)") quando a lista é `rp` (sem incluir telefone, e-mail ou idade); adiciona `BUNDLE_FORMAT = "visita-sc-jwhub-bundle"` (`version: 1`) e `buildBundle(items, createdAt)` reunindo até 4 listas (`elder`, `ms`, `rp`, `a2`).
-  - `popup.html`, `popup.css`, `popup.js`: seletor segmentado **Analisador | Visita SC** separando as opções de cada destino; bloco recolhível/expansível **Pacote do Analisador** com status das 4 listas, ações de adicionar/substituir, baixar pacote único e limpar; reempacota `public/extensoes/visita-sc-jwhub.zip`.
-- **Analisador (`public/ferramentas/Analisador/`):**
-  - `jwhub-list.js`: reconhece tanto lista individual (`visita-sc-jwhub-list` v1/v2) quanto pacote (`visita-sc-jwhub-bundle` v1), preservando `pioneerStart` opcional em cada pessoa de `rp` e desdobrando o pacote na mesma tela **Listas do JW Hub**.
-  - `import.js`: passa listas individuais ou todas as listas do pacote direto para `host.jwhubStage(...)`; reconhece arquivos de backup (`app: "visitasc-analisador"`) no arrastar e soltar; quando arquivos da extensão vêm junto com S-21/pastas/dados ou backup, enfileira a conferência do JW Hub para abrir logo após a importação/abertura do backup sem descartar o restante do lote; destaca `#welcome` durante `dragover`/`dragleave`.
-  - `index.html` e `style.css`: dica discreta de arrastar e soltar na tela `#welcome` e estilo `.welcome.drag`.
-  - `analyzer.js`: `jwhubClean` preserva `pioneerStart` (`YYYY-MM-DD`) na lista `rp`; nova função pura `newRpInPeriod(cards, jwhub, opts)` retorna contagem e lista de pioneiros cuja data de início cai entre `opts.from + "-01"` e `opts.to + "-31"`, ligando aos cartões existentes via `a2Link` (sem criar cartões).
-  - `app.js`: exibe o cartão `newRp` ("Novos no período") em `summaryModel("rp")` quando há lista `rp` do JW Hub com datas, acrescenta a contagem à legenda de `rpAll` no Geral e garante o clique abrindo a lista com links para o S-21; `pauta-export.js` herda automaticamente via `summaryEntries`.
-  - Atualiza `BUILD` de `59` para `60` em `index.html`, `sw.js`, `analyzer.js` e `app.js`, mantendo alinhamento de cache offline.
-- **Testes:**
-  - `src/lib/jwhub-extension.test.ts` e `src/lib/jwhub-pioneer-school.test.ts`: leitura de `pioneerStart` em `rp`, geração e validação do pacote com 4 listas, ausência de contatos no arquivo do Analisador, integridade do ZIP 1.5.0.
-  - `ferramentas-testes/analisador-jwhub-conferencia.test.ts` e `ferramentas-testes/analisador-offline.test.ts`: importação de pacote único, cálculo de novos pioneiros dentro/fora do período selecionado, pioneiro sem cartão S-21, backup/restauração e alinhamento da versão 60.
+- `public/ferramentas/Analisador/index.html`: `remote()` passa a consultar em paralelo `version.json?t=` e `PAGE?v=<hora>` (lendo `var BUILD=`), ambos com `no-store` e limite de tempo, usando o maior número válido.
+- A leitura da página usa `fetch` comum, que o `sw.js` deixa passar para a rede por não ser navegação. A lista `PATHS` contém o endereço da página, então o `sw.js` precisa ignorar essa consulta para não responder com a cópia guardada nem acumular cópias.
+- `check()`: intervalo mínimo de 60 s, `setInterval` de 5 min só com a aba visível, evento `online`, e novas consultas após o toque em 10, 20, 40, 80 e 180 s. Um único ciclo por vez.
+- Contador de tentativas por versão em `sessionStorage`, com limite de 2.
+- Versão 62 em `index.html`, `sw.js`, `app.js`, `analyzer.js`, `style.css` e `version.json`; corrigir o texto inicial fixo "Versão 56" do botão.
+- Atualizar os testes em `analisador-pauta-s21-atualizacao.test.ts` e a regra em `instructions-ferramentas.md`. Commit iniciado por `ferramentas:`.
