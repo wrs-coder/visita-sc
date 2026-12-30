@@ -328,6 +328,8 @@
    * Início como PR = primeiro mês com horas sem tique de auxiliar e sem observação de especial/missionário
    * (só pioneiros e missionários relatam horas). Depois do início, meses com 0 h continuam contando.
    * upTo = último mês com relatório na congregação dentro do ano (ou o informado); ano encerrado pelo mês do aparelho = até agosto.
+   * starts (opcional) = { id do cartão principal: "aaaa-mm" } com o início informado pelo JW Hub (rpStarts): vale no lugar da regra do cartão,
+   * sempre a partir do próprio mês, porque o pioneiro regular começa no dia 1. Quem começou depois do ano não entra na meta daquele ano.
    */
   var NOT_RP = /especial|mission[aá]ri/i;
   function prStart(h, mine) {
@@ -344,7 +346,7 @@
   }
   /** A decisão pertence ao ano do cartão; mudar o ano nunca transfere a exceção. */
   function specialConsideration(p) { return !!p && !!cardYear(p) && statusOf(p) === "Regular Pioneer" && p.considerationYear === cardYear(p); }
-  function pioneerYear(cards, year, upTo, noPrev) {
+  function pioneerYear(cards, year, upTo, noPrev, starts) {
     var from = (year - 1) + "-09", to = year + "-08", all = monthsBetween(from, to);
     var rep = reportedMonths(cards).filter(function (k) { return k >= from && k <= to; });
     var closed = closedMonth() >= to;
@@ -355,7 +357,9 @@
       if (!mine.length) return;
       var at = function (k) { return h.months[k].m; };
       var consideration = mine.some(function (k) { return specialConsideration(h.months[k].p); });
-      var start = prStart(h, mine);
+      var known = starts && starts[h.main.id];
+      if (known && known > to) return;
+      var start = known ? (known > from ? known : from) : prStart(h, mine);
       var span = monthsBetween(start, to), elapsed = (last && last >= start ? monthsBetween(start, last) : []).filter(function (k) { return !pendBlank(h, k); });
       // Horas de crédito (Hourglass) somam na meta e ficam à mostra em separado.
       var credit = elapsed.reduce(function (s, k) { return s + ((h.months[k] && at(k).credit) || 0); }, 0);
@@ -377,7 +381,7 @@
     if (!noPrev) {
       // Alerta do ano anterior aparece também no card do ano selecionado.
       var prev = {};
-      pioneerYear(cards, year - 1, null, true).list.forEach(function (x) { if (x.shortYear && !x.consideration) prev[normName(x.name)] = x; });
+      pioneerYear(cards, year - 1, null, true, starts).list.forEach(function (x) { if (x.shortYear && !x.consideration) prev[normName(x.name)] = x; });
       out.forEach(function (x) { var p = prev[normName(x.name)]; if (p) { x.prevMissing = p.missing; x.prevLow = p.low; } });
     }
     out.sort(function (a, b) { return a.diff - b.diff || a.name.localeCompare(b.name, "pt"); });
@@ -637,7 +641,7 @@
   /** Análise da área "rp": analyze + pioneiros abaixo da meta do ano de serviço. */
   function analyzeRp(cards, opts, year) {
     var r = analyze(cards, Object.assign({}, opts, { area: "rp" }));
-    var goals = year ? pioneerYear(cards, year).list : [];
+    var goals = year ? pioneerYear(cards, year, null, false, opts && opts.starts).list : [];
     var short600 = goals.filter(function (x) { return x.area === "rp" && ((!x.consideration && x.shortYear) || x.prevMissing); }).map(function (x) {
       return { id: x.id, name: x.name, area: x.area, detail: "Faltou " + String(!x.consideration && x.shortYear ? x.missing : x.prevMissing).replace(".", ",") + " h" };
     });
@@ -1254,6 +1258,15 @@
     return out;
   }
   /** Pioneiros regulares da lista do JW Hub cuja data de início cai dentro do período selecionado. Nunca cria cartão S-21. */
+  /** Mês de início como pioneiro regular vindo do JW Hub, por cartão principal: { id: "aaaa-mm" }. Nome sem ligação segura fica de fora. */
+  function rpStarts(cards, jwhub) {
+    var rp = jwhubClean(jwhub).rp, out = {}, dates = {};
+    if (!rp) return out;
+    rp.list.forEach(function (e) { if (e.pioneerStart) dates[a2Key(e.name)] = e.pioneerStart; });
+    if (!Object.keys(dates).length) return out;
+    a2Link(cards, { list: rp.list, links: {} }).matched.forEach(function (m) { var d = dates[a2Key(m.entry.name)]; if (d) out[m.h.main.id] = d.slice(0, 7); });
+    return out;
+  }
   function newRpInPeriod(cards, jwhub, opts) {
     opts = opts || {};
     var rp = jwhubClean(jwhub).rp;
@@ -1351,8 +1364,8 @@
   }
   var api = { searchPeople: searchPeople, reviewKey: reviewKey, reviewSig: reviewSig, isReviewed: isReviewed, backupDue: backupDue, alertLine: alertLine, cardNav: cardNav, attendanceTone: attendanceTone, replaceWarning: replaceWarning, MES: MES, TILES: TILES, RP_TILES: RP_TILES, analyzeRp: analyzeRp, STUDY_RULES: STUDY_RULES, label: label, addMonths: addMonths, monthsBetween: monthsBetween, inPeriod: inPeriod, reportedMonths: reportedMonths, coveredMonths: coveredMonths, defaultPeriod: defaultPeriod, cardYear: cardYear, serviceYears: serviceYears, periodOf: periodOf, yearOfMonth: yearOfMonth, lastMonths: lastMonths, periodYears: periodYears, people: people, analyze: analyze, fullName: fullName, normName: normName, folderGroups: folderGroups, sortGroups: sortGroups, monthlyTotals: monthlyTotals, TOTAL_SECTIONS: TOTAL_SECTIONS, pioneerYear: pioneerYear, setToday: setToday, closedMonth: closedMonth, fromCircuitJson: fromCircuitJson, fromTswinXml: fromTswinXml, parseDateAny: parseDateAny, dateBr: dateBr, inactiveMap: inactiveMap, prCandidates: prCandidates, DESIG_TYPES: DESIG_TYPES, desigDefaults: desigDefaults, designations: designations, yearsAt: yearsAt, totalsKind: totalsKind, totalsFromCard: totalsFromCard, totalsCheck: totalsCheck, parseS88: parseS88, isS88: isS88, attendance: attendance, similarNames: similarNames, linkCandidates: linkCandidates, unifyCards: unifyCards, PROGRESS_METRICS: PROGRESS_METRICS, MAX_VISITS: MAX_VISITS, visitMetrics: visitMetrics, suggestVisits: suggestVisits, checkVisitPeriod: checkVisitPeriod, missingMonths: missingMonths, pctChange: pctChange, trendOf: trendOf, compareVisits: compareVisits, visitShort: visitShort, shiftYearKeys: shiftYearKeys };
   api.specialConsideration = specialConsideration; api.outOfTotals = outOfTotals; api.isDoc = isDoc; api.statusOf = statusOf; api.setStatus = setStatus; api.setConfirm = setConfirm; api.CONFIRM_KEYS = CONFIRM_KEYS; api.exportTiles = exportTiles;
-  api.BUILD = 60; api.setClosedMonths = setClosedMonths; api.deadline = deadline; api.pendingState = pendingState; api.overdueLabel = overdueLabel; api.totalsNote = totalsNote; api.docMonths = docMonths; api.noYearCard = noYearCard; api.pickCopy = pickCopy; api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
+  api.BUILD = 61; api.setClosedMonths = setClosedMonths; api.deadline = deadline; api.pendingState = pendingState; api.overdueLabel = overdueLabel; api.totalsNote = totalsNote; api.docMonths = docMonths; api.noYearCard = noYearCard; api.pickCopy = pickCopy; api.cardSame = cardSame; api.cardDiff = cardDiff; api.importPlan = importPlan; api.coverage = coverage; api.ROUTE_STATES = ROUTE_STATES; api.routeClean = routeClean; api.routeAdd = routeAdd; api.routeRemove = routeRemove; api.progressCoverage = progressCoverage;
   api.countFromObs = countFromObs; api.obsPending = obsPending; api.obsKey = obsKey; api.totalOf = totalOf; api.TOTAL_NOTE = TOTAL_NOTE; api.totalsSecs = totalsSecs; api.groupKey = groupKey; api.sameGroupName = sameGroupName; api.nextGroupName = nextGroupName; api.autoEmptyGroup = autoEmptyGroup; api.numIn = numIn; api.serviceMonths = serviceMonths; api.pruneTotals = pruneTotals; api.pruneS88 = pruneS88; api.pruneS1 = pruneS1; api.s88Sides = s88Sides; api.s88TitleSide = s88TitleSide;
-  api.rpSummary = rpSummary; api.newRpInPeriod = newRpInPeriod; api.a2Key = a2Key; api.a2Clean = a2Clean; api.a2Link = a2Link; api.a2Summary = a2Summary; api.roleSub = roleSub; api.apptSub = apptSub; api.apptRole = apptRole; api.jwhubClean = jwhubClean; api.jwhubCompare = jwhubCompare; api.jwhubPreview = jwhubPreview; api.jwRolesLabel = jwRolesLabel; api.jwRoleDiffs = jwRoleDiffs;
+  api.rpSummary = rpSummary; api.newRpInPeriod = newRpInPeriod; api.rpStarts = rpStarts; api.a2Key = a2Key; api.a2Clean = a2Clean; api.a2Link = a2Link; api.a2Summary = a2Summary; api.roleSub = roleSub; api.apptSub = apptSub; api.apptRole = apptRole; api.jwhubClean = jwhubClean; api.jwhubCompare = jwhubCompare; api.jwhubPreview = jwhubPreview; api.jwRolesLabel = jwRolesLabel; api.jwRoleDiffs = jwRoleDiffs;
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Analisador = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

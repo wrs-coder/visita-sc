@@ -188,3 +188,8 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - Diferença entre o JW Hub e o cartão é só alerta (na conferência antes de confirmar, na lista da Petição A-2 e na Conferência com o JW Hub). “Marcar/Desmarcar” (ancião e servo) pede confirmação; pioneiro regular se ajusta no cartão. Lista sem designações não gera alerta.
 - Contagens, relatórios, totais, PDF e Pauta não mudam.
 
+### Analisador — início do pioneiro regular pelo JW Hub (30/12/2026, versão 61)
+- O pioneiro regular sempre começa no dia 1: havendo a data de **Início como pioneiro regular** na lista do JW Hub, a meta (50 h por mês) conta a partir daquele próprio mês, no lugar da regra do cartão (inclusive `rpSince` do Hourglass).
+- Começou antes do ano de serviço: ano inteiro, 600 h. Começou depois do fim daquele ano: não entra na meta daquele ano nem no aviso “Não completaram 600 h no ano anterior”.
+- Sem data, sem lista ou sem ligação segura do nome com um cartão: continua a regra do cartão S-21.
+- Vale igual na tela, em “Abaixo da média”, no ano anterior, no PDF e na Pauta (`pioneerGoals`). Horas, relatórios, Totais mensais, cartões S-21 e confirmações não mudam.

@@ -74,7 +74,7 @@ function makeHost(cards: Card[]) {
     analysis: (id: string) => (id === "rp" ? A.analyzeRp(cards, opts, 2026) : A.analyze(cards, { ...opts, area: id || "all" })),
     periodLabel: () => "período", areas: () => [{ id: "g1", name: "Grupo 1" }, { id: "rp", name: "Pioneiros regulares" }],
     areaName: (id: string) => (id === "rp" ? "Pioneiros regulares" : id === "g1" ? "Grupo 1" : ""),
-    noteOf: () => "", rpYear: () => 2026, num1, dash: String, recKey: (n: string) => n.toLowerCase(),
+    noteOf: () => "", rpYear: () => 2026, pioneerGoals(this: { view: unknown }, y: number) { return A.pioneerYear(this.view as never, y); }, num1, dash: String, recKey: (n: string) => n.toLowerCase(),
     desigData: () => A.designations(cards, host["INFO"], state.desigFilters, { pr: {}, ms: {}, el: {} }, opts),
     summaryEntries: (id: string, forPauta: boolean) => summaryFor(host, id, forPauta),
     a2Tile: () => ({ key: "a2", label: "Petição A-2", value: "—", hint: "Importe a lista do JW Hub", tap: true, list: [] }),

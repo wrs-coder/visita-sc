@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 60;
+  window.ANALISADOR_BUILD = 61;
   var A = window.Analisador, S = window.S21;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });
@@ -505,11 +505,13 @@
         (x.low && x.low.length && !x.shortYear ? '<div class="lowm"><small>Abaixo de 50 h:</small>' + x.low.map(function (l) { return "<p><b>" + esc(A.label(l.month)) + "</b> " + (l.hours == null ? "sem horas" : hrs(l.hours)) + (l.comments ? " · “" + esc(l.comments) + "”" : "") + "</p>"; }).join("") + "</div>" : "") + "</div>";
     }).join("");
   }
+  /** Meta anual dos pioneiros, com o início informado pelo JW Hub quando houver: a mesma conta vale na tela, no PDF e na Pauta. */
+  function pioneerGoals(y) { return A.pioneerYear(view, y, null, false, A.rpStarts(view, state.jwhub)); }
   function renderGoals() {
     var box = $("rpBox");
     var y = rpYear();
     if (state.active !== "rp" || !y) { box.hidden = true; return; }
-    var r = A.pioneerYear(view, y);
+    var r = pioneerGoals(y);
     r.list = r.list.filter(function (x) { return x.area === "rp"; });
     box.hidden = false;
     $("rpHead").textContent = "Ano de serviço " + y + " (set/" + (y - 1) + " a ago/" + y + ")" + (r.upTo ? " · até " + A.label(r.upTo) + ": meta " + hrs(50 * A.monthsBetween((y - 1) + "-09", r.upTo).length) : "");
@@ -535,7 +537,7 @@
   }
   function analysis(scope) {
     if (scope === "in") return inactiveAnalysis();
-    if ((scope || "all") === "rp") return A.analyzeRp(view, { from: state.period.from, to: state.period.to, studyRule: state.studyRule }, rpYear());
+    if ((scope || "all") === "rp") return A.analyzeRp(view, { from: state.period.from, to: state.period.to, studyRule: state.studyRule, starts: A.rpStarts(view, state.jwhub) }, rpYear());
     return A.analyze(view, { from: state.period.from, to: state.period.to, studyRule: state.studyRule, area: scope || "all" });
   }
   /** Modelo único dos cartões do resumo: a tela e o arquivo da Pauta leem a mesma montagem. */
@@ -1669,7 +1671,7 @@
   // ---------- PDFs, arquivo da Pauta e envio sem fio: cada parte fica no seu arquivo (pdf-export.js, pauta-export.js, drop.js) ----------
   // "host" entrega só leitura do que já foi calculado; state, view e INFO são lidos na hora, porque mudam ao abrir outra análise.
   var host = { $: $, esc: esc, say: say, showSheet: showSheet, sheetOpen: sheetOpen, download: download, slug: slug, today: today, clearList: function () { lastList = null; },
-    analysis: analysis, periodLabel: periodLabel, areas: areas, areaName: areaName, noteOf: noteOf, rpYear: rpYear, hrs: hrs, num1: num1, dash: dash, recKey: recKey,
+    analysis: analysis, periodLabel: periodLabel, areas: areas, areaName: areaName, noteOf: noteOf, rpYear: rpYear, pioneerGoals: pioneerGoals, hrs: hrs, num1: num1, dash: dash, recKey: recKey,
     desigData: desigData, summaryEntries: summaryEntries, a2Tile: a2Tile, hasTotals: hasTotals, hasS1: hasS1, checkNow: checkNow, checkMark: checkMark, progressVisits: progressVisits, pFmt: pFmt, pPct: pPct, stepTrend: stepTrend,
     ST: ST, IN_TILES: IN_TILES, DESIG_NAMES: DESIG_NAMES, P_ICON: P_ICON, P_LEGEND: P_LEGEND, dropPayload: dropPayload, openReceived: openReceived };
   Object.defineProperty(host, "state", { get: function () { return state; } });

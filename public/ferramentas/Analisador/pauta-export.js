@@ -74,7 +74,7 @@
       if (mpages.length) secs.push({ key: "monthly", title: "Totais mensais", pages: mpages });
       var y = rpYear();
       if (y) {
-        var pr = A.pioneerYear(host.view, y).list.filter(function (x) { return x.area === "rp"; });
+        var pr = host.pioneerGoals(y).list.filter(function (x) { return x.area === "rp"; });
         var prRefs = refs();
         if (pr.length) secs.push({ key: "pr", title: "Pioneiros regulares · meta 600 h", pages: [{ label: "Ano " + y, blocks: [{ t: "list", title: "Ano de serviço " + y, items: pr.map(function (x) { return withRef({ name: x.name, detail: "Feitas " + num1(x.done) + " h" + (x.credit ? " (inclui " + num1(x.credit) + " h de crédito)" : "") + " · meta até agora " + num1(x.goalNow) + " h · " + (x.consideration ? "Consideração especial · diferença " + num1(x.diff) : x.diff < 0 ? "⚠ faltam " + num1(-x.diff) : "✓ +" + num1(x.diff)) + " h" + ((!x.consideration && x.shortYear) || x.prevMissing ? " · ⚠ ano anterior faltou " + num1(!x.consideration && x.shortYear ? x.missing : x.prevMissing) + " h" : "") }, prRefs.of(x.name)); }) }] }], s21: prRefs.map });
       }

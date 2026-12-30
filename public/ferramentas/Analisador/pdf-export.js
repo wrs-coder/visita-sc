@@ -107,7 +107,7 @@
         }
       }
 
-      var gy = rpYear(), goals = gy ? A.pioneerYear(host.view, gy) : null;
+      var gy = rpYear(), goals = gy ? host.pioneerGoals(gy) : null;
       if (opt.goals && goals && goals.list.length) {
         heading("Pioneiros regulares - meta anual " + gy + " (600 h)");
         goals.list.forEach(function (x) {
