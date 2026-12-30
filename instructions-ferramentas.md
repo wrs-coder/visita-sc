@@ -138,7 +138,7 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 
 ### Analisador — cartões S-21 em toda a Pauta e Buscar atualização (28/12/2026)
 - No arquivo da Pauta, todo card com lista leva os nomes e os cartões S-21, e os nomes das listas (resumo, Pioneiros regulares · meta 600 h, Potenciais designações) levam o cartão de cada pessoa. Limite: 300 pessoas da congregação inteira por seção, cada pessoa uma vez; além disso o nome continua na lista, sem cartão. O arquivo continua limitado a 3 MB. Na Pauta os cartões são só leitura.
-- "Buscar atualização" mantém o menu Ferramentas aberto e responde no próprio botão: "Procurando…", depois versão mais recente ou sem internet. Desde a versão 54, ao achar versão nova atualiza em um toque só (sem "Atualizar agora"): guarda a análise, apaga só a cópia do programa, desliga o modo sem internet antigo e abre a página nova direto do site; ao voltar mostra "✓ Atualizado · Versão N" ou, se a cópia antiga voltar, o aviso com Ctrl+F5. A faixa de nova versão fica presa no alto da tela e usa a mesma atualização.
+- "Buscar atualização" mantém o menu Ferramentas aberto e responde no próprio botão. A regra atual está em "Buscar atualização e aviso de nova versão" (versão 62).
 
 ### Analisador — resumo igual na Pauta e Potenciais opcional (28/12/2026)
 - O resumo do `.visitasc` usa a mesma montagem da tela: pares duplos Anciãos/Servos, Batizados/Não batizados, Novos batizados/Novos publicadores, P.A./Pioneiros regulares e Irregulares/Inativos, além dos cartões individuais, subtítulos e Petição A-2. Na página Pioneiros regulares, o par Irregulares/Inativos não entra no arquivo.
@@ -193,3 +193,10 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - Começou antes do ano de serviço: ano inteiro, 600 h. Começou depois do fim daquele ano: não entra na meta daquele ano nem no aviso “Não completaram 600 h no ano anterior”.
 - Sem data, sem lista ou sem ligação segura do nome com um cartão: continua a regra do cartão S-21.
 - Vale igual na tela, em “Abaixo da média”, no ano anterior, no PDF e na Pauta (`pioneerGoals`). Horas, relatórios, Totais mensais, cartões S-21 e confirmações não mudam.
+
+### Analisador — Buscar atualização e aviso de nova versão (30/12/2026, versão 62)
+- O botão age como um Ctrl+F5: baixa a página e os arquivos direto do site a cada toque, **sem depender do número da versão**, porque logo após publicar o site ainda pode responder o número antigo.
+- Ordem obrigatória: baixar tudo → guardar a análise → guardar a cópia nova → apagar a antiga → recarregar. Sem internet, sem conseguir guardar ou com o site ainda publicando (página e arquivos de números diferentes), nada muda e o botão diz o motivo.
+- Ao voltar mostra "✓ Atualizado · Versão N" ou "✓ Baixado do site agora · Versão N" e segue procurando por até 3 minutos.
+- O aviso procura sozinho ao abrir, a cada 5 minutos com a tela visível, ao voltar para a aba (no máximo 1 vez por minuto) e quando a internet volta; vale o maior número entre a página e `version.json`.
+- Com análise ou janela aberta só mostra a faixa **Atualizar**. Com a tela vazia atualiza sozinho, no máximo 2 tentativas por versão.

@@ -1,31 +1,31 @@
 // Analisador — modo sem internet próprio (escopo só /ferramentas/Analisador/).
 // Independente do public/sw.js do app VisitaSC. Página: rede primeiro; arquivos: versão exata guardada, senão rede.
-const BUILD = 61;
+const BUILD = 62;
 const CACHE = "analisador-v" + BUILD;
 const PAGE = "/ferramentas/Analisador/";
 // Endereços exatamente como a página os pede. Arquivo com "?v=" muda de endereço a cada versão.
 const FILES = [
   PAGE,
-  "/ferramentas/S21_Export/style.css?v=61",
-  "/ferramentas/Analisador/style.css?v=61",
+  "/ferramentas/S21_Export/style.css?v=62",
+  "/ferramentas/Analisador/style.css?v=62",
   "/ferramentas/S21_Export/document-review.css?v=7",
   "/ferramentas/S21_Export/pdf-lib.min.js",
-  "/ferramentas/S21_Export/converter.js?v=61",
-  "/ferramentas/Analisador/qrcode.min.js?v=61",
-  "/ferramentas/Analisador/analyzer.js?v=61",
+  "/ferramentas/S21_Export/converter.js?v=62",
+  "/ferramentas/Analisador/qrcode.min.js?v=62",
+  "/ferramentas/Analisador/analyzer.js?v=62",
   "/ferramentas/S21_Export/document-reader.js?v=8",
   "/ferramentas/S21_Export/document-review.js?v=7",
-  "/ferramentas/Analisador/excel-special-reader.js?v=61",
-  "/ferramentas/Analisador/s1-reader.js?v=61",
-  "/ferramentas/Analisador/a2-reader.js?v=61",
-  "/ferramentas/Analisador/jwhub-list.js?v=61",
-  "/ferramentas/Analisador/pdf-export.js?v=61",
-  "/ferramentas/Analisador/pauta-export.js?v=61",
-  "/ferramentas/Analisador/drop.js?v=61",
-  "/ferramentas/Analisador/progress.js?v=61",
-  "/ferramentas/Analisador/docs.js?v=61",
-  "/ferramentas/Analisador/import.js?v=61",
-  "/ferramentas/Analisador/app.js?v=61",
+  "/ferramentas/Analisador/excel-special-reader.js?v=62",
+  "/ferramentas/Analisador/s1-reader.js?v=62",
+  "/ferramentas/Analisador/a2-reader.js?v=62",
+  "/ferramentas/Analisador/jwhub-list.js?v=62",
+  "/ferramentas/Analisador/pdf-export.js?v=62",
+  "/ferramentas/Analisador/pauta-export.js?v=62",
+  "/ferramentas/Analisador/drop.js?v=62",
+  "/ferramentas/Analisador/progress.js?v=62",
+  "/ferramentas/Analisador/docs.js?v=62",
+  "/ferramentas/Analisador/import.js?v=62",
+  "/ferramentas/Analisador/app.js?v=62",
   "/ferramentas/S21_Export/vendor/pdf.min.mjs",
   "/ferramentas/S21_Export/vendor/pdf.worker.min.mjs",
   "/ferramentas/S21_Export/vendor/jszip.min.js",
@@ -70,10 +70,13 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(caches.open("s21-ocr-resources-v1").then(async (c) => { const hit = await c.match(req, { ignoreSearch: true }); if (hit) return hit; const r = await fetch(req); if (r.ok) await c.put(req, r.clone()); return r; })); return;
   }
   if (!PATHS.includes(url.pathname)) return;
+  // "Buscar atualização" pede direto ao site: nunca responder com a cópia guardada.
+  if (req.cache === "no-store" || req.cache === "reload" || url.searchParams.has("probe")) return;
   // Só a versão exata serve. Cópia de outro número é reserva: usada apenas sem rede ou após 4 s de sinal fraco.
   const key = url.pathname + url.search;
   e.respondWith(caches.open(CACHE).then(async (c) => {
-    const hit = await c.match(key);
+    // A atualização guarda a versão nova antes de este programa ser trocado: por isso procura também nas outras cópias.
+    const hit = (await c.match(key)) || (await caches.match(key));
     if (hit) return hit;
     const net = fetch(req).then((r) => { if (r.ok) c.put(key, r.clone()).catch(() => {}); return r; });
     const spare = await c.match(url.pathname, { ignoreSearch: true });

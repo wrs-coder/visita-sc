@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-  <link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=61">
-  <link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=61">
+  <link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=62">
+  <link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=62">
 <link rel="stylesheet" href="/ferramentas/S21_Export/document-review.css?v=7">
 </head>
 <body>
@@ -163,7 +163,7 @@
   <div class="menuhead">🛠 Ferramentas</div>
   <button class="mitem" id="recalc" type="button">⟳ Recalcular dados<small>Também acontece sozinho ao atualizar a página (F5)</small></button>
   <button class="mitem" id="mergePeople" type="button">🔗 Unir publicadores<small>Vincule anos com nomes parecidos e a mesma data de nascimento</small></button>
-  <button class="mitem" id="updCheck" type="button" data-keep aria-describedby="buildInfo">⬇ Buscar atualização<small id="buildInfo" role="status" aria-live="polite">Versão 56</small></button>
+  <button class="mitem" id="updCheck" type="button" data-keep aria-describedby="buildInfo">⬇ Buscar atualização<small id="buildInfo" role="status" aria-live="polite">Versão 62</small></button>
   <button class="mitem danger" id="clear" type="button">🗑 Limpar tudo<small>Apaga grupos, cartões e anotações deste aparelho</small></button>
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
 </dialog>
@@ -212,78 +212,122 @@
   <p class="muted small">Vale apenas para os anos marcados. Não altera horas nem totais.</p>
   <div class="confirmbtns"><button class="soft" id="considerationCancel" type="button">Cancelar</button><button class="primary" id="considerationApply" type="button">Aplicar</button></div>
 </dialog>
-<script src="/ferramentas/S21_Export/converter.js?v=61"></script>
-<script src="/ferramentas/Analisador/qrcode.min.js?v=61"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=61"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=62"></script>
+<script src="/ferramentas/Analisador/qrcode.min.js?v=62"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=62"></script>
 <script src="/ferramentas/S21_Export/document-reader.js?v=8"></script>
 <script src="/ferramentas/S21_Export/document-review.js?v=7"></script>
-<script src="/ferramentas/Analisador/excel-special-reader.js?v=61"></script>
-<script src="/ferramentas/Analisador/s1-reader.js?v=61"></script>
-<script src="/ferramentas/Analisador/a2-reader.js?v=61"></script>
-<script src="/ferramentas/Analisador/jwhub-list.js?v=61"></script>
-<script src="/ferramentas/Analisador/pdf-export.js?v=61"></script>
-<script src="/ferramentas/Analisador/pauta-export.js?v=61"></script>
-<script src="/ferramentas/Analisador/drop.js?v=61"></script>
-<script src="/ferramentas/Analisador/progress.js?v=61"></script>
-<script src="/ferramentas/Analisador/docs.js?v=61"></script>
-<script src="/ferramentas/Analisador/import.js?v=61"></script>
-<script src="/ferramentas/Analisador/app.js?v=61"></script>
+<script src="/ferramentas/Analisador/excel-special-reader.js?v=62"></script>
+<script src="/ferramentas/Analisador/s1-reader.js?v=62"></script>
+<script src="/ferramentas/Analisador/a2-reader.js?v=62"></script>
+<script src="/ferramentas/Analisador/jwhub-list.js?v=62"></script>
+<script src="/ferramentas/Analisador/pdf-export.js?v=62"></script>
+<script src="/ferramentas/Analisador/pauta-export.js?v=62"></script>
+<script src="/ferramentas/Analisador/drop.js?v=62"></script>
+<script src="/ferramentas/Analisador/progress.js?v=62"></script>
+<script src="/ferramentas/Analisador/docs.js?v=62"></script>
+<script src="/ferramentas/Analisador/import.js?v=62"></script>
+<script src="/ferramentas/Analisador/app.js?v=62"></script>
 <script>
 (function(){ // guarda de versão: a página e os arquivos dela precisam ter o mesmo número; nunca apaga análises, só a cópia do programa
-  var BUILD=61, FLAG="analisador.fixTried", WANT="analisador.updWant", PAGE="/ferramentas/Analisador/", bar=document.getElementById("updBar"), txt=document.getElementById("updText"), go=document.getElementById("updGo"), info=document.getElementById("buildInfo");
+  var BUILD=62, FROM="analisador.updFrom", WANT="analisador.updWant", AUTO="analisador.autoTries", PAGE="/ferramentas/Analisador/", bar=document.getElementById("updBar"), txt=document.getElementById("updText"), go=document.getElementById("updGo"), info=document.getElementById("buildInfo");
+  var BUSY="O site ainda está terminando de publicar. Vou tentar de novo sozinho por até 3 minutos.", OFF="⚠ Sem internet agora. Nada foi alterado";
+  function get(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }
+  function put(k,v){ try{ if(v==null) sessionStorage.removeItem(k); else sessionStorage.setItem(k,String(v)); return true; }catch(e){ return false; } }
   function tell(text){ if(info) info.textContent=text; } // resposta do botão "Buscar atualização", dentro do menu
   function cssBuild(){ try{ return parseInt(getComputedStyle(document.documentElement).getPropertyValue("--an-build"),10)||0; }catch(e){ return 0; } }
   function mixed(){ return window.ANALISADOR_BUILD!==BUILD || !window.Analisador || window.Analisador.BUILD!==BUILD || cssBuild()!==BUILD; }
-  function remote(){ // número publicado; espera no máximo 3 s e nunca trava nada
-    var c=typeof AbortController!=="undefined"?new AbortController():null, t=setTimeout(function(){ if(c) c.abort(); },3000);
-    return fetch(PAGE+"version.json?t="+Date.now(),{cache:"no-store",signal:c?c.signal:undefined}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ clearTimeout(t); return j&&Number(j.build)||0; },function(){ clearTimeout(t); return 0; });
+  function empty(){ try{ return !!(window.AnalisadorApp&&window.AnalisadorApp.empty()); }catch(e){ return false; } }
+  function ask(url,ms,mode,read){ // pergunta direto ao site; tem limite de tempo e devolve null em qualquer falha
+    var c=typeof AbortController!=="undefined"?new AbortController():null, t=setTimeout(function(){ if(c) c.abort(); },ms), end=function(v){ clearTimeout(t); return v; };
+    return fetch(url,{cache:mode,signal:c?c.signal:undefined}).then(function(r){ return r.ok?read(r):null; }).then(end,function(){ return end(null); });
   }
-  function clean(){ // apaga só os arquivos guardados do programa e desliga o modo sem internet antigo (a página nova liga o dela)
-    var jobs=[];
-    if(window.caches) jobs.push(caches.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return k.indexOf("analisador-")===0; }).map(function(k){ return caches.delete(k); })); }));
-    if("serviceWorker" in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){ return Promise.all(rs.filter(function(r){ var a=r.active||r.installing||r.waiting; return a&&a.scriptURL.indexOf(PAGE+"sw.js")>=0; }).map(function(r){ return r.unregister(); })); }));
-    return Promise.all(jobs.map(function(p){ return p.catch(function(){}); }));
+  function page(ms){ // a página publicada agora: { n: versão, html }
+    return ask(PAGE+"?probe="+Date.now(),ms,"no-store",function(r){ return r.text(); }).then(function(h){ var m=/var BUILD=(\d+)/.exec(h||""); return m?{n:Number(m[1]),html:h}:null; });
   }
-  function flush(){ try{ return window.AnalisadorApp&&window.AnalisadorApp.flush?window.AnalisadorApp.flush().catch(function(){}):Promise.resolve(); }catch(e){ return Promise.resolve(); } }
-  // Atualização reforçada: guarda a análise, limpa a cópia do programa e pede a página nova direto ao site (endereço novo, como um Ctrl+F5).
-  function reload(n){ try{ if(n) sessionStorage.setItem(WANT,String(n)); }catch(e){} return flush().then(clean).then(function(){ location.replace(PAGE+"?u="+(n||Date.now())); }); }
-  function show(text,danger){ txt.textContent=text; bar.className="updbar"+(danger?" danger":""); bar.hidden=false; go.hidden=false; go.disabled=false; go.textContent=danger?"Atualizar agora":"Atualizar";
-    go.onclick=function(){ go.disabled=true; go.textContent="Atualizando…"; remote().then(function(n){ if(!n){ go.disabled=false; go.textContent=danger?"Atualizar agora":"Atualizar"; txt.textContent="Sem internet agora. Conecte-se e toque de novo; o que está guardado continua aqui."; return; } try{ sessionStorage.removeItem(FLAG); }catch(e){} reload(n); }); }; }
-  function tried(){ try{ return sessionStorage.getItem(FLAG)==="1"; }catch(e){ return true; } }
-  function mark(v){ try{ if(v) sessionStorage.setItem(FLAG,"1"); else sessionStorage.removeItem(FLAG); }catch(e){} }
-  var last=0;
-  function check(manual){
-    var at=Date.now(); if(!manual && at-last<600000) return; last=at;
-    if(manual) tell("Procurando…");
-    remote().then(function(n){
-      if(mixed()){ // página e arquivos de versões diferentes: cópia antiga misturada
-        if(n && (manual || !tried())){ mark(true); if(manual) tell("Atualizando…"); reload(n); return; }
-        show("⚠ Esta cópia do Analisador está desatualizada. Suas análises continuam guardadas.",true);
-        if(manual) tell("⚠ Sem internet agora. Conecte-se e toque de novo"); return;
-      }
-      mark(false);
-      if(n>BUILD){
-        if(manual){ tell("Atualizando para a versão "+n+"…"); reload(n); return; } // um toque só
-        var empty=false; try{ empty=!!(window.AnalisadorApp&&window.AnalisadorApp.empty()); }catch(e){}
-        var k="analisador.autoUpd", done=false; try{ done=sessionStorage.getItem(k)===String(n); }catch(e){ done=true; }
-        if(empty && !done){ try{ sessionStorage.setItem(k,String(n)); }catch(e){} reload(n); return; }
-        show("⟳ Nova versão disponível (versão "+n+").",false);
-      } else if(manual) tell(n?"✓ Você já está na versão mais recente ("+BUILD+")":"⚠ Sem internet agora. Versão "+BUILD+" continua funcionando");
+  function latest(){ // maior número entre a página e o arquivo de versão: se um responder atrasado, o outro corrige; 0 = sem internet
+    return Promise.all([page(4000),ask(PAGE+"version.json?t="+Date.now(),4000,"no-store",function(r){ return r.json(); })]).then(function(a){ return Math.max(a[0]?a[0].n:0,a[1]&&Number(a[1].build)||0); });
+  }
+  function fits(url,text,n){ // o arquivo recebido é mesmo o da versão n? (logo após publicar o site pode entregar o antigo)
+    var re=url.indexOf(PAGE+"app.js")===0?/ANALISADOR_BUILD = (\d+)/:url.indexOf(PAGE+"analyzer.js")===0?/api\.BUILD = (\d+)/:url.indexOf(PAGE+"style.css")===0?/--an-build:(\d+)/:null;
+    if(!re) return true; var m=re.exec(text); return !!m&&Number(m[1])===n;
+  }
+  function files(p){ // baixa do site todos os arquivos que a página nova pede. "ok", "off" (falhou a rede) ou "old" (site ainda publicando)
+    var urls=[], re=/(?:src|href)="(\/ferramentas\/[^"]+\.(?:js|css)(?:\?[^"]*)?)"/g, m; while((m=re.exec(p.html))) if(urls.indexOf(m[1])<0) urls.push(m[1]);
+    return Promise.all(urls.map(function(u){ return ask(u,30000,"reload",function(r){ var cp=r.clone(); return r.text().then(function(t){ return {u:u,r:cp,ok:fits(u,t,p.n)}; }); }); })).then(function(l){
+      return {st:l.some(function(x){ return !x; })?"off":l.some(function(x){ return !x.ok; })?"old":"ok",list:l};
     });
   }
-  if(info) info.textContent="Versão "+(window.ANALISADOR_BUILD||"?")+(mixed()?" (cópia misturada)":"");
-  var btn=document.getElementById("updCheck"); if(btn) btn.addEventListener("click",function(){ check(true); });
-  // Volta de uma atualização pedida: confirma o número ou avisa claramente que a cópia antiga voltou.
-  var want=0; try{ want=parseInt(sessionStorage.getItem(WANT),10)||0; sessionStorage.removeItem(WANT); }catch(e){}
-  try{ if(/[?&]u=/.test(location.search||"") && window.history && history.replaceState) history.replaceState(null,"",PAGE); }catch(e){}
-  if(want && (BUILD<want || mixed())){
-    tell("⚠ A versão antiga voltou. Pressione Ctrl+F5");
-    show("⚠ Não foi possível trocar para a versão "+want+". No computador, pressione Ctrl+F5; no celular, feche e abra o Analisador. Suas análises continuam guardadas.",true);
-  } else {
-    if(want){ tell("✓ Atualizado · Versão "+BUILD); txt.textContent="✓ Analisador atualizado para a versão "+BUILD+"."; bar.className="updbar"; go.hidden=true; bar.hidden=false; setTimeout(function(){ if(go.hidden) bar.hidden=true; },8000); }
-    check(false);
+  function swap(p,list){ // guarda a cópia nova completa e só depois apaga a antiga: se a internet cair no meio, sempre sobra uma cópia que abre
+    if(!window.caches) return Promise.resolve();
+    var name="analisador-v"+p.n;
+    return caches.open(name).then(function(c){
+      return Promise.all(list.map(function(x){ return c.put(x.u,x.r); }).concat(c.put(PAGE,new Response(p.html,{headers:{"content-type":"text/html; charset=utf-8"}})))).then(function(){ return caches.keys(); }).then(function(ks){
+        return Promise.all(ks.filter(function(k){ return /^analisador-v\d+$/.test(k)&&k!==name; }).map(function(k){
+          return caches.open(k).then(function(o){ return o.keys().then(function(rs){ return Promise.all(rs.filter(function(q){ return !/[?&](v|probe)=/.test(q.url); }).map(function(q){ return c.match(q).then(function(hit){ return hit?null:o.match(q).then(function(r){ return r&&c.put(q,r); }); }); })); }); }).then(function(){ return caches.delete(k); });
+        }));
+      });
+    }).catch(function(){}); // sem espaço: nada é apagado e a página nova vem direto do site
   }
+  function save(){ try{ return window.AnalisadorApp&&window.AnalisadorApp.flush?window.AnalisadorApp.flush().then(function(r){ return r!==false||empty(); },function(){ return false; }):Promise.resolve(true); }catch(e){ return Promise.resolve(false); } }
+  /** Como um Ctrl+F5: baixa a página do site sem depender do número. min = menor versão aceita. Devolve "go", "off", "old" ou "save". */
+  var pulling=null;
+  function pull(min){
+    if(pulling) return pulling;
+    pulling=page(10000).then(function(p){
+      if(!p) return "off"; if(p.n<min) return "old";
+      return files(p).then(function(f){
+        if(f.st!=="ok") return f.st;
+        return save().then(function(ok){
+          if(!ok) return "save";
+          return swap(p,f.list).then(save).then(function(ok2){ if(!ok2) return "save"; put(FROM,BUILD); location.replace(PAGE+"?u="+Date.now()); return "go"; });
+        });
+      });
+    }).catch(function(){ return "off"; }).then(function(st){ if(st!=="go") pulling=null; return st; });
+    return pulling;
+  }
+  function why(st){ return st==="save"?"⚠ Não consegui guardar a análise. Nada foi alterado; faça um Back-up antes de atualizar.":st==="old"?BUSY:OFF; }
+  function show(text,danger,min){ var label=danger?"Atualizar agora":"Atualizar"; txt.textContent=text; bar.className="updbar"+(danger?" danger":""); bar.hidden=false; go.hidden=false; go.disabled=false; go.textContent=label;
+    go.onclick=function(){ go.disabled=true; go.textContent="Baixando…"; pull(min||BUILD).then(function(st){ if(st==="go") return; go.disabled=false; go.textContent=label; txt.textContent=why(st); if(st==="old") follow(); }); }; }
+  function note(text){ tell(text); txt.textContent=text; bar.className="updbar"; go.hidden=true; bar.hidden=false; setTimeout(function(){ if(go.hidden) bar.hidden=true; },8000); }
+  function auto(key,min){ // atualização sem toque: no máximo 2 tentativas por versão, para nunca ficar recarregando
+    var a=(get(AUTO)||"").split(":"), n=a[0]===key?Number(a[1])||0:0;
+    if(n>=2 || !put(AUTO,key+":"+(n+1))) return Promise.resolve("max");
+    return pull(min);
+  }
+  var last=0, looking=false;
+  function check(force){
+    var at=Date.now(); if(looking||pulling||(!force&&at-last<60000)) return; last=at; looking=true;
+    latest().then(function(n){
+      if(pulling) return;
+      if(mixed()){ // página e arquivos de versões diferentes: cópia antiga misturada
+        var bad=function(){ show("⚠ Esta cópia do Analisador está desatualizada. Suas análises continuam guardadas.",true); };
+        if(!n){ bad(); return; }
+        return auto("m"+BUILD,BUILD).then(function(st){ if(st!=="go") bad(); });
+      }
+      if(n<=BUILD) return;
+      var offer=function(){ show("⟳ Nova versão ("+n+") disponível.",false,n); };
+      if(!empty()||document.querySelector("dialog[open]")){ offer(); return; } // com análise ou janela aberta, só avisa
+      return auto("n"+n,n).then(function(st){ if(st!=="go") offer(); });
+    }).catch(function(){}).then(function(){ looking=false; });
+  }
+  var timers=[];
+  function follow(){ // logo depois de publicar o site pode demorar: procura mais algumas vezes, por até 3 minutos
+    timers.forEach(clearTimeout); timers=[10,20,40,80,180].map(function(s){ return setTimeout(function(){ check(true); },s*1000); });
+  }
+  if(info) info.textContent="Versão "+(window.ANALISADOR_BUILD||"?")+(mixed()?" (cópia misturada)":"");
+  var btn=document.getElementById("updCheck"); if(btn) btn.addEventListener("click",function(){
+    if(btn.disabled) return; btn.disabled=true; tell("Baixando do site…");
+    pull(BUILD).then(function(st){ if(st==="go") return; btn.disabled=false; tell(why(st)); if(st==="old") follow(); });
+  });
+  // Volta de uma atualização: diz a versão que veio do site. (updWant = pedido feito por versões até a 61.)
+  var want=parseInt(get(WANT),10)||0, from=parseInt(get(FROM),10)||(want?want-1:0); put(WANT,null); put(FROM,null);
+  try{ if(/[?&]u=/.test(location.search||"") && window.history && history.replaceState) history.replaceState(null,"",PAGE); }catch(e){}
+  if(from && !mixed()){ note(BUILD>from?"✓ Atualizado · Versão "+BUILD:"✓ Baixado do site agora · Versão "+BUILD); follow(); }
+  else check(true);
+  setInterval(function(){ if(document.visibilityState==="visible") check(false); },300000);
   document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible") check(false); });
+  window.addEventListener("online",function(){ check(false); });
 })();
 </script>
 <script>

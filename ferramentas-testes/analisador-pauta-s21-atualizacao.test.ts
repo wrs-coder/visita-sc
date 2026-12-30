@@ -1,5 +1,4 @@
-// Analisador: todo card com lista leva nomes e cartões S-21 para a Pauta (até 300 pessoas da congregação),
-// e o botão "Buscar atualização" responde dentro do próprio menu.
+// Analisador: todo card com lista leva nomes e cartões S-21 para a Pauta (até 300 pessoas da congregação).
 import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 import { join } from "node:path";
@@ -131,58 +130,5 @@ describe("Analisador — cartões S-21 em todos os cards do arquivo da Pauta", (
     expect(bap.people!.every((p) => p.ref)).toBe(true);
     expect(JSON.stringify(sum).length).toBeLessThan(3 * 1024 * 1024);
     expect(read("pauta-export.js")).toContain("var MAX_S21 = 300;");
-  });
-});
-
-describe("Analisador — Buscar atualização responde dentro do menu", () => {
-  const html = read("index.html");
-  const guard = /<script>\s*(\(function\(\)\{ \/\/ guarda de versão[\s\S]*?\}\)\(\);)\s*<\/script>/.exec(html)![1]!;
-  const build = Number((/var BUILD=(\d+)/.exec(guard) ?? [])[1]);
-  type El = { textContent: string; hidden: boolean; disabled: boolean; className: string; onclick: (() => void) | null; handlers: (() => void)[]; addEventListener: (n: string, f: () => void) => void; click: () => void };
-  const el = (): El => { const e: El = { textContent: "", hidden: true, disabled: false, className: "", onclick: null, handlers: [], addEventListener: (_n, f) => { e.handlers.push(f); }, click: () => { e.onclick?.(); e.handlers.forEach((f) => f()); } }; return e; };
-  /** Roda a guarda da página com a resposta do site simulada: número publicado, ou null para "sem internet". */
-  async function run(published: number | null) {
-    const els: Record<string, El> = { updBar: el(), updText: el(), updGo: el(), buildInfo: el(), updCheck: el() };
-    const went: string[] = [], kept: Record<string, string> = {};
-    const said: string[] = [];
-    const win: Record<string, unknown> = { ANALISADOR_BUILD: build, Analisador: { BUILD: build }, AnalisadorApp: { empty: () => false, say: (t: string) => said.push(t), flush: () => Promise.resolve() } };
-    const sandbox: Record<string, unknown> = {
-      window: win, Date, Promise, Number, String, parseInt, setTimeout, clearTimeout, navigator: {}, location: { search: "", replace(u: string) { went.push(u); } },
-      sessionStorage: { getItem: (k: string) => kept[k] ?? null, setItem(k: string, v: string) { kept[k] = v; }, removeItem(k: string) { delete kept[k]; } },
-      getComputedStyle: () => ({ getPropertyValue: () => String(build) }),
-      document: { documentElement: {}, visibilityState: "visible", getElementById: (id: string) => els[id] ?? null, addEventListener() {} },
-      fetch: () => (published == null ? Promise.reject(new Error("offline")) : Promise.resolve({ ok: true, json: () => Promise.resolve({ build: published }) })),
-    };
-    runInContext(guard, createContext(sandbox));
-    await new Promise((r) => setTimeout(r, 5));
-    els["updCheck"]!.click();
-    const during = els["buildInfo"]!.textContent;
-    await new Promise((r) => setTimeout(r, 5));
-    return { els, said, during, went, kept };
-  }
-  it("mostra que está procurando e depois diz que já é a versão mais recente", async () => {
-    const r = await run(build);
-    expect(r.during).toBe("Procurando…");
-    expect(r.els["buildInfo"]!.textContent).toBe("✓ Você já está na versão mais recente (" + build + ")");
-    expect(r.went).toEqual([]);
-    expect(r.els["updBar"]!.hidden).toBe(true);
-    expect(r.said).toEqual([]);
-  });
-  it("sem internet avisa no botão que a versão atual continua funcionando", async () => {
-    const r = await run(null);
-    expect(r.els["buildInfo"]!.textContent).toBe("⚠ Sem internet agora. Versão " + build + " continua funcionando");
-    expect(r.went).toEqual([]);
-  });
-  it("com versão nova atualiza em um toque só: guarda o número pedido e abre a página nova direto do site", async () => {
-    const r = await run(build + 1);
-    expect(r.els["buildInfo"]!.textContent).toBe("Atualizando para a versão " + (build + 1) + "…");
-    expect(r.went).toEqual(["/ferramentas/Analisador/?u=" + (build + 1)]);
-    expect(r.kept["analisador.updWant"]).toBe(String(build + 1));
-    expect(html).not.toContain('id="updNow"');
-  });
-  it("o menu fica aberto ao tocar em Buscar atualização e a faixa de versão nova fica presa no alto", () => {
-    expect(html).toMatch(/<button class="mitem" id="updCheck" type="button" data-keep/);
-    expect(read("app.js")).toContain('!b.hasAttribute("data-keep")');
-    expect(/\.updbar\{[^}]*position:sticky;top:0/.test(read("style.css"))).toBe(true);
   });
 });

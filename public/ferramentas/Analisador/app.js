@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 61;
+  window.ANALISADOR_BUILD = 62;
   var A = window.Analisador, S = window.S21;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });
@@ -1599,12 +1599,12 @@
     $("saveState").classList.toggle("bad", st === "failed");
     $("saveWarn").hidden = st !== "failed";
   }
-  /** Grava já o que estiver pendente (usado antes de recarregar para atualizar). Nunca apaga nada. */
+  /** Grava já o que estiver pendente (usado antes de recarregar para atualizar). Nunca apaga nada. Devolve false se não conseguiu guardar. */
   function flushSave() {
-    if (!saveT) return Promise.resolve();
+    if (!saveT) return Promise.resolve(saveSt !== "failed");
     clearTimeout(saveT); saveT = null;
     var d = JSON.parse(JSON.stringify(stamped()));
-    return store.put(d).then(function () { setSave("saved"); }, function () { try { localStorage.setItem(LS_KEY, JSON.stringify(d)); setSave("saved"); } catch (e) { setSave("failed"); } });
+    return store.put(d).then(function () { setSave("saved"); return true; }, function () { try { localStorage.setItem(LS_KEY, JSON.stringify(d)); setSave("saved"); return true; } catch (e) { setSave("failed"); return false; } });
   }
   window.AnalisadorApp = { empty: function () { return noData(); }, flush: flushSave, say: function (t) { say(t); } };
   function scheduleSave() {
