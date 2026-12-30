@@ -32,6 +32,10 @@ Como o JW Hub mostra um filtro por vez (e a Petição A-2 só aparece quando o f
   - **Ao mudar o período:** a quantidade e a lista se atualizam automaticamente.
   - **Na Pauta (.visitasc):** o cartão **Novos no período** e a legenda no Geral acompanham automaticamente o resumo exportado.
   - **Segurança dos dados:** nenhum cartão S-21 é criado e nenhum relatório ou hora muda. Se algum pioneiro da lista não tiver cartão S-21 na análise, ele aparece identificado como `Sem cartão S-21`.
+- **Arrastar e soltar direto na tela "Bem-vindo ao Analisador":**
+  - Passa a reconhecer o **arquivo de Back-up do Analisador** (`.json`) ao arrastar e soltar em qualquer tela, incluindo a tela inicial (com a mesma proteção de cópia de recuperação quando já houver análise aberta).
+  - Passa a aceitar o **arquivo da extensão JW Hub** (avulso ou pacote) **junto** com os demais arquivos no mesmo arraste (cartões S-21, pastas, Excel, Hourglass/Circuit Manager ou Back-up do Analisador): primeiro importa os cartões ou abre o backup e, em seguida, abre automaticamente a conferência **Listas do JW Hub** sem descartar nenhum arquivo.
+  - A tela **Bem-vindo ao Analisador** ganha aviso discreto de que aceita arrastar arquivos e destaque visual enquanto você arrasta por cima dela.
 
 ## Prévia visual
 
@@ -108,7 +112,8 @@ Como o JW Hub mostra um filtro por vez (e a Petição A-2 só aparece quando o f
   - `popup.html`, `popup.css`, `popup.js`: seletor segmentado **Analisador | Visita SC** separando as opções de cada destino; bloco recolhível/expansível **Pacote do Analisador** com status das 4 listas, ações de adicionar/substituir, baixar pacote único e limpar; reempacota `public/extensoes/visita-sc-jwhub.zip`.
 - **Analisador (`public/ferramentas/Analisador/`):**
   - `jwhub-list.js`: reconhece tanto lista individual (`visita-sc-jwhub-list` v1/v2) quanto pacote (`visita-sc-jwhub-bundle` v1), preservando `pioneerStart` opcional em cada pessoa de `rp` e desdobrando o pacote na mesma tela **Listas do JW Hub**.
-  - `import.js`: passa listas individuais ou todas as listas do pacote direto para `host.jwhubStage(...)`.
+  - `import.js`: passa listas individuais ou todas as listas do pacote direto para `host.jwhubStage(...)`; reconhece arquivos de backup (`app: "visitasc-analisador"`) no arrastar e soltar; quando arquivos da extensão vêm junto com S-21/pastas/dados ou backup, enfileira a conferência do JW Hub para abrir logo após a importação/abertura do backup sem descartar o restante do lote; destaca `#welcome` durante `dragover`/`dragleave`.
+  - `index.html` e `style.css`: dica discreta de arrastar e soltar na tela `#welcome` e estilo `.welcome.drag`.
   - `analyzer.js`: `jwhubClean` preserva `pioneerStart` (`YYYY-MM-DD`) na lista `rp`; nova função pura `newRpInPeriod(cards, jwhub, opts)` retorna contagem e lista de pioneiros cuja data de início cai entre `opts.from + "-01"` e `opts.to + "-31"`, ligando aos cartões existentes via `a2Link` (sem criar cartões).
   - `app.js`: exibe o cartão `newRp` ("Novos no período") em `summaryModel("rp")` quando há lista `rp` do JW Hub com datas, acrescenta a contagem à legenda de `rpAll` no Geral e garante o clique abrindo a lista com links para o S-21; `pauta-export.js` herda automaticamente via `summaryEntries`.
   - Atualiza `BUILD` de `59` para `60` em `index.html`, `sw.js`, `analyzer.js` e `app.js`, mantendo alinhamento de cache offline.
