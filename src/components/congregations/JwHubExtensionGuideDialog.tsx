@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Check, Copy, Download, Loader2, Puzzle, RefreshCw } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, Loader2, Puzzle, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { saveBlob } from "@/lib/share";
+// O número vem do próprio manifesto da extensão: nome do arquivo, selo e guia nunca se desencontram.
+import { version as EXTENSION_VERSION } from "../../../extension/visita-sc-jwhub/manifest.json";
 import { DeveloperModeIllustration, ExtractIllustration, LoadUnpackedIllustration } from "./jwhub-guide/Illustrations";
 
-const ZIP_URL = "/extensoes/visita-sc-jwhub.zip";
-const ZIP_NAME = "visita-sc-jwhub.zip";
+const ZIP_URL = `/extensoes/visita-sc-jwhub.zip?v=${EXTENSION_VERSION}`;
+const ZIP_NAME = `VisitaSC_JwHub-v${EXTENSION_VERSION}.zip`;
 type LoadState = "loading" | "ready" | "error";
 type Browser = "chrome" | "edge";
 
@@ -47,13 +49,14 @@ export function JwHubExtensionGuideDialog({ onClose }: { onClose: () => void }) 
   const [saveError, setSaveError] = useState(false);
   const [copied, setCopied] = useState<Browser | null>(null);
   const [copyFailed, setCopyFailed] = useState(false);
+  const [updateOpen, setUpdateOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoadState("loading");
     setZip(null);
     setSaveError(false);
     try {
-      const response = await fetch(ZIP_URL);
+      const response = await fetch(ZIP_URL, { cache: "no-cache" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
       if (!blob.size) throw new Error("empty file");
@@ -98,7 +101,7 @@ export function JwHubExtensionGuideDialog({ onClose }: { onClose: () => void }) 
     ? t("guestAccess.list.extensionGuide.saving")
     : loadState === "loading"
       ? t("guestAccess.list.extensionGuide.preparing")
-      : t("guestAccess.list.extensionGuide.download");
+      : t("guestAccess.list.extensionGuide.download", { file: ZIP_NAME });
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -106,12 +109,15 @@ export function JwHubExtensionGuideDialog({ onClose }: { onClose: () => void }) 
         <DialogHeader className="space-y-2 text-left">
           <DialogTitle className="pr-8 text-xl">{t("guestAccess.list.extensionGuide.title")}</DialogTitle>
           <DialogDescription>{t("guestAccess.list.extensionGuide.subtitle")}</DialogDescription>
+          <p className="w-fit rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            {t("guestAccess.list.extensionGuide.currentVersion", { version: EXTENSION_VERSION })}
+          </p>
         </DialogHeader>
 
         <div className="mt-5 space-y-6">
           <Step number={1} title={t("guestAccess.list.extensionGuide.step1Title")}>
             <p className="text-sm text-muted-foreground">{t("guestAccess.list.extensionGuide.step1Text")}</p>
-            <Button type="button" className="h-11 w-full rounded-full" disabled={loadState !== "ready" || saving} onClick={download}>
+            <Button type="button" className="h-auto min-h-11 w-full whitespace-normal break-all rounded-full py-2" disabled={loadState !== "ready" || saving} onClick={download}>
               {saving || loadState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
               {downloadLabel}
             </Button>
@@ -125,6 +131,30 @@ export function JwHubExtensionGuideDialog({ onClose }: { onClose: () => void }) 
             )}
             {saveError && <p role="alert" className="text-sm text-destructive">{t("guestAccess.list.extensionGuide.saveError")}</p>}
           </Step>
+
+          <section className="rounded-xl border bg-muted/30">
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold"
+              aria-expanded={updateOpen}
+              aria-controls="jwhub-extension-update"
+              onClick={() => setUpdateOpen((open) => !open)}
+            >
+              <RefreshCw className="h-4 w-4 shrink-0 text-primary" />
+              <span className="min-w-0 flex-1">{t("guestAccess.list.extensionGuide.updateTitle")}</span>
+              <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${updateOpen ? "rotate-180" : ""}`} />
+            </button>
+            <div id="jwhub-extension-update" hidden={!updateOpen} className="px-4 pb-4">
+              <ol className="ml-4 list-decimal space-y-2 text-sm text-muted-foreground">
+                <li>{t("guestAccess.list.extensionGuide.update1")}</li>
+                <li>{t("guestAccess.list.extensionGuide.update2")}</li>
+                <li>{t("guestAccess.list.extensionGuide.update3")}</li>
+                <li>{t("guestAccess.list.extensionGuide.update4")}</li>
+                <li>{t("guestAccess.list.extensionGuide.update5", { version: EXTENSION_VERSION })}</li>
+              </ol>
+              <p className="mt-3 text-xs text-muted-foreground">{t("guestAccess.list.extensionGuide.updateNote")}</p>
+            </div>
+          </section>
 
           <Step number={2} title={t("guestAccess.list.extensionGuide.step2Title")}>
             <p className="text-sm text-muted-foreground">{t("guestAccess.list.extensionGuide.step2Text")}</p>

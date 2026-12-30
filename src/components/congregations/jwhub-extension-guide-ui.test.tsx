@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import i18n from "@/i18n";
@@ -11,6 +12,7 @@ vi.mock("@/lib/share", () => ({ saveBlob: vi.fn(async () => "downloaded") }));
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const saveMock = vi.mocked(saveBlob);
+const { version } = JSON.parse(readFileSync("extension/visita-sc-jwhub/manifest.json", "utf8")) as { version: string };
 let host: HTMLDivElement;
 let root: Root;
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -19,7 +21,7 @@ const okResponse = () => ({ ok: true, status: 200, blob: async () => new Blob(["
 const button = (text: string) => Array.from(document.querySelectorAll("button")).find((item) => item.textContent?.includes(text));
 const ready = async () => {
   await act(async () => {
-    await vi.waitFor(() => expect(button("Baixar extensão")?.disabled).toBe(false));
+    await vi.waitFor(() => expect(button("Baixar VisitaSC_JwHub")?.disabled).toBe(false));
   });
 };
 
@@ -47,10 +49,21 @@ describe("guia da extensão JW Hub", () => {
   it("prepara o ZIP e salva o arquivo pelo toque", async () => {
     await act(async () => root.render(<JwHubExtensionGuideDialog onClose={vi.fn()} />));
     await ready();
-    expect(fetchMock).toHaveBeenCalledWith("/extensoes/visita-sc-jwhub.zip");
-    await act(async () => button("Baixar extensão")!.click());
+    expect(fetchMock).toHaveBeenCalledWith(`/extensoes/visita-sc-jwhub.zip?v=${version}`, { cache: "no-cache" });
+    await act(async () => button("Baixar VisitaSC_JwHub")!.click());
     expect(saveMock).toHaveBeenCalledTimes(1);
-    expect(saveMock.mock.calls[0]?.[1]).toMatchObject({ filename: "visita-sc-jwhub.zip", mimeType: "application/zip" });
+    expect(saveMock.mock.calls[0]?.[1]).toMatchObject({ filename: `VisitaSC_JwHub-v${version}.zip`, mimeType: "application/zip" });
+  });
+
+  it("mostra a versão atual e abre os passos de atualização", async () => {
+    await act(async () => root.render(<JwHubExtensionGuideDialog onClose={vi.fn()} />));
+    await ready();
+    expect(document.body.textContent).toContain(`Versão atual: ${version}`);
+    const steps = document.getElementById("jwhub-extension-update")!;
+    expect(steps.hidden).toBe(true);
+    await act(async () => button("Como atualizar")!.click());
+    expect(steps.hidden).toBe(false);
+    expect(steps.textContent).toContain(`mostra a versão ${version}`);
   });
 
   it("mostra nova tentativa quando o ZIP não pode ser preparado", async () => {
@@ -59,7 +72,7 @@ describe("guia da extensão JW Hub", () => {
     await act(async () => {
       await vi.waitFor(() => expect(button("Tentar novamente")).toBeTruthy());
     });
-    expect(button("Baixar extensão")?.disabled).toBe(true);
+    expect(button("Baixar VisitaSC_JwHub")?.disabled).toBe(true);
     await act(async () => button("Tentar novamente")!.click());
     await ready();
     expect(fetchMock).toHaveBeenCalledTimes(2);

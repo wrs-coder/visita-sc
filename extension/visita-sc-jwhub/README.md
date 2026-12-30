@@ -6,10 +6,17 @@ Extensão manual para Chrome e Edge, separada do Visita SC e do Android.
 
 No Visita SC, em **Congregações → Lista de anciãos**, toque em **Extensão JW Hub · baixar e instalar** para abrir o guia ilustrado e baixar o ZIP. Se preferir, siga manualmente:
 
-1. Descompacte o arquivo `visita-sc-jwhub.zip` em uma pasta.
+1. Descompacte o arquivo `VisitaSC_JwHub-v….zip` (o número é a versão) em uma pasta.
 2. Abra `chrome://extensions` no Chrome ou `edge://extensions` no Edge.
 3. Ative o **Modo do desenvolvedor**.
 4. Toque em **Carregar sem compactação** e escolha a pasta descompactada.
+
+## Atualizar
+
+1. Baixe o novo ZIP pelo guia e descompacte em uma pasta nova.
+2. Na tela de extensões, remova a versão antiga.
+3. Toque em **Carregar sem compactação** e escolha a pasta nova.
+4. Confira se o cartão mostra o novo número de versão.
 
 ## Usar
 
