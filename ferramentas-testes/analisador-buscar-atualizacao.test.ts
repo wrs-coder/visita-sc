@@ -110,6 +110,7 @@ describe("Analisador — aviso de nova versão", () => {
   it("o menu fica aberto ao tocar em Buscar atualização e a faixa fica presa no alto", () => {
     expect(html).toMatch(/<button class="mitem" id="updCheck" type="button" data-keep/);
     expect(read("app.js")).toContain('!b.hasAttribute("data-keep")');
+    expect(html.indexOf('id="updBar"')).toBeLessThan(html.indexOf("<header"));
     expect(/\.updbar\{[^}]*position:sticky;top:0/.test(read("style.css"))).toBe(true);
   });
 });

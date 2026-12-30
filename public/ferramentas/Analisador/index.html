@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/ferramentas/S21_Export/document-review.css?v=7">
 </head>
 <body>
+<div class="updbar" id="updBar" role="status" hidden><span id="updText"></span><button type="button" id="updGo">Atualizar</button></div>
 <header class="top topbar" id="topBar">
   <div class="tophead">
     <div class="topmini"><b id="topMini">Analisador de congregações</b></div>
@@ -45,7 +46,6 @@
   </div>
     <input id="groupScroll" class="groupscroll" type="range" min="0" max="1000" value="0" aria-label="Deslocar lista de grupos">
 </header>
-<div class="updbar" id="updBar" role="status" hidden><span id="updText"></span><button type="button" id="updGo">Atualizar</button></div>
 <button id="installBtn" class="installbtn" type="button" hidden>📲 Instalar Analisador no computador</button>
 <main>
   <p class="msg" id="msg" role="status" hidden></p>
