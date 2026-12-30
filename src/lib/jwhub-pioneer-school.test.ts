@@ -26,7 +26,7 @@ describe("Escola de Pioneiros — requisitos aprovados", () => {
     expect(evaluate().status).toBe("eligible");
     expect(evaluate({ lastSchool: "27/08/2022" }).status).toBe("excluded");
     expect(evaluate({ lastSchool: "" }).status).toBe("eligible");
-    for (const noneText of ["Nenhum", "nenhuma", "None", "Ninguno", "-", "—", "N/A"]) {
+    for (const noneText of ["Nenhum", "nenhuma", "Nenhum(a)", "Nenhum (a)", "Nenhum/a", "Nenhum(a).", "Ninguno(a)", "None", "Ninguno", "-", "—", "N/A"]) {
       expect(evaluate({ lastSchool: noneText }).status).toBe("eligible");
     }
   });
@@ -72,6 +72,17 @@ describe("Escola de Pioneiros — leitura e Excel verdadeiro", () => {
     expect(result.schoolPeople?.[0]).toEqual(person());
     const file = JSON.stringify(api.reader.buildExport(result, { kind: "rp", target: "analisador", createdAt: "2026-12-30T10:00:00Z" }));
     expect(file).not.toMatch(/example.com|90000|pioneerStart|age|lastSchool/);
+  });
+  it("“Nenhum(a)” do JW Hub vai do cartão para Aptos como Nunca cursou, sem virar contato", () => {
+    const card = (name: string, start: string) => `<article class="card"><div class="person-name"><ptrn-transliteration><span class="transliteration__vernacular">${name}</span></ptrn-transliteration></div><dl class="data">${[
+      ["Idade", "25,1"], ["Data inicial de pioneiro mais recente (anos)", start], ["Data da Escola do Serviço de Pioneiro mais recente (anos)", "Nenhum(a)"], ["E-mail", "Nenhum(a)"], ["Celular", "Nenhum(a)"], ["Congregação", "Vila Nova (12345)"], ["Modalidades", "Pioneiro regular"],
+    ].map(([label, value]) => `<div class="data__pair"><dt>${label}</dt><dd><span>${value}</span></dd></div>`).join("")}</dl></article>`;
+    document.body.innerHTML = `<p class="text-small">Mostrando: 2 de 2</p>${card("Silva, Ana", "1 de março de 2022 (4,8)")}${card("Lima, Bia", "Nenhum(a)")}`;
+    const data = api.school.buildSchoolData(api.reader.readDocument(document, { includeSchool: true }), { schoolDate: "2027-08-26", createdAt: "2026-12-30T10:00:00Z" });
+    const wb = api.xlsx.read(new Uint8Array(api.school.writeXlsx(api.school.buildWorkbook(data))), { type: "array" });
+    const rows = (name: string) => api.xlsx.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "" });
+    expect(rows("Aptos").slice(1)).toEqual([["Ana Silva", "Vila Nova", "01/03/2022", "Nunca cursou", "", "", expect.anything(), "12345"]]);
+    expect(rows("Conferir").slice(1)).toEqual([["Bia Lima", "Vila Nova", expect.anything(), "", "", "", "Nunca cursou", "Início como pioneiro regular não informado: confirme o tempo de serviço."]]);
   });
   it("três abas ordenadas, telefones como texto e excluídos sem identidade nem contatos no ZIP", async () => {
     const data = api.school.buildSchoolData({ canExport: true, schoolPeople: [person({ fullName: "Zélia Costa", lastSchool: "Nenhum" }), person({ fullName: "Ana Alves", congregation: "Centro", number: "11111" }), person({ fullName: "Carlos Lima", age: 16 }), person({ fullName: "EXCLUIDO SECRETO", lastSchool: "26/08/2023", phone: "CONTATO EXCLUIDO", email: "excluido@example.com", congregation: "Congregação Excluída" })] }, { schoolDate: "2027-08-26", createdAt: "2026-12-30T10:00:00Z" });
@@ -124,7 +135,7 @@ describe("Escola de Pioneiros — pacote entregue", () => {
       expect(await zip.file(file)?.async("string")).toBe(readFileSync(base + file, "utf8"));
     }
     const manifest = JSON.parse(readFileSync(base + "manifest.json", "utf8")) as { version: string; permissions: string[] };
-    expect(manifest.version).toBe("1.4.0");
+    expect(manifest.version).toBe("1.4.1");
     expect(manifest.permissions).toEqual(["activeTab", "scripting"]);
     expect(readFileSync(base + "popup.html", "utf8")).not.toMatch(/<script[^>]+src=["']https?:/);
   });

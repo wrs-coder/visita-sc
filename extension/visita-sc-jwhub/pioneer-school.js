@@ -14,10 +14,12 @@
   const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
   const fold = (value) => clean(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const pad = (value) => String(value).padStart(2, "0");
-  const NONE_LAST_SCHOOL = /^(?:nenhum|nenhuma|none|ninguno|ninguna|n\/a|na|nunca|nunca cursou|never|[-–—]+)$/;
-  const isNoLastSchool = (raw) => {
-    const text = fold(raw);
-    return !text || NONE_LAST_SCHOOL.test(text);
+  // O JW Hub escreve "Nenhum(a)" quando o campo não tem valor.
+  const NO_VALUE = /^(?:(?:nenhum|nenhuma|ninguno|ninguna)(?:\s*(?:\([ao]s?\)|\/[ao]s?))?|none|n\/a|na|nunca|nunca cursou|never|[-–—]+)$/;
+  /** Texto do campo, ou vazio quando o JW Hub informa que não há valor. */
+  const fieldText = (raw) => {
+    const text = clean(raw);
+    return NO_VALUE.test(fold(text).replace(/\s*\.+$/, "")) ? "" : text;
   };
 
   function validDate(year, month, day) {
@@ -96,7 +98,7 @@
       checks.push("Está perto de 18 anos: confirme a data de nascimento, pois a idade do JW Hub é aproximada.");
     }
 
-    const startText = clean(person.pioneerStart);
+    const startText = fieldText(person.pioneerStart);
     const start = parseDate(startText);
     if (!startText) {
       checks.push("Início como pioneiro regular não informado: confirme o tempo de serviço.");
@@ -110,12 +112,11 @@
       }
     }
 
-    const lastSchoolText = clean(person.lastSchool);
-    const noLastSchool = isNoLastSchool(lastSchoolText);
-    const lastSchool = noLastSchool ? null : parseDate(lastSchoolText);
+    const lastSchoolText = fieldText(person.lastSchool);
+    const lastSchool = parseDate(lastSchoolText);
     if (person.lastSchoolKnown === false) {
       checks.push("Campo da última Escola de Pioneiros não encontrado: confirme se nunca cursou.");
-    } else if (!noLastSchool && !lastSchool) {
+    } else if (lastSchoolText && !lastSchool) {
       checks.push("Data da última Escola de Pioneiros não reconhecida: confira no JW Hub.");
     } else if (lastSchool && compare(addYears(lastSchool, 5), schoolDate) > 0) {
       exclusions.push("Não completará 5 anos desde a última Escola de Pioneiros na data informada.");
@@ -179,21 +180,21 @@
   const congKey = (item) => `${item.congregation}|${item.number ?? ""}`;
   const formatLastSchool = (person) => (
     person.lastSchoolKnown === false ? "Não informado"
-      : isNoLastSchool(person.lastSchool) ? "Nunca cursou"
+      : !fieldText(person.lastSchool) ? "Nunca cursou"
         : displayDate(person.lastSchool)
   );
 
   function eligibleRow(person) {
     return [
-      person.fullName, person.congregation, displayDate(person.pioneerStart), formatLastSchool(person),
-      clean(person.phone), clean(person.email), person.projectedAge ?? "", person.number ?? "",
+      person.fullName, person.congregation, displayDate(fieldText(person.pioneerStart)), formatLastSchool(person),
+      fieldText(person.phone), fieldText(person.email), person.projectedAge ?? "", person.number ?? "",
     ];
   }
 
   function checkRow(person) {
     return [
-      person.fullName, person.congregation, person.projectedAge ?? "", displayDate(person.pioneerStart),
-      clean(person.phone), clean(person.email), formatLastSchool(person), person.reason,
+      person.fullName, person.congregation, person.projectedAge ?? "", displayDate(fieldText(person.pioneerStart)),
+      fieldText(person.phone), fieldText(person.email), formatLastSchool(person), person.reason,
     ];
   }
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Visita SC · Listas do JW Hub",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Lê a lista de pessoas já carregada no JW Hub e gera um arquivo para conferir no Visita SC ou no Analisador.",
   "permissions": ["activeTab", "scripting"],
   "action": {
