@@ -2,14 +2,21 @@
 
 ## O que muda
 
-### 1. Extensão JW Hub (versão 1.5.0) — 1 arquivo só para o Analisador
+### 1. Extensão JW Hub (versão 1.5.0) — visual reorganizado e pacote único
+Para deixar a janela mais limpa e sem opções misturadas, a extensão passa a ter **duas abas no topo** (estilo iOS / One UI) separando cada destino:
+
+- **Aba Analisador:** mostra somente o que serve ao Analisador (**Anciãos**, **Servos ministeriais**, **Pioneiros regulares** e **Petição A-2**), junto com o bloco recolhível **Pacote do Analisador**.
+- **Aba Visita SC:** mostra somente o que serve ao Visita SC (**Lista de anciãos** para acesso por código e **Escola de Pioneiros** em Excel — já preparada para receber o futuro arquivo de convites).
+
+#### Pacote único do Analisador (recolhível e expansível)
 Como o JW Hub mostra um filtro por vez (e a Petição A-2 só aparece quando o filtro A-2 está ligado), a extensão passa a montar um **Pacote do Analisador** temporário enquanto você troca os filtros:
 
+- O bloco **Pacote do Analisador** tem opção de **recolher e expandir** com um toque, mostrando no cabeçalho quantas listas já estão no pacote (ex.: `3 de 4`).
 - Você filtra **Anciãos** no JW Hub, abre a extensão e toca em **Adicionar ao pacote**.
 - Repete para **Servos ministeriais**, **Pioneiros regulares** e **Petição A-2** (pode montar com 2, 3 ou as 4 listas).
 - No final, toca uma única vez em **Baixar pacote para o Analisador** e recebe **1 único arquivo** (`analisador-jwhub-pacote.json`).
 - O pacote fica só na memória do navegador durante o uso: apaga sozinho ao fechar o navegador ou ao tocar em **Limpar pacote**.
-- Os botões antigos (**Arquivo para o Visita SC**, arquivo individual do Analisador e **Excel da Escola de Pioneiros**) continuam funcionando normalmente.
+- O arquivo individual do Analisador, o arquivo de anciãos do Visita SC e o Excel da Escola de Pioneiros continuam funcionando normalmente.
 - O arquivo baixado no site passa a vir como `VisitaSC_JwHub-v1.5.0.zip` (continuando fora do aplicativo Android).
 
 ### 2. Data de "Início como pioneiro regular" na lista de pioneiros
@@ -28,33 +35,48 @@ Como o JW Hub mostra um filtro por vez (e a Petição A-2 só aparece quando o f
 
 ## Prévia visual
 
-### Janela da extensão JW Hub
+### Janela da extensão JW Hub — aba Analisador
 ```text
-+--------------------------------------+
+========================================
 | SC  Visita SC · Listas do JW Hub     |
---------------------------------------+
+========================================
 | Lista completa                       |
 | Carregados: 48 de 48                 |
 | 48 pessoa(s) · 12 congregação(ões)   |
 | Filtros ativos (1): Pioneiro regular |
---------------------------------------+
+----------------------------------------+
+| [ *Analisador* ]   [  Visita SC  ]   |
+----------------------------------------+
 | Esta lista é de:                     |
 | ( ) Anciãos                          |
 | ( ) Servos ministeriais              |
 | (•) Pioneiros regulares              |
 | ( ) Petição A-2                      |
-| ( ) Escola de Pioneiros              |
---------------------------------------+
-| PACOTE DO ANALISADOR (3 de 4)        |
-| ✓ Anciãos (60)   ✓ Servos (45)       |
-| ✓ Pioneiros (48) ○ Petição A-2       |
-| [ + Adicionar esta lista ao pacote ] |
-| [ Baixar pacote (3 listas) .json   ] |
-| [ Limpar pacote ]                    |
---------------------------------------+
-| [ Arquivo avulso para o Analisador ] |
+----------------------------------------+
+| v Pacote do Analisador (3 de 4)      |  <-- toque para recolher/expandir
+|   ✓ Anciãos (60)   ✓ Servos (45)     |
+|   ✓ Pioneiros (48) ○ Petição A-2     |
+|   [ + Adicionar esta lista ]         |
+|   [ Baixar pacote (3 listas) .json ] |
+|   [ Limpar pacote ]                  |
+----------------------------------------+
+| [ Baixar só esta lista (.json) ]     |
 | [ Conferir novamente ]               |
---------------------------------------+
+========================================
+```
+
+### Janela da extensão JW Hub — aba Visita SC
+```text
+========================================
+| [  Analisador  ]   [ *Visita SC* ]   |
+----------------------------------------+
+| O que deseja gerar:                  |
+| (•) Lista de anciãos (acesso)        |
+| ( ) Escola de Pioneiros (Excel)      |
+----------------------------------------+
+| [ Arquivo para o Visita SC (.json) ] |
+| [ Conferir novamente ]               |
+========================================
 ```
 
 ### Analisador — Resumo de Pioneiros regulares (celular)
@@ -83,7 +105,7 @@ Como o JW Hub mostra um filtro por vez (e a Petição A-2 só aparece quando o f
 - **Extensão (`extension/visita-sc-jwhub/`):**
   - `manifest.json`: sobe para `1.5.0` e inclui permissão `"storage"` para usar `chrome.storage.session` (memória temporária da sessão do navegador, sem gravar em disco).
   - `reader-core.js`: extrai e normaliza `pioneerStart` (`AAAA-MM-DD`, aceitando dd/mm/aaaa, ISO e meses por extenso em pt/en/es; ignora "Nenhum(a)") quando a lista é `rp` (sem incluir telefone, e-mail ou idade); adiciona `BUNDLE_FORMAT = "visita-sc-jwhub-bundle"` (`version: 1`) e `buildBundle(items, createdAt)` reunindo até 4 listas (`elder`, `ms`, `rp`, `a2`).
-  - `popup.html`, `popup.css`, `popup.js`: bloco **Pacote do Analisador** com status das 4 listas, ações de adicionar/substituir, baixar pacote único e limpar; reempacota `public/extensoes/visita-sc-jwhub.zip`.
+  - `popup.html`, `popup.css`, `popup.js`: seletor segmentado **Analisador | Visita SC** separando as opções de cada destino; bloco recolhível/expansível **Pacote do Analisador** com status das 4 listas, ações de adicionar/substituir, baixar pacote único e limpar; reempacota `public/extensoes/visita-sc-jwhub.zip`.
 - **Analisador (`public/ferramentas/Analisador/`):**
   - `jwhub-list.js`: reconhece tanto lista individual (`visita-sc-jwhub-list` v1/v2) quanto pacote (`visita-sc-jwhub-bundle` v1), preservando `pioneerStart` opcional em cada pessoa de `rp` e desdobrando o pacote na mesma tela **Listas do JW Hub**.
   - `import.js`: passa listas individuais ou todas as listas do pacote direto para `host.jwhubStage(...)`.
