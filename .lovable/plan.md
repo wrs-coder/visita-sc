@@ -18,17 +18,25 @@ Sua reclamação procede. Comparei os seus toques no botão, registrados pelo si
 - se já procurou nos últimos 10 minutos, não procura de novo;
 - com a tela aberta e parada, nunca procura.
 
-No teste, publiquei uma versão simulada, voltei para a aba e o Analisador não fez nenhuma consulta ao site.
+No teste, simulei uma publicação, voltei para a aba e o Analisador não fez nenhuma consulta ao site.
 
 **O que já funciona:** com o site respondendo 61, uma tela na versão 60 atualizou corretamente com um toque. A troca funciona; o que falha é descobrir a versão nova.
 
+## Por que o Ctrl+F5 funciona e o botão não
+
+- **Ctrl+F5:** não pergunta nada. Baixa a página de novo direto do site.
+- **Botão hoje:** primeiro pergunta "qual é o número da versão?". Só baixa a página se o número for maior. Se a resposta vier atrasada, ele desiste sem baixar nada.
+
+O botão consegue fazer praticamente o mesmo que o Ctrl+F5, e essa passa a ser a regra.
+
 ## O que muda
 
-### 1. O botão procura em dois lugares
-- Consulta o número da versão e também a própria página publicada, e vale o maior número. Se um responder atrasado, o outro corrige.
-- Se os dois ainda mostrarem a mesma versão, continua procurando sozinho por até 3 minutos, sem travar a tela.
-- Ao achar a versão nova depois do seu toque, guarda a análise e atualiza. Se houver uma janela aberta ou um campo em uso, mostra a faixa com **Atualizar**, para não interromper você.
-- A mensagem deixa de afirmar o que não sabe: mostra o que o site respondeu e a hora.
+### 1. O botão passa a agir como o Ctrl+F5
+- A cada toque, baixa a página direto do site, **sem depender do número da versão**.
+- Antes de trocar, guarda a análise e confirma que o site respondeu. Se não conseguir guardar, ou se estiver sem internet, não troca nada e avisa.
+- Depois apaga só a cópia antiga do programa e abre a página nova. As análises nunca são apagadas.
+- Ao voltar, mostra a versão que veio do site: "✓ Atualizado · Versão 63", ou "✓ Baixado do site agora · Versão 62" quando não havia outra.
+- Se a versão for a mesma, continua procurando sozinho por até 3 minutos, para o caso de você ter acabado de publicar. Se achar outra nesse tempo, mostra a faixa **Atualizar**.
 
 ### 2. O aviso aparece sozinho
 - Procura a cada 5 minutos com a tela aberta e visível.
@@ -36,9 +44,9 @@ No teste, publiquei uma versão simulada, voltei para a aba e o Analisador não 
 - Com análise aberta, só mostra a faixa e nunca recarrega sozinho. Com a tela vazia, continua atualizando sozinho, como hoje.
 - Sem internet ou com sinal fraco, tudo continua funcionando com a cópia guardada.
 
-### 3. Se a troca não acontecer
-- Se o site ainda entregar a página antiga, a análise continua guardada e o Analisador volta a procurar, em vez de só pedir Ctrl+F5.
-- No máximo 2 tentativas automáticas por versão, para nunca ficar recarregando sem parar.
+### 3. Proteção contra repetição
+- O botão recarrega uma vez por toque.
+- A atualização automática da tela vazia tenta no máximo 2 vezes por versão, para nunca ficar recarregando sem parar.
 
 ## Prévia no celular
 
@@ -48,23 +56,35 @@ Logo após tocar:
 │ Ferramentas                  │
 │ ┌──────────────────────────┐ │
 │ │ ⬇ Buscar atualização     │ │
-│ │ Procurando…              │ │
+│ │ Baixando do site…        │ │
 │ └──────────────────────────┘ │
 └──────────────────────────────┘
 ```
 
-O site ainda responde a mesma versão:
+Voltou com versão nova:
 ```text
-│ ⬇ Buscar atualização         │
-│ Versão 62 · conferido 18:13  │
-│ Procurando por mais 3 min…   │
+┌──────────────────────────────┐
+│ ✓ Atualizado · Versão 63     │
+├──────────────────────────────┤
+│ Central · Jun a Nov 2026     │
+└──────────────────────────────┘
 ```
 
-Terminou de procurar, sem novidade:
+Voltou com a mesma versão:
+```text
+┌──────────────────────────────┐
+│ ✓ Baixado do site agora ·    │
+│   Versão 62                  │
+├──────────────────────────────┤
+│ Central · Jun a Nov 2026     │
+└──────────────────────────────┘
+```
+
+Sem internet:
 ```text
 │ ⬇ Buscar atualização         │
-│ ✓ Versão 62 é a mais recente │
-│ no site · conferido 18:16    │
+│ ⚠ Sem internet agora. Nada   │
+│   foi alterado               │
 ```
 
 Aviso automático, com análise aberta:
@@ -83,20 +103,21 @@ Aviso automático, com análise aberta:
 - O Conversor S-21, o aplicativo Visita SC e o Android.
 
 ## Como vou conferir
-1. Número atrasado e página nova: o botão acha a versão nova.
-2. Os dois atrasados e depois atualizados: atualiza sem novo toque.
+1. Número atrasado e página nova: um toque no botão já traz a versão nova.
+2. Página e número atrasados e depois atualizados: a faixa aparece sozinha.
 3. Tela aberta e parada: o aviso aparece sozinho.
 4. Voltar para a aba 2 minutos depois: procura de novo.
 5. Sem internet e sinal fraco: nada trava e nada se perde.
 6. Página antiga insistente: não entra em repetição.
+   Falha ao guardar a análise: não recarrega.
 7. Análise aberta com alterações: tudo continua lá depois de atualizar.
 
 Os testes serão em tamanho de computador e de celular, além de todos os testes das ferramentas. A prova final depende de duas publicações: a 62 leva o botão novo, e a publicação seguinte mostra se ele a encontra no seu navegador.
 
 ## Detalhes técnicos
-- `public/ferramentas/Analisador/index.html`: `remote()` passa a consultar em paralelo `version.json?t=` e `PAGE?v=<hora>` (lendo `var BUILD=`), ambos com `no-store` e limite de tempo, usando o maior número válido.
-- A leitura da página usa `fetch` comum, que o `sw.js` deixa passar para a rede por não ser navegação. A lista `PATHS` contém o endereço da página, então o `sw.js` precisa ignorar essa consulta para não responder com a cópia guardada nem acumular cópias.
-- `check()`: intervalo mínimo de 60 s, `setInterval` de 5 min só com a aba visível, evento `online`, e novas consultas após o toque em 10, 20, 40, 80 e 180 s. Um único ciclo por vez.
-- Contador de tentativas por versão em `sessionStorage`, com limite de 2.
+- `index.html`, toque no botão: `fetch(PAGE?probe=<hora>, no-store)` com limite de tempo; resposta válida (contém `var BUILD=`) → `flush()` → `clean()` → `location.replace(PAGE?u=<hora>)`, sem comparar números. Hoje `flush()` ignora falhas; no toque, a falha precisa impedir a troca.
+- A consulta usa `fetch` comum e `PATHS` contém o endereço da página, então o `sw.js` precisa deixar `?probe=` ir direto à rede, sem responder com a cópia guardada nem acumular cópias.
+- Aviso automático: maior número entre `version.json` e a página publicada. Intervalo mínimo de 60 s, `setInterval` de 5 min só com a aba visível, evento `online` e, depois do toque, novas consultas em 10, 20, 40, 80 e 180 s. Um único ciclo por vez.
+- Contador de tentativas automáticas por versão em `sessionStorage`, com limite de 2.
 - Versão 62 em `index.html`, `sw.js`, `app.js`, `analyzer.js`, `style.css` e `version.json`; corrigir o texto inicial fixo "Versão 56" do botão.
 - Atualizar os testes em `analisador-pauta-s21-atualizacao.test.ts` e a regra em `instructions-ferramentas.md`. Commit iniciado por `ferramentas:`.
