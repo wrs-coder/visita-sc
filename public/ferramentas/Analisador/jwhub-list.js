@@ -2,12 +2,15 @@
    Só guardam nomes da congregação escolhida; nunca viram pessoa, nunca alteram relatórios e nada é marcado sem confirmação. */
 (function (root) {
   'use strict';
-  var FORMAT = 'visita-sc-jwhub-list', VERSIONS = [1, 2], ROLES = ['elder', 'ms', 'rp'], MAX_GROUPS = 200, MAX_PEOPLE = 6000;
+  var FORMAT = 'visita-sc-jwhub-list', VERSIONS = [1, 2], BUNDLE_FORMAT = 'visita-sc-jwhub-bundle', BUNDLE_VERSIONS = [1], ROLES = ['elder', 'ms', 'rp'], MAX_GROUPS = 200, MAX_PEOPLE = 6000;
   var KINDS = { elder: 'Anciãos', ms: 'Servos ministeriais', rp: 'Pioneiros regulares', a2: 'Petição A-2' };
   function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
   function norm(s) { return clean(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
   function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
   function isList(o) { return isObj(o) && o.format === FORMAT; }
+  function isBundle(o) { return isObj(o) && o.format === BUNDLE_FORMAT; }
+  function isAny(o) { return isList(o) || isBundle(o); }
+  function isoDate(s) { var t = clean(s); return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : ''; }
   function fail(msg) { throw new Error(msg); }
   /** "Mayé-Mayé 02 (21891)" e "Maye Maye 2" dão a mesma chave: sem acento, sem número entre parênteses, sem zeros à esquerda. */
   function congKey(name) {
@@ -35,7 +38,10 @@
           if (!Array.isArray(e.roles) || e.roles.some(function (r) { return ROLES.indexOf(r) < 0; })) fail('Há uma designação inválida em ' + name + ' no arquivo da extensão');
           roles = ROLES.filter(function (r) { return e.roles.indexOf(r) >= 0; });
         }
-        return roles ? { name: v, roles: roles } : { name: v };
+        var item = roles ? { name: v, roles: roles } : { name: v };
+        var ps = o.version !== 1 && o.kind === 'rp' && e.pioneerStart ? isoDate(e.pioneerStart) : '';
+        if (ps) item.pioneerStart = ps;
+        return item;
       });
       people += list.length;
       return { congregation: name, number: number, key: congKey(name) + '|' + (number || ''), people: list };
@@ -44,6 +50,19 @@
     var d = /^(\d{4})-(\d{2})-(\d{2})/.exec(clean(o.createdAt));
     var filters = (Array.isArray(o.filters) ? o.filters : []).filter(function (f) { return typeof f === 'string'; }).map(function (f) { return clean(f).slice(0, 120); }).filter(Boolean).slice(0, 20);
     return { kind: o.kind, label: KINDS[o.kind], date: d ? d[3] + '/' + d[2] + '/' + d[1] : '', groups: groups, people: people, filters: filters };
+  }
+  /** Aceita tanto uma lista individual quanto um pacote único da extensão (até 4 listas). */
+  function parseAny(o) {
+    if (isList(o)) return [parse(o)];
+    if (!isBundle(o) || BUNDLE_VERSIONS.indexOf(o.version) < 0) fail('Este não é um arquivo de lista da extensão Visita SC · JW Hub');
+    if (!Array.isArray(o.lists) || !o.lists.length || o.lists.length > 4) fail('O pacote da extensão não tem listas válidas');
+    var seen = {}, out = [];
+    o.lists.forEach(function (item) {
+      var parsed = parse(item);
+      if (seen[parsed.kind]) fail('O pacote da extensão repete a lista de ' + parsed.label);
+      seen[parsed.kind] = 1; out.push(parsed);
+    });
+    return out;
   }
   /** Congregações de todos os arquivos do lote, sem repetir, em ordem alfabética. */
   function congOptions(files) {
@@ -58,12 +77,16 @@
     var num = /\((\d{3,6})\)/.exec(raw), hits = options.filter(function (o) { return num ? o.number === num[1] : o.name === key; });
     return hits.length === 1 ? hits[0].key : '';
   }
-  /** Pessoas ({ name, roles? }) de um arquivo na congregação escolhida. Arquivo lido sem ninguém dela = lista vazia (0 no JW Hub). */
+  /** Pessoas ({ name, roles?, pioneerStart? }) de um arquivo na congregação escolhida. Arquivo lido sem ninguém dela = lista vazia (0 no JW Hub). */
   function pick(file, key) {
     var g = file.groups.filter(function (x) { return x.key === key; })[0];
-    return g ? g.people.map(function (e) { return e.roles ? { name: e.name, roles: e.roles.slice() } : { name: e.name }; }) : [];
+    return g ? g.people.map(function (e) {
+      var it = e.roles ? { name: e.name, roles: e.roles.slice() } : { name: e.name };
+      if (e.pioneerStart) it.pioneerStart = e.pioneerStart;
+      return it;
+    }) : [];
   }
-  var pure = { FORMAT: FORMAT, KINDS: KINDS, isList: isList, parse: parse, congKey: congKey, congOptions: congOptions, suggest: suggest, pick: pick };
+  var pure = { FORMAT: FORMAT, BUNDLE_FORMAT: BUNDLE_FORMAT, KINDS: KINDS, isList: isList, isBundle: isBundle, isAny: isAny, parse: parse, parseAny: parseAny, congKey: congKey, congOptions: congOptions, suggest: suggest, pick: pick };
   if (typeof module !== 'undefined' && module.exports) { module.exports = pure; return; }
   root.AnalisadorJwhubList = pure;
 
@@ -98,6 +121,8 @@
           var ppl = s.cong ? pick(f, s.cong) : null, n = ppl ? ppl.length : null, pv = ppl && ppl.length ? A.jwhubPreview(host.view, f.kind, ppl) : null;
           var lines = n === null ? [] : [n + (n === 1 ? ' nome' : ' nomes') + ' nesta congregação' + (f.kind === 'a2' && !n ? ' · a lista atual da Petição A-2 será mantida' : '')];
           if (pv) lines.push(pv.linked + (pv.linked === 1 ? ' ligado a cartão' : ' ligados a cartões') + (pv.noCard ? ' · ' + pv.noCard + ' sem cartão' : ''));
+          var withStart = f.kind === 'rp' && ppl ? ppl.filter(function (e) { return !!e.pioneerStart; }).length : 0;
+          if (withStart) lines.push(withStart + (withStart === 1 ? ' com data de início como pioneiro' : ' com data de início como pioneiro'));
           return '<div class="item"><strong>' + esc(f.label) + '</strong><small>' + esc([f.people + (f.people === 1 ? ' nome no arquivo' : ' nomes no arquivo'), f.date ? 'lista de ' + f.date : ''].filter(Boolean).join(' · ')) + '</small>' +
             (f.filters.length ? '<small>' + esc('Filtros usados: ' + f.filters.join(' · ')) + '</small>' : '') +
             lines.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') +

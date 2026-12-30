@@ -24,28 +24,59 @@
       <div id="filters" class="details"></div>
       <p id="warn" class="warn" role="status"></p>
     </section>
-    <fieldset id="kinds" class="kinds">
-      <legend>Esta lista é de:</legend>
-      <label><input type="radio" name="kind" value="elder"> Anciãos</label>
-      <label><input type="radio" name="kind" value="ms"> Servos ministeriais</label>
-      <label><input type="radio" name="kind" value="rp"> Pioneiros regulares</label>
-      <label><input type="radio" name="kind" value="a2"> Petição A-2</label>
-      <label><input type="radio" name="kind" value="school"> Escola de Pioneiros</label>
-      <p id="kindHint" class="hint"></p>
-    </fieldset>
-    <section id="school" class="school" hidden>
-      <label for="schoolDate">Data da próxima escola</label>
-      <input id="schoolDate" type="date" required>
-      <p id="schoolCounts" class="details" aria-live="polite">Informe a data e confira a lista.</p>
-      <p class="hint">O Excel leva só Aptos e Conferir. Menores de 18 anos ficam em Conferir: só podem cursar com os pais.</p>
+    <nav class="seg" role="tablist" aria-label="Destino do arquivo">
+      <button id="tabAnalisador" type="button" role="tab" aria-selected="true" data-dest="analisador">Analisador</button>
+      <button id="tabVisita" type="button" role="tab" aria-selected="false" data-dest="visitasc">Visita SC</button>
+    </nav>
+    <section id="panelAnalisador" role="tabpanel" aria-labelledby="tabAnalisador">
+      <fieldset id="kindsAnalisador" class="kinds">
+        <legend>Esta lista é de:</legend>
+        <label><input type="radio" name="anKind" value="elder"> Anciãos</label>
+        <label><input type="radio" name="anKind" value="ms"> Servos ministeriais</label>
+        <label><input type="radio" name="anKind" value="rp"> Pioneiros regulares</label>
+        <label><input type="radio" name="anKind" value="a2"> Petição A-2</label>
+        <p id="kindHint" class="hint"></p>
+      </fieldset>
+      <details id="bundleBox" class="bundle">
+        <summary class="bundle__head">
+          <span>Pacote do Analisador</span>
+          <span id="bundleBadge" class="bundle__badge">0 de 4</span>
+        </summary>
+        <div class="bundle__body">
+          <p class="hint">Junte Anciãos, Servos, Pioneiros regulares e Petição A-2 em um único arquivo.</p>
+          <ul id="bundleList" class="bundle__list"></ul>
+          <div class="bundle__actions">
+            <button id="bundleAdd" type="button" class="secondary" disabled>Adicionar esta lista ao pacote</button>
+            <button id="bundleExport" type="button" class="primary" disabled>Baixar pacote (.json)</button>
+            <button id="bundleClear" type="button" class="ghost" disabled>Limpar pacote</button>
+          </div>
+        </div>
+      </details>
+      <div class="actions">
+        <button id="exportAnalisador" type="button" class="primary" disabled>Baixar só esta lista (.json)</button>
+      </div>
     </section>
-    <div class="actions">
-      <button id="exportSchool" type="button" class="primary" hidden disabled>Baixar Excel (.xlsx)</button>
-      <button id="exportVisita" type="button" class="primary" disabled>Arquivo para o Visita SC</button>
-      <button id="exportAnalisador" type="button" class="primary" disabled>Arquivo para o Analisador</button>
+    <section id="panelVisita" role="tabpanel" aria-labelledby="tabVisita" hidden>
+      <fieldset id="kindsVisita" class="kinds">
+        <legend>O que deseja gerar:</legend>
+        <label><input type="radio" name="vsKind" value="elder" checked> Lista de anciãos (acesso)</label>
+        <label><input type="radio" name="vsKind" value="school"> Escola de Pioneiros (Excel)</label>
+      </fieldset>
+      <section id="school" class="school" hidden>
+        <label for="schoolDate">Data da próxima escola</label>
+        <input id="schoolDate" type="date" required>
+        <p id="schoolCounts" class="details" aria-live="polite">Informe a data e confira a lista.</p>
+        <p class="hint">O Excel leva só Aptos e Conferir. Menores de 18 anos ficam em Conferir: só podem cursar com os pais.</p>
+      </section>
+      <div class="actions">
+        <button id="exportVisita" type="button" class="primary" disabled>Arquivo para o Visita SC (.json)</button>
+        <button id="exportSchool" type="button" class="primary" hidden disabled>Baixar Excel (.xlsx)</button>
+      </div>
+    </section>
+    <div class="actions actions--foot">
       <button id="again" type="button" class="secondary">Conferir novamente</button>
     </div>
-    <p class="privacy">A leitura acontece só nesta página, depois que você abre a extensão. O arquivo é criado no computador; o do Analisador leva apenas nome, congregação e designações. Só o Excel da Escola inclui idade, datas, telefone e e-mail.</p>
+    <p class="privacy">A leitura acontece só nesta página, depois que você abre a extensão. O arquivo é criado no computador; o do Analisador leva nome, congregação, designações e (em Pioneiros regulares) a data de início — sem telefone nem e-mail. Só o Excel da Escola inclui contatos.</p>
   </main>
   <script src="reader-core.js"></script>
   <script src="xlsx.full.min.js"></script>

@@ -16,13 +16,14 @@ const A = ctx['Analisador'] as {
   jwhubClean: (d: unknown) => Record<string, { list: { name: string }[]; date: string }> & { cong?: string };
   jwhubCompare: (c: Card[], d: unknown) => Kind[];
   jwhubPreview: (c: Card[], kind: string, list: Who[]) => { linked: number; noCard: number; diffs: { name: string; text: string }[] };
+  newRpInPeriod: (c: Card[], d: unknown, o: { from: string; to: string }) => { has: boolean; count: number; list: { id: string; name: string; detail: string; noCard?: boolean }[] };
   a2Summary: (c: Card[], d: unknown, area?: string) => { count: number; elder: number; list: { id: string; detail: string; diffs: { text: string; fix?: { kind: string; on: boolean } }[] }[]; unmatched: unknown[] };
   a2Clean: (d: unknown) => { list: (Who & { role: string })[] };
   monthlyTotals: (c: Card[], o: unknown) => unknown;
 };
 const S = ctx['S21'] as { fromFields: (f: unknown, file?: string) => Card };
 const L = ctx['AnalisadorJwhubList'] as {
-  isList: (o: unknown) => boolean; parse: (o: unknown) => File; congKey: (n: string) => string;
+  isList: (o: unknown) => boolean; parse: (o: unknown) => File; parseAny: (o: unknown) => File[]; congKey: (n: string) => string;
   congOptions: (f: File[]) => { key: string; label: string }[]; suggest: (o: { key: string }[], c: string) => string; pick: (f: File, k: string) => Who[];
 };
 function card(name: string, id: string, area = 'g1', appt = '', status = 'Baptized Publisher'): Card {
@@ -150,8 +151,38 @@ describe('ligação da conferência à página, à importação e ao salvamento'
     expect(html.indexOf('jwhub-list.js?v=')).toBeLessThan(html.indexOf('Analisador/app.js?v='));
   });
   it('a lista é reconhecida antes do leitor do Hourglass e tem conferência própria', () => {
-    expect(imp.indexOf('AnalisadorJwhubList.isList(obj)')).toBeLessThan(imp.indexOf('A.fromCircuitJson(obj'));
+    expect(imp.indexOf('AnalisadorJwhubList.isAny(obj)')).toBeLessThan(imp.indexOf('A.fromCircuitJson(obj'));
+    expect(imp.indexOf('obj.app === "visitasc-analisador"')).toBeLessThan(imp.indexOf('A.fromCircuitJson(obj'));
     expect(imp).toContain('host.jwhubStage(jw');
+    expect(imp).toContain('host.queueJwhub(jw)');
+    expect(imp).toContain('host.openBackup(backup');
+  });
+  it('aceita pacote único com 4 listas e conta novos pioneiros regulares no período selecionado', () => {
+    const mk = (kind: string, people: unknown[]) => ({ format: 'visita-sc-jwhub-list', version: 2, kind, createdAt: '2026-12-30T10:00:00Z', source: { loaded: people.length, total: people.length, people: people.length }, groups: [{ congregation: 'Vila Nova', number: '12345', people }] });
+    const bundle = {
+      format: 'visita-sc-jwhub-bundle', version: 1, createdAt: '2026-12-30T10:00:00Z',
+      lists: [
+        mk('elder', [{ name: 'Amadeu, José', roles: ['elder', 'rp'] }]),
+        mk('ms', [{ name: 'Brito, Pedro', roles: ['ms'] }]),
+        mk('rp', [
+          { name: 'Amadeu, José', roles: ['elder', 'rp'], pioneerStart: '2026-09-01' },
+          { name: 'Costa, Carlos', roles: ['rp'], pioneerStart: '2024-09-01' },
+          { name: 'Nova, Ana', roles: ['rp'], pioneerStart: '2026-11-01' },
+        ]),
+        mk('a2', [{ name: 'Brito, Pedro', roles: ['ms'] }]),
+      ],
+    };
+    const parsed = L.parseAny(bundle);
+    expect(parsed.map((l: { kind: string }) => l.kind)).toEqual(['elder', 'ms', 'rp', 'a2']);
+    const rpList = L.pick(parsed[2]!, parsed[2]!.groups[0]!.key);
+    const sampleCards = [
+      card('José Amadeu', '2', 'rp', 'Elder', 'Regular Pioneer'),
+      card('Carlos Costa', '3', 'rp', '', 'Regular Pioneer'),
+    ];
+    const nr = A.newRpInPeriod(sampleCards, { rp: { list: rpList, date: '30/12/2026' } }, { from: '2026-09', to: '2027-02' });
+    expect(nr.has).toBe(true);
+    expect(nr.count).toBe(2);
+    expect(nr.list.map((i) => [i.name, Boolean(i.id), Boolean(i.noCard)])).toEqual([['José Amadeu', true, false], ['Nova, Ana', false, true]]);
   });
   it('marcar só acontece depois da confirmação e com cópia de recuperação', () => {
     expect(ui).not.toMatch(/state\.[a-zA-Z0-9]+\s*=[^=]/);

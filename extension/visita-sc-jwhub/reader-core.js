@@ -6,10 +6,47 @@
   const VERSION = 1;
   const LIST_FORMAT = "visita-sc-jwhub-list";
   const LIST_VERSION = 2;
+  const BUNDLE_FORMAT = "visita-sc-jwhub-bundle";
+  const BUNDLE_VERSION = 1;
   const MAX_PER_CONGREGATION = 60;
 
   const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
   const fold = (value) => clean(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const pad2 = (value) => String(value).padStart(2, "0");
+  const MONTHS = {
+    janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6,
+    julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12,
+    january: 1, february: 2, march: 3, april: 4, may: 5, june: 6,
+    july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
+    enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6,
+    julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12,
+  };
+  const NO_DATE = /^(?:(?:nenhum|nenhuma|ninguno|ninguna)(?:\s*(?:\([ao]s?\)|\/[ao]s?))?|none|n\/a|na|nunca|never|[-–—]+)$/;
+
+  function validIso(year, month, day) {
+    if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return "";
+    if (year < 1900 || year > 2200 || month < 1 || month > 12 || day < 1 || day > 31) return "";
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return "";
+    return `${year}-${pad2(month)}-${pad2(day)}`;
+  }
+
+  /** Normaliza datas do JW Hub (dd/mm/aaaa, aaaa-mm-dd ou por extenso pt/en/es) para AAAA-MM-DD. */
+  function isoDate(raw) {
+    const text = clean(raw).replace(/\s*\(\d+(?:[.,]\d+)?\)\s*$/, "");
+    const folded = fold(text).replace(/\s*\.+$/, "");
+    if (!folded || NO_DATE.test(folded)) return "";
+    let match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:T|\s|$)/);
+    if (match) return validIso(Number(match[1]), Number(match[2]), Number(match[3]));
+    match = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+    if (match) return validIso(Number(match[3]), Number(match[2]), Number(match[1]));
+    const plain = folded.replace(/,/g, " ");
+    match = plain.match(/^(\d{1,2})\s+(?:de\s+)?([a-z]+)\s+(?:de\s+)?(\d{4})$/);
+    if (match) return validIso(Number(match[3]), MONTHS[match[2]] ?? 0, Number(match[1]));
+    match = plain.match(/^([a-z]+)\s+(\d{1,2})\s+(\d{4})$/);
+    if (match) return validIso(Number(match[3]), MONTHS[match[1]] ?? 0, Number(match[2]));
+    return "";
+  }
 
   function usernameFromEmail(email) {
     const match = clean(email).match(/^([^\s@<>"',;]{3,80})@([a-z0-9.-]+)$/i);
@@ -116,6 +153,18 @@
     return parseCongregation(candidates[0].querySelector("dd")?.textContent ?? "");
   }
 
+  /** Data de início como pioneiro regular (só a data, sem contatos; entra só na lista de pioneiros do Analisador). */
+  function pioneerStartOf(card) {
+    const pairs = Array.from(card.querySelectorAll("dl.data .data__pair"));
+    for (const pair of pairs) {
+      const label = fold(pair.querySelector("dt")?.textContent ?? "");
+      if (/data inicial de pioneiro|most recent pioneer start|latest pioneer start|fecha de inicio.*precursor/.test(label)) {
+        return isoDate(pair.querySelector("dd")?.textContent ?? "");
+      }
+    }
+    return "";
+  }
+
   /** Campos exclusivos da Escola de Pioneiros; não entram nos arquivos antigos. */
   function schoolFields(card) {
     const pairs = Array.from(card.querySelectorAll("dl.data .data__pair"));
@@ -192,7 +241,8 @@
       const read = rolesOf(card);
       if (read.badges) withBadges++;
       if (read.roles.length) withRoles++;
-      group.people.push({ name, fullName, jwUsername: user, roles: read.roles });
+      const pioneerStart = pioneerStartOf(card);
+      group.people.push({ name, fullName, jwUsername: user, roles: read.roles, ...(pioneerStart ? { pioneerStart } : {}) });
       if (options?.includeSchool) schoolPeople.push({ fullName, ...congregation, ...schoolFields(card) });
       if (!user) missingUser++;
       total++;
@@ -268,11 +318,32 @@
       kind,
       createdAt,
       source: { loaded: result.loaded, total: result.totalOnPage, people: result.total },
-      groups: result.groups.map((group) => ({ congregation: group.congregation, number: group.number, people: group.people.map((person) => ({ name: person.name, roles: result.rolesUnread ? null : QUICK.filter((role) => (person.roles ?? []).includes(role)) })) })),
+      groups: result.groups.map((group) => ({
+        congregation: group.congregation,
+        number: group.number,
+        people: group.people.map((person) => ({
+          name: person.name,
+          roles: result.rolesUnread ? null : QUICK.filter((role) => (person.roles ?? []).includes(role)),
+          ...(kind === "rp" && person.pioneerStart ? { pioneerStart: person.pioneerStart } : {}),
+        })),
+      })),
       warnings,
       filters,
     };
   }
 
-  root.VisitaScJwHubReader = { FORMAT, VERSION, LIST_FORMAT, LIST_VERSION, KINDS, MAX_PER_CONGREGATION, readFilters, clean, fold, usernameFromEmail, firstNameFirst, parseCongregation, readDocument, buildExport };
+  /** Reúne de 1 a 4 listas do Analisador (Anciãos, Servos, Pioneiros regulares e Petição A-2) num único arquivo. */
+  function buildBundle(items, options) {
+    const raw = Array.isArray(items) ? items : Object.values(items || {});
+    const byKind = new Map();
+    for (const item of raw) {
+      if (!item || item.format !== LIST_FORMAT || !KINDS.includes(item.kind)) continue;
+      byKind.set(item.kind, item);
+    }
+    const lists = KINDS.map((kind) => byKind.get(kind)).filter(Boolean);
+    if (!lists.length) throw new Error("Adicione pelo menos uma lista ao pacote do Analisador.");
+    return { format: BUNDLE_FORMAT, version: BUNDLE_VERSION, createdAt: clean(options?.createdAt), lists };
+  }
+
+  root.VisitaScJwHubReader = { FORMAT, VERSION, LIST_FORMAT, LIST_VERSION, BUNDLE_FORMAT, BUNDLE_VERSION, KINDS, MAX_PER_CONGREGATION, readFilters, clean, fold, isoDate, usernameFromEmail, firstNameFirst, parseCongregation, readDocument, buildExport, buildBundle };
 })(globalThis);

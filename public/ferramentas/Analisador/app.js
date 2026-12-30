@@ -1,5 +1,5 @@
 (function () {
-  window.ANALISADOR_BUILD = 59;
+  window.ANALISADOR_BUILD = 60;
   var A = window.Analisador, S = window.S21;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });
@@ -93,6 +93,7 @@
       if (importInfo.length) parts.push("lidos à parte: " + importInfo.filter(function (x, i) { return importInfo.indexOf(x) === i; }).join(", "));
       if (importWarns.length) parts.push("⚠ " + importWarns.join(" · "));
       say(parts.join(", ")); render();
+      if (pendingJwAfterImport && pendingJwAfterImport.length) { var queued = pendingJwAfterImport; pendingJwAfterImport = null; Jwhub.stage(queued, 0); }
     });
   }
   async function replaceCard(id, file) {
@@ -540,12 +541,21 @@
   /** Modelo único dos cartões do resumo: a tela e o arquivo da Pauta leem a mesma montagem. */
   function summaryModel(scope) {
     var r = analysis(scope), tiles = tilesFor(scope), byKey = {}, cnt = {}, hints = {}, lists = Object.assign({}, r.lists || {});
+    var nr = A.newRpInPeriod(view, state.jwhub, { from: state.period.from, to: state.period.to });
+    if (scope === "rp" && nr.has) {
+      tiles = tiles.slice();
+      var idx = tiles.findIndex(function (t) { return t.key === "studies"; });
+      var newTile = { key: "newRp", label: "Novos no período", hint: periodLabel() ? "início entre " + periodLabel() : "", list: true };
+      tiles.splice(idx >= 0 ? idx + 1 : tiles.length, 0, newTile);
+      r = Object.assign({}, r, { counts: Object.assign({}, r.counts, { newRp: nr.count }), lists: Object.assign({}, r.lists, { newRp: nr.list }) });
+      lists.newRp = nr.list;
+    }
     tiles.forEach(function (t) { byKey[t.key] = t; cnt[t.key] = r.counts[t.key]; hints[t.key] = t.hint; });
     if (byKey.aux) hints.aux = A.apptSub(lists.apptAux || []);
     if (byKey.studies) { var ns = A.apptSub(lists.apptNoStudies || []); hints.studies = ns ? "Sem estudos: " + ns : ""; }
     if (byKey.irregular && r.overdue) hints.irregular = r.overdue.label;
     if (scope !== "in") {
-      if (scope === "all") { var rs = rpSum(); byKey.rpAll = { key: "rpAll", label: "Pioneiros regulares", list: true }; cnt.rpAll = rs.count; hints.rpAll = rs.sub; lists.rpAll = rs.list; }
+      if (scope === "all") { var rs = rpSum(); byKey.rpAll = { key: "rpAll", label: "Pioneiros regulares", list: true }; cnt.rpAll = rs.count; hints.rpAll = [rs.sub, nr.has && nr.count ? nr.count + (nr.count === 1 ? " novo no período" : " novos no período") : ""].filter(Boolean).join(" · "); lists.rpAll = rs.list; }
       if (scope !== "rp") { byKey.inactive = { key: "inactive", label: "Inativos", list: true }; cnt.inactive = inactiveList(scope).length; lists.inactive = inactiveList(scope); }
     }
     return { r: r, tiles: tiles, byKey: byKey, cnt: cnt, hints: hints, lists: lists };
@@ -685,6 +695,12 @@
     if (key === "rpAll") {
       var rs = rpSum(); $("sheetTitle").textContent = "Pioneiros regulares · Geral" + (rs.sub ? " · " + rs.sub : "");
       $("sheetBody").innerHTML = rs.list.length ? rs.list.map(listRow).join("") : '<p class="muted">Nenhum cartão na pasta Pioneiros regulares.</p>';
+      lastList = key; showSheet(); return;
+    }
+    if (key === "newRp") {
+      var nr = A.newRpInPeriod(view, state.jwhub, { from: state.period.from, to: state.period.to });
+      $("sheetTitle").textContent = "Novos pioneiros regulares · " + periodLabel();
+      $("sheetBody").innerHTML = nr.list.length ? nr.list.map(function (i) { return i.id ? listRow(i) : '<div class="item"><strong>' + esc(i.name) + '</strong><small>' + esc(i.detail) + '</small></div>'; }).join("") : '<p class="muted">Nenhum pioneiro regular iniciou neste período.</p>';
       lastList = key; showSheet(); return;
     }
     if (key === "inactive") {
@@ -1057,8 +1073,11 @@
   });
 
   // ---------- importar pastas e vincular cartões: a leitura das pastas fica em import.js ----------
+  var pendingJwAfterImport = null;
   var impHost = { $: $, esc: esc, say: say, showSheet: showSheet, dash: dash, areaName: areaName, groupByName: groupByName, noteIssues: noteIssues,
-    render: function () { render(); }, clearList: function () { lastList = null; }, applyImport: function () { applyImport(); }, jwhubStage: function (files, skipped) { Jwhub.stage(files, skipped); } };
+    render: function () { render(); }, clearList: function () { lastList = null; }, applyImport: function () { applyImport(); },
+    jwhubStage: function (files, skipped) { Jwhub.stage(files, skipped); }, queueJwhub: function (files) { pendingJwAfterImport = files; },
+    openBackup: function (data, after) { openBackupData(data, after); } };
   Object.defineProperty(impHost, "state", { get: function () { return state; } });
   var Import = window.AnalisadorImport(impHost);
   var readPdf = Import.readPdf, cardKey = Import.cardKey, applyChoices = Import.applyChoices, pendingObs = Import.pendingObs, cleanIssues = Import.cleanIssues, obsAsk = Import.obsAsk, addFiles = Import.addFiles, previewImport = Import.previewImport, cancelStaged = Import.cancelStaged;
@@ -1512,6 +1531,12 @@
     try { localStorage.removeItem(CHG_KEY); localStorage.removeItem(SNOOZE_KEY); } catch (e) {}
     renderRemind();
   });
+  function openBackupData(d, after) {
+    if (!d || d.app !== "visitasc-analisador" || !Array.isArray(d.cards)) { say("Este arquivo não é uma análise salva pelo Analisador de congregações."); return; }
+    var go = function () { protect("abrir outra análise"); loadData(d); dirty = false; say(""); render(); if (after) after(); };
+    if (dirty && !noData()) { askConfirm("Abrir outra análise? O que não foi salvo nesta será perdido.", go, "Abrir outra"); return; }
+    go();
+  }
   $("open").addEventListener("click", function () {
     if (dirty && !noData()) { askConfirm("Abrir outra análise? O que não foi salvo nesta será perdido.", function () { $("openFile").click(); }, "Abrir outra"); return; }
     $("openFile").click();
@@ -1520,9 +1545,7 @@
     var f = e.target.files[0]; e.target.value = ""; if (!f) return;
     try {
       var d = JSON.parse(await f.text());
-      if (!d || d.app !== "visitasc-analisador" || !Array.isArray(d.cards)) throw new Error("formato");
-      protect("abrir outra análise");
-      loadData(d); dirty = false; say(""); render();
+      openBackupData(d);
     } catch (err) { say("Este arquivo não é uma análise salva pelo Analisador de congregações."); }
   });
   function loadData(d) {

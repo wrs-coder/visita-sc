@@ -180,4 +180,24 @@ describe("extensão JW Hub — filtros reais e designações de cada pessoa", ()
     expect(file).toMatchObject({ format: "visita-sc-jwhub-elders", version: 1, filters: ["Ancião", "Cidade do Sequele 02"] });
     expect(parseJwHubElderList(JSON.stringify(file)).total).toBe(1);
   });
+  it("lê Início como pioneiro regular só na lista de pioneiros do Analisador, sem contatos", () => {
+    const rpCard = `<article class="card"><div class="person-name"><ptrn-transliteration><span class="transliteration__vernacular">Souza, Maria</span></ptrn-transliteration></div><ul class="badges"><li>Pioneiro</li></ul><dl class="data"><div class="data__pair"><dt>Congregação</dt><dd>Vila Nova (12345)</dd></div><div class="data__pair"><dt>Modalidades</dt><dd>Pioneiro regular</dd></div><div class="data__pair"><dt>Data inicial de pioneiro mais recente</dt><dd>1 de setembro de 2026 (0,3)</dd></div><div class="data__pair"><dt>Celular</dt><dd>+55 11 99999-0000</dd></div><div class="data__pair"><dt>E-mail</dt><dd>maria@example.com</dd></div></dl></article>`;
+    const r = sandbox.readDocument(page([rpCard], { loaded: 1, total: 1 }));
+    const rpFile = sandbox.buildExport(r, { kind: "rp", target: "analisador", createdAt: AT }) as { groups: { people: Record<string, unknown>[] }[] };
+    expect(rpFile.groups[0]?.people[0]).toEqual({ name: "Souza, Maria", roles: ["rp"], pioneerStart: "2026-09-01" });
+    expect(JSON.stringify(rpFile)).not.toMatch(/99999|maria@example/);
+    const a2File = sandbox.buildExport(r, { kind: "a2", target: "analisador", createdAt: AT }) as { groups: { people: Record<string, unknown>[] }[] };
+    expect(a2File.groups[0]?.people[0]).toEqual({ name: "Souza, Maria", roles: ["rp"] });
+  });
+  it("reúne até 4 listas do Analisador num único pacote versionado", () => {
+    const r = read(filterBar({ on: [0], pills: ["Ancião"] }));
+    const elder = sandbox.buildExport(r, { kind: "elder", target: "analisador", createdAt: AT });
+    const ms = sandbox.buildExport(r, { kind: "ms", target: "analisador", createdAt: AT });
+    const rp = sandbox.buildExport(r, { kind: "rp", target: "analisador", createdAt: AT });
+    const a2 = sandbox.buildExport(r, { kind: "a2", target: "analisador", createdAt: AT });
+    const bundle = (sandbox as unknown as { buildBundle: (items: unknown, opts: { createdAt: string }) => { format: string; version: number; lists: { kind: string }[] } }).buildBundle({ a2, elder, rp, ms }, { createdAt: AT });
+    expect(bundle.format).toBe("visita-sc-jwhub-bundle");
+    expect(bundle.version).toBe(1);
+    expect(bundle.lists.map((l) => l.kind)).toEqual(["elder", "ms", "rp", "a2"]);
+  });
 });

@@ -71,7 +71,7 @@ describe("Escola de Pioneiros — leitura e Excel verdadeiro", () => {
     const result = api.reader.readDocument(document, { includeSchool: true });
     expect(result.schoolPeople?.[0]).toEqual(person());
     const file = JSON.stringify(api.reader.buildExport(result, { kind: "rp", target: "analisador", createdAt: "2026-12-30T10:00:00Z" }));
-    expect(file).not.toMatch(/example.com|90000|pioneerStart|age|lastSchool/);
+    expect(file).not.toMatch(/example.com|90000|age|lastSchool/);
   });
   it("“Nenhum(a)” do JW Hub vai do cartão para Aptos como Nunca cursou, sem virar contato", () => {
     const card = (name: string, start: string) => `<article class="card"><div class="person-name"><ptrn-transliteration><span class="transliteration__vernacular">${name}</span></ptrn-transliteration></div><dl class="data">${[
@@ -135,8 +135,8 @@ describe("Escola de Pioneiros — pacote entregue", () => {
       expect(await zip.file(file)?.async("string")).toBe(readFileSync(base + file, "utf8"));
     }
     const manifest = JSON.parse(readFileSync(base + "manifest.json", "utf8")) as { version: string; permissions: string[] };
-    expect(manifest.version).toBe("1.4.1");
-    expect(manifest.permissions).toEqual(["activeTab", "scripting"]);
+    expect(manifest.version).toBe("1.5.0");
+    expect(manifest.permissions).toEqual(["activeTab", "scripting", "storage"]);
     expect(readFileSync(base + "popup.html", "utf8")).not.toMatch(/<script[^>]+src=["']https?:/);
   });
 });

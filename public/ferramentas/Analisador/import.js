@@ -125,13 +125,15 @@
     }
     function cancelStaged() { if (!staged) return; staged = null; say("Importação cancelada. Nada foi alterado."); }
     function isData(name) { return /\.(json|xml)$/i.test(name || ""); }
-    /** Lê .json (Circuit Manager) ou .xml (TSWin) → grupos com cartões prontos. */
+    /** Lê .json (Back-up do Analisador, extensão JW Hub, Hourglass/Circuit Manager) ou .xml (TSWin). */
     async function readData(file) {
       var text = await file.text();
       if (/\.xml$/i.test(file.name)) return A.fromTswinXml(text, file.name);
       var obj = JSON.parse(text);
+      // Arquivo de Back-up salvo pelo próprio Analisador.
+      if (obj && obj.app === "visitasc-analisador" && Array.isArray(obj.cards)) return { backup: obj };
       // Arquivo da extensão Visita SC · JW Hub: só nomes, tratado à parte (nunca vira cartão).
-      if (root.AnalisadorJwhubList.isList(obj)) return { jwhub: root.AnalisadorJwhubList.parse(obj) };
+      if (root.AnalisadorJwhubList.isAny(obj)) return { jwhubList: root.AnalisadorJwhubList.parseAny(obj) };
       return A.fromCircuitJson(obj, file.name);
     }
     async function addFiles(files, area) {
@@ -153,22 +155,29 @@
     async function previewImport(items, area) {
       var groups = A.folderGroups(area ? items : items.map(namedByFile)), bad = [], extras = [];
       pendingNotes = [];
-      var data = items.filter(function (i) { return isData(i.path); }), jw = [], jwBad = [];
+      var data = items.filter(function (i) { return isData(i.path); }), jw = [], jwBad = [], backup = null;
       for (var d = 0; d < data.length; d++) {
         try {
           var r = await readData(data[d].file);
-          if (r.jwhub) { jw.push(r.jwhub); continue; }
+          if (r.backup) { backup = r.backup; continue; }
+          if (r.jwhubList) { jw = jw.concat(r.jwhubList); continue; }
           r.groups.forEach(function (g) { var ex = groups.filter(function (x) { return x.key === g.key && x.cards; })[0]; if (ex) ex.cards = ex.cards.concat(g.cards); else groups.push({ key: g.key, name: g.name, rp: g.rp, cards: g.cards, items: [], src: r.file }); });
           pendingNotes = pendingNotes.concat(r.issues || []);
           if (r.s88 && Object.keys(r.s88).length) extras.push({ special: "s88", data: r.s88 });
           ["pub", "aux", "rp"].forEach(function (k) { if (r.totals && r.totals[k] && Object.keys(r.totals[k]).length) extras.push({ special: "totals", data: { kind: k, months: r.totals[k] } }); });
         } catch (e) { if (/extensão/.test(String(e && e.message))) jwBad.push(data[d].file.name + ": " + e.message); else bad.push(data[d].file.name); }
       }
-      if (jwBad.length) { say("Lista do JW Hub não lida — " + jwBad.join("; ") + ". Nada foi alterado."); if (!jw.length) return; }
-      // Listas do JW Hub têm conferência própria; os outros arquivos do mesmo lote ficam para a próxima importação.
-      if (jw.length) { pendingNotes = []; host.jwhubStage(jw, items.length - jw.length - jwBad.length); return; }
+      if (jwBad.length) { say("Lista do JW Hub não lida — " + jwBad.join("; ") + ". Nada foi alterado."); if (!jw.length && !backup && !groups.length) return; }
+      // Back-up do Analisador arrastado (sozinho ou junto com a lista da extensão JW Hub).
+      if (backup) {
+        host.openBackup(backup, function () { if (jw.length) host.jwhubStage(jw, 0); });
+        return;
+      }
+      // Só arquivos da extensão JW Hub: abre direto a conferência. Com cartões juntos, enfileira para abrir logo após importar os cartões.
+      if (jw.length && !groups.length) { pendingNotes = []; host.jwhubStage(jw, 0); return; }
+      if (jw.length && groups.length) host.queueJwhub(jw);
       pendingBad = bad.map(function (n) { return { name: n, why: BAD_DATA }; });
-      if (bad.length) say("Arquivo não reconhecido (use .json do Circuit Manager ou .xml do TSWin): " + bad.join(", "));
+      if (bad.length) say("Arquivo não reconhecido (use Back-up do Analisador, lista da extensão JW Hub, .json do Hourglass/Circuit Manager ou .xml do TSWin): " + bad.join(", "));
       if (!groups.length) { if (!bad.length) say("Nenhum PDF, .json ou .xml encontrado."); else if (host.state.cards.length) { host.noteIssues(pendingBad); host.render(); } pendingBad = []; return; }
       importArea = area || null;
       var fallback = importArea || defaultArea();
@@ -232,10 +241,11 @@
         } else res();
       });
     }
-    ["dragenter", "dragover"].forEach(function (t) { document.addEventListener(t, function (e) { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf("Files") >= 0) { e.preventDefault(); $("folderBox").classList.add("drag"); } }); });
-    document.addEventListener("dragleave", function (e) { if (!e.relatedTarget) $("folderBox").classList.remove("drag"); });
+    function setDrag(on) { ["folderBox", "welcome"].forEach(function (id) { var el = $(id); if (el) el.classList.toggle("drag", on); }); }
+    ["dragenter", "dragover"].forEach(function (t) { document.addEventListener(t, function (e) { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf("Files") >= 0) { e.preventDefault(); setDrag(true); } }); });
+    document.addEventListener("dragleave", function (e) { if (!e.relatedTarget) setDrag(false); });
     document.addEventListener("drop", async function (e) {
-      if (!e.dataTransfer) return; e.preventDefault(); $("folderBox").classList.remove("drag");
+      if (!e.dataTransfer) return; e.preventDefault(); setDrag(false);
       var entries = Array.from(e.dataTransfer.items || []).map(function (it) { return it.webkitGetAsEntry && it.webkitGetAsEntry(); }).filter(Boolean), out = [];
       if (entries.length) await Promise.all(entries.map(function (en) { return readEntry(en, "", out); }));
       else Array.from(e.dataTransfer.files).forEach(function (f) { out.push({ path: f.name, file: f }); });
