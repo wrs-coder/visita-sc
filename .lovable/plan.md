@@ -18,7 +18,7 @@ Sua reclamação procede. Comparei os seus toques no botão, registrados pelo si
 - se já procurou nos últimos 10 minutos, não procura de novo;
 - com a tela aberta e parada, nunca procura.
 
-No teste, publiquei uma versão simulada, voltei para a aba e o Analisador não fez nenhuma consulta ao site.
+No teste, simulei uma publicação, voltei para a aba e o Analisador não fez nenhuma consulta ao site.
 
 **O que já funciona:** com o site respondendo 61, uma tela na versão 60 atualizou corretamente com um toque. A troca funciona; o que falha é descobrir a versão nova.
 
