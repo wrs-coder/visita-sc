@@ -30,16 +30,26 @@
       <label><input type="radio" name="kind" value="ms"> Servos ministeriais</label>
       <label><input type="radio" name="kind" value="rp"> Pioneiros regulares</label>
       <label><input type="radio" name="kind" value="a2"> Petição A-2</label>
+      <label><input type="radio" name="kind" value="school"> Escola de Pioneiros</label>
       <p id="kindHint" class="hint"></p>
     </fieldset>
+    <section id="school" class="school" hidden>
+      <label for="schoolDate">Data da próxima escola</label>
+      <input id="schoolDate" type="date" required>
+      <p id="schoolCounts" class="details" aria-live="polite">Informe a data e confira a lista.</p>
+      <p class="hint">O Excel leva só Aptos e Conferir. Menores de 18 anos ficam em Conferir: só podem cursar com os pais.</p>
+    </section>
     <div class="actions">
+      <button id="exportSchool" type="button" class="primary" hidden disabled>Baixar Excel (.xlsx)</button>
       <button id="exportVisita" type="button" class="primary" disabled>Arquivo para o Visita SC</button>
       <button id="exportAnalisador" type="button" class="primary" disabled>Arquivo para o Analisador</button>
       <button id="again" type="button" class="secondary">Conferir novamente</button>
     </div>
-    <p class="privacy">A leitura acontece só nesta página, depois que você abre a extensão. O arquivo é criado no computador; o do Analisador leva apenas nome, congregação e designações.</p>
+    <p class="privacy">A leitura acontece só nesta página, depois que você abre a extensão. O arquivo é criado no computador; o do Analisador leva apenas nome, congregação e designações. Só o Excel da Escola inclui idade, datas, telefone e e-mail.</p>
   </main>
   <script src="reader-core.js"></script>
+  <script src="xlsx.full.min.js"></script>
+  <script src="pioneer-school.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -36,3 +36,8 @@ button:disabled { cursor: default; opacity: .45; }
 .warn { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: #fff4d6; color: #7a4b00; font-size: 12px; }
 .warn:empty { display: none; }
 #filters:empty { display: none; }
+
+[hidden] { display: none !important; }
+.school { margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.school label { display: block; margin-bottom: 8px; font-weight: 600; }
+.school input { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--surface); font: inherit; }

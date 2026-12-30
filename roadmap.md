@@ -1,4 +1,10 @@
 # Roadmap
+## Escola de Pioneiros — extensão (30/12)
+- [x] Regras e três abas aprovadas; sem pessoas não elegíveis no arquivo.
+- [x] Extensão 1.3.0: leitura exclusiva dos campos da escola, janela com data e Excel local; formatos atuais preservados.
+- [x] Regras e Excel real testados, download no navegador a 1280×1800 e 393×687, também sem rede após leitura; ZIP 1.3.0 conferido e isolamento Android preservado.
+- [ ] Página real do JW Hub: conferência pelo Wanderson após atualizar a extensão.
+- [ ] Grandes Eventos, convite/aceite e CSV: aguardam o próximo pedido do pacote Visita SC.
 ## JW Hub — extensão exclusiva e importação (29/12)
 - [x] Plano aprovado com leitura multilíngue, primeiro nome na frente, lista para acesso por código e criação de congregações após conferência.
 - [x] Amostra sanitizada do registro e do contador recebida; leitor testado com cópia fictícia da estrutura, sem dados pessoais.

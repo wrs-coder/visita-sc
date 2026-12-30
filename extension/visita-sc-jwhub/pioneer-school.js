@@ -80,7 +80,7 @@
    * Menor de 18 não é excluído: fica em Conferir porque só pode cursar acompanhado pelos pais.
    */
   function evaluate(person, schoolDate, readAt) {
-    const projectedAge = ageAtSchool(Number(person.age), readAt, schoolDate);
+    const projectedAge = ageAtSchool(person.age, readAt, schoolDate);
     const checks = [];
     const exclusions = [];
     if (projectedAge === null) {
@@ -107,7 +107,9 @@
 
     const lastSchoolText = clean(person.lastSchool);
     const lastSchool = parseDate(lastSchoolText);
-    if (lastSchoolText && !lastSchool) {
+    if (person.lastSchoolKnown === false) {
+      checks.push("Campo da última Escola de Pioneiros não encontrado: confirme se nunca cursou.");
+    } else if (lastSchoolText && !lastSchool) {
       checks.push("Data da última Escola de Pioneiros não reconhecida: confira no JW Hub.");
     } else if (lastSchool && compare(addYears(lastSchool, 5), schoolDate) > 0) {
       exclusions.push("Não completará 5 anos desde a última Escola de Pioneiros na data informada.");
@@ -123,6 +125,7 @@
   }
 
   function buildSchoolData(result, options) {
+    if (!result?.canExport) throw new Error("Carregue a lista completa e confira a página antes de gerar o Excel.");
     const schoolDate = parseDate(options?.schoolDate);
     const readAt = parseDate(options?.createdAt);
     if (!schoolDate) throw new Error("Informe uma data válida para a próxima escola.");
@@ -160,7 +163,7 @@
       Number.isFinite(person.age) ? person.age : "",
       person.projectedAge ?? "",
       displayDate(person.pioneerStart),
-      clean(person.lastSchool) ? displayDate(person.lastSchool) : "Nunca cursou",
+      clean(person.lastSchool) ? displayDate(person.lastSchool) : person.lastSchoolKnown === false ? "Não informado" : "Nunca cursou",
       clean(person.phone),
       clean(person.email),
     ];

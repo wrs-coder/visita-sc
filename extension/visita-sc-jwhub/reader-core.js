@@ -116,6 +116,26 @@
     return parseCongregation(candidates[0].querySelector("dd")?.textContent ?? "");
   }
 
+  /** Campos exclusivos da Escola de Pioneiros; não entram nos arquivos antigos. */
+  function schoolFields(card) {
+    const pairs = Array.from(card.querySelectorAll("dl.data .data__pair"));
+    const fields = pairs.map((pair) => ({
+      label: fold(pair.querySelector("dt")?.textContent ?? ""),
+      value: clean(pair.querySelector("dd")?.textContent ?? ""),
+    }));
+    const pick = (test) => fields.find((field) => test(field.label))?.value ?? "";
+    const ageText = pick((label) => ["idade", "age", "edad"].includes(label));
+    const age = /^\d{1,3}(?:[.,]\d+)?$/.test(ageText) ? Number(ageText.replace(",", ".")) : null;
+    return {
+      age: age !== null && age >= 0 && age <= 120 ? age : null,
+      pioneerStart: pick((label) => /data inicial de pioneiro|most recent pioneer start|latest pioneer start|fecha de inicio.*precursor/.test(label)),
+      lastSchool: pick((label) => /data da escola.*pioneiro|most recent pioneer service school|latest pioneer service school|fecha.*escuela.*precursor/.test(label)),
+      lastSchoolKnown: fields.some((field) => /data da escola.*pioneiro|most recent pioneer service school|latest pioneer service school|fecha.*escuela.*precursor/.test(field.label)),
+      phone: pick((label) => ["celular", "telefone", "telefone celular", "mobile", "mobile phone", "cell phone", "telefono", "movil", "telefono movil"].includes(label)),
+      email: pick((label) => ["e-mail", "email", "correo electronico"].includes(label)),
+    };
+  }
+
   function counterOf(doc) {
     const candidates = [];
     for (const p of Array.from(doc.querySelectorAll("p.text-small"))) {
@@ -133,11 +153,12 @@
     return { ...unique[0], loadMoreLabel: button ? clean(button.textContent) : "" };
   }
 
-  function readDocument(doc) {
+  function readDocument(doc, options) {
     const counter = counterOf(doc);
     const cards = Array.from(doc.querySelectorAll("article.card")).filter((card) => card.querySelector(".person-name"));
     const byGroup = new Map();
     const userGroups = new Map();
+    const schoolPeople = [];
     let total = 0;
     let missingUser = 0;
     let invalid = 0;
@@ -172,6 +193,7 @@
       if (read.badges) withBadges++;
       if (read.roles.length) withRoles++;
       group.people.push({ name, fullName, jwUsername: user, roles: read.roles });
+      if (options?.includeSchool) schoolPeople.push({ fullName, ...congregation, ...schoolFields(card) });
       if (!user) missingUser++;
       total++;
     }
@@ -214,6 +236,7 @@
       conflicts,
       tooMany,
       loadMoreLabel: counter?.loadMoreLabel ?? "",
+      ...(options?.includeSchool ? { schoolPeople } : {}),
     };
   }
 
