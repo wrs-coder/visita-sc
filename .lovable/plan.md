@@ -15,7 +15,7 @@ Adicionar **Exportar lista** em Pioneiros Convidados e Sessões de treino, sem r
 - **PDF, Word (DOCX) e Excel (XLSX)**, por turma; escolher lista completa ou conforme os filtros atuais.
 - Convidados: escola, turma, período, quantidade de alunos; nome, congregação/número, telefone quando houver, **Aceitou / Não aceitou / Aguardando**, motivo da recusa, livro escolhido e hospedagem. Não confundir pendência com recusa nem inventar motivo.
 - Sessões: escola, turma, período, quantidade de alunos; dia/data, unidade, número/título, duração, pioneiro e demais participantes com papéis e congregações. Incluir todos, sem limite de três ajudantes; identificar vagas e pessoas que precisam de substituição.
-- PDF de sessões horizontal quando necessário, cabeçalhos repetidos e linhas legíveis; Word editável; Excel com colunas e filtros. Não comprimir tudo em uma página.
+- PDF legível, horizontal se necessário, com cabeçalhos repetidos; Word editável; Excel com filtros.
 - Não incluir PINs, códigos ou links pessoais. Exportar não altera respostas nem marca envio.
 
 **Prévia:** a tela mantém suas listas; uma janela reúne conteúdo e formato.
@@ -42,7 +42,7 @@ Adicionar **Exportar lista** em Pioneiros Convidados e Sessões de treino, sem r
 ```
 
 ### 2. Timbre e entrega do livro
-No convite da escola, permitir escolher **Usar timbre do modelo de designação**. Reutilizar nome, circuito, endereço, contato, estilo e cores do modelo escolhido, sem copiar seus textos. Salvar a escolha no modelo da escola e resolver pela cópia no aparelho; se o modelo não estiver disponível, avisar e permitir escolher outro sem apagar o timbre atual.
+No convite da escola, **Usar timbre do modelo de designação** reutiliza nome, circuito, endereço, contato, estilo e cores, sem copiar textos. Salvar a escolha, usar a cópia local e avisar se faltar o modelo, sem apagar o timbre atual.
 
 Dois modos para **Entrega do livro**:
 - **Na caixa de designação:** somente “Entrega do livro: [data e local automáticos]”, sem observações na carta.
@@ -106,7 +106,7 @@ Mensagem com as quebras solicitadas:
 
 Saudação automática: bom dia 05:00–11:59; boa tarde 12:00–17:59; boa noite nos demais horários. Pioneiro: pedir contato rápido com os demais para confirmar todos e aviso imediato ao SC se alguém não aceitar. Morador/publicador/outro: pedir contato com o irmão(ã) que faz o pioneiro e confirmação da participação. Usar seu nome quando disponível, sem adivinhar gênero.
 
-Compartilhamento manual, sem conta Business nem disparo automático. Preparar PDF e texto; o usuário escolhe WhatsApp e destinatário na tela de compartilhamento. Onde não for suportado, oferecer **Baixar PDF**, **Copiar mensagem** e **Abrir WhatsApp**, explicando como anexar. Não prometer escolha automática da conversa. Cancelar não conta como envio; abrir o WhatsApp não comprova entrega ou aceitação.
+Compartilhamento manual: você escolhe WhatsApp e destinatário. Sem suporte, oferecer **Baixar PDF**, **Copiar mensagem** e **Abrir WhatsApp**, explicando como anexar. Não enviar automaticamente. Cancelar ou abrir WhatsApp não comprova envio, entrega ou aceitação.
 ```text
 +-------------------------------+
 | Enviar designacao              X |
@@ -153,9 +153,9 @@ Aplicar o plano guardado:
 
 ### 6. Nomes cadastrados e da Lista de anciãos
 - Reuniões: congregação da visita. Grandes Eventos: congregações do circuito selecionado.
-- Unificar sugestões das duas fontes; buscar por nome e mostrar congregação para homônimos. Deduplicar por identidade segura, nunca somente pelo primeiro nome.
-- Manter digitação e nomes salvos. Escolher preenche só o campo em edição, não redistribui designações nem altera acessos.
-- Não mostrar usuários JW Hub, aparelhos ou pedidos pendentes. Anciãos só recebem nomes autorizados da própria congregação, nunca a lista privada de acessos do SC.
+- Unificar as duas fontes; buscar nome e mostrar congregação. Deduplicar por identidade segura, preservando homônimos.
+- Manter digitação e nomes salvos; preencher somente o campo escolhido, sem redistribuir partes ou alterar acessos.
+- Não expor usuários JW Hub ou aparelhos; anciãos só recebem nomes autorizados da própria congregação.
 - Cópia local para sugestões; sem cópia, digitação continua disponível.
 ```text
 +-------------------------------+
@@ -168,9 +168,9 @@ Aplicar o plano guardado:
 ```
 
 ### 7. Rótulo e Enter nos títulos
-Trocar **Acompanhante para estudos** por **Nome do(a) acompanhante** no mesmo campo dos formulários e resumos, com traduções, sem mudar o valor salvo ou outros rótulos genéricos de companhia.
+Trocar **Acompanhante para estudos** por **Nome do(a) acompanhante** nos formulários/resumos e traduções, sem alterar dados ou outros campos de companhia.
 
-Enter no título das anotações da esposa e do corpo de anciãos cria quebra, sem sair do título ou salvar prematuramente. Preservar quebras ao colar/reabrir, formatação, recolher/expandir, busca e backups antigos. Pesquisa pode usar texto normalizado; quebras visuais ficam na aparência salva. Nomes de arquivos continuam seguros. Conferir também os consumidores compartilhados do SC, sem modificar seu conteúdo.
+Enter cria quebra no título das anotações da esposa e dos anciãos, sem sair ou salvar prematuramente. Preservar colagem/reabertura, formatação, recolher, busca, backups e nomes de arquivos seguros. Conferir os consumidores compartilhados do SC.
 ```text
 +-------------------------------+
 | <                         Salvar |
@@ -183,12 +183,12 @@ Enter no título das anotações da esposa e do corpo de anciãos cria quebra, s
 ```
 
 ## Detalhes técnicos e conferência
-- Escola: `StudentsTab.tsx`, `SessionsTab.tsx`, `invites.ts`, gerador de listas, `letters.ts`, `task-letter.ts`, `model.ts`, `write-schema.ts`, `write.server.ts` e `use-pioneer-schools.ts`. Dados → listas/ensaio → PDF/mensagem → compartilhamento.
-- Cartas: `letter-template.ts`, normalizadores, `letter-render.ts` e `LetterTemplates.tsx`; preferências opcionais compatíveis com modelos antigos. Reutilizar pdf-lib e `share.ts`, sem novo jspdf.
-- Aparelhos: `guest-access.functions.ts`, `guest-access.ts`, `visitante.identificar.tsx`, `CodeAccessList.tsx`; todas as aprovações e pareamentos seguem a mesma regra no servidor.
-- Nomes: agregador e leitura autorizada, `congregations.functions.ts`, `_app.congregacoes.tsx`, `BigEvents.tsx`, `MeetingPanels.tsx`, `MeetingHub.tsx`. Títulos: `NoteTitleEditor.tsx`, `note-title.ts`, consumidores/exportadores; rótulo em `visit-details.ts` e traduções.
-- Somente data, horário e local do ensaio serão acrescentados como campos opcionais à tabela existente das sessões no Lovable Cloud. Conferir esquema/permissões antes e resultado depois; atualizar tipos, validação, cópia/importação, fila e leitura local em conjunto. Sem tabela nova. Manter dono exclusivo e ações validadas.
-- Não alterar arquivos protegidos da regra 29; se necessário, pedir autorização antes.
-- Atualizar PT/EN/ES, Ajuda e novidades por público. Versão proposta 7.3.1, código Android incrementado após conferência; sem publicar ou gerar APK/AAB automaticamente.
-- Testes por regra e navegador em computador/celular: downloads reais e inspeção PDF/DOCX/XLSX, modelo oficial, reimportação, ensaio, mensagens, aparelhos simultâneos/limites/QR, sugestões autorizadas e títulos com Enter/backup. Testar offline e servidor em erro; suíte completa com trabalhadores limitados e tipos sem erros; limpar somente dados fictícios.
-- Compartilhamento real com WhatsApp e Android físico depende de conferência no aparelho; simulação não comprova envio.
+- Escola: `StudentsTab.tsx`, `SessionsTab.tsx`, `invites.ts`, novo gerador, `letters.ts`, `task-letter.ts`, `model.ts`, validação/gravação e `use-pioneer-schools.ts`. Dados → listas/ensaio → PDF/mensagem → compartilhar.
+- Cartas: `letter-template.ts`, normalizadores, `letter-render.ts`, `LetterTemplates.tsx`. Reutilizar pdf-lib e `share.ts`, sem novo jspdf.
+- Aparelhos: `guest-access.functions.ts`, `guest-access.ts`, `visitante.identificar.tsx`, `CodeAccessList.tsx`; aprovação/pareamento consistentes no servidor.
+- Nomes: agregador e leitura autorizada, `congregations.functions.ts`, `_app.congregacoes.tsx`, `BigEvents.tsx`, `MeetingPanels.tsx`, `MeetingHub.tsx`. Títulos/rótulo: `NoteTitleEditor.tsx`, `note-title.ts`, consumidores/exportadores, `visit-details.ts`.
+- Adicionar somente data, horário e local opcionais à tabela existente das sessões no Lovable Cloud. Verificar esquema/permissões antes e resultado depois; atualizar tipos, validação, cópia/importação, fila e leitura local. Manter dono exclusivo. Sem tabela nova.
+- Não alterar arquivos protegidos da regra 29 sem autorização.
+- PT/EN/ES, Ajuda, novidades por público; versão proposta 7.3.1 e incremento do código Android após conferência. Sem publicar ou gerar APK/AAB automaticamente.
+- Testes por regra e navegador computador/celular: downloads reais PDF/DOCX/XLSX, modelo oficial, reimportação/ensaio, mensagens, aprovação simultânea/limites/QR, nomes autorizados, Enter e backup. Offline e servidor em erro; suíte completa com trabalhadores limitados, tipos sem erros; limpar somente dados fictícios.
+- WhatsApp e Android reais exigem conferência no aparelho; simulação não comprova envio.
