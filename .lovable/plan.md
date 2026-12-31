@@ -76,8 +76,6 @@ Em **Modelos de carta**, a chave **Convite para Escola de Pioneiro** muda o layo
 ┌────────────────────────────────┐
 │          TIMBRE                │
 │ Ana Silva · Rio Seco           │
-│ Ref.: Escola do Serviço de     │
-│ Pioneiro                       │
 │ Texto de abertura…             │
 │ ┌────────────────────────────┐ │
 │ │ Data Escola: 09/ago–14/ago │ │
@@ -132,7 +130,6 @@ A escola oferece **Link único + PIN** (um link por turma) ou **Link pessoal**, 
 │      Rio Seco · 9xx…     (WhA) │
 │   Observações: …               │
 │   (+ Adicionar participante)   │
-│ ▸ 2 Demonstração · 2 min       │
 │                  ╭───────────╮ │
 │                  │ Partes 14 │ │
 │                  ╰───────────╯ │
@@ -152,7 +149,7 @@ A escola oferece **Link único + PIN** (um link por turma) ou **Link pessoal**, 
 - **⋯ › Importar designações** aceita o ZIP ou um ou mais `.docx`. O app reconhece cada uma pelo número, mostra o que muda e atualiza após você confirmar. Participantes, observações e respostas são mantidos.
 - Os textos do PDF 02 diferem dos do ZIP em algumas partes, como 1, 2, 5 e 8. Usarei os do **ZIP**; do PDF aproveito participantes, telefones, WhatsApp e observações.
 - O controle **Partes** pode ficar fixo ou flutuante. Mostra o total por aluno, dia e papel, com quem ainda não recebeu nada no topo.
-- Cada participante confirma ou recusa pelo próprio link, inclusive quem não é aluno. A carta da designação sai em PDF no formato do anexo 02.
+- Cada participante confirma ou recusa pelo link (com PIN, se for o modo da escola), inclusive quem não é aluno. A carta da designação sai em PDF no formato do anexo 02.
 - Telefones dos colegas aparecem na carta, não na página pública.
 - Se um aluno desistir ou mudar de turma, as partes dele aparecem como **Precisa substituir**.
 
@@ -178,11 +175,10 @@ O plano do **segundo aparelho dos anciãos** continua guardado.
 - `mirror-tables.ts` (protegido): só o acréscimo das novas listas, já autorizado por você.
 - Seis tabelas novas: `pioneer_schools`, `pioneer_school_classes`, `pioneer_school_students`, `pioneer_school_tasks`, `pioneer_school_participants` e `pioneer_school_pin_attempts` (só servidor). Nas demais, acesso só do superintendente dono (RLS + GRANT), `circuit_id`, `updated_at` e registro de exclusão. `circuit_big_events` e suas partes não mudam.
 - Limpeza na função diária existente. Tabelas também em `screen-sync.ts`, `account-deletion.server.ts` e `circuits.functions.ts`.
-- Lógica em `src/lib/pioneer-school/` e telas em `src/components/circuit/pioneer-school/`; `BigEvents.tsx` recebe só o encaixe.
+- Código em pastas `pioneer-school/` próprias; `BigEvents.tsx` recebe só o encaixe.
 - Rota pública nova `/e/$code` com funções próprias: Zod, código aleatório, PIN de 6 dígitos em hash. Bloqueio no servidor por turma + identificador do aparelho em cookie HttpOnly, com teto alto por turma contra troca de identificador. `/c/$code` fica intacta.
 - `LetterTemplate.kind` opcional (ausente = modelo atual). A carta-padrão dos demais eventos ignora modelos da escola. `letter-render.ts` ganha o quadro da escola sem alterar o atual.
-- Leitura de Excel/Word no aparelho, com limites de tamanho. Nenhum pacote novo previsto.
+- Leitura de Excel/Word/ZIP no aparelho, com os limites de `docx-import.ts`. Nenhum pacote novo previsto.
 - Extensão: arquivo `.json` versionado próprio da escola, só com Aptos e Conferir; colunas novas no fim das abas do Excel; versão no `manifest.json`. O Excel antigo continua aceito.
 - Sexo pelo nome: lista no aparelho, sem serviço externo; marca manual nunca é sobrescrita.
-- Importação de designações: reuso dos limites e da leitura segura de `docx-import.ts`.
-- Testes das regras (datas, 30 dias, ordem, duplicados, mover, contagem, sexo, bloqueio por aparelho, importação das designações, validação da resposta). Textos pt/en/es, Ajuda, novidades e versão conforme as regras 10, 15 e 30.
+- Testes das regras. Textos pt/en/es, Ajuda, novidades e versão conforme as regras 10, 15 e 30.
