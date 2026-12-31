@@ -19,7 +19,8 @@ Assembleias e demais eventos continuam iguais. A escola terá cadastro separado,
 │   Início  [seg 09/08/2027]     │
 │   Fim     [sáb 14/08/2027] auto│
 │   Local   [Salão — Sequele   ] │
-│   Instrutores [Nome 1][Nome 2] │
+│   Instrutor 1 [Nome          ] │
+│   Instrutor 2 [              ] │
 │   Seg–Sex  08:20 – 16:35       │
 │   Sáb      08:20 – 15:20       │
 │   Almoço   12:00 – 13:00       │
@@ -30,14 +31,19 @@ Assembleias e demais eventos continuam iguais. A escola terá cadastro separado,
 └────────────────────────────────┘
 ```
 - O fim é calculado para o sábado e pode ser alterado.
-- Os horários são digitados uma vez. A nova turma copia local, instrutores e horários da anterior.
+- Os horários são digitados uma vez. A nova turma copia local, **Instrutor 1** e horários da anterior; tudo pode ser alterado. O Instrutor 2 começa em branco.
 - A entrega do livro é calculada para 30 dias antes. Data e local podem ser editados.
 
 ## 2. Importar alunos
-- Aceita o Excel da extensão, outros `.xlsx` e Word `.docx`, além da inclusão manual. Um `.doc` antigo precisa ser salvo como `.docx`; o app avisará.
+- A extensão passa a gerar dois arquivos: o **Excel**, para você ler e conferir, e um **arquivo próprio para o Visita SC**, com todos os dados do aluno, inclusive ancião e servo.
+- O app aceita esse arquivo, o Excel, Word `.docx` e a inclusão manual. Um `.doc` antigo precisa ser salvo como `.docx`; o app avisará.
 - Você escolhe a turma de cada congregação ou deixa em **Sem turma**. Nada é gravado antes da conferência.
 - Repetidos são avisados. Quem já respondeu não é substituído.
-- O Excel atual não traz sexo nem ancião/servo. A extensão passará a incluir ancião e servo, que ela já reconhece no JW Hub. O sexo só virá sozinho se aparecer na página do JW Hub, o que ainda não confirmei; caso contrário, você marca na ficha. O Excel antigo continua aceito.
+- **Irmão ou irmã:**
+  - Todo ancião e servo é marcado como homem.
+  - Se o JW Hub mostrar o sexo, vale o que estiver lá.
+  - Sem essa informação, o app decide pelo primeiro nome. Nome normalmente masculino é marcado **Irmão**, e você pode remover a marca.
+  - Nome que serve para os dois ou desconhecido fica sem marca, com o aviso "confira".
 
 ## 3. Pioneiros Convidados
 ```text
@@ -111,7 +117,9 @@ Em **Modelos de carta**, a chave **Convite para Escola de Pioneiro** muda o layo
 ```
 Em **Não poderei participar**, escolhe: prefere cursar no próximo ano; não é mais pioneiro; se mudou; doença ou emergência; motivos pessoais. Nesse caso, telefone e livro não são exigidos.
 
-A escola oferece **Link pessoal** ou **Link único + PIN**. Virá marcado Link pessoal: com um link único, algumas tentativas erradas de PIN bloqueariam a turma toda por 15 minutos.
+A escola oferece **Link único + PIN** (um link por turma) ou **Link pessoal**, como nos demais eventos.
+
+**PIN errado:** após 10 tentativas, só aquele aparelho fica bloqueado por 15 minutos. Os outros alunos continuam entrando. O PIN terá sempre 6 números. Como proteção extra, uma quantidade anormal de erros vindos de muitos aparelhos pausa a entrada por PIN naquela turma.
 
 ## 6. Sessões de treino
 ```text
@@ -141,6 +149,7 @@ A escola oferece **Link pessoal** ou **Link único + PIN**. Virá marcado Link p
 └────────────────────────────────┘
 ```
 - As 18 designações vêm prontas do ZIP, com dia, unidade, tempo, cena e instruções. Todas podem ser editadas; a próxima turma aproveita suas edições.
+- **⋯ › Importar designações** aceita o ZIP ou um ou mais `.docx`. O app reconhece cada uma pelo número, mostra o que muda e atualiza após você confirmar. Participantes, observações e respostas são mantidos.
 - Os textos do PDF 02 diferem dos do ZIP em algumas partes, como 1, 2, 5 e 8. Usarei os do **ZIP**; do PDF aproveito participantes, telefones, WhatsApp e observações.
 - O controle **Partes** pode ficar fixo ou flutuante. Mostra o total por aluno, dia e papel, com quem ainda não recebeu nada no topo.
 - Cada participante confirma ou recusa pelo próprio link, inclusive quem não é aluno. A carta da designação sai em PDF no formato do anexo 02.
@@ -157,23 +166,25 @@ A escola oferece **Link pessoal** ou **Link único + PIN**. Virá marcado Link p
 
 O site passa a ter cada parte após publicar. O aplicativo Android, na próxima versão da Play Store.
 
-## Autorização necessária
-Para a escola abrir sem internet, preciso incluir as novas listas em `mirror-tables.ts`, arquivo protegido pela regra 29. É só acréscimo. **Aprovar este plano autoriza essa mudança.**
+## Arquivo protegido
+Você já autorizou acrescentar as novas listas em `mirror-tables.ts`, para a escola abrir sem internet. Nada mais muda nesse arquivo.
 
 ## Conferência antes de entregar
-- Importar o Excel da extensão, mover uma família, exportar um ZIP e responder pelo link, no celular e no computador.
+- Importar os dois arquivos da extensão, importar as 18 designações pelo ZIP, mover uma família, exportar um ZIP e responder pelo link, no celular e no computador.
 - Sem internet, com a nuvem fora do ar e com 150 alunos.
-- Um link nunca mostra dados de outro aluno.
+- Um link nunca mostra dados de outro aluno, e o bloqueio de um aparelho não afeta outro.
 - Grandes Eventos e cartas atuais continuam passando nos testes.
 
 O plano do **segundo aparelho dos anciãos** continua guardado na memória do projeto; basta pedir "mostre o plano do segundo aparelho".
 
 ## Detalhes técnicos
-- Cinco tabelas novas: `pioneer_schools`, `pioneer_school_classes`, `pioneer_school_students`, `pioneer_school_tasks`, `pioneer_school_participants`. Acesso só do superintendente dono (RLS + GRANT), `circuit_id`, `updated_at` e registro de exclusão. `circuit_big_events` e suas partes não mudam.
+- Seis tabelas novas: `pioneer_schools`, `pioneer_school_classes`, `pioneer_school_students`, `pioneer_school_tasks`, `pioneer_school_participants` e `pioneer_school_pin_attempts` (só servidor). Nas demais, acesso só do superintendente dono (RLS + GRANT), `circuit_id`, `updated_at` e registro de exclusão. `circuit_big_events` e suas partes não mudam.
 - Limpeza acrescentada à função diária existente. Incluir as tabelas também em `screen-sync.ts`, `account-deletion.server.ts` e `circuits.functions.ts`.
 - Lógica em `src/lib/pioneer-school/` e telas em `src/components/circuit/pioneer-school/`; `BigEvents.tsx` recebe só o tipo e o encaixe do cartão.
-- Rota pública nova `/e/$code` com funções próprias: Zod, código aleatório, PIN de 6 dígitos em hash e bloqueio por turma. `/c/$code` fica intacta.
+- Rota pública nova `/e/$code` com funções próprias: Zod, código aleatório, PIN de 6 dígitos em hash. Bloqueio no servidor por turma + identificador do aparelho em cookie HttpOnly, com teto alto por turma contra troca de identificador. `/c/$code` fica intacta.
 - `LetterTemplate.kind` opcional (ausente = modelo atual). A carta-padrão dos demais eventos ignora modelos da escola. `letter-render.ts` ganha o quadro da escola sem alterar o atual.
 - Leitura de Excel/Word no aparelho, com limites de tamanho. Reuso de `saveBlob`, WhatsApp, fila offline e `FloatingDock`. Nenhum pacote novo previsto.
-- Extensão: colunas novas no fim das abas Aptos e Conferir, número da congregação em Conferir, versão no `manifest.json`.
-- Testes das regras (datas, 30 dias, ordem, duplicados, mover, contagem, validação da resposta). Textos pt/en/es, Ajuda, novidades e versão conforme as regras 10, 15 e 30.
+- Extensão: arquivo `.json` versionado próprio da escola, só com Aptos e Conferir; colunas novas no fim das abas do Excel; versão no `manifest.json`. O Excel antigo continua aceito.
+- Sexo pelo nome: lista e regras no aparelho, sem enviar nomes a nenhum serviço; marca manual nunca é sobrescrita por nova importação.
+- Importação de designações: reuso dos limites e da leitura segura de `docx-import.ts`; vínculo pelo número da designação.
+- Testes das regras (datas, 30 dias, ordem, duplicados, mover, contagem, sexo, bloqueio por aparelho, importação das designações, validação da resposta). Textos pt/en/es, Ajuda, novidades e versão conforme as regras 10, 15 e 30.
