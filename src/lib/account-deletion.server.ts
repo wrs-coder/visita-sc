@@ -77,7 +77,7 @@ export async function purgeCongregations(ownerId: string, congIds: string[], kee
 
 /** Tabelas que pertencem só ao superintendente (os filhos saem em cascata). */
 const OWNER_TABLES = [
-  "circuit_big_events", "circuit_schedule_events", "itinerary_weeks", "couple_messages",
+  "circuit_big_events", "pioneer_schools", "circuit_schedule_events", "itinerary_weeks", "couple_messages",
   "visit_packages", "letter_templates", "meeting_programs", "elder_agenda_templates",
   "program_templates", "checklist_templates", "field_meeting_templates", "meeting_talk_templates",
   "elder_program_templates", "talk_themes", "circuits",

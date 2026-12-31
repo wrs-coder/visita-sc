@@ -96,7 +96,7 @@ export const deleteCircuit = createServerFn({ method: "POST" })
     try {
       const { data: congs } = await supabaseAdmin.from("congregations").select("id").eq("superintendent_id", userId).eq("circuit_id", target.id);
       const done = await purgeCongregations(userId, (congs ?? []).map((c) => c.id), true);
-      for (const table of ["itinerary_weeks", "circuit_schedule_events", "circuit_big_events"] as const) {
+      for (const table of ["itinerary_weeks", "circuit_schedule_events", "circuit_big_events", "pioneer_schools"] as const) {
         const { error } = await supabaseAdmin.from(table).delete().eq("superintendent_id", userId).eq("circuit_id", target.id);
         if (error) throw new Error(error.message);
       }

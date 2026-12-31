@@ -12,7 +12,7 @@ export const SCREEN_TABLES: Record<string, { label: string; tables: string[] }> 
   "/dashboard": { label: "Painel", tables: [...VISIT_BASE, "schedule_events", "circuit_schedule_events", "itinerary_weeks", "meals", "field_meetings", "field_assignments", "transport_schedule", ...MEETINGS, "couple_messages", "private_notes"] },
   "/cronograma": { label: "Cronograma", tables: ["circuit_schedule_events", "itinerary_weeks", "visits", "congregations", "circuit_big_events"] },
   "/configuracoes": { label: "Itinerário", tables: ["itinerary_weeks", "visits", "congregations", "visit_packages"] },
-  "/congregacoes": { label: "Congregações e Grandes Eventos", tables: ["congregations", "visits", "profiles", "user_roles", "circuit_big_events", "circuit_big_event_parts", "letter_templates"] },
+  "/congregacoes": { label: "Congregações e Grandes Eventos", tables: ["congregations", "visits", "profiles", "user_roles", "circuit_big_events", "circuit_big_event_parts", "letter_templates", "pioneer_schools", "pioneer_school_classes", "pioneer_school_students", "pioneer_school_tasks", "pioneer_school_participants"] },
   "/checklist": { label: "Checklist", tables: [...VISIT_BASE, "checklist_items"] },
   "/refeicoes": { label: "Refeições", tables: [...VISIT_BASE, "meals", "meal_day_notes"] },
   "/transporte": { label: "Transporte", tables: [...VISIT_BASE, "transport_schedule"] },

@@ -2140,6 +2140,450 @@ export type Database = {
           },
         ]
       }
+      pioneer_school_classes: {
+        Row: {
+          book_date: string | null
+          book_location: string | null
+          break_1: string | null
+          break_2: string | null
+          code: string
+          created_at: string
+          end_date: string | null
+          id: string
+          instructor_1: string | null
+          instructor_2: string | null
+          location: string | null
+          lunch_end: string | null
+          lunch_start: string | null
+          name: string
+          saturday_end: string | null
+          saturday_start: string | null
+          school_id: string
+          sort_order: number
+          start_date: string | null
+          superintendent_id: string
+          updated_at: string
+          week_end: string | null
+          week_start: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          book_date?: string | null
+          book_location?: string | null
+          break_1?: string | null
+          break_2?: string | null
+          code?: string
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          instructor_1?: string | null
+          instructor_2?: string | null
+          location?: string | null
+          lunch_end?: string | null
+          lunch_start?: string | null
+          name: string
+          saturday_end?: string | null
+          saturday_start?: string | null
+          school_id: string
+          sort_order?: number
+          start_date?: string | null
+          superintendent_id: string
+          updated_at?: string
+          week_end?: string | null
+          week_start?: string | null
+        }
+        Update: {
+          book_date?: string | null
+          book_location?: string | null
+          break_1?: string | null
+          break_2?: string | null
+          code?: string
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          instructor_1?: string | null
+          instructor_2?: string | null
+          location?: string | null
+          lunch_end?: string | null
+          lunch_start?: string | null
+          name?: string
+          saturday_end?: string | null
+          saturday_start?: string | null
+          school_id?: string
+          sort_order?: number
+          start_date?: string | null
+          superintendent_id?: string
+          updated_at?: string
+          week_end?: string | null
+          week_start?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pioneer_school_classes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "pioneer_schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pioneer_school_participants: {
+        Row: {
+          class_id: string
+          code: string
+          congregation: string | null
+          created_at: string
+          decline_reason: string | null
+          id: string
+          invite_sent: boolean
+          name: string
+          phone: string | null
+          pin_hash: string | null
+          responded_at: string | null
+          role: string
+          role_other: string | null
+          school_id: string
+          sort_order: number
+          status: string
+          student_id: string | null
+          superintendent_id: string
+          task_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          code?: string
+          congregation?: string | null
+          created_at?: string
+          decline_reason?: string | null
+          id?: string
+          invite_sent?: boolean
+          name: string
+          phone?: string | null
+          pin_hash?: string | null
+          responded_at?: string | null
+          role?: string
+          role_other?: string | null
+          school_id: string
+          sort_order?: number
+          status?: string
+          student_id?: string | null
+          superintendent_id: string
+          task_id: string
+          updated_at?: string
+        }
+        Update: {
+          class_id?: string
+          code?: string
+          congregation?: string | null
+          created_at?: string
+          decline_reason?: string | null
+          id?: string
+          invite_sent?: boolean
+          name?: string
+          phone?: string | null
+          pin_hash?: string | null
+          responded_at?: string | null
+          role?: string
+          role_other?: string | null
+          school_id?: string
+          sort_order?: number
+          status?: string
+          student_id?: string | null
+          superintendent_id?: string
+          task_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pioneer_school_participants_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "pioneer_school_classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pioneer_school_participants_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "pioneer_schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pioneer_school_participants_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "pioneer_school_students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pioneer_school_participants_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "pioneer_school_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pioneer_school_pin_attempts: {
+        Row: {
+          attempts: number
+          device_id: string
+          locked_until: string | null
+          school_id: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          device_id: string
+          locked_until?: string | null
+          school_id: string
+          window_start?: string
+        }
+        Update: {
+          attempts?: number
+          device_id?: string
+          locked_until?: string | null
+          school_id?: string
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pioneer_school_pin_attempts_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "pioneer_schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pioneer_school_students: {
+        Row: {
+          age: number | null
+          attended: boolean | null
+          book_format: string | null
+          check_reason: string | null
+          class_id: string | null
+          code: string
+          congregation: string
+          congregation_number: string | null
+          created_at: string
+          decline_reason: string | null
+          email: string | null
+          family_id: string | null
+          full_name: string
+          id: string
+          invite_sent: boolean
+          invite_stale: boolean
+          last_school: string | null
+          lodging: boolean
+          nickname: string | null
+          no_phone: boolean
+          notes: string | null
+          phone: string | null
+          pin_hash: string | null
+          pioneer_start: string | null
+          privilege: string | null
+          responded_at: string | null
+          school_id: string
+          sex: string | null
+          sex_source: string | null
+          status: string
+          superintendent_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          age?: number | null
+          attended?: boolean | null
+          book_format?: string | null
+          check_reason?: string | null
+          class_id?: string | null
+          code?: string
+          congregation?: string
+          congregation_number?: string | null
+          created_at?: string
+          decline_reason?: string | null
+          email?: string | null
+          family_id?: string | null
+          full_name: string
+          id?: string
+          invite_sent?: boolean
+          invite_stale?: boolean
+          last_school?: string | null
+          lodging?: boolean
+          nickname?: string | null
+          no_phone?: boolean
+          notes?: string | null
+          phone?: string | null
+          pin_hash?: string | null
+          pioneer_start?: string | null
+          privilege?: string | null
+          responded_at?: string | null
+          school_id: string
+          sex?: string | null
+          sex_source?: string | null
+          status?: string
+          superintendent_id: string
+          updated_at?: string
+        }
+        Update: {
+          age?: number | null
+          attended?: boolean | null
+          book_format?: string | null
+          check_reason?: string | null
+          class_id?: string | null
+          code?: string
+          congregation?: string
+          congregation_number?: string | null
+          created_at?: string
+          decline_reason?: string | null
+          email?: string | null
+          family_id?: string | null
+          full_name?: string
+          id?: string
+          invite_sent?: boolean
+          invite_stale?: boolean
+          last_school?: string | null
+          lodging?: boolean
+          nickname?: string | null
+          no_phone?: boolean
+          notes?: string | null
+          phone?: string | null
+          pin_hash?: string | null
+          pioneer_start?: string | null
+          privilege?: string | null
+          responded_at?: string | null
+          school_id?: string
+          sex?: string | null
+          sex_source?: string | null
+          status?: string
+          superintendent_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pioneer_school_students_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "pioneer_school_classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pioneer_school_students_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "pioneer_schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pioneer_school_tasks: {
+        Row: {
+          class_id: string
+          created_at: string
+          duration: string
+          id: string
+          instructions: string
+          notes: string
+          number: number
+          scene: string
+          school_id: string
+          superintendent_id: string
+          title: string
+          unit: string
+          updated_at: string
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          class_id: string
+          created_at?: string
+          duration?: string
+          id?: string
+          instructions?: string
+          notes?: string
+          number: number
+          scene?: string
+          school_id: string
+          superintendent_id: string
+          title?: string
+          unit?: string
+          updated_at?: string
+          weekday?: number
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          duration?: string
+          id?: string
+          instructions?: string
+          notes?: string
+          number?: number
+          scene?: string
+          school_id?: string
+          superintendent_id?: string
+          title?: string
+          unit?: string
+          updated_at?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pioneer_school_tasks_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "pioneer_school_classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pioneer_school_tasks_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "pioneer_schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pioneer_schools: {
+        Row: {
+          circuit_id: string | null
+          created_at: string
+          elderly_age: number
+          id: string
+          letter_template_id: string | null
+          link_mode: string
+          name: string
+          superintendent_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          circuit_id?: string | null
+          created_at?: string
+          elderly_age?: number
+          id?: string
+          letter_template_id?: string | null
+          link_mode?: string
+          name: string
+          superintendent_id: string
+          updated_at?: string
+        }
+        Update: {
+          circuit_id?: string | null
+          created_at?: string
+          elderly_age?: number
+          id?: string
+          letter_template_id?: string | null
+          link_mode?: string
+          name?: string
+          superintendent_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       private_notes: {
         Row: {
           additional_info: string | null
@@ -2943,6 +3387,14 @@ export type Database = {
       is_elder_coordinator: {
         Args: { _congregation_id: string }
         Returns: boolean
+      }
+      pioneer_school_pin_gate: {
+        Args: { _device_id: string; _school_id: string }
+        Returns: boolean
+      }
+      pioneer_school_pin_ok: {
+        Args: { _device_id: string; _school_id: string }
+        Returns: undefined
       }
       revoke_account_sessions: {
         Args: { _session_ids: string[]; _user_id: string }
