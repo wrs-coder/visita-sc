@@ -1,84 +1,179 @@
-# Plano — Segundo aparelho do ancião vira pedido de aprovação
+# Plano: Escola do Serviço de Pioneiro em Grandes Eventos
 
-## O que houve
+## Como vai funcionar
+1. Em **Eventos › Novo**, você escolhe o tipo **Escola do Serviço de Pioneiro** e cria quantas turmas quiser.
+2. Importa ou digita os alunos e confere por congregação.
+3. Exporta as cartas. Cada aluno responde pelo link e a resposta aparece para você.
+4. Distribui as 18 sessões de treino e acompanha quantas partes cada aluno recebeu.
 
-- A regra que está no aplicativo é a primeira que montamos, em 21/12: um usuário do JW Hub que já entrou em um aparelho só entrava no segundo com o código temporário.
-- No mesmo dia você pediu a **aprovação do superintendente**. Eu incluí a aprovação, mas não troquei a regra antiga do segundo aparelho.
-- Por isso, ao preencher os dados normalmente com o mesmo usuário, o pedido é recusado e a tela pula sozinha para "Código temporário". O superintendente não recebe nada.
-- Quem reinstala o aplicativo ou perde o celular antigo cai no mesmo problema.
+Assembleias e demais eventos continuam iguais. A escola terá cadastro separado, porque os eventos atuais são apagados logo depois da data, e a escola dura uma semana inteira.
 
-## Como vai ficar
-
-| O que a pessoa faz no outro aparelho | O que acontece |
-|---|---|
-| Preenche nome, último nome e usuário | Vai para **Aguardando aprovação** e o pedido aparece para você |
-| Toca em **Já tenho acesso em outro aparelho** | Digita o código de 6 dígitos ou lê o QR Code e entra na hora, como hoje |
-
-A tela nunca mais pula sozinha para o código.
-
-### Segundo aparelho sempre pede a sua aprovação
-- Vale também para quem está na **Lista de anciãos**. A lista continua liberando na hora o **primeiro** aparelho; do segundo em diante, você decide. Assim, quem souber o nome e o usuário de um ancião não entra sem você ver.
-- O aparelho que já estava liberado continua funcionando enquanto o pedido espera.
-- Recusar apaga só o pedido novo.
-
-### Limite de 3 aparelhos
-- Continua valendo. Se o ancião já usa 3, o pedido chega a você, mas **Aprovar** avisa que é preciso remover um aparelho antes.
-- Um pedido ainda não aprovado não conta como aparelho.
-
-## Prévia no celular
-
-Superintendente, em Congregações:
+## 1. Turmas
 ```text
-┌──────────────────────────────┐
-│ ⏳ AGUARDANDO APROVAÇÃO (1)  │
-│ ┌──────────────────────────┐ │
-│ │ Carlos Silva             │ │
-│ │ JW Hub: carlos.s · agora │ │
-│ │ moto g84 · Android       │ │
-│ │ 📱 Outro aparelho        │ │
-│ │ Já usa: SM-A155F         │ │
-│ │ (  Recusar ) ( Aprovar ) │ │
-│ └──────────────────────────┘ │
-└──────────────────────────────┘
+┌────────────────────────────────┐
+│ [ Eventos ] [Modelos de carta] │
+│ ▾ Escola de Pioneiros 2027  ⋯  │
+│   2 turmas · 48 alunos · 31 ✓  │
+│ (Turma 1) (Turma 2) (+ Turma)  │
+│ ▾ Detalhes da escola           │
+│   Início  [seg 09/08/2027]     │
+│   Fim     [sáb 14/08/2027] auto│
+│   Local   [Salão — Sequele   ] │
+│   Instrutores [Nome 1][Nome 2] │
+│   Seg–Sex  08:20 – 16:35       │
+│   Sáb      08:20 – 15:20       │
+│   Almoço   12:00 – 13:00       │
+│   Intervalos 10:30 / 14:25     │
+│   Entrega do livro sáb 10/07   │
+│   Local da entrega [         ] │
+│ [Pioneiros Convid.|S. de treino]│
+└────────────────────────────────┘
 ```
+- O fim é calculado para o sábado e pode ser alterado.
+- Os horários são digitados uma vez. A nova turma copia local, instrutores e horários da anterior.
+- A entrega do livro é calculada para 30 dias antes. Data e local podem ser editados.
 
-Ancião, no segundo aparelho:
+## 2. Importar alunos
+- Aceita o Excel da extensão, outros `.xlsx` e Word `.docx`, além da inclusão manual. Um `.doc` antigo precisa ser salvo como `.docx`; o app avisará.
+- Você escolhe a turma de cada congregação ou deixa em **Sem turma**. Nada é gravado antes da conferência.
+- Repetidos são avisados. Quem já respondeu não é substituído.
+- O Excel atual não traz sexo nem ancião/servo. A extensão passará a incluir ancião e servo, que ela já reconhece no JW Hub. O sexo só virá sozinho se aparecer na página do JW Hub, o que ainda não confirmei; caso contrário, você marca na ficha. O Excel antigo continua aceito.
+
+## 3. Pioneiros Convidados
 ```text
-┌──────────────────────────────┐
-│     Aguardando aprovação     │
-│              ⏳              │
-│ Seu pedido foi enviado ao    │
-│ superintendente de circuito. │
-│ [     Verificar agora      ] │
-└──────────────────────────────┘
+┌────────────────────────────────┐
+│ ✓31  ○12  ✕3   ⌂ 5 hospedagem  │
+│ [Buscar aluno…]   (Selecionar) │
+│ ▾ ▌Rio Seco (21899)       6  ⋯ │
+│   NUNCA CURSARAM               │
+│   Ana Silva               ✓    │
+│   Bruno Costa  [Ancião]   ○    │
+│   JÁ CURSARAM                  │
+│   Carla Dias  [Idoso][Família] │
+│ ▸ ▌Cabiri (18911)         4  ⋯ │
+│ ▾ ⚠ A CONFERIR            3    │
+│   Davi Luz · idade não inform. │
+│ ────────────────────────────── │
+│ 2 selecionados [Mover][Família]│
+└────────────────────────────────┘
 ```
+- Cada congregação tem uma cor suave, como no Excel, e pode ser recolhida. Os nomes ficam em ordem alfabética.
+- **Ancião, Servo, Irmão, Idoso** e **Família** têm etiquetas com cor e texto. "Idoso" começa em 65 anos e pode ser ajustado.
+- Tocar no aluno abre a ficha: dados do JW Hub, contatos, resposta e **Editar**.
+- **Mover** transfere um ou vários e cria a congregação na outra turma. Se alguém for da mesma família, o app sugere mover junto.
+- Depois da mudança, o link é o mesmo, mas a resposta volta para "Aguardando" e aparece **Reenviar convite**, porque a data mudou.
+- Estão incluídos filtros, copiar convite, WhatsApp, novo link/PIN e lembrar pendentes, como nos demais eventos.
 
-## O que não muda
-- Quem já está liberado continua entrando, sem novo pedido.
-- Usuários bloqueados continuam bloqueados.
-- O código temporário, o QR Code, o acesso da esposa e as informações guardadas no aparelho.
-- A tela de espera continua consultando só no toque em **Verificar agora**.
+## 4. Carta convite
+Em **Modelos de carta**, a chave **Convite para Escola de Pioneiro** muda o layout. Timbre, cores, início, observações e encerramento continuam editáveis.
+```text
+┌────────────────────────────────┐
+│          TIMBRE                │
+│ Ana Silva · Rio Seco           │
+│ Ref.: Escola do Serviço de     │
+│ Pioneiro                       │
+│ Texto de abertura…             │
+│ ┌────────────────────────────┐ │
+│ │ Data Escola: 09/ago–14/ago │ │
+│ │ Instrutores: Nome 1/Nome 2 │ │
+│ │ Local: Salão — Sequele     │ │
+│ │ Seg–Sex 08:20–16:35        │ │
+│ │ Sáb 08:20–15:20            │ │
+│ │ Almoço 12:00–13:00         │ │
+│ │ Intervalos 10:30 / 14:25   │ │
+│ │      ( Clique aqui! )      │ │
+│ └────────────────────────────┘ │
+│ INFORMAÇÕES & LEMBRETES        │
+│ Data e Local da entrega do     │
+│ livro: 10/07 · Salão…          │
+│ Observações · Encerramento     │
+└────────────────────────────────┘
+```
+- Eu preparo um texto de abertura próprio para a escola, para você revisar.
+- PDF: `Ana Silva - Rio Seco - Turma 1.pdf`, com primeiro e último nome.
+- Exportar uma congregação gera o ZIP dela. Exportar a turma gera um ZIP com uma pasta por congregação.
 
-## Quando passa a valer
-- A correção principal fica no servidor. **Depois de publicar o site, ela já vale para o aplicativo instalado**, sem esperar a Play Store.
-- A marca "Outro aparelho · Já usa…" aparece no site depois da publicação e, no Android, na próxima versão do aplicativo.
+## 5. Confirmação do aluno
+```text
+┌────────────────────────────────┐
+│ Escola do Serviço de Pioneiro  │
+│ Ana Silva · 09 a 14/08/2027    │
+│ Telefone * [900 000 000]       │
+│ [ ] Não tenho telefone         │
+│ Livro *  [✓] Impresso          │
+│          [ ] Digital           │
+│ Precisa de hospedagem? [ ]     │
+│ Como gostaria de ser chamado?  │
+│ [____________________________] │
+│ [ Estarei presente ]           │
+│ [ Não poderei participar ]     │
+└────────────────────────────────┘
+```
+Em **Não poderei participar**, escolhe: prefere cursar no próximo ano; não é mais pioneiro; se mudou; doença ou emergência; motivos pessoais. Nesse caso, telefone e livro não são exigidos.
 
-## Como vou conferir
-1. Mesmo usuário em outro aparelho: o pedido chega e o primeiro continua funcionando.
-2. O mesmo caso com o usuário na Lista de anciãos: também aguarda.
-3. Aprovar, recusar e **Aprovar todos**.
-4. Quarto aparelho: não é aprovado e o aviso aparece.
-5. Código temporário: continua entrando na hora.
-6. Primeiro aparelho de quem está na lista: continua entrando na hora.
-7. Usuário bloqueado: continua barrado.
+A escola oferece **Link pessoal** ou **Link único + PIN**. Virá marcado Link pessoal: com um link único, algumas tentativas erradas de PIN bloqueariam a turma toda por 15 minutos.
 
-Os testes serão em uma congregação de teste, em tela de celular, e os registros criados serão apagados no fim.
+## 6. Sessões de treino
+```text
+┌────────────────────────────────┐
+│ TERÇA · 5(b) Sessão de treino 1│
+│ ▾ 1 Demonstração · 4 min    ⋯  │
+│   Cena / Instruções            │
+│   a. Ana Silva · Pioneiro   ✓  │
+│   b. João Dias · Morador    ○  │
+│      Rio Seco · 9xx…     (WhA) │
+│   Observações: …               │
+│   (+ Adicionar participante)   │
+│ ▸ 2 Demonstração · 2 min       │
+│                  ╭───────────╮ │
+│                  │ Partes 14 │ │
+│                  ╰───────────╯ │
+└────────────────────────────────┘
+┌──── Adicionar participante ────┐
+│ (Alunos da turma) (Outra pess.)│
+│ Papel: (Pioneiro)(Publicador)  │
+│        (Morador)(Outro: ____)  │
+│ Ana Silva · Rio Seco           │
+│   2 partes: Ter 1 Pioneiro ·   │
+│   Qui 8 Morador                │
+│ Bruno Costa · Rio Seco         │
+│   Nenhuma parte                │
+└────────────────────────────────┘
+```
+- As 18 designações vêm prontas do ZIP, com dia, unidade, tempo, cena e instruções. Todas podem ser editadas; a próxima turma aproveita suas edições.
+- Os textos do PDF 02 diferem dos do ZIP em algumas partes, como 1, 2, 5 e 8. Usarei os do **ZIP**; do PDF aproveito participantes, telefones, WhatsApp e observações.
+- O controle **Partes** pode ficar fixo ou flutuante. Mostra o total por aluno, dia e papel, com quem ainda não recebeu nada no topo.
+- Cada participante confirma ou recusa pelo próprio link, inclusive quem não é aluno. A carta da designação sai em PDF no formato do anexo 02.
+- Telefones dos colegas aparecem na carta, não na página pública.
+- Se um aluno desistir ou mudar de turma, as partes dele aparecem como **Precisa substituir**.
+
+## Escolhas que fiz e você pode mudar
+- Contatos e respostas são apagados 30 dias após a última turma. Também haverá **Apagar escola** a qualquer momento.
+- O aluno responde uma vez; para mudar, você toca em **Liberar nova resposta**.
+
+## Entrega em dois pacotes
+1. **Turmas e convites:** partes 1 a 5 e a atualização da extensão.
+2. **Sessões de treino:** parte 6.
+
+O site passa a ter cada parte após publicar. O aplicativo Android, na próxima versão da Play Store.
+
+## Autorização necessária
+Para a escola abrir sem internet, preciso incluir as novas listas em `mirror-tables.ts`, arquivo protegido pela regra 29. É só acréscimo. **Aprovar este plano autoriza essa mudança.**
+
+## Conferência antes de entregar
+- Importar o Excel da extensão, mover uma família, exportar um ZIP e responder pelo link, no celular e no computador.
+- Sem internet, com a nuvem fora do ar e com 150 alunos.
+- Um link nunca mostra dados de outro aluno.
+- Grandes Eventos e cartas atuais continuam passando nos testes.
+
+O plano do **segundo aparelho dos anciãos** continua guardado na memória do projeto; basta pedir "mostre o plano do segundo aparelho".
 
 ## Detalhes técnicos
-- `registerGuestAccess` (`guest-access.functions.ts`): remover o retorno `taken`; se houver outro aparelho aprovado do mesmo usuário, gravar com `approved_at` nulo e não aplicar a aprovação automática da lista. Bloqueio e limites por congregação permanecem.
-- `saveAccessList`: não aprovar automaticamente pedidos de quem já tem aparelho aprovado.
-- `decideCodeAccess`: contar aparelhos aprovados por congregação e usuário e recusar o que passar de `MAX_DEVICES_PER_MEMBER`, inclusive dentro de "Aprovar todos"; devolver quantos ficaram de fora.
-- `createGuestPairing` e `redeemGuestPairing`: contar só aparelhos aprovados. Um pedido pendente do mesmo aparelho é aprovado ao usar o código.
-- Regras em uma função pura com testes em `guest-access.test.ts`.
-- `visitante.identificar.tsx`: retirar o salto automático para `pair`. `CodeAccessList.tsx`: marca de outro aparelho, com os dados já carregados.
-- Textos em pt, en e es, Ajuda dos anciãos e do superintendente, novidades conforme a regra 15 e regra correspondente em `src/lib/AGENTS.md`. Sem mudança no banco de dados.
+- Cinco tabelas novas: `pioneer_schools`, `pioneer_school_classes`, `pioneer_school_students`, `pioneer_school_tasks`, `pioneer_school_participants`. Acesso só do superintendente dono (RLS + GRANT), `circuit_id`, `updated_at` e registro de exclusão. `circuit_big_events` e suas partes não mudam.
+- Limpeza acrescentada à função diária existente. Incluir as tabelas também em `screen-sync.ts`, `account-deletion.server.ts` e `circuits.functions.ts`.
+- Lógica em `src/lib/pioneer-school/` e telas em `src/components/circuit/pioneer-school/`; `BigEvents.tsx` recebe só o tipo e o encaixe do cartão.
+- Rota pública nova `/e/$code` com funções próprias: Zod, código aleatório, PIN de 6 dígitos em hash e bloqueio por turma. `/c/$code` fica intacta.
+- `LetterTemplate.kind` opcional (ausente = modelo atual). A carta-padrão dos demais eventos ignora modelos da escola. `letter-render.ts` ganha o quadro da escola sem alterar o atual.
+- Leitura de Excel/Word no aparelho, com limites de tamanho. Reuso de `saveBlob`, WhatsApp, fila offline e `FloatingDock`. Nenhum pacote novo previsto.
+- Extensão: colunas novas no fim das abas Aptos e Conferir, número da congregação em Conferir, versão no `manifest.json`.
+- Testes das regras (datas, 30 dias, ordem, duplicados, mover, contagem, validação da resposta). Textos pt/en/es, Ajuda, novidades e versão conforme as regras 10, 15 e 30.
