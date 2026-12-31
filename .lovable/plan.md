@@ -1,32 +1,29 @@
 # Ajustes da Escola de Pioneiros e do acesso dos anciãos
 
-## Objetivo e proteção do que já existe
-Atender aos sete pedidos em **duas etapas**, mantendo o visual iOS/One UI, as cores do aplicativo, o funcionamento sem internet e os dados já preenchidos. Nenhuma mudança será feita antes da aprovação deste plano e dos esboços abaixo.
+## Objetivo
+Atender aos sete pedidos em **duas etapas**, mantendo o visual iOS/One UI, as cores do aplicativo, as funções existentes e o uso sem internet. A execução começa somente após a aprovação deste plano e dos esboços. Nomes e datas nas prévias são fictícios.
 
-As designações da escola são modelos oficiais. Antes de alterar sua exportação, comparar o PDF atual com os DOCX originais enviados no ZIP. Não reescrever introdução, cena, instruções, duração ou estrutura oficial para acomodar o ensaio. Os dados do ensaio entrarão como **informação complementar**, após a designação; se não couberem sem comprimir ou deslocar o modelo, usar página complementar claramente identificada no mesmo PDF. Não substituir os arquivos oficiais importados. Diferenças preexistentes serão apresentadas antes de mudanças no modelo.
+## Proteção do modelo oficial
+Antes de alterar a exportação, comparar a designação atual com os DOCX oficiais enviados no ZIP. Não reescrever introdução, cena, instruções, duração ou estrutura oficial para acomodar o ensaio. Os dados do ensaio serão **informação complementar**, após a designação; se não couberem sem comprimir ou deslocar o modelo, usar página complementar identificada no mesmo PDF. Não substituir os arquivos oficiais importados. Diferenças preexistentes serão apresentadas ao Wanderson antes de mudanças no modelo.
 
-O anexo 01 serve apenas de referência das informações da lista, não exige copiar cores, diagramação ou nomes. Nomes e datas nos esboços abaixo são fictícios.
+O anexo 01 orienta somente as informações da lista: não copiar seus nomes como alunos reais nem exigir diagramação idêntica.
 
 ## Etapa 1 — Escola: listas, cartas e PDF pelo WhatsApp
 
 ### 1. Exportar as duas listas
-Adicionar **Exportar lista** em Pioneiros Convidados e Sessões de treino, sem retirar os controles de cartas individuais ou ZIP.
+Adicionar **Exportar lista** em Pioneiros Convidados e Sessões de treino, sem retirar cartas individuais e ZIP.
+- **PDF, Word (DOCX) e Excel (XLSX)**, por turma; escolher lista completa ou conforme os filtros atuais.
+- Convidados: escola, turma, período, quantidade de alunos; nome, congregação/número, telefone quando houver, **Aceitou / Não aceitou / Aguardando**, motivo da recusa, livro escolhido e hospedagem. Não confundir pendência com recusa nem inventar motivo.
+- Sessões: escola, turma, período, quantidade de alunos; dia/data, unidade, número/título, duração, pioneiro e demais participantes com papéis e congregações. Incluir todos, sem limite de três ajudantes; identificar vagas e pessoas que precisam de substituição.
+- PDF de sessões horizontal quando necessário, cabeçalhos repetidos e linhas legíveis; Word editável; Excel com colunas e filtros. Não comprimir tudo em uma página.
+- Não incluir PINs, códigos ou links pessoais. Exportar não altera respostas nem marca envio.
 
-- Formatos: **PDF, Word (DOCX) e Excel (XLSX)**.
-- Exportação por turma; escolher lista completa ou os filtros atuais, deixando isso explícito na prévia.
-- Convidados: escola, turma, período, quantidade de alunos; nome, congregação e número, telefone quando houver, situação **Aceitou / Não aceitou / Aguardando**, motivo da recusa, livro escolhido e necessidade de hospedagem. Motivo vazio não vira informação inventada.
-- Sessões: escola, turma, período, quantidade de alunos; dia e data, unidade, número/título da designação, duração, pioneiro e demais participantes com seus papéis e congregações. Não limitar a três ajudantes: incluir todos os participantes cadastrados. Vagas sem nome e pessoas que precisam ser substituídas ficam identificadas.
-- PDF de sessões em orientação horizontal quando necessário, com cabeçalho repetido e linhas legíveis; Word editável; Excel com colunas, filtros e cabeçalhos claros. Não reduzir tudo a letra minúscula para caber em uma página.
-- As listas não incluem PINs, códigos de acesso ou links pessoais. A exportação não altera respostas nem marca convites como enviados.
-
-**Prévia de celular:** controles compactos; a lista continua sendo a tela atual. A janela de exportação reúne escolha de conteúdo, formato e geração.
-
+**Prévia:** a tela mantém suas listas; uma janela reúne conteúdo e formato.
 ```text
 +----------------------------------+
 | Escola de Pioneiros          ... |
 | (Turma 1) (Turma 2) (+ Turma)     |
 | (Convidados) (Sessoes de treino)  |
-|                                  |
 | [Exportar lista] [Cartas PDF]     |
 | v Terca-feira                    |
 | 01 - Demonstracao - 4 min        |
@@ -37,58 +34,49 @@ Adicionar **Exportar lista** em Pioneiros Convidados e Sessões de treino, sem r
 +----------------------------------+
 | Exportar lista                 X |
 | Turma 1 - Sessoes de treino       |
-| Conteudo                         |
 | (*) Lista completa               |
 | ( ) Conforme os filtros          |
-| Formato                          |
 | (PDF) (Word) (Excel)              |
-|                                  |
 | [Cancelar]       [Gerar arquivo]  |
 +----------------------------------+
 ```
 
 ### 2. Timbre e entrega do livro
-No modelo de convite da escola, permitir escolher **Usar timbre do modelo de designação**. Reutilizar nome, circuito, endereço, contato, estilo e cores do modelo escolhido, sem copiar seus textos para o convite. A escolha fica salva no modelo da escola e é resolvida pela cópia disponível no aparelho. Sem modelo disponível, avisar e permitir escolher outro, sem apagar o timbre atual.
+No convite da escola, permitir escolher **Usar timbre do modelo de designação**. Reutilizar nome, circuito, endereço, contato, estilo e cores do modelo escolhido, sem copiar seus textos. Salvar a escolha no modelo da escola e resolver pela cópia no aparelho; se o modelo não estiver disponível, avisar e permitir escolher outro sem apagar o timbre atual.
 
-A opção **Entrega do livro** terá dois modos:
-- **Na caixa de designação:** somente “Entrega do livro: [data e local automáticos]”; ocultar as observações na carta, mantendo o texto guardado.
-- **Como tópico:** a mesma frase automática, com as observações abaixo.
+Dois modos para **Entrega do livro**:
+- **Na caixa de designação:** somente “Entrega do livro: [data e local automáticos]”, sem observações na carta.
+- **Como tópico:** mesma frase automática com observações abaixo.
 
-Não duplicar a entrega nos dois lugares. Alternar o modo não altera a data/local da turma nem apaga observações. Modelos antigos continuam legíveis e mantêm a apresentação anterior até a escolha ser salva.
-
+Não duplicar a entrega. Ocultar observações não apaga o texto salvo. Modelos antigos mantêm a apresentação anterior até salvar uma escolha.
 ```text
 +----------------------------------+
 | Modelo de carta                X |
 | v Timbre                         |
 | Usar timbre de                   |
 | [Modelo de designacao         v] |
-|                                  |
 | v Entrega do livro               |
 | (Na caixa) (Como topico)          |
 | Data e local: dados da turma      |
-|                                  |
-| Observacoes [somente como topico] |
+| Observacoes [somente no topico]   |
 | [Texto das observacoes...]        |
 | [Previa]         [Salvar modelo] |
 +----------------------------------+
 ```
 
 ### 3. Ensaio salvo por sessão
-Adicionar seção recolhível **Ensaio** na edição da sessão: data, horário e local, todos opcionais. São informações do superintendente, separadas dos campos oficiais.
-
+Adicionar seção recolhível **Ensaio**, com data, horário e local opcionais, separados dos campos oficiais.
 - Usar os mesmos dados no complemento do PDF e na mensagem.
-- Sem dados, não inventar data ou local: a revisão da mensagem indica “Ensaio ainda não informado”.
-- Importar novamente ZIP/DOCX atualiza somente os campos oficiais reconhecidos, preservando o ensaio, participantes e respostas.
-- Ao criar outra turma, não copiar datas de ensaio da turma anterior.
-- Gravar primeiro no aparelho e enviar pela mesma fila da escola.
-
+- Sem dados, a revisão informa “Ensaio ainda não informado”; não inventar horários.
+- Reimportar ZIP/DOCX preserva ensaio, participantes e respostas, atualizando apenas os campos oficiais reconhecidos.
+- Outra turma não herda datas antigas de ensaio.
+- Salvar no aparelho e enviar pela mesma fila da escola.
 ```text
 +----------------------------------+
 | Editar sessao 01               X |
 | v Designacao oficial              |
 | Dia / Unidade / Tempo             |
 | Cena e instrucoes                 |
-|                                  |
 | v Ensaio - informacao adicional   |
 | Data    [__/__/____]              |
 | Horario [__:__]                   |
@@ -98,11 +86,10 @@ Adicionar seção recolhível **Ensaio** na edição da sessão: data, horário 
 +----------------------------------+
 ```
 
-### 4. Enviar a designação em PDF pelo WhatsApp
-Adicionar **Enviar PDF pelo WhatsApp** por participante com telefone, mantendo a ação de texto existente. Permitir revisão do número/país e da mensagem antes de compartilhar.
+### 4. PDF pelo WhatsApp
+Adicionar **Enviar PDF pelo WhatsApp** por participante com telefone. Manter a ação de texto; permitir corrigir país/número e revisar a mensagem.
 
-Texto com as quebras de linha solicitadas:
-
+Mensagem com as quebras solicitadas:
 > Bom dia! Espero que esteja tudo bem.
 >
 > Segue sua designação para uma demonstração na Escola de Serviço de Pioneiro.
@@ -117,45 +104,40 @@ Texto com as quebras de linha solicitadas:
 > Seu irmão,
 > [Nome do superintendente]
 
-Saudação automática: bom dia 05:00–11:59; boa tarde 12:00–17:59; boa noite nos demais horários. Para pioneiro, pedir contato rápido com todos e aviso imediato ao SC se alguém não aceitar. Para morador/publicador/outro, pedir contato com o irmão ou irmã que faz o pioneiro e confirmação da participação. Usar o nome desse participante quando disponível, sem adivinhar gênero; manter a redação respeitosa “irmão(ã)” quando não houver dado seguro.
+Saudação automática: bom dia 05:00–11:59; boa tarde 12:00–17:59; boa noite nos demais horários. Pioneiro: pedir contato rápido com os demais para confirmar todos e aviso imediato ao SC se alguém não aceitar. Morador/publicador/outro: pedir contato com o irmão(ã) que faz o pioneiro e confirmação da participação. Usar seu nome quando disponível, sem adivinhar gênero.
 
-O compartilhamento será manual pelo WhatsApp, não por conta Business nem disparo automático. No aparelho, preparar PDF e texto para a tela de compartilhamento; o usuário escolhe WhatsApp e destinatário. Não prometer que o sistema escolherá a conversa ou enviará sozinho. Onde o compartilhamento de arquivo com texto não for suportado, oferecer **Baixar PDF**, **Copiar mensagem** e **Abrir WhatsApp**, com orientação para anexar o arquivo. Cancelar não conta como envio; abrir o WhatsApp não comprova entrega nem aceitação.
-
+Compartilhamento manual, sem conta Business nem disparo automático. Preparar PDF e texto; o usuário escolhe WhatsApp e destinatário na tela de compartilhamento. Onde não for suportado, oferecer **Baixar PDF**, **Copiar mensagem** e **Abrir WhatsApp**, explicando como anexar. Não prometer escolha automática da conversa. Cancelar não conta como envio; abrir o WhatsApp não comprova entrega ou aceitação.
 ```text
 +----------------------------------+
 | Enviar designacao              X |
 | Carlos Silva - Pioneiro           |
 | Pais [___] Telefone [_________]   |
 | Arquivo: 01 - Carlos Silva.pdf    |
-|                                  |
 | [Bom dia! Espero que esteja...]   |
 | [Mensagem editavel            ]  |
-|                                  |
 | [Copiar mensagem] [Baixar PDF]    |
 | [Compartilhar PDF e mensagem]    |
-| Escolha WhatsApp e o destinatario |
+| Escolha WhatsApp e destinatario.  |
 +----------------------------------+
 ```
 
-## Etapa 2 — Anciãos, nomes reutilizáveis e títulos
+## Etapa 2 — Anciãos, nomes e títulos
 
 ### 5. Segundo aparelho com aprovação
 Aplicar o plano guardado:
-- Identificação normal no segundo/terceiro aparelho gera **Aguardando aprovação**, inclusive para quem está na Lista de anciãos; não saltar automaticamente para código temporário.
-- Primeiro aparelho da lista continua com a aprovação automática conforme a escolha da congregação.
+- Identificação normal no segundo/terceiro aparelho gera **Aguardando aprovação**, inclusive para quem está na Lista de anciãos; não saltar para código temporário.
+- Primeiro aparelho da lista continua com aprovação automática conforme a escolha da congregação.
 - **Já tenho acesso em outro aparelho** mantém código de seis dígitos/QR, cinco minutos e uso único.
-- O primeiro aparelho continua funcionando enquanto o segundo espera.
-- Limite de três aparelhos aprovados por ancião; pendentes não contam. Se já houver três, o SC recebe o pedido, mas precisa remover um para aprovar.
-- Aprovar, recusar, vincular à lista, importação da lista e Aprovar todos obedecem à mesma regra, inclusive em pedidos simultâneos.
-- Bloqueados continuam barrados. Recusar remove somente o novo pedido. Não alterar o acesso da esposa, login da conta nem notas locais.
-- Verificação na espera somente ao tocar em **Verificar agora**.
-
+- Primeiro aparelho continua funcionando enquanto o novo espera.
+- Limite de três aparelhos aprovados por ancião; pendentes não contam. Com três, o pedido chega, mas o SC precisa remover um antes de aprovar.
+- Aprovar, recusar, vincular, importar lista e **Aprovar todos** seguem a mesma regra, inclusive em solicitações simultâneas.
+- Bloqueados continuam barrados; recusar remove só o novo pedido. Não alterar acesso da esposa, login ou notas locais.
+- Espera consulta somente no toque em **Verificar agora**.
 ```text
 +----------------------------------+
 | Congregacoes                     |
 | v Aguardando aprovacao (1)        |
-| Carlos Silva                     |
-| Usuario: carlos.s                 |
+| Carlos Silva - carlos.s           |
 | Outro aparelho: moto g84          |
 | Ja usa: Samsung A15               |
 | [Recusar]              [Aprovar] |
@@ -169,33 +151,26 @@ Aplicar o plano guardado:
 +----------------------------------+
 ```
 
-### 6. Usar nomes cadastrados e da Lista de anciãos
-Unificar as sugestões das duas fontes, sem criar cadastros novos ao selecionar um nome.
+### 6. Nomes cadastrados e da Lista de anciãos
 - Reuniões: congregação da visita. Grandes Eventos: congregações do circuito selecionado.
-- Buscar por nome, mostrar congregação para distinguir homônimos; deduplicar por identidade segura, nunca juntar pessoas só porque o primeiro nome é igual.
-- Manter digitação manual e nomes já salvos; escolher sugestão preenche somente o campo em edição, não redistribui designações nem altera acessos.
-- Não expor usuários JW Hub, aparelhos ou pedidos pendentes nas sugestões.
-- Acesso local de anciãos recebe apenas nomes autorizados da própria congregação; nunca a lista privada de acessos do SC.
-- Sugestões disponíveis pela cópia local; sem cópia, digitação continua funcionando.
-
+- Unificar sugestões das duas fontes; buscar por nome e mostrar congregação para homônimos. Deduplicar por identidade segura, nunca somente pelo primeiro nome.
+- Manter digitação e nomes salvos. Escolher preenche só o campo em edição, não redistribui designações nem altera acessos.
+- Não mostrar usuários JW Hub, aparelhos ou pedidos pendentes. Anciãos só recebem nomes autorizados da própria congregação, nunca a lista privada de acessos do SC.
+- Cópia local para sugestões; sem cópia, digitação continua disponível.
 ```text
 +----------------------------------+
 | Quem faz                         |
 | [Carlos______________________]   |
-| Carlos Silva                     |
-| Central                          |
-| Carlos Souza                     |
-| Jardim                           |
+| Carlos Silva - Central           |
+| Carlos Souza - Jardim            |
 | Pode escrever outro nome.        |
 +----------------------------------+
 ```
 
 ### 7. Rótulo e Enter nos títulos
-- Trocar **Acompanhante para estudos** por **Nome do(a) acompanhante** no formulário, resumo e acessos que exibem esse mesmo campo, inclusive traduções. Não renomear outros campos genéricos de companhia nem mudar o valor salvo.
-- Enter no título das anotações da esposa e do corpo de anciãos cria uma quebra de linha, sem sair do título ou salvar prematuramente. Preservar quebras ao colar e reabrir.
-- Manter formatação, recolher/expandir, busca e backups antigos. O título textual usado para pesquisa pode continuar normalizado; as quebras visuais ficam na aparência salva. Nomes de arquivos continuam seguros, sem quebras.
-- Conferir todos os consumidores do editor compartilhado, incluindo Estudo e Anotações do SC, para não quebrar seu uso.
+Trocar **Acompanhante para estudos** por **Nome do(a) acompanhante** no mesmo campo dos formulários e resumos, com traduções, sem mudar o valor salvo ou outros rótulos genéricos de companhia.
 
+Enter no título das anotações da esposa e do corpo de anciãos cria quebra, sem sair do título ou salvar prematuramente. Preservar quebras ao colar/reabrir, formatação, recolher/expandir, busca e backups antigos. Pesquisa pode usar texto normalizado; quebras visuais ficam na aparência salva. Nomes de arquivos continuam seguros. Conferir também os consumidores compartilhados do SC, sem modificar seu conteúdo.
 ```text
 +----------------------------------+
 | <                         Salvar |
@@ -203,31 +178,26 @@ Unificar as sugestões das duas fontes, sem criar cadastros novos ao selecionar 
 | Segunda linha do titulo          |
 | -------------------------------- |
 | Texto da anotacao...              |
-|                                  |
 | [B] [I] [U] [Tamanho] [...]       |
 +----------------------------------+
 ```
 
-## Detalhes técnicos e dependências
-
-### Arquivos e impacto
-- Escola: `StudentsTab.tsx`, `SessionsTab.tsx`, `invites.ts`, novo gerador de listas; `letters.ts`, `task-letter.ts`, `model.ts`, `write-schema.ts`, `write.server.ts` e `use-pioneer-schools.ts`. Dados da turma → listas/ensaio → PDF/mensagem → compartilhamento.
-- Cartas: `letter-template.ts`, normalizadores, `letter-render.ts`, `LetterTemplates.tsx` e prévias; preferências opcionais compatíveis com modelos antigos e sincronização existente. Reutilizar pdf-lib, sem jspdf novo.
-- Compartilhamento: módulo da escola reutiliza `share.ts`, `whatsapp-confirm.ts` e revisão; preservar as mensagens de visita.
-- Aparelhos: `guest-access.functions.ts`, `guest-access.ts`, `visitante.identificar.tsx`, `CodeAccessList.tsx`; aprovação e pareamento seguem a mesma regra no servidor.
-- Nomes: agregador, leitura autorizada, `congregations.functions.ts`, `_app.congregacoes.tsx`, `BigEvents.tsx`, `MeetingPanels.tsx` e `MeetingHub.tsx`; cópias existentes, sem mexer nos arquivos protegidos da regra 29. Se necessário, pedir autorização antes.
+## Detalhes técnicos
+- Escola: `StudentsTab.tsx`, `SessionsTab.tsx`, `invites.ts`, gerador de listas; `letters.ts`, `task-letter.ts`, `model.ts`, `write-schema.ts`, `write.server.ts` e `use-pioneer-schools.ts`. Dados → lista/ensaio → PDF/mensagem → compartilhamento.
+- Cartas: `letter-template.ts`, normalizadores, `letter-render.ts`, `LetterTemplates.tsx` e prévias. Preferências opcionais no modelo, compatíveis com sincronização e arquivos antigos. Reutilizar pdf-lib, sem novo jspdf.
+- WhatsApp: módulo da escola reutiliza `share.ts`, `whatsapp-confirm.ts` e revisão; preservar mensagens da visita.
+- Aparelhos: `guest-access.functions.ts`, `guest-access.ts`, `visitante.identificar.tsx`, `CodeAccessList.tsx`; aprovação e pareamento no servidor.
+- Nomes: agregador e leitura autorizada; `congregations.functions.ts`, `_app.congregacoes.tsx`, `BigEvents.tsx`, `MeetingPanels.tsx`, `MeetingHub.tsx`.
 - Títulos/rótulo: `NoteTitleEditor.tsx`, `note-title.ts`, consumidores/exportadores e `visit-details.ts`.
-- Entrega: PT/EN/ES, Ajuda, novidades por público e versão proposta 7.3.1, com código Android incrementado a partir do valor conferido na execução. Sem publicar nem gerar APK/AAB automaticamente.
+- Acrescentar somente data, horário e local do ensaio à tabela existente das sessões, como campos opcionais no Lovable Cloud. Verificar esquema/permissões antes e confirmar após aplicar; atualizar tipos, validação, criação/cópia/importação, fila e leitura local em conjunto. Manter dono exclusivo e ações validadas. Sem nova tabela para isso.
+- Não alterar arquivos protegidos da regra 29. Se necessário, explicar e pedir autorização antes.
+- PT/EN/ES, Ajuda com nomes reais, novidades por público e versão proposta 7.3.1; incrementar código Android após conferi-lo. Sem publicar nem gerar APK/AAB automaticamente.
 
-### Única ampliação de dados prevista
-Adicionar **data, horário e local do ensaio** como campos opcionais na tabela existente das sessões, por alteração aditiva no Lovable Cloud. Verificar primeiro esquema, permissões e comportamento real de gravação; confirmar os campos após aplicar. Manter acesso exclusivo do dono da escola e gravação pelas ações validadas. Atualizar tipos, validação, criação/cópia/importação, fila e leitura local em conjunto. Não há necessidade de nova tabela nem alteração no conteúdo oficial importado.
+## Conferência antes de concluir
+Testes por regra: exportações completas e filtradas nos três formatos; recusas/pendências; participantes; timbre/modelos antigos; dois modos do livro; ensaio preservado ao reimportar e não herdado pela nova turma; saudação, papéis, assinatura e cancelamento.
 
-### Conferência antes de concluir
-- Testes por regra: situações e motivos nas três exportações, todos os participantes, modelos antigos, modos da entrega, ensaio preservado em reimportação, nova turma sem datas antigas, saudação/papéis/assinatura e cancelamento sem confirmação.
-- Aprovação: primeiro/segundo/quarto aparelho, lista prévia, bloqueio, QR/código, Aprovar todos e concorrência sem exceder três aprovados.
-- Sugestões: duas fontes, homônimos, circuito/congregação corretos, digitação manual e permissões.
-- Títulos: Enter/colar, formatação, reabertura, recolher/expandir e backup/exportação, sem perda de corpo ou título.
-- Navegador no computador e celular simulado: acionar downloads reais, inspecionar PDF e abrir DOCX/XLSX gerados; testar sem internet e servidor em erro.
-- Comparar a designação exportada com o modelo oficial antes e depois; ensaio complementar nunca comprime nem substitui a estrutura oficial.
-- Suíte completa com trabalhadores limitados e checagem de tipos; limpar somente os dados fictícios de teste.
-- Compartilhamento real com WhatsApp e Android físico permanece sujeito à conferência no aparelho, sem tratar simulação de navegador como prova de envio.
+Aparelhos: primeiro/segundo/quarto, lista, bloqueio, QR/código, vinculação, Aprovar todos e concorrência. Nomes: duas fontes, homônimos, congregação/circuito, digitação e permissões. Títulos: Enter/colar, formatação, reabertura, recolher e exportação/backup sem perda.
+
+No navegador, computador e celular simulado: acionar downloads reais, inspecionar PDF/DOCX/XLSX e testar sem internet e servidor em erro. Comparar PDF oficial antes/depois; complemento não comprime o modelo. Rodar suíte completa com trabalhadores limitados e checagem de tipos; remover só dados fictícios de teste.
+
+WhatsApp real e Android físico precisam de conferência no aparelho; simulação não comprova envio.
