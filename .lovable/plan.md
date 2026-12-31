@@ -6,7 +6,7 @@ Atender aos sete pedidos em **duas etapas**, mantendo o visual iOS/One UI, as co
 ## Proteção do modelo oficial
 Antes de alterar a exportação, comparar a designação atual com os DOCX oficiais enviados no ZIP. Não reescrever introdução, cena, instruções, duração ou estrutura oficial para acomodar o ensaio. Os dados do ensaio serão **informação complementar**, após a designação; se não couberem sem comprimir ou deslocar o modelo, usar página complementar identificada no mesmo PDF. Preservar os arquivos oficiais; apresentar diferenças preexistentes antes de mudar o modelo.
 
-O anexo 01 orienta somente as informações da lista: não copiar seus nomes como alunos reais nem exigir diagramação idêntica.
+Anexo 01: referência das informações, sem copiar alunos nem exigir layout idêntico.
 
 ## Etapa 1 — Escola: listas, cartas e PDF pelo WhatsApp
 
@@ -18,7 +18,6 @@ Adicionar **Exportar lista** em Pioneiros Convidados e Sessões de treino, sem r
 - PDF legível, horizontal se necessário, com cabeçalhos repetidos; Word editável; Excel com filtros.
 - Não incluir PINs, códigos ou links pessoais. Exportar não altera respostas nem marca envio.
 
-**Prévia:** janela de exportação, sem mudar as listas.
 ```text
 +-------------------------------+
 | Exportar lista                 X |
@@ -58,8 +57,7 @@ Adicionar seção recolhível **Ensaio**, com data, horário e local opcionais, 
 - Usar os mesmos dados no complemento do PDF e na mensagem.
 - Sem dados, a revisão informa “Ensaio ainda não informado”; não inventar horários.
 - Reimportar ZIP/DOCX preserva ensaio, participantes e respostas, atualizando apenas os campos oficiais reconhecidos.
-- Outra turma não herda datas antigas de ensaio.
-- Salvar no aparelho e enviar pela mesma fila da escola.
+- Nova turma não herda datas antigas; salvar pela fila local da escola.
 ```text
 +-------------------------------+
 | Editar sessao 01               X |
