@@ -484,6 +484,7 @@
 - [ ] Conferir WhatsApp/compartilhamento, QR e teclado no Android físico (depende do aparelho do Wanderson); nenhum APK/AAB gerado e site não publicado.
 
 ## Sessões de treino — plano aprovado (31/12, 18:32)
-- [ ] Pacote 1: ensaio por turma sem perda, alunos destacados/congregação/sem telefone, menu seguro, recolhimento e reordenação persistente.
-- [ ] Pacote 2: editor de carta para todas as turmas, participantes alinhados, Exportar unificado, Ajuda/novidades e versão.
-- [ ] Conferir testes, downloads reais/PDF, computador/celular, salvamento sem internet e limpeza de dados fictícios.
+- [x] Pacote 1: ensaio por turma preservado, alunos destacados/congregação/sem telefone, menu seguro, recolhimento e reordenação persistente.
+- [x] Pacote 2: editor de carta para todas as turmas, participantes alinhados, Exportar unificado, Ajuda/novidades e versão 7.3.2 (65).
+- [x] 1.742 testes; downloads reais PDF/DOCX/XLSX e ZIP de cartas, PDF com nomes longos e três páginas, computador/celular, salvamento sem internet e com serviço indisponível; escola fictícia removida.
+- [ ] Conferir compartilhamento WhatsApp e gestos no Android físico (aparelho do Wanderson); site não publicado e nenhum APK/AAB gerado.

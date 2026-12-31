@@ -41,7 +41,7 @@ export async function taskLetterPdf(o:{tpl:LetterTemplate;school:SchoolRow;cls:C
  text(me.student_id?"Prezado(a) aluno(a):":"Prezado(a) irmão(ã):",M,CW);y-=2;text([me.name,me.congregation?`— ${me.congregation}`:""].join(" "),M+24,CW-24,b,S);y-=8;
  rich(tpl.opening,"opening");y-=10;
  const labelW=Math.min(86,CW*.2);
- const row=(label:string,value:string)=>{if(!value.trim())return;const lines=wrap(value,f,S,CW-labelW);ensure(Math.min(lines.length*lead+5,top-bottom));page.drawText(label,{x:M,y:y-S,size:S,font:b,color:ACCENT});text(value,M+labelW,CW-labelW,f,S,INK,lead);y-=5;};
+ const row=(label:string,value:string)=>{if(!value.trim())return;const lines=wrap(value,f,S,CW-labelW);ensure(lines.length*lead+5<=top-bottom?lines.length*lead+5:lead*2);page.drawText(label,{x:M,y:y-S,size:S,font:b,color:ACCENT});text(value,M+labelW,CW-labelW,f,S,INK,lead);y-=5;};
  row("Dia:",taskDay(cls,task));row("Unidade:",task.unit);row("Designação:",task.title);row("Tempo:",task.duration);row("Cena:",task.scene);row("Instruções:",task.instructions);y-=4;ensure(lead*3);
  text("Participante(s):",M,CW,b,S,ACCENT,lead);y-=3;
  const active=orderedParticipants(all.filter(p=>p.status!=="declined"||p.id===me.id));
