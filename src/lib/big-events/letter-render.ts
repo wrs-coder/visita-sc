@@ -362,7 +362,7 @@ async function renderLetter(m: LetterModel, bytes: LetterFontBytes | null, lv: F
     }
     y -= G(10) + (had ? bx.below : 0);
   };
-  const hl = bandLines("highlight", F.serifBold), rm = bandLines("reminders", F.serif);
+  const hl = bandLines("highlight", F.serif), rm = bandLines("reminders", F.serif);
   if (t.remindersTitle.trim()) {
     const firstH = bandH((hl.length ? hl : rm).slice(0, 2));
     ensure(B * 1.4 + 12 + firstH);
