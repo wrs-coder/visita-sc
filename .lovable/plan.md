@@ -1,10 +1,10 @@
 # Ajustes da Escola de Pioneiros e do acesso dos anciãos
 
 ## Objetivo
-Atender aos sete pedidos em **duas etapas**, mantendo o visual iOS/One UI, as cores do aplicativo, as funções existentes e o uso sem internet. Aprovar o plano e esboços antes de executar. Exemplos fictícios.
+Atender aos pedidos em **duas etapas**, incluindo os ajustes adicionais de criação e navegação dos eventos. Manter iOS/One UI, cores, funções existentes e uso sem internet. Aprovar antes de executar. Exemplos fictícios.
 
 ## Proteção do modelo oficial
-Antes de alterar a exportação, comparar a designação atual com os DOCX oficiais enviados no ZIP. Não reescrever introdução, cena, instruções, duração ou estrutura oficial para acomodar o ensaio. Os dados do ensaio serão **informação complementar**, após a designação; se não couberem sem comprimir ou deslocar o modelo, usar página complementar identificada no mesmo PDF. Preservar os arquivos oficiais; apresentar diferenças preexistentes antes de mudar o modelo.
+Antes de alterar a exportação, comparar a designação atual com os DOCX oficiais enviados no ZIP. Não reescrever introdução, cena, instruções, duração ou estrutura oficial. O ensaio entra em **“Nota:” após a assinatura do superintendente**, com selo discreto indicando o papel do destinatário, sem cobrir o texto oficial. Se não couber, continuar a Nota em página complementar no mesmo PDF, sem comprimir o modelo. Preservar originais; apresentar diferenças preexistentes antes de mudar o modelo.
 
 Anexo 01: referência das informações, sem copiar alunos nem exigir layout idêntico.
 
@@ -53,8 +53,9 @@ Não duplicar a entrega. Ocultar observações não apaga o texto salvo. Modelos
 ```
 
 ### 3. Ensaio salvo por sessão
-Adicionar seção recolhível **Ensaio**, com data, horário e local opcionais, separados dos campos oficiais.
-- Usar os mesmos dados no complemento do PDF e na mensagem.
+Adicionar seção recolhível **Ensaio**, com data, horário, local e observações opcionais, separados dos campos oficiais.
+- No PDF, “Nota:” após a assinatura apresenta somente os dados preenchidos. Um selo discreto perto da identificação mostra Pioneiro, Morador, Publicador ou o papel personalizado. Não interfere nos campos oficiais.
+- Usar os mesmos dados na mensagem, incluindo observações quando preenchidas.
 - Sem dados, a revisão informa “Ensaio ainda não informado”; não inventar horários.
 - Reimportar ZIP/DOCX preserva ensaio, participantes e respostas, atualizando apenas os campos oficiais reconhecidos.
 - Nova turma não herda datas antigas; salvar pela fila local da escola.
@@ -68,9 +69,26 @@ Adicionar seção recolhível **Ensaio**, com data, horário e local opcionais, 
 | Data    [__/__/____] |
 | Horario [__:__] |
 | Local   [____________________] |
+| Observacoes [_______________] |
 | Nao modifica o modelo oficial. |
 | [Cancelar]              [Salvar] |
 +-------------------------------+
+```
+
+**Prévia da carta:** papel destacado sem modificar instruções; Nota após a assinatura.
+```text
++----------------------------------+
+| DESIGNACAO DA SESSAO DE TREINO    |
+| Destinatario: Carlos Silva        |
+| [ PAPEL: PIONEIRO ]               |
+| ...conteudo oficial preservado... |
+| Seu irmao,                        |
+| Assinatura do superintendente     |
+|                                  |
+| Nota:                            |
+| Ensaio: 09/08, 18:00 - Sala 2     |
+| Observacoes: [quando preenchidas] |
++----------------------------------+
 ```
 
 ### 4. PDF pelo WhatsApp
@@ -106,6 +124,37 @@ Compartilhamento manual: você escolhe WhatsApp e destinatário. Sem suporte, of
 | [Compartilhar PDF e mensagem] |
 | Escolha WhatsApp e destinatario. |
 +-------------------------------+
+```
+
+### 4A. Criação com andamento e proteção contra duplicados
+Na criação manual ou por importação, de escola ou de outro evento, mostrar **Criando evento…**, com indicador animado e etapas reais quando disponíveis. Não usar porcentagem inventada. Bloquear imediatamente novos cliques e reenvio enquanto a mesma criação estiver em andamento.
+
+Usar uma identidade estável para a mesma tentativa e conferir o registro ao repetir após falha de comunicação, evitando duplicação. Se a escola ou evento foi criado mas faltaram partes/turmas, retomar a conclusão do mesmo registro, não criar outro. Sucesso abre o evento; falha preserva o formulário e explica como tentar novamente. Sem apagar eventos existentes nem juntar eventos diferentes de mesmo nome. Manter as regras atuais de criação offline de cada tipo.
+```text
++----------------------------------+
+| Novo evento                    X |
+| Nome [Escola de Pioneiros]        |
+| Tipo [Escola de Pioneiros]        |
+|                                  |
+| (o) Criando evento...             |
+| Preparando turmas e designacoes   |
+| [ Criando... - indisponivel ]     |
++----------------------------------+
+```
+
+### 4B. Mostrar somente o evento aberto
+Separar lista e detalhe dentro de Grandes Eventos. Na lista, cartões compactos; tocar abre só aquele evento ou escola, sem outros abaixo. **Voltar aos eventos** retorna à lista. Depois de criar, abrir o evento novo. Aplicar também a eventos anteriores e manter turmas dentro da escola.
+
+Ocultar os demais detalhes sem desmontar editores já abertos: preservar rascunhos, filtros e turma selecionada. Navegação de voltar fecha primeiro janelas e depois retorna à lista; não alterar links públicos ou confirmações.
+```text
++----------------------------------+
+| < Voltar aos eventos              |
+| Escola de Pioneiros          ... |
+| (Turma 1) (Turma 2) (+ Turma)     |
+| (Convidados) (Sessoes de treino)  |
+| v Detalhes da escola              |
+| ...somente esta escola...         |
++----------------------------------+
 ```
 
 ## Etapa 2 — Anciãos, nomes e títulos
@@ -155,7 +204,7 @@ Aplicar o plano guardado:
 ```
 
 ### 7. Rótulo e Enter nos títulos
-Trocar **Acompanhante para estudos** por **Nome do(a) acompanhante** nos formulários/resumos e traduções, sem alterar dados ou outros campos de companhia.
+Trocar **Acompanhante para estudos** por **Nome do Companheiro(a)** nos formulários/resumos e traduções, sem alterar dados ou outros campos de companhia. Esta redação substitui a proposta anterior.
 
 Enter cria quebra no título das anotações da esposa e dos anciãos, sem sair ou salvar prematuramente. Preservar colagem/reabertura, formatação, recolher, busca, backups e nomes de arquivos seguros. Conferir os consumidores compartilhados do SC.
 ```text
@@ -171,9 +220,11 @@ Enter cria quebra no título das anotações da esposa e dos anciãos, sem sair 
 
 ## Detalhes técnicos e conferência
 - Escola: `StudentsTab.tsx`, `SessionsTab.tsx`, `invites.ts`, novo gerador, `letters.ts`, `task-letter.ts`, `model.ts`, validação/gravação e `use-pioneer-schools.ts`. Dados → listas/ensaio → PDF/mensagem → compartilhar.
+- Criação/navegação: `BigEvents.tsx` e `PioneerSchools.tsx`, com estado imediato de criação, seleção única do detalhe e identidade estável de tentativa. Conferir os caminhos de criação/importação e persistência; se necessário, ação de servidor específica para criar/concluir o mesmo evento, sem refatorar as demais ações.
 - Cartas: modelo, normalizadores e prévias; reutilizar pdf-lib e compartilhamento existente. Aparelhos: `guest-access.functions.ts`, regras puras e telas de identificação/aprovação. Nomes: agregador autorizado e consumidores de reuniões/Grandes Eventos. Títulos: `NoteTitleEditor.tsx`, `note-title.ts` e exportadores; rótulo: `visit-details.ts` e traduções.
-- Adicionar somente data, horário e local opcionais à tabela existente das sessões no Lovable Cloud. Verificar esquema/permissões antes e resultado depois; atualizar tipos, validação, cópia/importação, fila e leitura local. Manter dono exclusivo. Sem tabela nova.
+- Adicionar somente data, horário, local e observações opcionais de ensaio à tabela existente das sessões no Lovable Cloud. Verificar esquema/permissões antes e resultado depois; atualizar tipos, validação, cópia/importação, fila e leitura local. Manter dono exclusivo. Sem tabela nova prevista.
 - Não alterar arquivos protegidos da regra 29 sem autorização.
 - PT/EN/ES, Ajuda, novidades por público; versão proposta 7.3.1 e incremento do código Android após conferência. Sem publicar ou gerar APK/AAB automaticamente.
 - Testes por regra e navegador computador/celular: downloads reais PDF/DOCX/XLSX, modelo oficial, reimportação/ensaio, mensagens, aprovação simultânea/limites/QR, nomes autorizados, Enter e backup. Offline e servidor em erro; suíte completa com trabalhadores limitados, tipos sem erros; limpar somente dados fictícios.
+- Conferir cliques rápidos/repetidos e falha de comunicação durante criação, conclusão parcial, importação com partes, e retorno lista/detalhe preservando rascunhos. Inspecionar selo do papel e Nota após a assinatura, incluindo observações longas e participantes com papel personalizado.
 - WhatsApp e Android reais exigem conferência no aparelho; simulação não comprova envio.
