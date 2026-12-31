@@ -65,7 +65,7 @@ export function SessionsTab({ store, school, cls, students, all, invites, templa
     } catch (err) { fail(err); }
   };
   const flip = (id: string) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const release = async (p: ParticipantRow) => { if (await appConfirm(t("pioneerSchool.releaseAsk", { name: p.name }))) await store.patch("participants", p.id, { status: "pending", responded_at: null, decline_reason: null }); };
+  const release = async (p: ParticipantRow) => { if (await appConfirm(t("pioneerSchool.releaseAsk", { name: p.name }))) await store.patch("participants", p.id, { status: "pending", responded_at: null, decline_reason: null, all_participants_accepted: null, not_accepted_participant_ids: [] }); };
   const drop = async (p: ParticipantRow) => { if (await appConfirm({ description: t("pioneerSchool.removeParticipantAsk", { name: p.name }), destructive: true })) await store.remove("participants", p.id); };
 
   const person = (p: ParticipantRow) => {
@@ -76,6 +76,9 @@ export function SessionsTab({ store, school, cls, students, all, invites, templa
           <span className="block break-words font-medium"><span className="mr-1 inline-block rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-xs font-medium text-primary">{labels.role(p)}</span>{p.name}</span>
           <span className="block break-words text-xs text-muted-foreground">{[p.congregation, p.phone].filter(Boolean).join(" · ")}</span>
           {bad && <span className="mt-1 inline-block rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">{t("pioneerSchool.replace")}</span>}
+          {p.role === "pioneer" && p.all_participants_accepted != null && <span className={cn("mt-1 block text-xs", p.all_participants_accepted ? "text-muted-foreground" : "text-destructive")}>
+            {t(p.all_participants_accepted ? "pioneerSchool.public.reportAll" : "pioneerSchool.public.reportNot")}{!p.all_participants_accepted && ` ${(p.not_accepted_participant_ids ?? []).map(id => people.find(x => x.id === id && x.task_id === p.task_id)?.name ?? t("pioneerSchool.public.removedParticipant")).join(", ")}`}
+          </span>}
           {p.status === "declined" && p.decline_reason && <span className="block text-xs text-muted-foreground">{p.decline_reason}</span>}
         </span>
         <span className="pt-0.5"><StatusIcon status={p.status} /></span>

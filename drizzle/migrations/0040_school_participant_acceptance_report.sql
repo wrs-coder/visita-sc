@@ -1,0 +1,4 @@
+ALTER TABLE public.pioneer_school_participants ADD COLUMN all_participants_accepted boolean, ADD COLUMN not_accepted_participant_ids uuid[] NOT NULL DEFAULT '{}';
+COMMENT ON COLUMN public.pioneer_school_participants.all_participants_accepted IS 'Pioneer report only; NULL means no report, including legacy answers. Does not change partner status.';
+COMMENT ON COLUMN public.pioneer_school_participants.not_accepted_participant_ids IS 'Other participants of the same task reported by this pioneer; never official individual declines.';
+ALTER TABLE public.pioneer_school_participants ADD CONSTRAINT school_participant_report_size CHECK (cardinality(not_accepted_participant_ids) <= 100);

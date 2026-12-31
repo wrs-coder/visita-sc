@@ -5,7 +5,10 @@ import { hashPin } from "@/lib/big-events/invite";
 import type { ParsedAnswer, PublicClass, PublicInvite, SchoolReply } from "./confirm.functions";
 import { SCHOOL_CODE_RE, replyProblem, type ClassRow, type ParticipantRow, type SchoolRow, type StudentRow } from "./model";
 
+import { participantReportProblem } from "./public-answer";
+
 type Found = { table: "pioneer_school_students" | "pioneer_school_participants"; id: string; invite: PublicInvite };
+
 type Fail = { error: Extract<SchoolReply, { ok: false }>["error"] };
 
 const DEVICE = "vsc_school_device";
@@ -67,15 +70,16 @@ export async function resolveInvite(code: string, pin: string | undefined): Prom
   const task = check(await db.from("pioneer_school_tasks").select("*").eq("id", p.task_id).maybeSingle());
   if (!task || task.class_id !== own.id || task.school_id !== school.id) return { error: "notfound" };
   // Telefones dos colegas ficam só na carta; aqui vão nome, congregação e papel.
-  const partners = check(await db.from("pioneer_school_participants").select("id,name,congregation,role,role_other").eq("task_id", task.id).neq("status", "declined").order("sort_order")) ?? [];
+  const partners = check(await db.from("pioneer_school_participants").select("id,name,congregation,role,role_other").eq("task_id", task.id).eq("school_id", school.id).eq("class_id", own.id).order("sort_order")) ?? [];
   return { table: "pioneer_school_participants", id: p.id, invite: {
     kind: "task", school: school.name, cls: publicClass(own), name: p.name, role: p.role, role_other: p.role_other, title: task.title, unit: task.unit, weekday: task.weekday,
     duration: task.duration, scene: task.scene, instructions: task.instructions, notes: task.notes,
-    partners: partners.filter((x) => x.id !== p.id).map(({ name, congregation, role, role_other }) => ({ name, congregation, role, role_other })), status: p.status,
+    partners: partners.filter((x) => x.id !== p.id).map(({ id, name, congregation, role, role_other }) => ({ id, name, congregation, role, role_other })), status: p.status,
+    all_participants_accepted: p.all_participants_accepted ?? null, not_accepted_participant_ids: p.not_accepted_participant_ids ?? [],
   } };
 }
 
-export async function saveAnswer(found: Found, a: ParsedAnswer): Promise<SchoolReply | { ok: false; error: "phone" | "book" }> {
+export async function saveAnswer(found: Found, a: ParsedAnswer): Promise<SchoolReply | { ok: false; error: "phone" | "book" | "errParticipants" | "errParticipantNames" }> {
   const { invite } = found;
   // Já respondeu: devolve a resposta guardada; só o superintendente libera outra.
   if (invite.status !== "pending") return { ok: true, invite };
@@ -83,9 +87,16 @@ export async function saveAnswer(found: Found, a: ParsedAnswer): Promise<SchoolR
   const status = a.action === "confirm" ? "confirmed" : "declined";
   const common = { status, responded_at: now, decline_reason: a.action === "decline" ? a.reason : null };
   if (found.table === "pioneer_school_participants") {
-    check(await db.from("pioneer_school_participants").update(common).eq("id", found.id).eq("status", "pending"));
-    const saved = check(await db.from("pioneer_school_participants").select("status").eq("id", found.id).maybeSingle());
-    return saved ? { ok: true, invite: { ...invite, status: saved.status } } : { ok: false, error: "notfound" };
+    if (invite.kind !== "task") return { ok: false, error: "notfound" };
+    const patch: Partial<ParticipantRow> = { ...common, all_participants_accepted: null, not_accepted_participant_ids: [] };
+    if (a.action === "confirm") {
+      const problem = participantReportProblem(invite.role, invite.partners.map(p => p.id), a);
+      if (problem) return { ok: false, error: problem };
+      if (invite.role === "pioneer") Object.assign(patch, { all_participants_accepted: a.all_participants_accepted, not_accepted_participant_ids: a.not_accepted_participant_ids ?? [] });
+    }
+    check(await db.from("pioneer_school_participants").update(patch).eq("id", found.id).eq("status", "pending"));
+    const saved = check(await db.from("pioneer_school_participants").select("status,all_participants_accepted,not_accepted_participant_ids").eq("id", found.id).maybeSingle());
+    return saved ? { ok: true, invite: { ...invite, ...saved } } : { ok: false, error: "notfound" };
   }
   if (invite.kind !== "student") return { ok: false, error: "notfound" };
   const patch: Partial<StudentRow> = { ...common };

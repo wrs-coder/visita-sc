@@ -1,4 +1,7 @@
 # Roadmap
+## Links de confirmação da Escola (31/12)
+- [x] Simplificar os dois links, incluir relato obrigatório dos Pioneiros e escolha dos dois livros.
+- [x] Respostas antigas preservadas, relato ao SC e Ajuda atualizados; 1.775 testes passaram, links e painel conferidos em computador/celular com dados fictícios isolados e falha de rede.
 ## Escola do Serviço de Pioneiro (31/12)
 - [x] Turmas, importação de alunos, cartas e confirmação; 18 sessões editáveis, atualização ZIP/DOCX e controle de partes.
 - [x] Extensão 1.6.0 com arquivo próprio, listas offline autorizadas e gravações protegidas no servidor.

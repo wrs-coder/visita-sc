@@ -6,7 +6,7 @@ export type SchoolRow = Omit<Tables["pioneer_schools"]["Row"], "task_letter_sett
 export type ClassRow = Omit<Tables["pioneer_school_classes"]["Row"], "rehearsal_date" | "rehearsal_time" | "rehearsal_location" | "rehearsal_notes"> & Partial<Pick<Tables["pioneer_school_classes"]["Row"], "rehearsal_date" | "rehearsal_time" | "rehearsal_location" | "rehearsal_notes">>;
 export type StudentRow = Tables["pioneer_school_students"]["Row"];
 export type TaskRow = Omit<Tables["pioneer_school_tasks"]["Row"], "rehearsal_date" | "rehearsal_time" | "rehearsal_location" | "rehearsal_notes"> & Partial<Pick<Tables["pioneer_school_tasks"]["Row"], "rehearsal_date" | "rehearsal_time" | "rehearsal_location" | "rehearsal_notes">>;
-export type ParticipantRow = Tables["pioneer_school_participants"]["Row"];
+export type ParticipantRow = Omit<Tables["pioneer_school_participants"]["Row"], "all_participants_accepted" | "not_accepted_participant_ids"> & Partial<Pick<Tables["pioneer_school_participants"]["Row"], "all_participants_accepted" | "not_accepted_participant_ids">>;
 export interface SchoolData { schools: SchoolRow[]; classes: ClassRow[]; students: StudentRow[]; tasks: TaskRow[]; participants: ParticipantRow[] }
 
 export const SCHOOL_CODE_RE = /^[a-hj-km-np-z2-9]{8}$/;

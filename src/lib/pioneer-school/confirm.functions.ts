@@ -16,7 +16,7 @@ export interface PublicStudent {
 }
 export interface PublicTask {
   kind: "task"; school: string; cls: PublicClass; name: string; role: string; role_other: string | null; title: string; unit: string; weekday: number;
-  duration: string; scene: string; instructions: string; notes: string; partners: { name: string; congregation: string | null; role: string; role_other: string | null }[]; status: string;
+  duration: string; scene: string; instructions: string; notes: string; partners: { id: string; name: string; congregation: string | null; role: string; role_other: string | null }[]; status: string; all_participants_accepted: boolean | null; not_accepted_participant_ids: string[];
 }
 export type PublicInvite = PublicStudent | PublicTask;
 export type SchoolReply = { ok: true; invite: PublicInvite } | { ok: false; error: "notfound" | "needpin" | "invalid" | "locked" | "noclass" };
@@ -33,12 +33,13 @@ const answer = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("confirm"), phone: z.string().trim().max(40).regex(/^[+\d\s().-]*$/).default(""), no_phone: z.boolean().default(false),
     book_format: z.enum(BOOK_FORMATS).nullable().default(null), lodging: z.boolean().default(false), nickname: z.string().trim().max(60).default(""),
+    all_participants_accepted: z.boolean().nullable().optional(), not_accepted_participant_ids: z.array(z.string().uuid()).max(100).optional(),
   }),
   z.object({ action: z.literal("decline"), reason: z.string().trim().min(1).max(1000) }),
 ]);
 export const respondSchoolInvite = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => base.extend({ answer }).parse(d))
-  .handler(async ({ data }): Promise<SchoolReply | { ok: false; error: "phone" | "book" | "reason" }> => {
+  .handler(async ({ data }): Promise<SchoolReply | { ok: false; error: "phone" | "book" | "reason" | "errParticipants" | "errParticipantNames" }> => {
     const { resolveInvite, saveAnswer } = await import("./confirm.server");
     const r = await resolveInvite(data.code, data.pin);
     if ("error" in r) return { ok: false, error: r.error };
