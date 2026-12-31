@@ -185,7 +185,8 @@ export function orderedParticipants(list: ParticipantRow[]): ParticipantRow[] {
   return [...list].sort((a, b) => Number(b.role === "pioneer") - Number(a.role === "pioneer") || a.sort_order - b.sort_order);
 }
 export function rehearsalText(task: TaskRow): string {
-  return [task.rehearsal_date, task.rehearsal_time, task.rehearsal_location, task.rehearsal_notes].filter((x) => x?.trim()).join(" · ");
+  const date=task.rehearsal_date?.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1");
+  return [date, task.rehearsal_time, task.rehearsal_location, task.rehearsal_notes].filter((x) => x?.trim()).join(" · ");
 }
 export function selectTaskRecipients(list: ParticipantRow[], mode: "all" | "pioneers", ids?: ReadonlySet<string>): ParticipantRow[] {
   return list.filter((p) => (!ids || ids.has(p.id)) && (mode === "all" || p.role === "pioneer"));

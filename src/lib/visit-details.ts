@@ -33,7 +33,7 @@ const hm = (t: Str) => (t ? t.slice(0, 5) : null);
 export function studyDetailRows(L: LabelFn, a: { meeting_point?: Str; acompanhante?: Str; acompanhante_for?: Str; contact_phone?: Str; notes?: Str }): DetailRow[] {
   return [
     [L("fieldStudies.meetingPoint", "Local de encontro"), a.meeting_point],
-    [L("fieldStudies.companion", "Acompanhante para estudos"), a.acompanhante],
+    [L("fieldStudies.companion", "Nome do Companheiro(a)"), a.acompanhante],
     [L("fieldStudies.companionFor", "Acompanhante para"), companionForLabel((k) => L(k, k), a.acompanhante_for)],
     [L("fieldStudies.contactPhone", "Telefone de contato"), a.contact_phone],
     [L("schedule.notes", "Observações"), a.notes],

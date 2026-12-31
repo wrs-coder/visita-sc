@@ -1,6 +1,6 @@
 import JSZip from "jszip";
 import { createJsPdfCompat } from "@/lib/pdf/pdf-engine";
-import { congLabel, orderedParticipants, periodLabel, type ClassRow, type StudentRow, type TaskRow, type ParticipantRow } from "./model";
+import { needsReplacement, congLabel, orderedParticipants, periodLabel, type ClassRow, type StudentRow, type TaskRow, type ParticipantRow } from "./model";
 import { roleLabelPt, taskDay } from "./letters";
 export interface SchoolList { title: string; headers: string[]; rows: string[][] }
 const esc = (s: string) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
@@ -8,7 +8,8 @@ export function studentList(name: string, cls: ClassRow, list: StudentRow[], rea
  return {title:`${name} — ${cls.name} — ${periodLabel(cls.start_date,cls.end_date)} — ${list.length} alunos`, headers:["Nome","Congregação","Telefone","Situação","Motivo","Livro","Hospedagem"],rows:list.map(s=>[s.full_name,congLabel(s),s.no_phone?"Não tenho":s.phone??"",s.status==="confirmed"?"Aceitou":s.status==="declined"?"Não aceitou":"Aguardando",s.status==="declined"?reasons(s.decline_reason):"",s.book_format==="print"?"Impresso":s.book_format==="digital"?"Digital":s.book_format==="both"?"Ambos":"",s.status==="confirmed"?(s.lodging?"Sim":"Não"):""])};
 }
 export function sessionList(name:string,cls:ClassRow,tasks:TaskRow[],people:ParticipantRow[],students:StudentRow[]):SchoolList {
- return {title:`${name} — ${cls.name} — ${periodLabel(cls.start_date,cls.end_date)} — ${students.length} alunos`,headers:["Dia","Unidade","Designação","Tempo","Participantes"],rows:tasks.map(t=>[taskDay(cls,t),t.unit,`${t.number} — ${t.title}`,t.duration,orderedParticipants(people.filter(p=>p.task_id===t.id)).map(p=>`[${roleLabelPt(p)}] ${p.name} — ${p.congregation??""}${p.status==="declined"?" — Precisa substituir":""}`).join("\n")||"Sem participantes"])};
+ const byId=new Map(students.map(s=>[s.id,s]));
+ return {title:`${name} — ${cls.name} — ${periodLabel(cls.start_date,cls.end_date)} — ${students.length} alunos`,headers:["Dia","Unidade","Designação","Tempo","Participantes"],rows:tasks.map(t=>[taskDay(cls,t),t.unit,`${t.number} — ${t.title}`,t.duration,orderedParticipants(people.filter(p=>p.task_id===t.id)).map(p=>`[${roleLabelPt(p)}] ${p.name} — ${p.congregation??""}${needsReplacement(p,byId)?" — Precisa substituir":""}`).join("\n")||"Sem participantes"])};
 }
 export async function exportSchoolList(data:SchoolList,format:"pdf"|"docx"|"xlsx"):Promise<Blob>{
  if(format==="pdf"){

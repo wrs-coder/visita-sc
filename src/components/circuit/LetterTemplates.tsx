@@ -1,3 +1,4 @@
+import { schoolTemplate } from "@/lib/pioneer-school/letters";
 import { appConfirm } from "@/components/ui/app-dialogs";
 // Pílula "Modelos" de Grandes Eventos: modelos de carta convite (só no aparelho).
 import { useRef, useState } from "react";
@@ -219,7 +220,7 @@ export function LetterTemplates({ list, onChange, sync, cloud, onDownload, onUpl
     } catch (e) { toast.error(e instanceof Error && e.message.includes("Modelos de cartas") ? e.message : "Arquivo inválido."); }
   };
   const preview = async (t: LetterTemplate) => {
-    const m = sampleLetterModel(t);
+    const m = sampleLetterModel(t.kind === "pioneer_school" ? schoolTemplate(list,t.id) : t);
     const bytes = await (await import("@/lib/big-events/letter-render")).letterPdf(m);
     await saveBlob(new Blob([bytes as BlobPart], { type: "application/pdf" }), { filename: "Previa do modelo.pdf", mimeType: "application/pdf" });
   };
@@ -242,6 +243,7 @@ export function LetterTemplates({ list, onChange, sync, cloud, onDownload, onUpl
           <span className="min-w-0 flex-1"><Label htmlFor="letter-school" className="text-sm font-semibold">{tr("pioneerSchool.letterSwitch")}</Label><span className="mt-0.5 block text-xs text-muted-foreground">{tr("pioneerSchool.letterSwitchHint")}</span></span>
           <Switch id="letter-school" checked={isSchool} onCheckedChange={switchSchool} />
         </Card>
+        {isSchool && <Card className="space-y-3 p-4">{editing.headerTemplateId && !list.some(x=>x.id===editing.headerTemplateId) && <p className="text-sm text-muted-foreground">{tr("schoolChanges.missingHeader")}</p>}<Label>{tr("schoolChanges.headerFrom")}</Label><select className="w-full rounded-lg border bg-background p-2" value={editing.headerTemplateId??""} onChange={e=>setEditing({...editing,headerTemplateId:e.target.value})}><option value="">{tr("schoolChanges.ownHeader")}</option>{list.filter(x=>x.kind!=="pioneer_school").map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select><Label>{tr("schoolChanges.bookMode")}</Label><div className="flex gap-2">{(["box","topic"] as const).map(v=><Button key={v} variant={editing.bookPlacement===v?"default":"outline"} onClick={()=>setEditing({...editing,bookPlacement:v})}>{tr(v==="box"?"schoolChanges.bookBox":"schoolChanges.bookTopic")}</Button>)}</div></Card>}
         {isSchool ? <Card className="p-4 text-xs text-muted-foreground">{tr("pioneerSchool.letterBox")}</Card> : <Card className="p-4 text-xs text-muted-foreground">
           O quadro da designação (evento, data, local, orador, parte, horário, tema, próximo orador, link e PIN) é preenchido sozinho com os dados de cada evento. Nas caixas de texto use a barra para negrito, itálico, marcador, destaque, tamanho da letra e espaço.
         </Card>}

@@ -1,5 +1,6 @@
+import { ElderSuggestions } from "./ElderSuggestions";
 import { toast } from "sonner";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useServerFn } from "@tanstack/react-start";
 import { useActiveVisit } from "@/hooks/use-active-visit";
@@ -59,8 +60,9 @@ function LoadingCard() {
 
 // Pequeno editor de campo: digita e salva no blur quando muda.
 function FieldText({
-  value, onSave, readOnly, placeholder, type = "text", pending = false, invalid = false,
+  value, onSave, readOnly, placeholder, type = "text", pending = false, invalid = false, names = false,
 }: {
+  names?: boolean;
   invalid?: boolean;
   value: string | null;
   /** Campo com alteração ainda não salva no servidor (rascunho). */
@@ -71,10 +73,13 @@ function FieldText({
   type?: string;
 }) {
   const { t } = useTranslation();
+  const {visit}=useActiveVisit({allowPlaceholder:false,enabled:names});
+  const suggestionId=useId();
   const [local, setLocal] = useState(value ?? "");
   useEffect(() => { setLocal(value ?? ""); }, [value]);
   return (
-    <Input
+    <> {names && <ElderSuggestions congregationId={visit?.congregation_id} id={suggestionId} />}<Input
+      list={names?suggestionId:undefined}
       type={type}
       value={local}
       readOnly={readOnly}
@@ -83,7 +88,7 @@ function FieldText({
       onBlur={() => { if (local !== (value ?? "")) onSave(local || null); }}
       className={cn("h-9 mt-0.5", pending && "border-timer-warn ring-1 ring-timer-warn/40", invalid && !pending && !readOnly && "border-destructive")}
       title={pending ? t("meetingsTalks.draft.fieldPending", { defaultValue: "Alteração ainda não salva" }) : undefined}
-    />
+    /></>
   );
 }
 
@@ -466,7 +471,7 @@ export function WeekendPanel() {
         {showInputs ? (
           <AskField part="weekend" field="chairman" className="min-w-0">
             <Label>{t("meetingsTalks.weekend.chairman", { defaultValue: "Presidente" })}</Label>
-            <FieldText pending={pending.has("chairman")} value={row.chairman ?? null} onSave={(v) => save({ chairman: v })} placeholder={t("meetingsTalks.midweek.chairmanPlaceholder")} />
+            <FieldText names pending={pending.has("chairman")} value={row.chairman ?? null} onSave={(v) => save({ chairman: v })} placeholder={t("meetingsTalks.midweek.chairmanPlaceholder")} />
           </AskField>
         ) : (
           <AskField part="weekend" field="chairman"><ReadOnlyValue label={t("meetingsTalks.weekend.chairman", { defaultValue: "Presidente" })} value={row.chairman ?? null} /></AskField>
@@ -597,11 +602,11 @@ export function PioneerPanel() {
       <AskedSubtitle part="pioneer" values={{ opening_prayer: row.opening_prayer, closing_prayer: row.closing_prayer, location: row.location }} />
           <AskField part="pioneer" field="opening_prayer">
             <Label>{t("meetingsTalks.pioneer.openingPrayer")}</Label>
-            <FieldText pending={pending.has("opening_prayer")} invalid={!row.opening_prayer} value={row.opening_prayer} onSave={(v) => save({ opening_prayer: v })} />
+            <FieldText names pending={pending.has("opening_prayer")} invalid={!row.opening_prayer} value={row.opening_prayer} onSave={(v) => save({ opening_prayer: v })} />
           </AskField>
           <AskField part="pioneer" field="closing_prayer">
             <Label>{t("meetingsTalks.pioneer.closingPrayer")}</Label>
-            <FieldText pending={pending.has("closing_prayer")} invalid={!row.closing_prayer} value={row.closing_prayer} onSave={(v) => save({ closing_prayer: v })} />
+            <FieldText names pending={pending.has("closing_prayer")} invalid={!row.closing_prayer} value={row.closing_prayer} onSave={(v) => save({ closing_prayer: v })} />
           </AskField>
           <AskField part="pioneer" field="location">
             <Label>{t("meetingsTalks.pioneer.location")}</Label>
@@ -682,11 +687,11 @@ export function EldersServantsPanel() {
       <AskedSubtitle part="elders" values={{ opening_prayer: row.opening_prayer, closing_prayer: row.closing_prayer, location: row.location }} />
           <AskField part="elders" field="opening_prayer">
             <Label>{t("meetingsTalks.elders.openingPrayer")}</Label>
-            <FieldText pending={pending.has("opening_prayer")} invalid={!row.opening_prayer} value={row.opening_prayer} onSave={(v) => save({ opening_prayer: v })} />
+            <FieldText names pending={pending.has("opening_prayer")} invalid={!row.opening_prayer} value={row.opening_prayer} onSave={(v) => save({ opening_prayer: v })} />
           </AskField>
           <AskField part="elders" field="closing_prayer">
             <Label>{t("meetingsTalks.elders.closingPrayer")}</Label>
-            <FieldText pending={pending.has("closing_prayer")} invalid={!row.closing_prayer} value={row.closing_prayer} onSave={(v) => save({ closing_prayer: v })} />
+            <FieldText names pending={pending.has("closing_prayer")} invalid={!row.closing_prayer} value={row.closing_prayer} onSave={(v) => save({ closing_prayer: v })} />
           </AskField>
           <AskField part="elders" field="location">
             <Label>{t("meetingsTalks.elders.location", { defaultValue: t("meetingsTalks.pioneer.location") })}</Label>

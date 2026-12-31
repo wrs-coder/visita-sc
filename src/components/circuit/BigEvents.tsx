@@ -1,3 +1,5 @@
+import { useServerFn } from "@tanstack/react-start";
+import { createCircuitEvent } from "@/lib/big-events/create.functions";
 import { describeError } from "@/lib/error-messages";
 import { circuitForInsert, keepActiveRows } from "@/lib/circuits";
 import { appConfirm } from "@/components/ui/app-dialogs";
@@ -52,10 +54,16 @@ const origin = () => (typeof window !== "undefined" && /^https?:/.test(window.lo
 export function BigEvents({ elders, active = true }: { elders: Array<{ name: string; congregation: string }>; active?: boolean }) {
   const { user } = useAuth();
   const { t } = useTranslation();
+  const createFn=useServerFn(createCircuitEvent);
+  const partAttemptRef=useRef<string[]>([]);
   const schoolStore = usePioneerSchools();
   const [events, setEvents] = useState<EventRow[]>([]);
   const [parts, setParts] = useState<PartRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selected,setSelected]=useState<string|null>(null);
+  const [creating,setCreating]=useState(false);
+  const creatingRef=useRef(false);
+  const attemptRef=useRef<string|null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [pastOpen, setPastOpen] = useState(false);
   const [dialog, setDialog] = useState<{ parts: EtimPart[] | null } | null>(null);
@@ -182,13 +190,18 @@ export function BigEvents({ elders, active = true }: { elders: Array<{ name: str
     return () => { void supabase.removeChannel(ch); };
   }, [user]);
 
-  const toggle = (id: string) => setOpen((prev) => {
-    const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id);
+  const toggle = (id: string) => { setSelected(id); setOpen((prev) => {
+    const n = new Set(prev); if (selected===id && n.has(id)) n.delete(id); else n.add(id);
     try { localStorage.setItem(OPEN_KEY, JSON.stringify([...n])); } catch { /* */ }
     return n;
-  });
+  }); };
 
   const today = new Date().toISOString().slice(0, 10);
+  useEffect(()=>{
+    const back=(e:KeyboardEvent)=>{if(e.key==="Escape"&&selected&&!dialog&&!editor&&!timerFor&&!exportFor){setSelected(null);}};
+    window.addEventListener("keydown",back);return()=>window.removeEventListener("keydown",back);
+  },[selected,dialog,editor,timerFor,exportFor]);
+
   const upcoming = events.filter((e) => !e.event_date || e.event_date >= today);
   const past = events.filter((e) => e.event_date && e.event_date < today).reverse();
 
@@ -221,37 +234,23 @@ export function BigEvents({ elders, active = true }: { elders: Array<{ name: str
 
   const createEvent = async () => {
     if (!user || !form.name.trim()) { toast.error("Informe o nome do evento."); return; }
+    if(creatingRef.current)return;
+    creatingRef.current=true;setCreating(true);attemptRef.current ??= crypto.randomUUID();
+    try {
     if (form.event_type === SCHOOL_EVENT_TYPE) {
-      const id = await schoolStore.createSchool({ name: form.name, start: form.event_date, location: form.location, link_mode: form.link_mode });
-      if (id) { setDialog(null); toast.success(t("pioneerSchool.created")); }
+      const id = await schoolStore.createSchool({ id:attemptRef.current, name: form.name, start: form.event_date, location: form.location, link_mode: form.link_mode });
+      if (id) { setDialog(null); setSelected(id);attemptRef.current=null; toast.success(t("pioneerSchool.created")); }
       return;
     }
-    const { data: ev, error } = await supabase.from("circuit_big_events").insert({
-      superintendent_id: user.id, name: form.name.trim().slice(0, 200), event_type: form.event_type,
-      event_date: form.event_date || null, location: form.location.trim() || null, link_mode: form.link_mode, ...circuitForInsert(),
-      start_time: dialog?.parts?.find((p) => toMin(p.part_time) != null && !isFloatingType(p.part_type_label))?.part_time ?? null,
-    }).select("*").single();
-    if (error || !ev) { toast.error("Não foi possível criar o evento."); return; }
-    const ps = dialog?.parts ?? [];
-    if (ps.length) {
-      // Todas as partes com as mesmas colunas preenchidas: o lote não pode levar campo vazio obrigatório.
-      const { error: pe } = await supabase.from("circuit_big_event_parts").insert(ps.map((p, i) => ({
-        ...p, time_mode: p.time_mode ?? "auto", speaker_name: p.speaker_name ?? null,
-        show_next_speaker: autoNextSpeaker(ps, i),
-        event_id: ev.id, superintendent_id: user.id, sort_order: i,
-        personal_token: form.link_mode === "personal" && p.assigned_to === "speaker" ? crypto.randomUUID() : null,
-      })));
-      if (pe) {
-        await supabase.from("circuit_big_events").delete().eq("id", ev.id);
-        toast.error("Não foi possível importar as partes. Tente de novo.");
-        await load();
-        return;
-      }
-    }
+    const ps=dialog?.parts??[];
+    partAttemptRef.current=ps.map((_,i)=>partAttemptRef.current[i]??crypto.randomUUID());
+    const ev=await createFn({data:{id:attemptRef.current,name:form.name.trim(),event_type:form.event_type,event_date:form.event_date||null,location:form.location.trim()||null,link_mode:form.link_mode === "personal"?"personal":"pin",...circuitForInsert(),start_time:ps.find(p=>toMin(p.part_time)!=null&&!isFloatingType(p.part_type_label))?.part_time??null,parts:ps.map((p,i)=>({...p,id:partAttemptRef.current[i]!,time_mode:p.time_mode??"auto",speaker_name:p.speaker_name??null,show_next_speaker:autoNextSpeaker(ps,i),sort_order:i,personal_token:form.link_mode==="personal"&&p.assigned_to==="speaker"?crypto.randomUUID():null}))}});
     setDialog(null);
     toggle(ev.id);
     await load();
+    attemptRef.current=null;partAttemptRef.current=[];
     toast.success(ps.length ? `${ps.length} partes importadas` : "Evento criado");
+    } catch(error){console.error("[Eventos] criar:",error);toast.error("Não foi possível concluir. Tente novamente; o formulário foi mantido.");}finally{creatingRef.current=false;setCreating(false);}
   };
 
   const patchEvent = async (id: string, patch: Partial<EventRow>) => {
@@ -271,6 +270,7 @@ export function BigEvents({ elders, active = true }: { elders: Array<{ name: str
     if (typeof navigator !== "undefined" && !navigator.onLine) toast.info("Será apagado da nuvem quando houver conexão.");
     const partIds = parts.filter((p) => p.event_id === id).map((p) => p.id);
     // Some na hora e não volta da cópia do aparelho.
+    setSelected(null);
     setEvents((es) => es.filter((e) => e.id !== id));
     setParts((ps) => ps.filter((p) => p.event_id !== id));
     setLocalOnly((s) => { if (!s.has(id)) return s; const n = new Set(s); n.delete(id); return n; });
@@ -659,7 +659,7 @@ export function BigEvents({ elders, active = true }: { elders: Array<{ name: str
       </button>
     );
     return (
-      <SwipeToSync key={ev.id} enabled={!isOpen} onPush={() => sendEvent(ev)} onPull={() => receiveEvent(ev)} pushLabel="Enviar" pullLabel="Receber">
+      <div key={ev.id} hidden={!!selected && selected!==ev.id}><SwipeToSync enabled={!isOpen} onPush={() => sendEvent(ev)} onPull={() => receiveEvent(ev)} pushLabel="Enviar" pullLabel="Receber">
       <Card className="shadow-card">
         <button type="button" onClick={() => toggle(ev.id)} aria-expanded={isOpen} className="flex w-full items-center gap-2 px-4 py-3 text-left">
           <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${isOpen ? "" : "-rotate-90"}`} />
@@ -802,13 +802,14 @@ export function BigEvents({ elders, active = true }: { elders: Array<{ name: str
           <Button size="sm" variant="outline" className="w-full gap-1" onClick={() => setEditor({ ev, part: null, afterOrder: null })}><Plus className="h-3.5 w-3.5" />Nova parte</Button>
         </div>
       </Card>
-      </SwipeToSync>
+      </SwipeToSync></div>
     );
   };
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-1 rounded-full bg-muted p-1" role="tablist">
+      {selected && <Button variant="ghost" onClick={()=>setSelected(null)}>{t("schoolChanges.backEvents")}</Button>}
+      <div hidden={!!selected} className="flex gap-1 rounded-full bg-muted p-1" role="tablist">
         {([["events", "Eventos"], ["templates", "Modelos de carta"]] as const).map(([v, l]) => (
           <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
             className={`h-9 flex-1 rounded-full text-sm font-medium transition-colors ${view === v ? "bg-background shadow-sm" : "text-muted-foreground"}`}>{l}</button>
@@ -980,29 +981,29 @@ export function BigEvents({ elders, active = true }: { elders: Array<{ name: str
       <datalist id="big-events-elders">
         {elders.filter((e) => e.name).map((e) => <option key={`${e.name}-${e.congregation}`} value={e.name}>{e.congregation}</option>)}
       </datalist>
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div hidden={!!selected} className="flex flex-wrap items-center justify-end gap-2">
         {cloudCount != null && <span className="mr-auto text-xs text-muted-foreground">Nuvem: {cloudCount} · Aparelho: {events.length}</span>}
         <Button size="sm" variant="outline" className="gap-1" disabled={uploading} onClick={() => void uploadAll()}><CloudUpload className={`h-3.5 w-3.5 ${uploading ? "animate-pulse" : ""}`} />Enviar todos</Button>
         <input ref={fileRef} type="file" accept="*/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
         <Button size="sm" variant="outline" className="gap-1" disabled={downloading} onClick={() => void downloadAll()}><CloudDownload className={`h-3.5 w-3.5 ${downloading ? "animate-pulse" : ""}`} />Baixar da nuvem</Button>
         <Button size="sm" variant="outline" className="gap-1" data-guide="big-import" onClick={() => fileRef.current?.click()}><Upload className="h-3.5 w-3.5" />Importar programa</Button>
-        <Button size="sm" className="gap-1" onClick={() => { setForm({ name: "", event_type: "special", event_date: "", location: "", link_mode: "pin" }); setDialog({ parts: null }); }}><Plus className="h-3.5 w-3.5" />Novo</Button>
+        <Button size="sm" className="gap-1" onClick={() => { attemptRef.current=null;partAttemptRef.current=[]; setForm({ name: "", event_type: "special", event_date: "", location: "", link_mode: "pin" }); setDialog({ parts: null }); }}><Plus className="h-3.5 w-3.5" />Novo</Button>
       </div>
-      <PioneerSchools store={schoolStore} templates={templates} active={active && view === "events"} />
+      <PioneerSchools store={schoolStore} templates={templates} active={active && view === "events"} selected={selected} onSelect={setSelected} />
       {loading ? <p className="text-sm text-muted-foreground">Carregando…</p>
         : !events.length && schoolStore.data.schools.length ? null
         : !events.length ? <Card className="p-6 text-center text-sm text-muted-foreground">Nenhum evento ainda. Importe o programa (.etim, .rtf, .json ou .csv) ou crie um evento.</Card>
         : <div className="space-y-2">{upcoming.map(renderEvent)}</div>}
-      {past.length > 0 && (
+      {past.length > 0 && (!selected || past.some(e=>e.id===selected)) && (
         <div>
           <button type="button" onClick={() => setPastOpen((v) => !v)} className="flex items-center gap-1 text-xs font-semibold uppercase text-muted-foreground">
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${pastOpen ? "" : "-rotate-90"}`} />Anteriores ({past.length})
           </button>
-          <div hidden={!pastOpen} className="mt-2 space-y-2">{past.map(renderEvent)}</div>
+          <div hidden={!pastOpen && !selected} className="mt-2 space-y-2">{past.map(renderEvent)}</div>
         </div>
       )}
 
-      <Dialog open={!!dialog} onOpenChange={(o) => !o && setDialog(null)}>
+      <Dialog open={!!dialog} onOpenChange={(o) => !o && !creating && setDialog(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>{dialog?.parts ? `Importar programa (${dialog.parts.length} partes)` : "Novo evento"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
@@ -1036,8 +1037,8 @@ export function BigEvents({ elders, active = true }: { elders: Array<{ name: str
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialog(null)}>Cancelar</Button>
-            <Button onClick={createEvent}>{dialog?.parts ? "Importar" : "Criar"}</Button>
+            <Button variant="outline" disabled={creating} onClick={() => {setDialog(null);attemptRef.current=null;}}>Cancelar</Button>
+            <Button disabled={creating} aria-busy={creating} onClick={createEvent}>{creating && <span className="mr-2 animate-pulse">◌</span>}{creating ? t("schoolChanges.creating") : (dialog?.parts ? "Importar" : "Criar")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

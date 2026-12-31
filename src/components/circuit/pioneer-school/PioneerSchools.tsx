@@ -1,3 +1,4 @@
+import { TaskShare } from "./TaskShare";
 // Cartões "Escola do Serviço de Pioneiro" em Grandes Eventos: turmas, detalhes, alunos e sessões de treino.
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,7 +22,7 @@ const UI_KEY = "pioneerSchool.ui";
 type UiState = Record<string, { open?: boolean; cls?: string; tab?: "students" | "sessions"; details?: boolean }>;
 const readUi = (): UiState => { try { return JSON.parse(localStorage.getItem(UI_KEY) ?? "{}") as UiState; } catch (err) { console.error("[Escola] posição da tela:", err); return {}; } };
 
-export function PioneerSchools({ store, templates, active }: { store: SchoolStore; templates: LetterTemplate[]; active: boolean }) {
+export function PioneerSchools({ store, templates, active, selected, onSelect }: { store: SchoolStore; templates: LetterTemplate[]; active: boolean; selected: string | null; onSelect: (id:string)=>void }) {
   const { t } = useTranslation();
   const [ui, setUi] = useState<UiState>({});
   useEffect(() => { setUi(readUi()); }, []);
@@ -31,7 +32,7 @@ export function PioneerSchools({ store, templates, active }: { store: SchoolStor
     return n;
   });
   if (store.error && !store.data.schools.length) return <Card className="p-4 text-sm text-muted-foreground">{t("pioneerSchool.loadError")}</Card>;
-  return <>{store.data.schools.map((s) => <SchoolCard key={s.id} store={store} school={s} templates={templates} ui={ui[s.id] ?? {}} set={(p) => set(s.id, p)} active={active} />)}</>;
+  return <>{store.data.schools.map((s) => <div key={s.id} hidden={!!selected && selected!==s.id}><SchoolCard key={s.id} store={store} school={s} templates={templates} ui={{...ui[s.id], open:selected===s.id}} set={(p) => {if(p.open)onSelect(s.id);set(s.id,p);}} active={active} /></div>)}</>;
 }
 
 function SchoolCard({ store, school, templates, ui, set, active }: { store: SchoolStore; school: SchoolRow; templates: LetterTemplate[]; ui: UiState[string]; set: (p: UiState[string]) => void; active: boolean }) {
@@ -101,6 +102,7 @@ function SchoolCard({ store, school, templates, ui, set, active }: { store: Scho
         <div hidden={tab !== "students"}><StudentsTab key={cls?.id ?? "none"} store={store} school={school} cls={cls} classes={classes} students={inClass} all={students} colors={colors} invites={invites} /></div>
         <div hidden={tab !== "sessions"}>{cls ? <SessionsTab key={cls.id} store={store} school={school} cls={cls} students={inClass} all={students} invites={invites} visible={active && open && tab === "sessions"} /> : <p className="p-4 text-center text-sm text-muted-foreground">{t("pioneerSchool.pickClass")}</p>}</div>
       </div>
+      {invites.pdfShare && <TaskShare {...invites.pdfShare} onClose={invites.closePdfShare} />}
       {invites.wa && <WaTextSheet items={invites.wa.items} onOpened={(id) => invites.wa && invites.markSent(invites.wa.kind, id)} onClose={invites.closeWa} />}
     </Card>
   );

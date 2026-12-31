@@ -4,7 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { MAX_ALLOWED_PER_CONGREGATION, nameKeys, namesMatch } from "@/lib/elder-list";
-import { MAX_DEVICES_PER_MEMBER, PAIRING_MINUTES, cleanJwUsername, cleanName, jwUsernameKey } from "@/lib/guest-access";
+import { shouldAutoApproveListedDevice, MAX_DEVICES_PER_MEMBER, PAIRING_MINUTES, cleanJwUsername, cleanName, jwUsernameKey } from "@/lib/guest-access";
 
 const codeSchema = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{4,12}$/);
 const keySchema = z.string().regex(/^[a-f0-9]{48}$/);
@@ -31,10 +31,7 @@ export const registerGuestAccess = createServerFn({ method: "POST" })
     const active = rows ?? [];
     const own = active.find((r) => r.key_hash === keyHash);
     const others = active.filter((r) => r.jw_username_key === userKey && r.key_hash !== keyHash);
-    // Mesmo usuário já aprovado em outro aparelho: o segundo aparelho entra pelo código temporário.
-    if (others.some((r) => r.approved_at)) {
-      return { ok: false as const, reason: "taken" as const, error: "Este usuário já tem acesso em outro aparelho." };
-    }
+    const hasOtherApproved = others.some((r) => r.approved_at);
     if (!own && active.length >= MAX_PER_CONGREGATION) {
       return { ok: false as const, reason: "full" as const, error: "Esta congregação atingiu o limite de aparelhos. Fale com o superintendente de circuito." };
     }
@@ -52,17 +49,17 @@ export const registerGuestAccess = createServerFn({ method: "POST" })
         supabaseAdmin.from("congregation_access_allowed").select("name_keys").eq("congregation_id", cong.id).eq("jw_username_key", userKey).maybeSingle(),
         supabaseAdmin.from("congregations").select("access_list_needs_approval").eq("id", cong.id).maybeSingle(),
       ]);
-      byList = !!listed && !setting?.access_list_needs_approval && namesMatch(listed.name_keys ?? [], data.firstName, data.lastName);
+      byList = shouldAutoApproveListedDevice(hasOtherApproved,!!setting?.access_list_needs_approval,!!listed && namesMatch(listed.name_keys ?? [], data.firstName, data.lastName));
     }
     const now = new Date().toISOString();
-    const { error } = await supabaseAdmin.from("congregation_access_devices").upsert({
+    const { data: savedDevice, error } = await supabaseAdmin.from("congregation_access_devices").upsert({
       congregation_id: cong.id, first_name: data.firstName, last_name: data.lastName, jw_username: data.jwUsername, jw_username_key: userKey,
       key_hash: keyHash, label: data.label, platform: data.platform, last_seen_at: now, revoked_at: null,
       ...(byList ? { approved_at: now, approved_by_list: true } : {}),
-    }, { onConflict: "key_hash" });
+    }, { onConflict: "key_hash" }).select("approved_at").single();
     if (error) throw new Error("Não foi possível registrar o acesso.");
     // Sem a lista, a aprovação nunca é gravada aqui: aparelho novo fica aguardando; aparelho já aprovado continua aprovado.
-    return { ok: true as const, congregationName: cong.name, pending: !own?.approved_at && !byList };
+    return { ok: true as const, congregationName: cong.name, pending: !savedDevice?.approved_at };
   });
 
 /** Aparelho já liberado gera o código de 6 dígitos (5 minutos, uso único) para outro aparelho do mesmo ancião. */
@@ -76,7 +73,7 @@ export const createGuestPairing = createServerFn({ method: "POST" })
     const check = await checkGuestDevice(cong.id, data.deviceKey);
     if (check.status !== "ok") return { ok: false as const, reason: check.status, error: ACCESS_MESSAGES[check.status] };
     const { count } = await supabaseAdmin.from("congregation_access_devices").select("id", { count: "exact", head: true })
-      .eq("congregation_id", cong.id).eq("jw_username_key", check.device.jw_username_key).is("revoked_at", null);
+      .eq("congregation_id", cong.id).eq("jw_username_key", check.device.jw_username_key).is("revoked_at", null).not("approved_at", "is", null);
     if ((count ?? 0) >= MAX_DEVICES_PER_MEMBER) {
       return { ok: false as const, reason: "limit" as const, error: `Você já usa ${MAX_DEVICES_PER_MEMBER} aparelhos. Peça ao superintendente para desconectar um deles.` };
     }
@@ -117,7 +114,7 @@ export const redeemGuestPairing = createServerFn({ method: "POST" })
     if (!source || source.revoked_at || !source.approved_at) return { ok: false as const, reason: "wrong" as const, error: "Código temporário incorreto ou vencido." };
     if (await isBlockedUser(cong.id, source.jw_username_key)) return { ok: false as const, reason: "blocked" as const, error: ACCESS_MESSAGES.blocked, congregationName: cong.name };
     const { count } = await supabaseAdmin.from("congregation_access_devices").select("id", { count: "exact", head: true })
-      .eq("congregation_id", cong.id).eq("jw_username_key", source.jw_username_key).is("revoked_at", null);
+      .eq("congregation_id", cong.id).eq("jw_username_key", source.jw_username_key).is("revoked_at", null).not("approved_at", "is", null);
     if ((count ?? 0) >= MAX_DEVICES_PER_MEMBER) {
       return { ok: false as const, reason: "limit" as const, error: `Limite de ${MAX_DEVICES_PER_MEMBER} aparelhos por ancião.` };
     }
@@ -199,12 +196,16 @@ export const decideCodeAccess = createServerFn({ method: "POST" })
     const { data: mine } = await context.supabase.from("congregation_access_devices").select("id").in("id", data.deviceIds).is("approved_at", null).is("revoked_at", null);
     const ids = (mine ?? []).map((r) => r.id);
     if (!ids.length) return { ok: true as const, count: 0 };
-    const q = data.approve
-      ? supabaseAdmin.from("congregation_access_devices").update({ approved_at: new Date().toISOString() }).in("id", ids).is("approved_at", null)
-      : supabaseAdmin.from("congregation_access_devices").delete().in("id", ids).is("approved_at", null);
-    const { error } = await q;
-    if (error) return { ok: false as const, error: data.approve ? "Não foi possível aprovar." : "Não foi possível recusar.", count: 0 };
-    return { ok: true as const, count: ids.length };
+    if (!data.approve) {
+      const {error} = await supabaseAdmin.from("congregation_access_devices").delete().in("id",ids).is("approved_at",null);
+      return error ? {ok:false as const,error:"Não foi possível recusar.",count:0} : {ok:true as const,count:ids.length};
+    }
+    let count=0, skipped=0;
+    for(const id of ids){
+      const {error} = await supabaseAdmin.from("congregation_access_devices").update({approved_at:new Date().toISOString()}).eq("id",id).is("approved_at",null);
+      if(error){console.error("[Acessos] aprovação:",error.message);skipped++;}else count++;
+    }
+    return {ok:true as const,count,skipped};
   });
 
 export const revokeCodeAccess = createServerFn({ method: "POST" })
@@ -315,7 +316,11 @@ export const saveAccessList = createServerFn({ method: "POST" })
         .eq("congregation_id", cong.id).is("approved_at", null).is("revoked_at", null).in("jw_username_key", [...rows.keys()]);
       const { data: blocked } = await supabaseAdmin.from("congregation_access_blocks").select("jw_username_key").eq("congregation_id", cong.id);
       const barred = new Set((blocked ?? []).map((b) => b.jw_username_key));
-      const ids = (waiting ?? []).filter((w) => !barred.has(w.jw_username_key) && namesMatch(rows.get(w.jw_username_key)?.name_keys ?? [], w.first_name, w.last_name)).map((w) => w.id);
+      const {data: approvedDevices,error: approvedError}=await supabaseAdmin.from("congregation_access_devices").select("jw_username_key").eq("congregation_id",cong.id).is("revoked_at",null).not("approved_at","is",null);
+      if(approvedError) return {ok:false as const,error:"Não foi possível conferir os aparelhos."};
+      const alreadyApproved=new Set((approvedDevices??[]).map(d=>d.jw_username_key));
+      const seen=new Set<string>();
+      const ids = (waiting ?? []).filter((w) => { if(alreadyApproved.has(w.jw_username_key)||seen.has(w.jw_username_key))return false;seen.add(w.jw_username_key);return true; }).filter((w) => !barred.has(w.jw_username_key) && namesMatch(rows.get(w.jw_username_key)?.name_keys ?? [], w.first_name, w.last_name)).map((w) => w.id);
       if (ids.length) {
         const { data: done } = await supabaseAdmin.from("congregation_access_devices").update({ approved_at: now, approved_by_list: true }).in("id", ids).is("approved_at", null).select("id");
         approved += done?.length ?? 0;

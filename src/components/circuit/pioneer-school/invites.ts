@@ -7,9 +7,9 @@ import { appConfirm } from "@/components/ui/app-dialogs";
 import { describeError } from "@/lib/error-messages";
 import { saveBlob } from "@/lib/share";
 import type { LetterTemplate } from "@/lib/big-events/letter-template";
-import type { WaTextItem } from "@/components/whatsapp/WaConfirm";
+import { useWaSender, type WaTextItem } from "@/components/whatsapp/WaConfirm";
 import { cleanFile, congLabel, letterFileName, newCode, shortName, uniqueName, type ClassRow, type ParticipantRow, type SchoolRow, type StudentRow, type TaskRow } from "@/lib/pioneer-school/model";
-import { roleLabelPt, schoolTemplate, studentLetter, studentText, taskText } from "@/lib/pioneer-school/letters";
+import { roleLabelPt, schoolTemplate, studentLetter, studentText, taskText, taskMessage } from "@/lib/pioneer-school/letters";
 import { readSchoolPin, type SchoolStore } from "./use-pioneer-schools";
 
 type Person = StudentRow | ParticipantRow;
@@ -19,8 +19,10 @@ const PDF = "application/pdf";
 export function useSchoolInvites(store: SchoolStore, school: SchoolRow, templates: LetterTemplate[]) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
+  const sender=useWaSender(busy);
   const [wa, setWa] = useState<{ kind: PersonKind; items: WaTextItem[] } | null>(null);
   const { data } = store;
+  const [pdfShare, setPdfShare] = useState<{file:File;text:string;phone:string}|null>(null);
   const classOf = (id: string | null) => data.classes.find((c) => c.id === id) ?? null;
   const run = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); } catch (err) { console.error("[Escola] convites:", err); toast.error(describeError(err)); } finally { setBusy(false); } };
 
@@ -83,7 +85,7 @@ export function useSchoolInvites(store: SchoolStore, school: SchoolRow, template
     const p = await pins("students", list);
     if (!p) return;
     const { letterPdfFit, loadLetterFonts } = await import("@/lib/big-events/letter-render");
-    const fonts = await loadLetterFonts(), tpl = schoolTemplate(templates, school.letter_template_id);
+    const fonts = await loadLetterFonts(), base = schoolTemplate(templates, school.letter_template_id), tpl={...base,signature:base.signature||sender.scName};
     const zip = new JSZip(), used = new Map<string, Set<string>>();
     let long = 0, single: Uint8Array | null = null, singleName = "";
     for (const s of list) {
@@ -106,7 +108,7 @@ export function useSchoolInvites(store: SchoolStore, school: SchoolRow, template
     const p = await pins("participants", rows);
     if (!p) return;
     const [{ taskLetterPdf }, { loadLetterFonts }] = await Promise.all([import("@/lib/pioneer-school/task-letter"), import("@/lib/big-events/letter-render")]);
-    const fonts = await loadLetterFonts(), tpl = schoolTemplate(templates, school.letter_template_id);
+    const fonts = await loadLetterFonts(), base = schoolTemplate(templates, school.letter_template_id), tpl={...base,signature:base.signature||sender.scName};
     const zip = new JSZip(), used = new Set<string>();
     let last: { name: string; bytes: Uint8Array } | null = null;
     for (const r of rows) {
@@ -120,6 +122,14 @@ export function useSchoolInvites(store: SchoolStore, school: SchoolRow, template
     else await saveBlob(await zip.generateAsync({ type: "blob", mimeType: "application/zip" }), { filename: `${cleanFile(zipName)}.zip`, mimeType: "application/zip" });
   });
 
-  return { busy, wa, closeWa: () => setWa(null), openWa, copy, renew, markSent, exportLetters, exportTaskLetters };
+  const shareTask = (r: ParticipantRow) => run(async () => {
+    const cls=classOf(r.class_id), task=data.tasks.find(x=>x.id===r.task_id); if(!cls||!task||!r.phone)return;
+    const p=await pins("participants",[r]);if(!p)return;
+    const {taskLetterPdf}=await import("@/lib/pioneer-school/task-letter");
+    const base=schoolTemplate(templates,school.letter_template_id), tpl={...base,signature:base.signature||sender.scName}, all=data.participants.filter(x=>x.task_id===task.id);
+    const bytes=await taskLetterPdf({tpl,school,cls,task,participant:r,all,pin:p.get(r.id)??null});
+    setPdfShare({file:new File([bytes as BlobPart], `${cleanFile(`${task.number} - ${r.name}`)}.pdf`, {type:PDF}),phone:r.phone,text:taskMessage(task,r,all,sender.scName||tpl.signature||cls.instructor_1||"")});
+  });
+  return { pdfShare, closePdfShare:()=>setPdfShare(null), shareTask, busy, wa, closeWa: () => setWa(null), openWa, copy, renew, markSent, exportLetters, exportTaskLetters };
 }
 export type SchoolInvites = ReturnType<typeof useSchoolInvites>;

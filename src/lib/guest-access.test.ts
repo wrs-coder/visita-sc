@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accessRefusal, cleanPairingCode, identityErrors, isElderCodeShape, jwUsernameKey, pairingUrl } from "./guest-access";
+import { shouldAutoApproveListedDevice, accessRefusal, cleanPairingCode, identityErrors, isElderCodeShape, jwUsernameKey, pairingUrl } from "./guest-access";
 
 describe("identificação do acesso por código", () => {
   it("exige nome, último nome e usuário do JW Hub", () => {
@@ -42,4 +42,10 @@ describe("aprovação do superintendente", () => {
     expect(canCheckApproval(1_000, 1_000 + APPROVAL_CHECK_GAP_MS)).toBe(true);
     expect(APPROVAL_CHECK_GAP_MS).toBe(10_000);
   });
+});
+
+describe("primeiro e segundo aparelho da lista",()=>{
+ it("primeiro correspondente entra automaticamente",()=>expect(shouldAutoApproveListedDevice(false,false,true)).toBe(true));
+ it("segundo sempre aguarda aprovação",()=>expect(shouldAutoApproveListedDevice(true,false,true)).toBe(false));
+ it("exigir aprovação e nome diferente permanecem pendentes",()=>{expect(shouldAutoApproveListedDevice(false,true,true)).toBe(false);expect(shouldAutoApproveListedDevice(false,false,false)).toBe(false);});
 });

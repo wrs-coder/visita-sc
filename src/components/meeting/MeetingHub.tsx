@@ -1,3 +1,4 @@
+import { ElderSuggestions } from "@/components/meetings/ElderSuggestions";
 // Reuniões de meio de semana: lista de semanas → programa de uma semana → controle de tempo.
 // Tela por cima (z-40: acima do topo do app, abaixo das janelas z-50). Tudo no aparelho.
 import { describeError } from "@/lib/error-messages";
@@ -280,6 +281,7 @@ export default function MeetingHub({ userId, onClose, onMinimize, initialOpenId,
           onSave={(part) => { patch(editPart.progId, (x) => ({ ...x, parts: editPart.isNew ? [...x.parts, part] : x.parts.map((q) => (q.id === part.id ? part : q)) })); setEditPart(null); }} />
       )}
       {whenFor && <WhenDialog prog={whenFor} onClose={() => setWhenFor(null)} onSave={(date, start) => { patch(whenFor.id, (x) => ({ ...x, date, start })); setWhenFor(null); }} />}
+      <ElderSuggestions congregationId={visitInfo?.congregationId} id="hub-elder-names" />
       {speakersFor && view && prog && prog.id === speakersFor && (
         <SpeakersDialog parts={view.program.parts} locked={view.auto} onClose={() => setSpeakersFor(null)}
           onApply={(byId) => { patch(prog.id, (x) => ({ ...x, parts: x.parts.map((q) => (byId.has(q.id) ? { ...q, assigned: byId.get(q.id)! } : q)) })); setSpeakersFor(null); toast.success(t("meeting.speakersDone", { defaultValue: "Oradores preenchidos." })); }} />
@@ -397,7 +399,7 @@ function PartDialog({ state, onClose, onSave, onDelete }: { state: { part: Meeti
           <div className="space-y-1"><Label htmlFor="mp-theme">{t("meeting.theme", { defaultValue: "Tema" })}</Label><Input id="mp-theme" value={theme} onChange={(e) => setTheme(e.target.value)} autoFocus={state.isNew} /></div>
           <div className="flex gap-2">
             <div className="w-24 space-y-1"><Label htmlFor="mp-min">{t("meeting.minutes", { defaultValue: "Minutos" })}</Label><Input id="mp-min" type="number" inputMode="numeric" min={0} max={180} value={minutes} onChange={(e) => setMinutes(e.target.value)} /></div>
-            <div className="flex-1 space-y-1"><Label htmlFor="mp-who">{t("meeting.assigned", { defaultValue: "Quem faz" })}</Label><Input id="mp-who" value={assigned} onChange={(e) => setAssigned(e.target.value)} /></div>
+            <div className="flex-1 space-y-1"><Label htmlFor="mp-who">{t("meeting.assigned", { defaultValue: "Quem faz" })}</Label><Input list="hub-elder-names" id="mp-who" value={assigned} onChange={(e) => setAssigned(e.target.value)} /></div>
           </div>
           {state.part.kind === "part" && (
             <div className="flex items-center gap-3 rounded-xl border px-3 py-2">

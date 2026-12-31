@@ -1,3 +1,4 @@
+import { TaskRecipients } from "./TaskRecipients";
 import { ListExport } from "./ListExport";
 import { sessionList } from "@/lib/pioneer-school/list-export";
 // "Sessões de treino": as 18 designações, participantes com papel e resposta, e o controle de partes por aluno.
@@ -31,6 +32,7 @@ export function SessionsTab({ store, school, cls, students, all, invites, visibl
   const file = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [adding, setAdding] = useState<TaskRow | null>(null);
+  const [recipients,setRecipients]=useState(false);
   const [editing, setEditing] = useState<TaskRow | null>(null);
   const [review, setReview] = useState<TaskChange[] | null>(null);
   const [float, setFloat] = useState(false);
@@ -75,6 +77,7 @@ export function SessionsTab({ store, school, cls, students, all, invites, visibl
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="h-8 w-8" aria-label={t("pioneerSchool.optionsOf", { name: p.name })}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {p.phone && <DropdownMenuItem onClick={()=>void invites.shareTask(p)}>{t("schoolChanges.sendPdf")}</DropdownMenuItem>}
             <DropdownMenuItem onClick={() => void invites.copy("participants", [p])}><Copy className="mr-2 h-4 w-4" />{t("pioneerSchool.copyInvite")}</DropdownMenuItem>
             <DropdownMenuItem onClick={() => void invites.exportTaskLetters([p], p.name)}><Download className="mr-2 h-4 w-4" />{t("pioneerSchool.taskPdf")}</DropdownMenuItem>
             <DropdownMenuItem onClick={() => void invites.renew("participants", p)}><KeyRound className="mr-2 h-4 w-4" />{t(school.link_mode === "pin" ? "pioneerSchool.newPin" : "pioneerSchool.newLink")}</DropdownMenuItem>
@@ -96,9 +99,10 @@ export function SessionsTab({ store, school, cls, students, all, invites, visibl
         <input ref={file} type="file" multiple className="hidden" data-testid="school-tasks-file" onChange={(e) => void openFiles(e.target.files)} />
         <ListExport full={sessionList(school.name,cls,tasks,people,students)} filtered={sessionList(school.name,cls,tasks,people,students)} />
         <Button size="sm" variant="outline" className="h-9 gap-1 rounded-full" onClick={() => file.current?.click()}><Upload className="h-4 w-4" />{t("pioneerSchool.importTasks")}</Button>
-        <Button size="sm" variant="outline" className="h-9 gap-1 rounded-full" disabled={invites.busy || !people.length} onClick={() => void invites.exportTaskLetters(people.filter((p) => !needsReplacement(p, byId)), `Designações ${school.name} - ${cls.name}`)}><Download className="h-4 w-4" />{t(invites.busy ? "pioneerSchool.working" : "pioneerSchool.exportTasks")}</Button>
+        <Button size="sm" variant="outline" className="h-9 gap-1 rounded-full" disabled={invites.busy || !people.length} onClick={() => setRecipients(true)}><Download className="h-4 w-4" />{t(invites.busy ? "pioneerSchool.working" : "pioneerSchool.exportTasks")}</Button>
         <Button size="sm" variant="outline" className="h-9 gap-1 rounded-full" disabled={invites.busy || !people.some((p) => p.status === "pending" && !needsReplacement(p, byId))} onClick={() => void invites.openWa("participants", people.filter((p) => p.status === "pending" && !needsReplacement(p, byId)))}><MessageCircle className="h-4 w-4" />{t("pioneerSchool.remind", { count: people.filter((p) => p.status === "pending" && !needsReplacement(p, byId)).length })}</Button>
       </div>
+      {recipients && <TaskRecipients people={people.filter(p=>!needsReplacement(p,byId))} busy={invites.busy} onClose={()=>setRecipients(false)} onExport={rows=>invites.exportTaskLetters(rows,`Designações ${school.name} - ${cls.name}`)} />}
       {replace > 0 && <p className="rounded-xl bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">{t("pioneerSchool.replaceCount", { count: replace })}</p>}
       {!float && (
         <Fold open={partsOpen} onToggle={() => setPartsOpen((v) => !v)} className="sticky top-2 z-10 bg-card shadow-sm ring-1 ring-border" title={<span className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /><span className="flex-1">{t("pioneerSchool.partsTitle")}</span><span className="text-xs tabular-nums text-muted-foreground">{t("pioneerSchool.partsCovered", { done: covered, total: active.length })}</span></span>}

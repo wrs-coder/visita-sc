@@ -2550,9 +2550,10 @@ function NoteEditor({
         )}
 
         <div className="grid gap-1.5">
-          <Label>{t("fieldConsiderations.fields.title")}</Label>
+          <Label htmlFor="outline-title">{t("fieldConsiderations.fields.title")}</Label>
           {mode === "edit" ? (
-            <Input
+            <Textarea
+              id="outline-title" rows={2}
               value={draft.title}
               onChange={(e) => onPatch("title", e.target.value)}
               placeholder={t("fieldConsiderations.fields.titlePh")}

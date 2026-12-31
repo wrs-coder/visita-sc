@@ -87,7 +87,7 @@ function Page() {
       if (!r.ok && r.reason === "blocked") { markGuestBlocked(code, r.congregationName); void nav({ to: "/visitante/desconectado" }); return; }
       if (!r.ok) {
         toast.error(t(`guestAccess.identify.${r.reason}`), { duration: 9000 });
-        if (r.reason === "taken") setStep("pair");
+
         return;
       }
       // Aparelho novo: o pedido fica aguardando a aprovação do superintendente.

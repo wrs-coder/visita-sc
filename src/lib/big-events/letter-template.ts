@@ -30,6 +30,8 @@ export interface LetterTemplate {
   boxes?: Partial<Record<LetterBoxKey, LetterBoxStyle>>;
   /** Convite para a Escola de Pioneiros (ausente = designação de evento). */
   kind?: "pioneer_school";
+  bookPlacement?: "box" | "topic";
+  headerTemplateId?: string;
   updatedAt: string;
 }
 

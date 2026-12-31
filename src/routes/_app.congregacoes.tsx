@@ -1,3 +1,4 @@
+import { mergeElderSuggestions } from "@/lib/elder-suggestions";
 import { describeError } from "@/lib/error-messages";
 import { appConfirm } from "@/components/ui/app-dialogs";
 import { createFileRoute } from "@tanstack/react-router";
@@ -216,6 +217,7 @@ function Page() {
     try {
       const r = await fnDecideAccess({ data: { deviceIds: targets.map((d) => d.id), approve } });
       if (!r.ok) { toast.error(r.error); return; }
+      if ("skipped" in r && r.skipped) toast.warning(t("schoolChanges.deviceLimit"));
       toast.success(approve
         ? t("guestAccess.sc.approved", { count: r.count, defaultValue: r.count === 1 ? "Acesso aprovado" : `${r.count} acessos aprovados` })
         : t("guestAccess.sc.refused", { defaultValue: "Pedido recusado" }));
@@ -788,7 +790,7 @@ function Page() {
 
 
       <div hidden={section !== "events"}>
-        <BigEvents active={section === "events"} elders={elders.map((e) => ({ name: e.full_name ?? "", congregation: list.find((c) => c.id === e.congregation_id)?.name ?? "" }))} />
+        <BigEvents active={section === "events"} elders={mergeElderSuggestions([...elders.map(e=>({name:e.full_name??"",congregation:list.find(c=>c.id===e.congregation_id)?.name??"",congregationId:e.congregation_id??""})),...accessAllowed.map(e=>({name:e.fullName,congregation:list.find(c=>c.id===e.congregationId)?.name??"",congregationId:e.congregationId}))].filter(e=>keepActiveCongs(list).some(c=>c.id===e.congregationId)))} />
       </div>
 
       {/* Edit elder dialog */}

@@ -51,7 +51,7 @@ function readCachedSender(uid: string): WaSender | null {
 const SENDER_TIMEOUT_MS = 6000;
 
 /** Com conta: busca quem assina só quando a folha abre; sem nuvem usa a cópia do aparelho ou o nome do perfil. */
-function useWaSender(enabled: boolean): WaSender {
+export function useWaSender(enabled: boolean): WaSender {
   const ctx = useContext(WaSenderContext);
   const auth = useAuthOptional();
   const fn = useServerFn(getWaSender);

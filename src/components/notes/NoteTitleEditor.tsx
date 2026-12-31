@@ -46,9 +46,10 @@ export function useNoteTitleEditor(o: {
   const onChangeRef = useRef(o.onChange);
   onChangeRef.current = o.onChange;
   const lastRef = useRef<string>(o.title);
-  const editor = useEditor({
+  const editorRef = useRef<Editor | null>(null);
+  const editor: Editor | null = useEditor({
     extensions: [
-      StarterKit.configure({ document: false, heading: { levels: [2, 3] } }),
+      StarterKit.configure({ document: false, link:false, underline:false, heading: { levels: [2, 3] } }),
       TitleDocument,
       TextStyle, FontSize, StickyFormat, Color,
       FontFamily.configure({ types: ["textStyle"] }),
@@ -68,9 +69,12 @@ export function useNoteTitleEditor(o: {
     autofocus: o.autoFocus ? "end" : false,
     editorProps: {
       attributes: { class: "outline-hidden break-words", "aria-label": o.placeholder, role: "textbox" },
-      // Colar texto com várias linhas vira uma linha só de título.
-      transformPastedText: (text) => text.replace(/\s*\n+\s*/g, " "),
+      // Preserva quebras explícitas no título sem criar outro parágrafo.
+      transformPastedText: (text) => text,
+      handleKeyDown: (_view, event): boolean => { if (event.key === "Enter") { event.preventDefault(); return editorRef.current?.commands.setHardBreak() ?? false; } return false; },
     },
+    onCreate: ({ editor: ed }) => { editorRef.current = ed; },
+    onDestroy: () => { editorRef.current = null; },
     onUpdate: ({ editor: ed }) => {
       if (ed.isDestroyed) return;
       const patch = titlePatch(ed.getText(), ed.isEmpty ? "" : ed.getHTML());

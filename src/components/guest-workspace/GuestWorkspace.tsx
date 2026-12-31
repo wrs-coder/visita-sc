@@ -229,7 +229,7 @@ export function GuestWorkspace({ section, storageKey, fixedStudyTab, hideDataToo
 
   if (open) {
     return <FocusEditor key={open.id} item={open} data={data} startEdit={freshId === open.id || !open.body.trim()}
-      onSave={() => { flush(); toast.success(t("guestWs.saved", { defaultValue: "Salvo" })); }}
+      onSave={async () => { await flush(); toast.success(t("guestWs.saved", { defaultValue: "Salvo" })); }}
       onOpenItem={(id) => { if (data.items.some((i) => i.id === id)) setOpenId(id); else toast.error(t("guestWs.linkMissing", { defaultValue: "Item não encontrado." })); }}
       onChange={(p) => update((d) => ({ ...d, items: d.items.map((i) => i.id === open.id ? { ...i, ...p, updatedAt: new Date().toISOString() } : i) }))}
       onDelete={() => { update((d) => ({ ...d, items: d.items.filter((i) => i.id !== open.id) })); setOpenId(null); }}

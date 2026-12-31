@@ -1,5 +1,5 @@
 // Dados da Escola de Pioneiros: lê do aparelho primeiro, grava na hora na tela e envia (ou põe na fila) em seguida.
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
@@ -102,7 +102,7 @@ export function usePioneerSchools() {
 
   const insert = useCallback(async <K extends Kind>(kind: K, rows: RowOf[K][]): Promise<boolean> => {
     if (!rows.length) return true;
-    edit((d) => ({ ...d, [kind]: [...(d[kind] as unknown[]), ...rows] }));
+    edit((d) => ({ ...d, [kind]: [...(d[kind] as {id:string}[]).filter(x=>!rows.some(r=>r.id===x.id)), ...rows] }));
     for (let i = 0; i < rows.length; i += 50) {
       const chunk = rows.slice(i, i + 50) as unknown as Record<string, unknown>[];
       const r = await runOrQueue("school.insert", { kind, rows: chunk }, { area: "schedule", queuedResult: { ok: true } as { ok: boolean; error?: string | null; rows?: Record<string, unknown>[] } });
@@ -135,6 +135,8 @@ export function usePioneerSchools() {
     return true;
   }, [qc, key, edit, failed]);
 
+  const classAttempts=useRef(new Map<string,ClassRow>());
+  const taskAttempts=useRef(new Map<string,TaskRow[]>());
   const stamp = () => { const now = new Date().toISOString(); return { created_at: now, updated_at: now }; };
 
   const addClass = useCallback(async (school: SchoolRow, opts?: { start?: string | null; location?: string | null }): Promise<string | null> => {
@@ -143,28 +145,33 @@ export function usePioneerSchools() {
     const list = d.classes.filter((c) => c.school_id === school.id).sort((a, b) => a.sort_order - b.sort_order);
     const prev = list[list.length - 1] ?? null;
     const start = opts?.start || null, from = classFromPrevious(prev);
-    const cls: ClassRow = {
+    const cls: ClassRow = classAttempts.current.get(school.id) ?? {
       id: crypto.randomUUID(), school_id: school.id, superintendent_id: uid, name: `Turma ${(prev?.sort_order ?? 0) + 1}`, sort_order: (prev?.sort_order ?? 0) + 1,
       start_date: start, end_date: start ? schoolEnd(start) : null, ...from, location: opts?.location ?? from.location,
       book_date: start ? bookDate(start) : null, code: newCode(), ...stamp(),
     };
+    classAttempts.current.set(school.id,cls);
     if (!(await insert("classes", [cls]))) return null;
     // As 18 designações: textos da turma anterior (com as suas edições) ou os modelos prontos.
     const old = prev ? d.tasks.filter((x) => x.class_id === prev.id) : [];
     const models: TaskModel[] = old.length ? old.map(({ number, weekday, unit, title, duration, scene, instructions, notes }) => ({ number, weekday, unit, title, duration, scene, instructions, notes }))
       : (await import("@/lib/pioneer-school/session-models.json")).default;
-    await insert("tasks", models.map((m) => ({ ...m, id: crypto.randomUUID(), school_id: school.id, class_id: cls.id, superintendent_id: uid, ...stamp() })));
+    const taskRows=taskAttempts.current.get(cls.id) ?? models.map((m) => ({ ...m, id: crypto.randomUUID(), school_id: school.id, class_id: cls.id, superintendent_id: uid, ...stamp() }));
+    taskAttempts.current.set(cls.id,taskRows);
+    if (!(await insert("tasks",taskRows))) return null;
+    taskAttempts.current.delete(cls.id);
+    classAttempts.current.delete(school.id);
     return cls.id;
   }, [uid, qc, key, insert]);
 
-  const createSchool = useCallback(async (f: { name: string; start: string; location: string; link_mode: string }): Promise<string | null> => {
+  const createSchool = useCallback(async (f: { id?:string; name: string; start: string; location: string; link_mode: string }): Promise<string | null> => {
     if (!uid) return null;
     const school: SchoolRow = {
-      id: crypto.randomUUID(), superintendent_id: uid, circuit_id: null, ...circuitForInsert(), name: f.name.trim().slice(0, 200), link_mode: f.link_mode,
+      id: f.id ?? crypto.randomUUID(), superintendent_id: uid, circuit_id: null, ...circuitForInsert(), name: f.name.trim().slice(0, 200), link_mode: f.link_mode,
       elderly_age: 65, letter_template_id: null, ...stamp(),
     };
     if (!(await insert("schools", [school]))) return null;
-    await addClass(school, { start: f.start || null, location: f.location.trim() || null });
+    if (!(await addClass(school, { start: f.start || null, location: f.location.trim() || null }))) return null;
     return school.id;
   }, [uid, insert, addClass]);
 

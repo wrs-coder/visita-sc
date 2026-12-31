@@ -135,3 +135,8 @@ export function clearPendingRequest(code: string): void {
 export function canCheckApproval(lastCheckAt: number | null, now: number): boolean {
   return lastCheckAt === null || now - lastCheckAt >= APPROVAL_CHECK_GAP_MS;
 }
+
+/** Só o primeiro aparelho da lista recebe aprovação automática. */
+export function shouldAutoApproveListedDevice(otherApproved: boolean, strict: boolean, matched: boolean): boolean {
+ return !otherApproved && !strict && matched;
+}

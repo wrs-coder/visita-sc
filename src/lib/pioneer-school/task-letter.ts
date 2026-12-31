@@ -46,12 +46,14 @@ export async function taskLetterPdf(o: { tpl: LetterTemplate; school: SchoolRow;
   page.drawText("Participante(s):", { x: M, y: y - 10.5, size: 10.5, font: b, color: ACCENT });
   const active = orderedParticipants(all.filter((p) => p.status !== "declined" || p.id === me.id));
   active.forEach((p, i) => {
-    ensure(30);
+    ensure(70);
     const top = y, wa = waPhone(p.phone);
-    text(`[${roleLabelPt(p)}]`, M + 86, CW - 86 - 96, b, 9, ACCENT);
+    const badge=clean(roleLabelPt(p)), badgeWidth=Math.min(CW-86-96,b.widthOfTextAtSize(badge,9)+10);
+    page.drawRectangle({x:M+86,y:y-14,width:badgeWidth,height:15,borderColor:ACCENT,borderWidth:0.6});
+    text(badge, M + 91, CW - 91 - 96, b, 9, ACCENT);
     text(`${String.fromCharCode(97 + i)}. ${p.name}`, M + 86, CW - 86 - 96, b);
     text([p.congregation, p.phone ? `Tel. ${p.phone}` : ""].filter(Boolean).join(" · "), M + 99, CW - 99 - 96, f, 9, MUTED);
-    if (wa) { const s = "[Enviar WhatsApp]", w = b.widthOfTextAtSize(s, 8.5), x = W - M - w; page.drawText(s, { x, y: top - 10, size: 8.5, font: b, color: GREEN }); link(x, top - 13, w, 13, waUrl(wa, "")); }
+    if (wa) { const s = "[Enviar WhatsApp]", w = b.widthOfTextAtSize(s, 8.5), x = W - M - w; page.drawText(s, { x, y: top - 26, size: 8.5, font: b, color: GREEN }); link(x, top - 29, w, 13, waUrl(wa, "")); }
     y -= 3;
   });
   row("Observações:", task.notes); y -= 6;

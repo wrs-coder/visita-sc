@@ -47,3 +47,5 @@
 - Ponte Rápida: Analisador payloads are encrypted on-device (6-digit code) and pass through /api/public/drop once, ≤10 min, because the server must never read them.
 
 - Pioneer schools use dedicated owner-only pioneer_school tables and validated write.functions.ts actions through action-queue; public /e/$code resolves only one student or task invite server-side with atomic device PIN limits. Classes copy the preceding class and ZIP/DOCX imports match tasks by number, because regular big events, existing assignments and offline copies must remain unchanged.
+
+- School rehearsal fields are optional task metadata, preserved on reimport; role badges stay in the participant list and rehearsal notes after the signature. Event creation uses a stable request identity through a role-checked server function, because retries must not duplicate events or overwrite answers.

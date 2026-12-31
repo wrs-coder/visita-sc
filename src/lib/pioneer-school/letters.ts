@@ -1,7 +1,7 @@
 // Convite do aluno e designação da sessão de treino: modelo da carta, texto do WhatsApp e nomes dos arquivos.
 import { OFFICIAL_ORIGIN } from "@/lib/big-events/invite";
 import { defaultTemplate, longDatePt, type LetterModel, type LetterTemplate } from "@/lib/big-events/letter-template";
-import { DEFAULT_SCHEDULE, congLabel, dateOfWeekday, periodLabel, type ClassRow, type ParticipantRow, type SchoolRow, type StudentRow, type TaskRow } from "./model";
+import { rehearsalText, DEFAULT_SCHEDULE, congLabel, dateOfWeekday, periodLabel, type ClassRow, type ParticipantRow, type SchoolRow, type StudentRow, type TaskRow } from "./model";
 
 export const SCHOOL_TEXTS: Pick<LetterTemplate, "refLine" | "salutation" | "opening" | "highlight" | "reminders" | "rehearsal" | "rehearsalNote" | "closing"> = {
   refLine: "CONVITE — Escola do Serviço de Pioneiro",
@@ -21,7 +21,9 @@ export const SCHOOL_TEXTS: Pick<LetterTemplate, "refLine" | "salutation" | "open
 export const asSchoolTemplate = (t: LetterTemplate): LetterTemplate => ({ ...t, ...SCHOOL_TEXTS, kind: "pioneer_school" });
 export function schoolTemplate(list: LetterTemplate[], id: string | null): LetterTemplate {
   const mine = list.filter((t) => t.kind === "pioneer_school");
-  return mine.find((t) => t.id === id) ?? mine[0] ?? asSchoolTemplate(list[0] ?? defaultTemplate());
+  const chosen=mine.find((t) => t.id === id) ?? mine[0] ?? asSchoolTemplate(list[0] ?? defaultTemplate());
+  const source=list.find(t=>t.id===chosen.headerTemplateId && t.kind !== "pioneer_school");
+  return source ? {...chosen,headerTitle:source.headerTitle,headerSubtitle:source.headerSubtitle,headerAddress:source.headerAddress,headerPhone:source.headerPhone,headerStyle:source.headerStyle,colors:source.colors} : chosen;
 }
 
 const span = (a: string | null, b: string | null) => (a && b ? `${a} – ${b}` : a || b || "");
@@ -42,9 +44,10 @@ export function studentLetter(tpl: LetterTemplate, school: SchoolRow, cls: Class
     { label: "Almoço", value: span(cls.lunch_start, cls.lunch_end) }, { label: "Intervalos", value: [cls.break_1, cls.break_2].filter(Boolean).join(" / ") },
   ].filter((c) => c.value);
   const book = [dayMonthYear(cls.book_date), cls.book_location?.trim() || cls.location?.trim()].filter(Boolean).join(" · ");
-  const lead = tpl.rehearsal.trim() || "Data e Local da entrega do livro:";
+  const lead = tpl.bookPlacement ? "Entrega do livro:" : tpl.rehearsal.trim() || "Data e Local da entrega do livro:";
+  if(tpl.bookPlacement === "box" && book) box.push(`Entrega do livro: ${book}`);
   return {
-    tpl: { ...tpl, rehearsal: book ? `${lead.replace(/[:\s]*$/, "")}: ${book}` : "" }, date: longDatePt(today), recipientName: s.full_name, recipientCong: congLabel(s),
+    tpl: { ...tpl, rehearsal: tpl.bookPlacement === "box" ? "" : book ? `${lead.replace(/[:\s]*$/, "")}: ${book}` : "", rehearsalNote: tpl.bookPlacement === "box" ? "" : tpl.rehearsalNote }, date: longDatePt(today), recipientName: s.full_name, recipientCong: congLabel(s),
     box, cells, prompt: "Para confirmar ou recusar o convite:", linkUrl: schoolLink(school, cls, s),
     pinLine: school.link_mode === "pin" && pin ? `PIN: ${pin} (digite este PIN para confirmar a sua presença)` : null,
   };
@@ -78,4 +81,11 @@ export function sampleSchoolLetter(tpl: LetterTemplate): LetterModel {
   const school: SchoolRow = { id: "s", superintendent_id: "u", circuit_id: null, name: "Escola do Serviço de Pioneiro", link_mode: "pin", elderly_age: 65, letter_template_id: null, created_at: now, updated_at: now };
   const s = { full_name: "Nome do aluno", congregation: "Congregação", congregation_number: "12345", code: "exemplo3" } as StudentRow;
   return studentLetter(tpl, school, cls, s, "123456");
+}
+
+export function taskMessage(task: TaskRow, p: ParticipantRow, all: ParticipantRow[], sender: string, hour = new Date().getHours()): string {
+ const hello = hour >= 5 && hour < 12 ? "Bom dia!" : hour >= 12 && hour < 18 ? "Boa tarde!" : "Boa noite!";
+ const pioneers=all.filter(x=>x.role === "pioneer" && x.status !== "declined").map(x=>x.name);
+ const direction=p.role === "pioneer" ? "sendo assim, por favor, o mais rápido possível, entre em contato com os demais participantes para confirmar a participação de todos. Se algum participante designado com você não aceitar participar da demonstração, por favor, informe-me imediatamente." : `sendo assim, por favor, o mais rápido possível, entre em contato com ${pioneers.length > 1 ? "os participantes que estão como pioneiros" : "o irmão(ã) que está como pioneiro"}${pioneers.length ? ` (${pioneers.join(", ")})` : ""} nesta designação e confirme sua participação.`;
+ return [`${hello} Espero que esteja tudo bem.`, "Segue sua designação para uma demonstração na Escola de Serviço de Pioneiro.", "Dê atenção às informações abaixo:", `- Você é o ${roleLabelPt(p).toLowerCase()} da demonstração, ${direction}`, `- O ensaio será: ${rehearsalText(task) || "Ensaio ainda não informado"}`, "Boa continuação e votos de boa saúde.", `Seu irmão,\n${sender}`].join("\n\n");
 }

@@ -79,6 +79,7 @@ export function CodeAccessList({ devices: allDevices, blocks, fromCopy, busy, on
                 <div className="min-w-0 px-1">
                   <div className="truncate font-medium">{`${d.firstName} ${d.lastName}`.trim()}</div>
                   <div className="truncate text-xs text-muted-foreground">JW Hub: <span className="font-mono">{d.jwUsername}</span> · {askedWhen(d.createdAt)}</div>
+                  {devices.some(x=>x.jwUsername.toLowerCase()===d.jwUsername.toLowerCase()) && <div className="text-xs text-primary">{t("schoolChanges.otherDevice")} · {devices.filter(x=>x.jwUsername.toLowerCase()===d.jwUsername.toLowerCase()).map(x=>x.label).join(", ")}</div>}
                   {d.label && <div className="truncate text-xs text-muted-foreground">{d.label}</div>}
                   {(() => {
                     const m = matchRequest(d, allowed);

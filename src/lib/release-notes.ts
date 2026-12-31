@@ -104,7 +104,7 @@ const OLD_SECTIONS: ReleaseSection[] = [
   },
 ];
 
-export const RELEASE_NOTES_VERSION = "7.3.0";
+export const RELEASE_NOTES_VERSION = "7.3.1";
 
 /**
  * Aviso automático "O que há de novo", respeitando o público da versão atual.
@@ -114,6 +114,11 @@ export const RELEASE_NOTES_VERSION = "7.3.0";
 export const WHATS_NEW_AUTO_SHOW = true;
 
 export const RELEASE_HISTORY: ReleaseEntry[] = [
+  { version: "7.3.1", subtitle: "Listas da escola, cartas e acesso por aparelho.", sections: [
+    {title:"Escola e Grandes Eventos",audience:["super"],items:["Exporte convidados e sessões em PDF, Word e Excel; escolha cartas de todos, só Pioneiros ou participantes individuais.","Guarde o ensaio: Nota após assinatura, selos de papel e Pioneiros primeiro na lista. Revise PDF e mensagem para WhatsApp.","Reutilize timbre e escolha Entrega do livro na caixa ou como tópico. Criar mostra andamento; um evento por vez com Voltar aos eventos."]},
+    {title:"Segundo aparelho dos anciãos",audience:["super","elder"],items:["Identificação no segundo aparelho pede aprovação, inclusive para quem está na lista; primeiro continua funcionando. QR/código permanece, limite de três aprovados.","Nomes cadastrados e da lista da congregação ficam disponíveis nas designações de reuniões; digitação manual continua."]},
+    {title:"Títulos e companhia",audience:["super","elder","wife"],items:["Enter cria nova linha no título das anotações, mantendo a formatação.","O campo de estudos se chama Nome do Companheiro(a), sem mudar os dados."]},
+  ] },
   {
     version: "7.3.0",
     subtitle: "Escola do Serviço de Pioneiro: turmas, convites e sessões de treino.",

@@ -246,6 +246,20 @@
       "when": 1798733452461,
       "tag": "0034_pioneer_school_rehearsal",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798733642797,
+      "tag": "0035_guest_device_approval_limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798734168095,
+      "tag": "0036_guest_device_list_first_only",
+      "breakpoints": true
     }
   ]
 }
