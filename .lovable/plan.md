@@ -55,22 +55,43 @@ A janela Importar alunos ganha uma explicação recolhível e o mesmo botão da 
 |    Arquivo para o Visita SC (.json) |
 |  5 Volte aqui e escolha o arquivo.  |
 |                                     |
-| [ Extensão JW Hub: baixar/instalar ]|
+| [ Extensão JW Hub: como instalar    ]|
 | [        Escolher arquivo          ]|
 +-------------------------------------+
 ```
 
 No celular aparece mais uma linha: passe o arquivo do computador para o celular. Ele tem telefones e e-mails, então envie só para você mesmo. Também será possível importar no computador, na mesma conta, e os alunos aparecem no celular.
 
-## 4. Recursos da extensão também no Android
+## 4. Guia da extensão também no Android, sem o ZIP
 
-- O botão, o guia de instalação e a Ajuda da extensão passam a aparecer no Android, em Congregações, Lista de anciãos e Importar alunos.
-- O ZIP da extensão entra no pacote (cerca de 0,4 MB), então o guia abre sem internet. No celular, baixar abre o compartilhamento para enviar o ZIP ao computador.
-- "Importar de arquivo", em Congregações, passa a aceitar no Android o arquivo .json da extensão, como no site.
-- A extensão continua sendo instalada e usada no Chrome ou Edge do computador; ela não roda no celular.
-- Analisador e Conversor S-21 continuam fora do pacote.
+- O botão "Extensão JW Hub", o guia e a Ajuda passam a aparecer no Android, em Congregações, Lista de anciãos e Importar alunos.
+- **O ZIP não entra no pacote do Android** e o aplicativo não o baixa. No lugar do botão de baixar, o passo 1 orienta a abrir o Visita SC no navegador do computador, com o endereço do site para copiar ou enviar.
+- Os passos seguintes (descompactar, abrir as extensões, carregar a pasta) continuam visíveis para leitura. O guia abre sem internet.
+- "Importar de arquivo", em Congregações, passa a aceitar no Android o arquivo .json gerado pela extensão, como no site.
+- No site nada muda: o botão continua baixando o ZIP.
 
-**Atenção:** até hoje isso ficava só no site por receio de bloqueio do Google. O aplicativo não executa a extensão, só guarda e compartilha o ZIP, mas não posso garantir a decisão do Google. Se preferir cautela, dá para mostrar o guia no Android sem o ZIP, com o link do site: basta pedir antes de aprovar.
+```text
++-------------------------------------+
+| Instalar a extensão no computador X |
+| A extensão funciona no Chrome ou    |
+| Edge do computador, não no celular. |
+|                                     |
+| 1 Abra o Visita SC no computador    |
+|   Entre com a sua conta em:         |
+|   +-------------------------------+ |
+|   | visitasc.com.br               | |
+|   +-------------------------------+ |
+|   [ Copiar link ] [ Enviar link ]   |
+|   Vá em Circuito > Congregações e   |
+|   toque em Extensão JW Hub para     |
+|   baixar o arquivo.                 |
+|                                     |
+| 2 Descompacte o ZIP                 |
+| 3 Abra a tela de extensões          |
+|   ...                               |
+|                        [ Entendi ]  |
++-------------------------------------+
+```
 
 ## 5. Ajuda
 
@@ -84,7 +105,7 @@ Anciãos e esposas não veem o card da 7.5.0. As versões 7.3.x continuam no his
 - **Alunos direto do JW Hub:** importe o arquivo da extensão, Excel ou Word e confira antes de salvar.
 - **Sessões de treino:** designações, participantes em ordem, ensaio por turma, cartas e listas em PDF, Word e Excel.
 - **Confirmações e avisos:** a Escola se atualiza em todos os aparelhos; ative em Meu Perfil os avisos de aceites e pedidos de acesso.
-- **Extensão JW Hub no aplicativo:** baixe e envie ao computador, com o passo a passo.
+- **Extensão JW Hub:** o guia agora aparece no aplicativo e mostra como baixar pelo site, no computador.
 - **Guia e Ajuda:** acesso guiado da Escola na primeira abertura.
 
 ## 7. Texto da Play Store (442 caracteres, limite de 500)
@@ -101,9 +122,9 @@ Novidades para o superintendente de circuito:
 
 ## 8. Conferência
 
-- Testes: versão igual em todos os lugares; card visível só ao superintendente; guia uma vez por aparelho, sem sobrepor outro; Ajuda igual no site e no Android; pacote aceita somente o ZIP da extensão e ainda bloqueia as ferramentas; importação do .json no Android.
+- Testes: versão igual em todos os lugares; card visível só ao superintendente; guia uma vez por aparelho, sem sobrepor outro; Ajuda com os passos da extensão nos dois, cada um com a sua forma de baixar; no Android o guia não oferece nem busca o ZIP e mostra o link do site; o pacote continua bloqueando o ZIP e as ferramentas; importação do .json no Android.
 - Telas de computador e de celular simulado: guia, Importar alunos, instalação da extensão e Ajuda, com internet, sem internet e com servidor indisponível.
-- Gerar as telas do pacote Android e conferir o ZIP e a versão dentro dele.
+- Gerar as telas do pacote Android e conferir a versão e a ausência do ZIP.
 
 ## 9. Ordem para postar
 
@@ -115,14 +136,14 @@ O aplicativo 7.5.0 usa funções da Escola que ainda não existem no site public
 
 Se o Google precisar testar a Escola durante a análise, o site terá de ser publicado antes. Nesse caso, o aviso de nova versão pode aparecer enquanto a Play Store ainda não a oferece; "Agora não" dispensa até o dia seguinte.
 
-Este plano deixa a versão pronta no código. Assinar o AAB, enviar à Play Store e publicar o site ficam com você. O teste no Android físico (guia, compartilhar o ZIP, avisos e WhatsApp) também.
+Este plano deixa a versão pronta no código. Assinar o AAB, enviar à Play Store e publicar o site ficam com você. O teste no Android físico (guia, enviar o link, avisos e WhatsApp) também.
 
 ## Detalhes técnicos
 
 - Versão: `package.json`, `src/lib/app-update-check.ts` (`APP_VERSION`, `APP_VERSION_CODE`), `LoginForm.tsx`, `android/app/build.gradle` (67 / 7.5.0), `src/routes/api/public/version.ts`, `release-notes.ts`, `release-notes.test.ts`, `ANDROID_RELEASE.md`. `MIN_SUPPORTED_APP_VERSION` não muda. Itens das novidades com até 200 caracteres, limite do aviso de atualização.
 - Guia: novo id `pioneerSchool` em `screen-guide.ts`; `data-guide` nos itens reais de `PioneerSchools`, `ClassDetails`, `StudentsTab` e no botão Novo evento; `busy()` de `ScreenGuide.tsx` passa a considerar `[data-testid="screen-guide"]`; botão em `_app.ajuda.tsx`. "Visto" fica só no `localStorage`.
-- Extensão: `JwHubExtensionGuideDialog` recebe `purpose: "elders" | "school"` (padrão `elders`), que troca só o passo 6; retirar os bloqueios `isNativeApp()` ligados à extensão em `_app.congregacoes.tsx` e `ElderAllowList.tsx`; retirar `webOnly` dos passos na Ajuda. Usa o `saveBlob` existente, que já compartilha no Android.
-- Pacote: `build-app-shell.mjs` deixa de apagar `extensoes`; ele e `check-shell-fresh.mjs` passam a aceitar exatamente `extensoes/visita-sc-jwhub.zip` e recusar qualquer outro arquivo dessa pasta. O nome do ZIP continua vindo do `manifest.json`.
+- Extensão: `JwHubExtensionGuideDialog` recebe `purpose: "elders" | "school"` (padrão `elders`), que troca só o passo 6; no Android (`isNativeApp()`) ele não faz `fetch` do ZIP e o passo 1 mostra o endereço fixo `https://visitasc.com.br`, com copiar e compartilhar pelo recurso já existente; retirar os bloqueios `isNativeApp()` ligados à extensão em `_app.congregacoes.tsx` e `ElderAllowList.tsx` que escondem o botão, o guia e o .json; na Ajuda, manter `webOnly` só no passo de baixar o ZIP e acrescentar o equivalente do Android.
+- Pacote: `build-app-shell.mjs` e `check-shell-fresh.mjs` ficam como estão: continuam apagando e bloqueando `extensoes/` e `ferramentas/`.
 - Textos novos em pt, en e es. Testes que hoje exigem a extensão oculta no Android são invertidos.
-- Atualizar `extension/AGENTS.md`, que hoje manda esconder a extensão no Android, e `roadmap.md`.
+- Atualizar `extension/AGENTS.md`, que hoje manda esconder o guia no Android (o ZIP continua fora), e `roadmap.md`.
 - Sem mudança no banco de dados.
