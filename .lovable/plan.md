@@ -6,7 +6,7 @@
 3. Exporta as cartas. Cada aluno responde pelo link e a resposta aparece para você.
 4. Distribui as 18 sessões de treino e acompanha quantas partes cada aluno recebeu.
 
-Assembleias e demais eventos continuam iguais. A escola terá cadastro separado, porque os eventos atuais são apagados logo depois da data, e a escola dura uma semana inteira.
+Assembleias e demais eventos continuam iguais; a escola terá cadastro separado.
 
 ## 1. Turmas
 ```text
@@ -31,7 +31,7 @@ Assembleias e demais eventos continuam iguais. A escola terá cadastro separado,
 └────────────────────────────────┘
 ```
 - O fim é calculado para o sábado e pode ser alterado.
-- Os horários são digitados uma vez. A nova turma copia local, **Instrutor 1** e horários da anterior; tudo pode ser alterado. O Instrutor 2 começa em branco.
+- A nova turma copia local, **Instrutor 1** e horários da anterior; tudo pode ser alterado. O Instrutor 2 começa em branco.
 - A entrega do livro é calculada para 30 dias antes. Data e local podem ser editados.
 
 ## 2. Importar alunos
@@ -68,7 +68,7 @@ Assembleias e demais eventos continuam iguais. A escola terá cadastro separado,
 - Tocar no aluno abre a ficha: dados do JW Hub, contatos, resposta e **Editar**.
 - **Mover** transfere um ou vários e cria a congregação na outra turma. Se alguém for da mesma família, o app sugere mover junto.
 - Depois da mudança, o link é o mesmo, mas a resposta volta para "Aguardando" e aparece **Reenviar convite**, porque a data mudou.
-- Estão incluídos filtros, copiar convite, WhatsApp, novo link/PIN e lembrar pendentes, como nos demais eventos.
+- Filtros, copiar convite, WhatsApp, novo link/PIN e lembrar pendentes: como nos demais eventos.
 
 ## 4. Carta convite
 Em **Modelos de carta**, a chave **Convite para Escola de Pioneiro** muda o layout. Timbre, cores, início, observações e encerramento continuam editáveis.
@@ -95,7 +95,7 @@ Em **Modelos de carta**, a chave **Convite para Escola de Pioneiro** muda o layo
 │ Observações · Encerramento     │
 └────────────────────────────────┘
 ```
-- Eu preparo um texto de abertura próprio para a escola, para você revisar.
+- Prepararei um texto de abertura para você revisar.
 - PDF: `Ana Silva - Rio Seco - Turma 1.pdf`, com primeiro e último nome.
 - Exportar uma congregação gera o ZIP dela. Exportar a turma gera um ZIP com uma pasta por congregação.
 
@@ -119,7 +119,7 @@ Em **Não poderei participar**, escolhe: prefere cursar no próximo ano; não é
 
 A escola oferece **Link único + PIN** (um link por turma) ou **Link pessoal**, como nos demais eventos.
 
-**PIN errado:** após 10 tentativas, só aquele aparelho fica bloqueado por 15 minutos. Os outros alunos continuam entrando. O PIN terá sempre 6 números. Como proteção extra, uma quantidade anormal de erros vindos de muitos aparelhos pausa a entrada por PIN naquela turma.
+**PIN errado:** após 10 tentativas, só aquele aparelho fica bloqueado por 15 minutos. Os outros continuam entrando. O PIN terá sempre 6 números. Só um ataque, com centenas de erros vindos de muitos aparelhos, pausa o PIN da turma.
 
 ## 6. Sessões de treino
 ```text
@@ -164,27 +164,25 @@ A escola oferece **Link único + PIN** (um link por turma) ou **Link pessoal**, 
 1. **Turmas e convites:** partes 1 a 5 e a atualização da extensão.
 2. **Sessões de treino:** parte 6.
 
-O site passa a ter cada parte após publicar. O aplicativo Android, na próxima versão da Play Store.
-
-## Arquivo protegido
-Você já autorizou acrescentar as novas listas em `mirror-tables.ts`, para a escola abrir sem internet. Nada mais muda nesse arquivo.
+No site, vale após publicar; no Android, na próxima versão da Play Store.
 
 ## Conferência antes de entregar
 - Importar os dois arquivos da extensão, importar as 18 designações pelo ZIP, mover uma família, exportar um ZIP e responder pelo link, no celular e no computador.
 - Sem internet, com a nuvem fora do ar e com 150 alunos.
 - Um link nunca mostra dados de outro aluno, e o bloqueio de um aparelho não afeta outro.
-- Grandes Eventos e cartas atuais continuam passando nos testes.
+- Grandes Eventos e cartas atuais continuam iguais.
 
-O plano do **segundo aparelho dos anciãos** continua guardado na memória do projeto; basta pedir "mostre o plano do segundo aparelho".
+O plano do **segundo aparelho dos anciãos** continua guardado.
 
 ## Detalhes técnicos
+- `mirror-tables.ts` (protegido): só o acréscimo das novas listas, já autorizado por você.
 - Seis tabelas novas: `pioneer_schools`, `pioneer_school_classes`, `pioneer_school_students`, `pioneer_school_tasks`, `pioneer_school_participants` e `pioneer_school_pin_attempts` (só servidor). Nas demais, acesso só do superintendente dono (RLS + GRANT), `circuit_id`, `updated_at` e registro de exclusão. `circuit_big_events` e suas partes não mudam.
-- Limpeza acrescentada à função diária existente. Incluir as tabelas também em `screen-sync.ts`, `account-deletion.server.ts` e `circuits.functions.ts`.
-- Lógica em `src/lib/pioneer-school/` e telas em `src/components/circuit/pioneer-school/`; `BigEvents.tsx` recebe só o tipo e o encaixe do cartão.
+- Limpeza na função diária existente. Tabelas também em `screen-sync.ts`, `account-deletion.server.ts` e `circuits.functions.ts`.
+- Lógica em `src/lib/pioneer-school/` e telas em `src/components/circuit/pioneer-school/`; `BigEvents.tsx` recebe só o encaixe.
 - Rota pública nova `/e/$code` com funções próprias: Zod, código aleatório, PIN de 6 dígitos em hash. Bloqueio no servidor por turma + identificador do aparelho em cookie HttpOnly, com teto alto por turma contra troca de identificador. `/c/$code` fica intacta.
 - `LetterTemplate.kind` opcional (ausente = modelo atual). A carta-padrão dos demais eventos ignora modelos da escola. `letter-render.ts` ganha o quadro da escola sem alterar o atual.
-- Leitura de Excel/Word no aparelho, com limites de tamanho. Reuso de `saveBlob`, WhatsApp, fila offline e `FloatingDock`. Nenhum pacote novo previsto.
+- Leitura de Excel/Word no aparelho, com limites de tamanho. Nenhum pacote novo previsto.
 - Extensão: arquivo `.json` versionado próprio da escola, só com Aptos e Conferir; colunas novas no fim das abas do Excel; versão no `manifest.json`. O Excel antigo continua aceito.
-- Sexo pelo nome: lista e regras no aparelho, sem enviar nomes a nenhum serviço; marca manual nunca é sobrescrita por nova importação.
-- Importação de designações: reuso dos limites e da leitura segura de `docx-import.ts`; vínculo pelo número da designação.
+- Sexo pelo nome: lista no aparelho, sem serviço externo; marca manual nunca é sobrescrita.
+- Importação de designações: reuso dos limites e da leitura segura de `docx-import.ts`.
 - Testes das regras (datas, 30 dias, ordem, duplicados, mover, contagem, sexo, bloqueio por aparelho, importação das designações, validação da resposta). Textos pt/en/es, Ajuda, novidades e versão conforme as regras 10, 15 e 30.
