@@ -18,19 +18,8 @@ Adicionar **Exportar lista** em Pioneiros Convidados e Sessões de treino, sem r
 - PDF legível, horizontal se necessário, com cabeçalhos repetidos; Word editável; Excel com filtros.
 - Não incluir PINs, códigos ou links pessoais. Exportar não altera respostas nem marca envio.
 
-**Prévia:** a tela mantém suas listas; uma janela reúne conteúdo e formato.
+**Prévia:** janela de exportação, sem mudar as listas.
 ```text
-+-------------------------------+
-| Escola de Pioneiros          ... |
-| (Turma 1) (Turma 2) (+ Turma) |
-| (Convidados) (Sessoes de treino) |
-| [Exportar lista] [Cartas PDF] |
-| v Terca-feira |
-| 01 - Demonstracao - 4 min |
-| Pioneiro: Carlos / Central |
-| Morador: Paulo / Jardim |
-+-------------------------------+
-
 +-------------------------------+
 | Exportar lista                 X |
 | Turma 1 - Sessoes de treino |
@@ -184,9 +173,7 @@ Enter cria quebra no título das anotações da esposa e dos anciãos, sem sair 
 
 ## Detalhes técnicos e conferência
 - Escola: `StudentsTab.tsx`, `SessionsTab.tsx`, `invites.ts`, novo gerador, `letters.ts`, `task-letter.ts`, `model.ts`, validação/gravação e `use-pioneer-schools.ts`. Dados → listas/ensaio → PDF/mensagem → compartilhar.
-- Cartas: `letter-template.ts`, normalizadores, `letter-render.ts`, `LetterTemplates.tsx`. Reutilizar pdf-lib e `share.ts`, sem novo jspdf.
-- Aparelhos: `guest-access.functions.ts`, `guest-access.ts`, `visitante.identificar.tsx`, `CodeAccessList.tsx`; aprovação/pareamento consistentes no servidor.
-- Nomes: agregador e leitura autorizada, `congregations.functions.ts`, `_app.congregacoes.tsx`, `BigEvents.tsx`, `MeetingPanels.tsx`, `MeetingHub.tsx`. Títulos/rótulo: `NoteTitleEditor.tsx`, `note-title.ts`, consumidores/exportadores, `visit-details.ts`.
+- Cartas: modelo, normalizadores e prévias; reutilizar pdf-lib e compartilhamento existente. Aparelhos: `guest-access.functions.ts`, regras puras e telas de identificação/aprovação. Nomes: agregador autorizado e consumidores de reuniões/Grandes Eventos. Títulos: `NoteTitleEditor.tsx`, `note-title.ts` e exportadores; rótulo: `visit-details.ts` e traduções.
 - Adicionar somente data, horário e local opcionais à tabela existente das sessões no Lovable Cloud. Verificar esquema/permissões antes e resultado depois; atualizar tipos, validação, cópia/importação, fila e leitura local. Manter dono exclusivo. Sem tabela nova.
 - Não alterar arquivos protegidos da regra 29 sem autorização.
 - PT/EN/ES, Ajuda, novidades por público; versão proposta 7.3.1 e incremento do código Android após conferência. Sem publicar ou gerar APK/AAB automaticamente.
