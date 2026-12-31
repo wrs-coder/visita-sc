@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Copy, Download, Loader2, Puzzle, RefreshCw } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, Loader2, Puzzle, RefreshCw, Share2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { shareLink } from "@/components/circuit/TimerMirrorSheet";
 import { saveBlob } from "@/lib/share";
+import { isNativeApp } from "@/lib/whatsapp-open";
 // O número vem do próprio manifesto da extensão: nome do arquivo, selo e guia nunca se desencontram.
 import { version as EXTENSION_VERSION } from "../../../extension/visita-sc-jwhub/manifest.json";
 import { DeveloperModeIllustration, ExtractIllustration, LoadUnpackedIllustration } from "./jwhub-guide/Illustrations";
 
 const ZIP_URL = `/extensoes/visita-sc-jwhub.zip?v=${EXTENSION_VERSION}`;
 const ZIP_NAME = `VisitaSC_JwHub-v${EXTENSION_VERSION}.zip`;
+/** No Android o ZIP não vai no pacote nem é baixado: o guia manda abrir o site no computador. */
+const SITE_URL = "https://visitasc.com.br";
 type LoadState = "loading" | "ready" | "error";
-type Browser = "chrome" | "edge";
+type Browser = "chrome" | "edge" | "site";
 
 async function copyText(text: string) {
   if (navigator.clipboard?.writeText) {
@@ -41,8 +45,10 @@ function Step({ number, title, children }: { number: number; title: string; chil
   );
 }
 
-export function JwHubExtensionGuideDialog({ onClose }: { onClose: () => void }) {
+/** `purpose` troca só o passo final: lista de anciãos ou alunos da Escola. */
+export function JwHubExtensionGuideDialog({ onClose, purpose = "elders" }: { onClose: () => void; purpose?: "elders" | "school" }) {
   const { t } = useTranslation();
+  const native = isNativeApp();
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [zip, setZip] = useState<Blob | null>(null);
   const [saving, setSaving] = useState(false);
@@ -68,7 +74,7 @@ export function JwHubExtensionGuideDialog({ onClose }: { onClose: () => void }) 
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (!native) void load(); }, [load, native]);
 
   const download = () => {
     if (!zip || saving) return;
@@ -109,12 +115,30 @@ export function JwHubExtensionGuideDialog({ onClose }: { onClose: () => void }) 
         <DialogHeader className="space-y-2 text-left">
           <DialogTitle className="pr-8 text-xl">{t("guestAccess.list.extensionGuide.title")}</DialogTitle>
           <DialogDescription>{t("guestAccess.list.extensionGuide.subtitle")}</DialogDescription>
-          <p className="w-fit rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-            {t("guestAccess.list.extensionGuide.currentVersion", { version: EXTENSION_VERSION })}
-          </p>
+          {!native && (
+            <p className="w-fit rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+              {t("guestAccess.list.extensionGuide.currentVersion", { version: EXTENSION_VERSION })}
+            </p>
+          )}
         </DialogHeader>
 
         <div className="mt-5 space-y-6">
+          {native ? (
+            <Step number={1} title={t("guestAccess.list.extensionGuide.siteTitle")}>
+              <p className="text-sm text-muted-foreground">{t("guestAccess.list.extensionGuide.siteText")}</p>
+              <p className="select-all break-all rounded-xl border bg-muted/30 px-3 py-2.5 text-center text-sm font-semibold">{SITE_URL}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" variant="outline" className="h-11 whitespace-normal rounded-full" onClick={() => void copyAddress("site", SITE_URL)}>
+                  {copied === "site" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{t("guestAccess.list.extensionGuide.copyLink")}
+                </Button>
+                <Button type="button" className="h-11 whitespace-normal rounded-full" onClick={() => void shareLink(SITE_URL, t("guestAccess.list.extensionGuide.shortButton"))}>
+                  <Share2 className="h-4 w-4" />{t("guestAccess.list.extensionGuide.sendLink")}
+                </Button>
+              </div>
+              {copied === "site" && <p role="status" className="text-sm text-primary">{t("guestAccess.list.extensionGuide.linkCopied")}</p>}
+              <p className="text-sm text-muted-foreground">{t("guestAccess.list.extensionGuide.siteWhere")}</p>
+            </Step>
+          ) : (
           <Step number={1} title={t("guestAccess.list.extensionGuide.step1Title")}>
             <p className="text-sm text-muted-foreground">{t("guestAccess.list.extensionGuide.step1Text")}</p>
             <Button type="button" className="h-auto min-h-11 w-full whitespace-normal break-all rounded-full py-2" disabled={loadState !== "ready" || saving} onClick={download}>
@@ -131,6 +155,7 @@ export function JwHubExtensionGuideDialog({ onClose }: { onClose: () => void }) 
             )}
             {saveError && <p role="alert" className="text-sm text-destructive">{t("guestAccess.list.extensionGuide.saveError")}</p>}
           </Step>
+          )}
 
           <section className="rounded-xl border bg-muted/30">
             <button
@@ -146,11 +171,11 @@ export function JwHubExtensionGuideDialog({ onClose }: { onClose: () => void }) 
             </button>
             <div id="jwhub-extension-update" hidden={!updateOpen} className="px-4 pb-4">
               <ol className="ml-4 list-decimal space-y-2 text-sm text-muted-foreground">
-                <li>{t("guestAccess.list.extensionGuide.update1")}</li>
+                <li>{t(native ? "guestAccess.list.extensionGuide.update1App" : "guestAccess.list.extensionGuide.update1")}</li>
                 <li>{t("guestAccess.list.extensionGuide.update2")}</li>
                 <li>{t("guestAccess.list.extensionGuide.update3")}</li>
                 <li>{t("guestAccess.list.extensionGuide.update4")}</li>
-                <li>{t("guestAccess.list.extensionGuide.update5", { version: EXTENSION_VERSION })}</li>
+                <li>{native ? t("guestAccess.list.extensionGuide.update5App") : t("guestAccess.list.extensionGuide.update5", { version: EXTENSION_VERSION })}</li>
               </ol>
               <p className="mt-3 text-xs text-muted-foreground">{t("guestAccess.list.extensionGuide.updateNote")}</p>
             </div>
@@ -177,7 +202,7 @@ export function JwHubExtensionGuideDialog({ onClose }: { onClose: () => void }) 
               <p><code>chrome://extensions</code></p>
               <p><code>edge://extensions</code></p>
             </div>
-            {copied && <p role="status" className="text-sm text-primary">{t("guestAccess.list.extensionGuide.copied")}</p>}
+            {copied && copied !== "site" && <p role="status" className="text-sm text-primary">{t("guestAccess.list.extensionGuide.copied")}</p>}
             {copyFailed && <p role="alert" className="text-sm text-destructive">{t("guestAccess.list.extensionGuide.copyFailed")}</p>}
           </Step>
 
@@ -197,9 +222,9 @@ export function JwHubExtensionGuideDialog({ onClose }: { onClose: () => void }) 
 
           <Step number={6} title={t("guestAccess.list.extensionGuide.step6Title")}>
             <ol className="ml-4 list-decimal space-y-2 text-sm text-muted-foreground">
-              <li>{t("guestAccess.list.extensionGuide.after1")}</li>
-              <li>{t("guestAccess.list.extensionGuide.after2")}</li>
-              <li>{t("guestAccess.list.extensionGuide.after3")}</li>
+              <li>{t(purpose === "school" ? "guestAccess.list.extensionGuide.school1" : "guestAccess.list.extensionGuide.after1")}</li>
+              <li>{t(purpose === "school" ? "guestAccess.list.extensionGuide.school2" : "guestAccess.list.extensionGuide.after2")}</li>
+              <li>{t(purpose === "school" ? "guestAccess.list.extensionGuide.school3" : "guestAccess.list.extensionGuide.after3")}</li>
             </ol>
             <div className="flex items-start gap-2 rounded-lg bg-primary/5 p-3 text-sm text-muted-foreground">
               <Puzzle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />

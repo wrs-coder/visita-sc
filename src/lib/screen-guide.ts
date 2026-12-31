@@ -1,7 +1,7 @@
 // Acesso guiado das telas (Início, Painel dos anciãos, Esboços/Estudo/Caderno e Circuito): passos curtos,
 // mostrados uma vez por aparelho (localStorage) e refeitos pela Ajuda ou pelo menu ⋮.
 // Só apresentação: nada entra nos dados salvos nem vai à nuvem.
-export type ScreenGuideId = "home" | "elderPanel" | "notes" | "itinerary" | "congregations" | "bigEvents";
+export type ScreenGuideId = "home" | "elderPanel" | "notes" | "itinerary" | "congregations" | "bigEvents" | "pioneerSchool" | "pioneerSchoolNew";
 export interface ScreenGuideStep {
   /** Valor de data-guide do item real destacado; sem alvo = só o cartão explicativo. */ target?: string;
   titleKey: string; textKey: string;
@@ -40,6 +40,18 @@ export const SCREEN_GUIDES: Record<ScreenGuideId, ScreenGuideStep[]> = {
     { titleKey: "screenGuide.bigLinkTitle", textKey: "screenGuide.bigLinkText" },
     { titleKey: "screenGuide.bigTimerTitle", textKey: "screenGuide.bigTimerText" },
   ],
+  // Escola aberta em Grandes Eventos.
+  pioneerSchool: [
+    { target: "school-classes", titleKey: "screenGuide.schoolClassesTitle", textKey: "screenGuide.schoolClassesText" },
+    { target: "school-details", titleKey: "screenGuide.schoolDetailsTitle", textKey: "screenGuide.schoolDetailsText", optional: true },
+    { target: "school-import", titleKey: "screenGuide.schoolImportTitle", textKey: "screenGuide.schoolImportText" },
+    { target: "school-replies", titleKey: "screenGuide.schoolInvitesTitle", textKey: "screenGuide.schoolInvitesText" },
+    { target: "school-tabs", titleKey: "screenGuide.schoolSessionsTitle", textKey: "screenGuide.schoolSessionsText" },
+  ],
+  // Pedido pela Ajuda quando ainda não há escola.
+  pioneerSchoolNew: [
+    { target: "big-new", titleKey: "screenGuide.schoolNewTitle", textKey: "screenGuide.schoolNewText" },
+  ],
 };
 /** Passos que valem para a tela aberta: os opcionais só entram se o item existir. */
 export function screenGuideSteps(id: ScreenGuideId, has: (target: string) => boolean): ScreenGuideStep[] {
@@ -58,4 +70,18 @@ export function markScreenGuideSeen(id: ScreenGuideId): void {
 export function restartScreenGuide(id: ScreenGuideId): void {
   try { localStorage.removeItem(doneKey(id)); } catch { /* ignore */ }
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(SCREEN_GUIDE_EVENT, { detail: id }));
+}
+
+const SCHOOL_REQUEST = "screenGuide.request.pioneerSchool";
+/** A Ajuda pede o guia da Escola: a tela do circuito abre em Grandes Eventos e mostra a escola (ou como criar). */
+export function requestSchoolGuide(): void {
+  restartScreenGuide("pioneerSchool");
+  restartScreenGuide("pioneerSchoolNew");
+  try { sessionStorage.setItem(SCHOOL_REQUEST, "1"); localStorage.setItem("visita-sc:circuit-section", "events"); } catch { /* sem espaço: a tela abre normalmente */ }
+}
+export function schoolGuideRequested(): boolean {
+  try { return sessionStorage.getItem(SCHOOL_REQUEST) === "1"; } catch { return false; }
+}
+export function clearSchoolGuideRequest(): void {
+  try { sessionStorage.removeItem(SCHOOL_REQUEST); } catch { /* ignore */ }
 }

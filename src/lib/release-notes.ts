@@ -104,7 +104,7 @@ const OLD_SECTIONS: ReleaseSection[] = [
   },
 ];
 
-export const RELEASE_NOTES_VERSION = "7.3.3";
+export const RELEASE_NOTES_VERSION = "7.5.0";
 
 /**
  * Aviso automático "O que há de novo", respeitando o público da versão atual.
@@ -114,6 +114,14 @@ export const RELEASE_NOTES_VERSION = "7.3.3";
 export const WHATS_NEW_AUTO_SHOW = true;
 
 export const RELEASE_HISTORY: ReleaseEntry[] = [
+  { version: "7.5.0", subtitle: "Escola do Serviço de Pioneiro completa no aplicativo.", sections: [
+    { title: "Escola do Serviço de Pioneiro", audience: ["super"], items: ["Em Circuito → Grandes Eventos, crie turmas, envie convites por link ou PIN e acompanhe as confirmações."] },
+    { title: "Alunos direto do JW Hub", audience: ["super"], items: ["Importe o arquivo da extensão, Excel ou Word e confira antes de salvar. A janela Importar alunos explica cada passo."] },
+    { title: "Sessões de treino", audience: ["super"], items: ["Designações com participantes em ordem, ensaio por turma, cartas editáveis e listas em PDF, Word e Excel."] },
+    { title: "Confirmações e avisos", audience: ["super"], items: ["A Escola se atualiza em todos os seus aparelhos. Em Meu Perfil, ative os avisos de novos aceites e pedidos de acesso."] },
+    { title: "Extensão JW Hub", audience: ["super"], items: ["O guia agora aparece também no aplicativo e mostra como baixar a extensão pelo site, no computador."] },
+    { title: "Guia e Ajuda da Escola", audience: ["super"], items: ["Um acesso guiado abre na primeira vez que você entra na Escola. Para rever, use a Ajuda."] },
+  ] },
   { version: "7.3.3", subtitle: "Escola sincronizada e avisos no Perfil.", sections: [
     { title: "Confirmações e pedidos de acesso", audience: ["super"], items: ["Em Meu Perfil → Notificações, ative novos aceites de Grandes Eventos e Escola e novos pedidos de acesso de anciãos por código, em cada aparelho.", "Receba avisos com o app aberto e ao abrir com internet, sem repetir no mesmo aparelho. Os lembretes da agenda continuam independentes.", "A Escola abre com os dados do aparelho e atualiza silenciosamente suas confirmações ao abrir ou retornar com internet."] }
   ] },

@@ -2944,7 +2944,19 @@
         "after2": "Abra a extensão, confirme “Anciãos” e toque em “Arquivo para o Visita SC”.",
         "after3": "No Visita SC, toque em “Importar arquivo” e confira antes de salvar.",
         "privacy": "A extensão não pede senha e não envia a lista para a nuvem.",
-        "close": "Entendi"
+        "close": "Entendi",
+        "buttonApp": "Extensão JW Hub · como instalar",
+        "siteTitle": "Abra o Visita SC no computador",
+        "siteText": "A extensão é baixada pelo site, no Chrome ou Edge do computador. Copie o endereço ou envie para você mesmo:",
+        "copyLink": "Copiar link",
+        "sendLink": "Enviar link",
+        "linkCopied": "Link copiado.",
+        "siteWhere": "No computador, entre com a sua conta, abra Circuito → Congregações, toque em “Extensão JW Hub” e baixe o arquivo.",
+        "update1App": "No computador, baixe o novo arquivo pelo site e descompacte em uma pasta nova.",
+        "update5App": "Confira se o cartão da extensão mostra a mesma versão indicada no site.",
+        "school1": "No JW Hub, filtre a lista por “Pioneiro regular” e use “Carregar mais” até completar.",
+        "school2": "Abra a extensão, escolha “Visita SC” e “Escola de Pioneiros”, informe a data da escola e toque em “Arquivo para o Visita SC (.json)”.",
+        "school3": "Na Escola, toque em “Importar alunos”, escolha o arquivo e confira antes de salvar."
       }
     }
   },
@@ -3225,7 +3237,20 @@
     "bigLinkTitle": "Como os oradores confirmam",
     "bigLinkText": "Abra o evento e escolha: “Link único + PIN” (um link para todos, protegido por senha) ou “Link pessoal” (um link para cada orador, sem senha, que mostra só a parte dele).",
     "bigTimerTitle": "Controle de tempo",
-    "bigTimerText": "Dentro do evento, “Controle de tempo” abre o cronômetro das partes. Lá, “Espelhar relógio” mostra o mesmo tempo em um tablet ou TV pelo QR Code."
+    "bigTimerText": "Dentro do evento, “Controle de tempo” abre o cronômetro das partes. Lá, “Espelhar relógio” mostra o mesmo tempo em um tablet ou TV pelo QR Code.",
+    "redoSchool": "Escola de Pioneiros",
+    "schoolClassesTitle": "Turmas",
+    "schoolClassesText": "Cada aba é uma turma. Toque em + Turma para criar outra: ela copia o local, o Instrutor 1 e os horários da anterior.",
+    "schoolDetailsTitle": "Detalhes da escola",
+    "schoolDetailsText": "Preencha datas, local, instrutores e horários, escolha o modelo da carta e guarde o ensaio desta turma.",
+    "schoolImportTitle": "Importe os alunos",
+    "schoolImportText": "Traga a lista do JW Hub pela extensão do computador, por Excel ou por Word. Você confere tudo antes de salvar.",
+    "schoolInvitesTitle": "Convites e confirmações",
+    "schoolInvitesText": "Exporte as cartas ou envie o convite por WhatsApp. Aqui você vê quem confirmou, quem falta e quem recusou; toque num número para filtrar.",
+    "schoolSessionsTitle": "Sessões de treino",
+    "schoolSessionsText": "Na segunda aba ficam as designações. Adicione os participantes, ajuste os textos em “Editar carta” e use “Exportar” para listas e cartas.",
+    "schoolNewTitle": "Crie a primeira escola",
+    "schoolNewText": "Toque em “Novo” e escolha “Escola do Serviço de Pioneiro”. A primeira turma já vem com 18 designações de treino."
   },
   "pioneerSchool": {
     "type": "Escola do Serviço de Pioneiro",
@@ -3528,6 +3553,15 @@
       "noclass": "Sua turma ainda está sendo definida. Tente de novo mais tarde.",
       "offline": "Não foi possível abrir agora. Verifique a internet e tente de novo.",
       "retry": "Tentar de novo"
+    },
+    "jwhub": {
+      "title": "Como trazer os alunos do JW Hub",
+      "step1": "No computador, abra a lista de pessoas no JW Hub e filtre por “Pioneiro regular”.",
+      "step2": "Use “Carregar mais” até a lista ficar completa.",
+      "step3": "Abra a extensão e escolha “Visita SC” e depois “Escola de Pioneiros”.",
+      "step4": "Informe a data da escola e toque em “Arquivo para o Visita SC (.json)”.",
+      "step5": "Volte aqui e toque em “Escolher arquivo”.",
+      "phone": "No celular: passe o arquivo do computador para ele. O arquivo tem telefones e e-mails, então envie só para você mesmo. Se preferir, importe no computador com a mesma conta."
     }
   },
   "schoolChanges": {
@@ -3552,7 +3586,6 @@
     "downloadPreview": "Baixar prévia",
     "previewPages": "Prévia: {{count}} página(s)",
     "morePages": "O texto ocupa mais de uma página; nenhuma informação será cortada.",
-
     "missingHeader": "O modelo de timbre escolhido não está neste aparelho. Seu timbre atual foi mantido.",
     "exportList": "Exportar lista",
     "filtered": "Conforme filtros",
@@ -3584,7 +3617,7 @@
     "ownHeader": "Timbre deste modelo",
     "otherDevice": "Outro aparelho",
     "deviceLimit": "Limite de três aparelhos. Remova um antes de aprovar."
-},
+  },
   "activityNotifications": {
     "title": "Notificações",
     "description": "Receba avisos com o app aberto e veja o que chegou ao abrir novamente com internet.",

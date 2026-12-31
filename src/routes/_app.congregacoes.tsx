@@ -58,7 +58,6 @@ import { ElderAllowList } from "@/components/congregations/ElderAllowList";
 import { ElderListImportDialog, type ElderListSaveGroup } from "@/components/congregations/ElderListImportDialog";
 import { JwHubExtensionGuideDialog } from "@/components/congregations/JwHubExtensionGuideDialog";
 import { filterElderImportForCongregation, parseElderListFile, type ElderListGroup, type ElderListImport } from "@/lib/elder-list-import";
-import { isNativeApp } from "@/lib/whatsapp-open";
 import { useCircuits } from "@/hooks/use-circuits";
 import { keepActiveCongs } from "@/lib/circuits";
 import { useTranslation } from "react-i18next";
@@ -444,11 +443,10 @@ function Page() {
   };
 
   const startImport = async () => {
-    const native = isNativeApp();
-    const file = await pickFile(native ? ".csv,.docx,.xlsx,text/csv" : ".csv,.docx,.xlsx,.json,text/csv,application/json");
+    const file = await pickFile(".csv,.docx,.xlsx,.json,text/csv,application/json");
     if (!file) return;
     try {
-      if (!native && file.name.toLowerCase().endsWith(".json")) {
+      if (file.name.toLowerCase().endsWith(".json")) {
         const parsed = await parseElderListFile(file);
         if (!parsed.total) { toast.error(t("guestAccess.list.nothingFound")); return; }
         setElderImport({ data: parsed, onlyCongregation: null });
@@ -511,13 +509,11 @@ function Page() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-        {!isNativeApp() && (
-          <Button type="button" variant="outline" size="sm" className="h-10 rounded-full" onClick={() => setExtensionGuideOpen(true)}>
-            <Puzzle className="h-4 w-4 mr-1 shrink-0" />
-            <span className="sm:hidden">{t("guestAccess.list.extensionGuide.shortButton")}</span>
-            <span className="hidden sm:inline">{t("guestAccess.list.extensionGuide.button")}</span>
-          </Button>
-        )}
+        <Button type="button" variant="outline" size="sm" className="h-10 rounded-full" onClick={() => setExtensionGuideOpen(true)}>
+          <Puzzle className="h-4 w-4 mr-1 shrink-0" />
+          <span className="sm:hidden">{t("guestAccess.list.extensionGuide.shortButton")}</span>
+          <span className="hidden sm:inline">{t("guestAccess.list.extensionGuide.button")}</span>
+        </Button>
         <Button variant="outline" size="sm" className="h-10 rounded-full" onClick={exportDocx} disabled={!list.length}>
           <FileDown className="h-4 w-4 mr-1" /> Exportar
         </Button>
@@ -540,7 +536,7 @@ function Page() {
             allowed={accessAllowed}
             onClose={() => setElderImport(null)} onSave={(groups) => saveElderList(groups, "import")} onCreate={createElderCongregation} />
         )}
-        {!isNativeApp() && extensionGuideOpen && <JwHubExtensionGuideDialog onClose={() => setExtensionGuideOpen(false)} />}
+        {extensionGuideOpen && <JwHubExtensionGuideDialog onClose={() => setExtensionGuideOpen(false)} />}
         {importRows && (
           <CongregationImportDialog open onOpenChange={(v) => { if (!v) setImportRows(null); }} initial={importRows} existing={list}
             onCreate={async (name, code) => { const r = await fnCreate({ data: { name, inviteCode: code, ...(circuitId ? { circuitId } : {}) } }); if (r.ok) void reloadCircuits(true); return r.ok ? { ok: true } : { ok: false, error: r.error }; }}

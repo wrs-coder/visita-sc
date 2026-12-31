@@ -18,18 +18,18 @@ const NOTES_620 = RELEASE_HISTORY.find((r) => r.version === "6.2.0")!.sections;
 const NOTES_616 = RELEASE_HISTORY.find((r) => r.version === "6.1.6")!.sections;
 
 describe("release notes por versão", () => {
-  it("app, notas, endpoint e Android na 7.3.3, código 66", () => {
-    expect(RELEASE_NOTES_VERSION).toBe("7.3.3");
-    expect(APP_VERSION).toBe("7.3.3");
-    expect(pkg.version).toBe("7.3.3");
+  it("app, notas, endpoint e Android na 7.5.0, código 67", () => {
+    expect(RELEASE_NOTES_VERSION).toBe("7.5.0");
+    expect(APP_VERSION).toBe("7.5.0");
+    expect(pkg.version).toBe("7.5.0");
     const gradle = readFileSync("android/app/build.gradle", "utf8");
-    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("66");
-    expect(APP_VERSION_CODE).toBe("66");
-    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("7.3.3");
+    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("67");
+    expect(APP_VERSION_CODE).toBe("67");
+    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("7.5.0");
     const login = readFileSync("src/components/auth/LoginForm.tsx", "utf8");
-    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("7.3.3");
+    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("7.5.0");
     const endpoint = readFileSync("src/routes/api/public/version.ts", "utf8");
-    expect(endpoint).toContain('LATEST_APP_VERSION = "7.3.3"');
+    expect(endpoint).toContain('LATEST_APP_VERSION = "7.5.0"');
   });
   it("7.3.0 abre novidades uma vez após atualizar", () => {
     expect(shouldAutoOpenWhatsNew(
@@ -62,6 +62,12 @@ describe("release notes por versão", () => {
       "E-mail para recuperar a senha", "Tela cheia e modelo de Reuniões", "Relógio único na Pauta", "Pausar ou encerrar a reunião", "Tópico “Esboço da reunião”", "Lembretes de companhia do casal", "Relógio da reunião para todos", "Acesso guiado da Pauta", "Convite para importar a Bíblia", "Avisos no seu idioma", "Títulos dos cartões importados", "Resumo do Analisador na Pauta", "Acessos guiados nas telas",
     ]);
     expect(hasReleaseForAudience(NOTES_720, null)).toBe(false);
+  });
+  it("7.5.0 aparece só para o superintendente e cabe no aviso de atualização", () => {
+    const now = RELEASE_HISTORY[0]!.sections;
+    expect(releaseSectionsFor(now, "super")).toHaveLength(now.length);
+    for (const viewer of ["elder", "wife"] as const) expect(hasReleaseForAudience(now, viewer)).toBe(false);
+    for (const item of now.flatMap((s) => s.items)) expect(item.length).toBeLessThanOrEqual(200);
   });
   it("7.3.0 é exclusiva do superintendente", () => {
     expect(releaseSectionsFor(RELEASE_HISTORY.find(r=>r.version === "7.3.0")!.sections, "super").map((s) => s.title)).toEqual(["Escola do Serviço de Pioneiro", "Sessões de treino da escola"]);

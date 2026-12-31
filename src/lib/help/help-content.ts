@@ -13,6 +13,8 @@ export type HelpStep = {
   after?: string;
   /** Passo só do site (computador): não aparece no aplicativo Android. */
   webOnly?: true;
+  /** Passo só do aplicativo Android: não aparece no site. */
+  appOnly?: true;
 };
 
 export type HelpTopic = {
@@ -180,8 +182,9 @@ const RAW_TOPICS: HelpTopic[] = [
       { before: "Um ancião novo só entra depois da sua aprovação: o pedido aparece em “Aguardando aprovação”. Confira o nome e o usuário do JW Hub e toque em ", labelKey: "guestAccess.sc.approve", after: " ou “Recusar”. O Início mostra um aviso quando há pedido, e a tela só verifica isso ao ser aberta." },
       { before: "Para não depender da sua internet, monte a ", labelKey: "guestAccess.list.title", after: " da congregação: toque em “Importar arquivo” e escolha o arquivo .csv de contatos baixado do JW Hub ou o arquivo .json da extensão Visita SC, ou use “À mão”. O arquivo é lido só no aparelho e o app guarda apenas nome completo e usuário. O primeiro aparelho de quem está na lista e informa um dos nomes dele entra aprovado na hora; outros aparelhos aguardam aprovação." },
       { before: "Para instalar a extensão no computador, toque em ", labelKey: "guestAccess.list.extensionGuide.button", after: " no topo de Congregações (ou na Lista de anciãos). O guia baixa o ZIP e mostra como descompactar, copiar chrome://extensions ou edge://extensions, ativar o Modo do desenvolvedor e usar “Carregar sem compactação”. A instalação não é feita no celular.", webOnly: true },
-      { before: "O arquivo da extensão vem com o número da versão no nome (por exemplo, VisitaSC_JwHub-v1.3.0.zip). Para trocar uma versão antiga, abra no mesmo guia ", labelKey: "guestAccess.list.extensionGuide.updateTitle", after: " e siga os passos: baixar em pasta nova, remover a antiga, carregar a nova e conferir o número no cartão da extensão.", webOnly: true },
-      { before: "No computador, a extensão Visita SC lê a lista que já está aberta e filtrada no JW Hub. Use “Carregar mais” no próprio JW Hub até completar e abra a extensão: ela confere sozinha. Confirme em “Esta lista é de” (Anciãos, Servos ministeriais, Pioneiros regulares ou Petição A-2) e toque em “Arquivo para o Visita SC” (só anciãos) ou “Arquivo para o Analisador”. Ela não pede senha nem envia a lista para a nuvem.", webOnly: true },
+      { before: "A extensão do JW Hub é instalada no computador. Toque em ", labelKey: "guestAccess.list.extensionGuide.shortButton", after: " no topo de Congregações: o guia mostra o endereço visitasc.com.br para copiar ou enviar. No computador, entre com a sua conta, abra Congregações e baixe a extensão pelo mesmo botão. O aplicativo não baixa esse arquivo.", appOnly: true },
+      { before: "O arquivo da extensão vem com o número da versão no nome (VisitaSC_JwHub-v… .zip). Para trocar uma versão antiga, abra no mesmo guia ", labelKey: "guestAccess.list.extensionGuide.updateTitle", after: " e siga os passos: baixar em pasta nova, remover a antiga, carregar a nova e conferir o número no cartão da extensão.", webOnly: true },
+      { before: "No computador, a extensão Visita SC lê a lista que já está aberta e filtrada no JW Hub. Use “Carregar mais” no próprio JW Hub até completar e abra a extensão: ela confere sozinha. Confirme em “Esta lista é de” (Anciãos, Servos ministeriais, Pioneiros regulares ou Petição A-2) e toque em “Arquivo para o Visita SC” (só anciãos) ou “Arquivo para o Analisador”. Ela não pede senha nem envia a lista para a nuvem." },
       { before: "Se uma congregação do arquivo ainda não existe, escolha “Criar esta congregação”, “Escolher cadastrada” ou “Ignorar”. Nada é criado sem a sua escolha; se a nuvem falhar, a conferência permanece aberta para tentar de novo sem repetir as congregações já criadas." },
       { before: "Se preferir aprovar todos, ligue ", labelKey: "guestAccess.list.strict", after: " naquela congregação. Quando um pedido não confere com a lista, aparece “Parece ser…”: toque em “Vincular” e escolha qual usuário vale, para a pessoa não ficar duplicada." },
       { before: "Não reconheceu alguém? Toque em ", labelKey: "guestAccess.sc.disconnect", after: ": o ancião sai de todos os aparelhos, a programação guardada é apagada e o usuário dele fica bloqueado. Ele vê o aviso e pode exportar as próprias anotações e esboços em Word." },
@@ -325,11 +328,13 @@ const RAW_TOPICS: HelpTopic[] = [
     id: "pioneer-school", title: "Escola do Serviço de Pioneiro", icon: "event", route: "/congregacoes", preview: "event-pills",
     keywords: ["escola", "pioneiro", "turma", "aluno", "treino", "designacao", "zip", "docx", "xlsx", "jwhub", "familia", "livro", "hospedagem"],
     steps: [
-      { before: "Em Circuito → Grandes Eventos → Novo evento, escolha ", labelKey: "pioneerSchool.type", after: ". A Turma 1 começa com 18 designações de treino." },
+      { before: "Em Circuito → Grandes Eventos, toque em “Novo” e escolha ", labelKey: "pioneerSchool.type", after: ". A Turma 1 começa com 18 designações de treino." },
       { before: "Toque em + ", labelKey: "pioneerSchool.class", after: " para criar outra turma. Ela copia o local, o Instrutor 1, os horários e as edições das sessões da anterior; preencha sua data e o Instrutor 2." },
       { before: "Em ", labelKey: "pioneerSchool.details", after: ", ajuste datas, local, instrutores e horários. O fim acompanha o sábado e a entrega do livro fica 30 dias antes; você pode alterá-los. Se mudar os dados depois de enviar as cartas, os convites ficam marcados para reenviar." },
       { before: "Em ", labelKey: "pioneerSchool.tab.students", after: ", use Importar alunos e escolha o arquivo próprio da extensão (.json), Excel (.xlsx) ou Word (.docx). A prévia deixa você conferir, corrigir e desmarcar antes de aplicar; quem já respondeu não é sobrescrito." },
-      { before: "Na extensão do JW Hub, com a lista completa carregada e o filtro Pioneiro regular, informe a data da escola e escolha Arquivo para o Visita SC (.json) ou Baixar Excel (.xlsx). Faça isso no computador.", webOnly: true },
+      { before: "Para trazer os alunos do JW Hub, no computador: filtre a lista por Pioneiro regular e use “Carregar mais” até completar. Abra a extensão, escolha Visita SC → Escola de Pioneiros, informe a data da escola e baixe “Arquivo para o Visita SC (.json)” (ou “Baixar Excel (.xlsx)”). Depois escolha esse arquivo em Importar alunos, onde os mesmos passos aparecem em ", labelKey: "pioneerSchool.jwhub.title", after: "." },
+      { before: "Se for importar no celular, passe o arquivo do computador para ele. O arquivo tem telefones e e-mails dos alunos: envie só para você mesmo. Se preferir, importe no computador com a mesma conta; os alunos aparecem no celular quando ele se atualizar com internet." },
+      { before: "Para rever o acesso guiado da Escola, use o botão ", labelKey: "screenGuide.redoSchool", after: " em “Rever os guias das telas”, no fim desta Ajuda." },
       { before: "A lista fica por congregação: nunca cursaram, já cursaram e a conferir. A marca de irmão vem do JW Hub ou do primeiro nome e pode ser removida na ficha; ancião e servo são sempre homens." },
       { before: "Use ", labelKey: "pioneerSchool.select", after: " para mover vários alunos de turma ou marcar uma família. Ao mover quem já respondeu, o link e o PIN permanecem, mas a pessoa precisa confirmar de novo." },
       { before: "Em Modelos de carta, ligue ", labelKey: "pioneerSchool.letterSwitch", after: ". Ajuste o texto e o timbre; a escola escolhe esse modelo em Detalhes da escola." },
@@ -591,8 +596,9 @@ export const ELDER_HELP_TOPICS: HelpTopic[] = [
 /** Temas exibidos na Ajuda conforme o perfil. */
 export function helpTopicsFor(role: string | null | undefined, native: boolean = isNativeApp()): HelpTopic[] {
   const topics = role === "elder" ? ELDER_HELP_TOPICS : HELP_TOPICS;
-  if (!native) return topics;
-  return topics.map((topic) => topic.steps.some((step) => step.webOnly) ? { ...topic, steps: topic.steps.filter((step) => !step.webOnly) } : topic);
+  const hidden = (step: HelpStep) => (native ? step.webOnly : step.appOnly) === true;
+  if (!topics.some((topic) => topic.steps.some(hidden))) return topics;
+  return topics.map((topic) => topic.steps.some(hidden) ? { ...topic, steps: topic.steps.filter((step) => !hidden(step)) } : topic);
 }
 
 

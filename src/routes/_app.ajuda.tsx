@@ -1,5 +1,5 @@
 import { startGuide } from "@/lib/first-run";
-import { restartScreenGuide } from "@/lib/screen-guide";
+import { requestSchoolGuide, restartScreenGuide } from "@/lib/screen-guide";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -209,6 +209,8 @@ function HelpPage() {
               onClick={() => { restartScreenGuide("congregations"); void router.navigate({ to: "/congregacoes" }); }}>{t("screenGuide.redoCongregations")}</button>
             <button type="button" className="min-h-11 rounded-full border px-4 text-sm font-medium active:scale-[0.99] transition"
               onClick={() => { restartScreenGuide("bigEvents"); void router.navigate({ to: "/congregacoes" }); }}>{t("screenGuide.redoBigEvents")}</button>
+            <button type="button" className="min-h-11 rounded-full border px-4 text-sm font-medium active:scale-[0.99] transition"
+              onClick={() => { requestSchoolGuide(); void router.navigate({ to: "/congregacoes" }); }}>{t("screenGuide.redoSchool")}</button>
           </>) : null}
         </div>
       </div>

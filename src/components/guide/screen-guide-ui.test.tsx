@@ -79,4 +79,19 @@ describe("acesso guiado das telas", () => {
     await act(async () => button("Pular").click());
     expect(screenGuideSeen("bigEvents")).toBe(true); expect(screenGuideSeen("home")).toBe(false);
   });
+  it("Escola: não abre por cima do guia de Grandes Eventos e percorre 5 passos uma vez", async () => {
+    await act(async () => root.render(<ScreenGuide key="e" id="bigEvents" />));
+    await tick(900);
+    await act(async () => root.render(<><ScreenGuide key="e" id="bigEvents" /><div data-guide="school-details" /><ScreenGuide key="s" id="pioneerSchool" /></>));
+    await tick(3000);
+    expect(document.querySelectorAll('[data-testid="screen-guide"]')).toHaveLength(1);
+    expect(card()?.textContent).toContain("Importar a programação");
+    await act(async () => button("Pular").click());
+    await tick(1600);
+    expect(card()?.textContent).toContain("Passo 1 de 5");
+    for (let i = 0; i < 4; i++) await act(async () => button("Próximo").click());
+    expect(card()?.textContent).toContain("Sessões de treino");
+    await act(async () => button("Concluir").click());
+    expect(screenGuideSeen("pioneerSchool")).toBe(true); expect(screenGuideSeen("pioneerSchoolNew")).toBe(false);
+  });
 });

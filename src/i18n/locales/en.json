@@ -2977,7 +2977,19 @@
         "after2": "Open the extension, confirm “Anciãos” (elders) and click “Arquivo para o Visita SC”.",
         "after3": "In Visita SC, click “Import file” and review before saving.",
         "privacy": "The extension does not ask for a password and does not send the list to the cloud.",
-        "close": "Got it"
+        "close": "Got it",
+        "buttonApp": "JW Hub extension · how to install",
+        "siteTitle": "Open Visita SC on your computer",
+        "siteText": "The extension is downloaded from the website, in Chrome or Edge on your computer. Copy the address or send it to yourself:",
+        "copyLink": "Copy link",
+        "sendLink": "Send link",
+        "linkCopied": "Link copied.",
+        "siteWhere": "On the computer, sign in with your account, open Circuit → Congregations, click “JW Hub extension” and download the file.",
+        "update1App": "On the computer, download the new file from the website and extract it to a new folder.",
+        "update5App": "Check that the extension card shows the same version shown on the website.",
+        "school1": "In JW Hub, filter the list by “Regular pioneer” and use “Load more” until it is complete.",
+        "school2": "Open the extension, choose “Visita SC” and “Escola de Pioneiros”, enter the school date and click “Arquivo para o Visita SC (.json)”.",
+        "school3": "In the School, tap “Import students”, choose the file and review before saving."
       }
     }
   },
@@ -3258,7 +3270,20 @@
     "bigLinkTitle": "How speakers confirm",
     "bigLinkText": "Open the event and choose: “Link único + PIN” (one link for everyone, protected by a PIN) or “Link pessoal” (one link per speaker, no PIN, showing only his part).",
     "bigTimerTitle": "Time control",
-    "bigTimerText": "Inside the event, “Controle de tempo” opens the timer for the parts. There, “Espelhar relógio” shows the same time on a tablet or TV through a QR code."
+    "bigTimerText": "Inside the event, “Controle de tempo” opens the timer for the parts. There, “Espelhar relógio” shows the same time on a tablet or TV through a QR code.",
+    "redoSchool": "Pioneer School",
+    "schoolClassesTitle": "Classes",
+    "schoolClassesText": "Each tab is a class. Tap + Class to create another: it copies the location, Instructor 1 and times from the previous one.",
+    "schoolDetailsTitle": "School details",
+    "schoolDetailsText": "Fill in dates, location, instructors and times, choose the letter template and save this class's rehearsal.",
+    "schoolImportTitle": "Import the students",
+    "schoolImportText": "Bring the list from JW Hub with the computer extension, or from Excel or Word. You review everything before saving.",
+    "schoolInvitesTitle": "Invitations and confirmations",
+    "schoolInvitesText": "Export the letters or send the invitation by WhatsApp. Here you see who confirmed, who is pending and who declined; tap a number to filter.",
+    "schoolSessionsTitle": "Training sessions",
+    "schoolSessionsText": "The second tab holds the assignments. Add participants, adjust the texts in “Edit letter” and use “Export” for lists and letters.",
+    "schoolNewTitle": "Create the first school",
+    "schoolNewText": "Tap “Novo” and choose “Pioneer Service School”. The first class already comes with 18 training assignments."
   },
   "pioneerSchool": {
     "type": "Pioneer Service School",
@@ -3561,6 +3586,15 @@
       "noclass": "Your class is still being decided. Try again later.",
       "offline": "Could not open now. Check your connection and try again.",
       "retry": "Try again"
+    },
+    "jwhub": {
+      "title": "How to bring students from JW Hub",
+      "step1": "On the computer, open the list of people in JW Hub and filter by “Regular pioneer”.",
+      "step2": "Use “Load more” until the list is complete.",
+      "step3": "Open the extension and choose “Visita SC”, then “Escola de Pioneiros”.",
+      "step4": "Enter the school date and click “Arquivo para o Visita SC (.json)”.",
+      "step5": "Come back here and tap “Choose file”.",
+      "phone": "On your phone: transfer the file from the computer. It contains phone numbers and e-mails, so send it only to yourself. Or import it on the computer with the same account."
     }
   },
   "schoolChanges": {
@@ -3585,7 +3619,6 @@
     "downloadPreview": "Download preview",
     "previewPages": "Preview: {{count}} page(s)",
     "morePages": "The text takes more than one page; no information will be cut.",
-
     "missingHeader": "The selected letterhead template is not on this device. Your current letterhead has been kept.",
     "exportList": "Export list",
     "filtered": "Current filters",
@@ -3617,7 +3650,7 @@
     "ownHeader": "This template letterhead",
     "otherDevice": "Another device",
     "deviceLimit": "Three-device limit. Remove one before approving."
-},
+  },
   "activityNotifications": {
     "title": "Notifications",
     "description": "Get alerts while the app is open and catch up when reopening with internet.",

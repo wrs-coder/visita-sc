@@ -2977,7 +2977,19 @@
         "after2": "Abra la extensión, confirme “Anciãos” (ancianos) y pulse “Arquivo para o Visita SC”.",
         "after3": "En Visita SC, pulse “Importar archivo” y revise antes de guardar.",
         "privacy": "La extensión no pide contraseña ni envía la lista a la nube.",
-        "close": "Entendido"
+        "close": "Entendido",
+        "buttonApp": "Extensión JW Hub · cómo instalar",
+        "siteTitle": "Abra Visita SC en el ordenador",
+        "siteText": "La extensión se descarga desde el sitio, en Chrome o Edge del ordenador. Copie la dirección o envíesela a usted mismo:",
+        "copyLink": "Copiar enlace",
+        "sendLink": "Enviar enlace",
+        "linkCopied": "Enlace copiado.",
+        "siteWhere": "En el ordenador, entre con su cuenta, abra Circuito → Congregaciones, pulse “Extensión JW Hub” y descargue el archivo.",
+        "update1App": "En el ordenador, descargue el nuevo archivo desde el sitio y descomprímalo en una carpeta nueva.",
+        "update5App": "Compruebe que la tarjeta de la extensión muestra la misma versión indicada en el sitio.",
+        "school1": "En JW Hub, filtre la lista por “Precursor regular” y use “Cargar más” hasta completarla.",
+        "school2": "Abra la extensión, elija “Visita SC” y “Escola de Pioneiros”, indique la fecha de la escuela y pulse “Arquivo para o Visita SC (.json)”.",
+        "school3": "En la Escuela, toque “Importar alumnos”, elija el archivo y revise antes de guardar."
       }
     }
   },
@@ -3258,7 +3270,20 @@
     "bigLinkTitle": "Cómo confirman los oradores",
     "bigLinkText": "Abra el evento y elija: “Link único + PIN” (un enlace para todos, protegido por clave) o “Link pessoal” (un enlace por orador, sin clave, que muestra solo su parte).",
     "bigTimerTitle": "Control de tiempo",
-    "bigTimerText": "Dentro del evento, “Controle de tempo” abre el cronómetro de las partes. Allí, “Espelhar relógio” muestra el mismo tiempo en una tableta o TV mediante el código QR."
+    "bigTimerText": "Dentro del evento, “Controle de tempo” abre el cronómetro de las partes. Allí, “Espelhar relógio” muestra el mismo tiempo en una tableta o TV mediante el código QR.",
+    "redoSchool": "Escuela de Precursores",
+    "schoolClassesTitle": "Grupos",
+    "schoolClassesText": "Cada pestaña es un grupo. Toque + Grupo para crear otro: copia el lugar, el Instructor 1 y los horarios del anterior.",
+    "schoolDetailsTitle": "Detalles de la escuela",
+    "schoolDetailsText": "Complete fechas, lugar, instructores y horarios, elija el modelo de carta y guarde el ensayo de este grupo.",
+    "schoolImportTitle": "Importe los alumnos",
+    "schoolImportText": "Traiga la lista de JW Hub con la extensión del ordenador, o desde Excel o Word. Usted revisa todo antes de guardar.",
+    "schoolInvitesTitle": "Invitaciones y confirmaciones",
+    "schoolInvitesText": "Exporte las cartas o envíe la invitación por WhatsApp. Aquí ve quién confirmó, quién falta y quién rechazó; toque un número para filtrar.",
+    "schoolSessionsTitle": "Sesiones de práctica",
+    "schoolSessionsText": "En la segunda pestaña están las asignaciones. Añada los participantes, ajuste los textos en “Editar carta” y use “Exportar” para listas y cartas.",
+    "schoolNewTitle": "Cree la primera escuela",
+    "schoolNewText": "Toque “Novo” y elija “Escuela del Servicio de Precursor”. El primer grupo ya viene con 18 asignaciones de práctica."
   },
   "pioneerSchool": {
     "type": "Escuela del Servicio de Precursor",
@@ -3561,6 +3586,15 @@
       "noclass": "Su grupo aún se está definiendo. Intente más tarde.",
       "offline": "No se pudo abrir ahora. Revise su internet e intente de nuevo.",
       "retry": "Intentar de nuevo"
+    },
+    "jwhub": {
+      "title": "Cómo traer los alumnos de JW Hub",
+      "step1": "En el ordenador, abra la lista de personas en JW Hub y filtre por “Precursor regular”.",
+      "step2": "Use “Cargar más” hasta que la lista esté completa.",
+      "step3": "Abra la extensión y elija “Visita SC” y luego “Escola de Pioneiros”.",
+      "step4": "Indique la fecha de la escuela y pulse “Arquivo para o Visita SC (.json)”.",
+      "step5": "Vuelva aquí y toque “Elegir archivo”.",
+      "phone": "En el celular: pase el archivo desde el ordenador. Contiene teléfonos y correos, así que envíelo solo a usted mismo. O impórtelo en el ordenador con la misma cuenta."
     }
   },
   "schoolChanges": {
@@ -3585,7 +3619,6 @@
     "downloadPreview": "Descargar vista previa",
     "previewPages": "Vista previa: {{count}} página(s)",
     "morePages": "El texto ocupa más de una página; no se cortará información.",
-
     "missingHeader": "El modelo de membrete elegido no está en este dispositivo. Se conserva el membrete actual.",
     "exportList": "Exportar lista",
     "filtered": "Filtros actuales",
@@ -3617,7 +3650,7 @@
     "ownHeader": "Membrete de este modelo",
     "otherDevice": "Otro dispositivo",
     "deviceLimit": "Límite de tres dispositivos. Quite uno antes de aprobar."
-},
+  },
   "activityNotifications": {
     "title": "Notificaciones",
     "description": "Reciba avisos con la app abierta y vea las novedades al volver a abrir con internet.",

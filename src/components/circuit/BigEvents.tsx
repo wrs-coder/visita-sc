@@ -198,8 +198,12 @@ export function BigEvents({ elders, active = true }: { elders: Array<{ name: str
 
   const today = new Date().toISOString().slice(0, 10);
   useEffect(()=>{
-    const back=(e:KeyboardEvent)=>{if(e.key==="Escape"&&selected&&!dialog&&!editor&&!timerFor&&!exportFor){setSelected(null);}};
-    window.addEventListener("keydown",back);return()=>window.removeEventListener("keydown",back);
+    const back=(e:KeyboardEvent)=>{if(e.key==="Escape"&&selected&&!dialog&&!editor&&!timerFor&&!exportFor){
+      // Voltar/Escape fecha primeiro a janela aberta (inclusive as da Escola); só depois sai do evento.
+      if(document.querySelector('[role="dialog"],[role="alertdialog"],[role="menu"]'))return;
+      setSelected(null);}};
+    // Captura: roda antes de a janela se fechar, enquanto ela ainda está na tela.
+    window.addEventListener("keydown",back,true);return()=>window.removeEventListener("keydown",back,true);
   },[selected,dialog,editor,timerFor,exportFor]);
 
   const upcoming = events.filter((e) => !e.event_date || e.event_date >= today);
@@ -987,7 +991,7 @@ export function BigEvents({ elders, active = true }: { elders: Array<{ name: str
         <input ref={fileRef} type="file" accept="*/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
         <Button size="sm" variant="outline" className="gap-1" disabled={downloading} onClick={() => void downloadAll()}><CloudDownload className={`h-3.5 w-3.5 ${downloading ? "animate-pulse" : ""}`} />Baixar da nuvem</Button>
         <Button size="sm" variant="outline" className="gap-1" data-guide="big-import" onClick={() => fileRef.current?.click()}><Upload className="h-3.5 w-3.5" />Importar programa</Button>
-        <Button size="sm" className="gap-1" onClick={() => { attemptRef.current=null;partAttemptRef.current=[]; setForm({ name: "", event_type: "special", event_date: "", location: "", link_mode: "pin" }); setDialog({ parts: null }); }}><Plus className="h-3.5 w-3.5" />Novo</Button>
+        <Button size="sm" className="gap-1" data-guide="big-new" onClick={() => { attemptRef.current=null;partAttemptRef.current=[]; setForm({ name: "", event_type: "special", event_date: "", location: "", link_mode: "pin" }); setDialog({ parts: null }); }}><Plus className="h-3.5 w-3.5" />Novo</Button>
       </div>
       <PioneerSchools store={schoolStore} templates={templates} active={active && view === "events"} selected={selected} onSelect={setSelected} />
       {loading ? <p className="text-sm text-muted-foreground">Carregando…</p>

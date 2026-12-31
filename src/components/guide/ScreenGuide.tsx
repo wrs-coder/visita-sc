@@ -12,7 +12,7 @@ const all = (target: string) => Array.from(document.querySelectorAll<HTMLElement
 const visible = (target: string) => all(target).find((el) => el.offsetParent !== null) ?? null;
 /** Não abre por cima de uma janela, do guia do Perfil ou do guia da Pauta. */
 const busy = () => guideStep() !== null
-  || !!document.querySelector('[role="dialog"],[role="alertdialog"],[data-testid="guide-card"],[data-testid="agenda-guide"]');
+  || !!document.querySelector('[role="dialog"],[role="alertdialog"],[data-testid="guide-card"],[data-testid="agenda-guide"],[data-testid="screen-guide"]');
 
 export function ScreenGuide({ id }: { id: ScreenGuideId }) {
   const { t } = useTranslation();

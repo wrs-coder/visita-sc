@@ -18,6 +18,8 @@ import { useSchoolInvites } from "./invites";
 import { ClassDetails } from "./ClassDetails";
 import { StudentsTab } from "./StudentsTab";
 import { SessionsTab } from "./SessionsTab";
+import { ScreenGuide } from "@/components/guide/ScreenGuide";
+import { clearSchoolGuideRequest, schoolGuideRequested } from "@/lib/screen-guide";
 
 const UI_KEY = "pioneerSchool.ui";
 type UiState = Record<string, { open?: boolean; cls?: string; tab?: "students" | "sessions"; details?: boolean }>;
@@ -32,8 +34,19 @@ export function PioneerSchools({ store, templates, active, selected, onSelect }:
     try { localStorage.setItem(UI_KEY, JSON.stringify(n)); } catch (err) { console.error("[Escola] posição da tela:", err); }
     return n;
   });
+  // Guia pedido pela Ajuda: abre a primeira escola (o guia começa dentro dela) ou mostra como criar uma.
+  const [guideNew, setGuideNew] = useState(false);
+  const first = store.data.schools[0]?.id ?? null;
+  useEffect(() => {
+    if (!active || store.loading || !store.uid || store.error || !schoolGuideRequested()) return;
+    clearSchoolGuideRequest();
+    if (!first) { setGuideNew(true); return; }
+    onSelect(first);
+    set(first, { open: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só reage à chegada dos dados
+  }, [active, store.loading, store.uid, store.error, first]);
   if (store.error && !store.data.schools.length) return <Card className="p-4 text-sm text-muted-foreground">{t("pioneerSchool.loadError")}</Card>;
-  return <>{store.data.schools.map((s) => <div key={s.id} hidden={!!selected && selected!==s.id}><SchoolCard key={s.id} store={store} school={s} templates={templates} ui={{...ui[s.id], open:selected===s.id ? (ui[s.id]?.open ?? true) : false}} set={(p) => {if(p.open)onSelect(s.id);set(s.id,p);}} active={active} /></div>)}</>;
+  return <>{guideNew && active && !first && <ScreenGuide id="pioneerSchoolNew" />}{store.data.schools.map((s) => <div key={s.id} hidden={!!selected && selected!==s.id}><SchoolCard key={s.id} store={store} school={s} templates={templates} ui={{...ui[s.id], open:selected===s.id ? (ui[s.id]?.open ?? true) : false}} set={(p) => {if(p.open)onSelect(s.id);set(s.id,p);}} active={active} /></div>)}</>;
 }
 
 function SchoolCard({ store, school, templates, ui, set, active }: { store: SchoolStore; school: SchoolRow; templates: LetterTemplate[]; ui: UiState[string]; set: (p: UiState[string]) => void; active: boolean }) {
@@ -60,6 +73,7 @@ function SchoolCard({ store, school, templates, ui, set, active }: { store: Scho
 
   return (
     <Card className="shadow-card" data-testid={`pioneer-school-${school.id}`}>
+      {active && open && <ScreenGuide id="pioneerSchool" />}
       <div className="flex items-center gap-1 pr-2">
         <button type="button" onClick={() => set({ open: !open })} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 px-4 py-3 text-left">
           <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", !open && "-rotate-90")} />
@@ -75,7 +89,7 @@ function SchoolCard({ store, school, templates, ui, set, active }: { store: Scho
           </SchoolMenu>
       </div>
       <div hidden={!open} className="space-y-3 px-3 pb-4 sm:px-4">
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label={t("pioneerSchool.classes")}>
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" data-guide="school-classes" aria-label={t("pioneerSchool.classes")}>
           {classes.map((c) => (
             <button key={c.id} type="button" role="tab" aria-selected={cls?.id === c.id} onClick={() => set({ cls: c.id })}
               className={cn("min-h-11 shrink-0 rounded-2xl border px-4 py-1 text-left", cls?.id === c.id ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted")}>
@@ -90,8 +104,8 @@ function SchoolCard({ store, school, templates, ui, set, active }: { store: Scho
           <button type="button" onClick={() => void store.addClass(school).then((id) => { if (id) { set({ cls: id, details: true }); toast.success(t("pioneerSchool.classCreated")); } })}
             className="flex min-h-11 shrink-0 items-center gap-1 rounded-2xl border border-dashed px-4 text-sm font-medium text-primary hover:bg-muted"><Plus className="h-4 w-4" />{t("pioneerSchool.class")}</button>
         </div>
-        {cls && <ClassDetails key={cls.id} store={store} school={school} cls={cls} templates={templates} open={ui.details ?? !cls.start_date} onToggle={() => set({ details: !(ui.details ?? !cls.start_date) })} />}
-        <div className="flex gap-1 rounded-full bg-muted p-1" role="tablist">
+        {cls && <div data-guide="school-details"><ClassDetails key={cls.id} store={store} school={school} cls={cls} templates={templates} open={ui.details ?? !cls.start_date} onToggle={() => set({ details: !(ui.details ?? !cls.start_date) })} /></div>}
+        <div className="flex gap-1 rounded-full bg-muted p-1" role="tablist" data-guide="school-tabs">
           {(["students", "sessions"] as const).map((v) => (
             <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => set({ tab: v })}
               className={cn("min-h-10 min-w-0 flex-1 truncate rounded-full px-2 text-sm font-medium transition-colors", tab === v ? "bg-background shadow-sm" : "text-muted-foreground")}>{t(`pioneerSchool.tab.${v}`)}</button>

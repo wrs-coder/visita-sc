@@ -98,11 +98,13 @@ describe("ajuda do ancião", () => {
     expect(helpTopicsFor("elder")).toBe(ELDER_HELP_TOPICS);
     expect(helpTopicsFor("superintendent").some((t) => t.id === "big-events")).toBe(true);
   });
-  it("no Android a Ajuda não cita a instalação da extensão; no site cita", () => {
+  it("a Ajuda explica a extensão nos dois; no Android manda baixar pelo site", () => {
     const text = (native: boolean) => helpTopicsFor("superintendent", native).flatMap((tp) => tp.steps).map((st) => `${st.before} ${st.after ?? ""}`).join(" ");
     expect(text(false)).toContain("chrome://extensions");
     expect(text(true)).not.toContain("chrome://extensions");
-    expect(text(true)).not.toMatch(/a extensão Visita SC lê/);
+    expect(text(true)).toContain("O aplicativo não baixa esse arquivo");
+    expect(text(false)).not.toContain("O aplicativo não baixa esse arquivo");
+    for (const native of [true, false]) expect(text(native)).toMatch(/a extensão Visita SC lê[\s\S]*Escola de Pioneiros, informe a data/);
     expect(helpTopicsFor("superintendent", true).length).toBe(helpTopicsFor("superintendent", false).length);
   });
 });

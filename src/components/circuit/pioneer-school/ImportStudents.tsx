@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Upload } from "lucide-react";
+import { Puzzle, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -11,7 +11,9 @@ import { congKey, congLabel, type ClassRow, type SchoolRow, type StudentRow } fr
 import { matchStudents, readStudentFile, type StudentMatch } from "@/lib/pioneer-school/student-import";
 import { SchoolFileError } from "@/lib/pioneer-school/files";
 import type { SchoolStore } from "./use-pioneer-schools";
-import { Tag } from "./parts";
+import { JwHubExtensionGuideDialog } from "@/components/congregations/JwHubExtensionGuideDialog";
+import { isNativeApp } from "@/lib/whatsapp-open";
+import { Fold, Tag } from "./parts";
 
 export function useFileError() {
   const { t } = useTranslation();
@@ -26,6 +28,8 @@ export function ImportStudents({ store, school, classes, cls, all, colors, onClo
   const [off, setOff] = useState<Set<number>>(new Set());
   const [target, setTarget] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [howOpen, setHowOpen] = useState(true);
+  const [guideOpen, setGuideOpen] = useState(false);
   const fallback = cls?.id ?? classes[0]?.id ?? "none";
   const open = async (f: File | undefined) => {
     if (input.current) input.current.value = "";
@@ -51,7 +55,22 @@ export function ImportStudents({ store, school, classes, cls, all, colors, onClo
       <DialogContent className="flex max-h-[92dvh] max-w-lg flex-col overflow-hidden">
         <DialogHeader className="text-left"><DialogTitle>{t("pioneerSchool.importTitle")}</DialogTitle><DialogDescription className="break-words">{items ? t("pioneerSchool.importFound", { count: items.length, file }) : t("pioneerSchool.importHint")}</DialogDescription></DialogHeader>
         <input ref={input} type="file" className="hidden" data-testid="school-students-file" onChange={(e) => void open(e.target.files?.[0])} />
-        {!items ? <Button className="h-12 gap-2 rounded-2xl" disabled={busy} onClick={() => input.current?.click()}><Upload className="h-5 w-5" />{t(busy ? "pioneerSchool.reading" : "pioneerSchool.chooseFile")}</Button> : <>
+        {!items ? <>
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
+            <Fold open={howOpen} onToggle={() => setHowOpen((v) => !v)} title={t("pioneerSchool.jwhub.title")}>
+              <div className="space-y-3 border-t border-border/60 p-3">
+                <ol className="ml-4 list-decimal space-y-2 text-sm text-muted-foreground">
+                  {([1, 2, 3, 4, 5] as const).map((n) => <li key={n}>{t(`pioneerSchool.jwhub.step${n}`)}</li>)}
+                </ol>
+                {/* No celular (aplicativo ou site em tela pequena): o arquivo nasce no computador. */}
+                <p className={cn("rounded-xl bg-warning/15 p-2.5 text-xs", !isNativeApp() && "sm:hidden")}>{t("pioneerSchool.jwhub.phone")}</p>
+              </div>
+            </Fold>
+            <Button type="button" variant="outline" className="h-11 w-full gap-1 rounded-full text-xs sm:text-sm" onClick={() => setGuideOpen(true)}><Puzzle className="h-4 w-4" />{t(isNativeApp() ? "guestAccess.list.extensionGuide.buttonApp" : "guestAccess.list.extensionGuide.button")}</Button>
+          </div>
+          <Button className="h-12 shrink-0 gap-2 rounded-2xl" disabled={busy} onClick={() => input.current?.click()}><Upload className="h-5 w-5" />{t(busy ? "pioneerSchool.reading" : "pioneerSchool.chooseFile")}</Button>
+          {guideOpen && <JwHubExtensionGuideDialog purpose="school" onClose={() => setGuideOpen(false)} />}
+        </> : <>
           <p className="text-xs text-muted-foreground">{t("pioneerSchool.importReview")}</p>
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
             {list.map(([k, g], n) => {

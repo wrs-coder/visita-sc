@@ -78,6 +78,13 @@ describe("guia da extensão JW Hub", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("aberto pela Escola, o passo final fala dos alunos", async () => {
+    await act(async () => root.render(<JwHubExtensionGuideDialog purpose="school" onClose={vi.fn()} />));
+    await ready();
+    expect(document.body.textContent).toContain("Importar alunos");
+    expect(document.body.textContent).not.toContain("filtre a lista por “Ancião”");
+  });
+
   it("copia o endereço do Chrome e confirma na tela", async () => {
     await act(async () => root.render(<JwHubExtensionGuideDialog onClose={vi.fn()} />));
     await ready();
@@ -108,14 +115,19 @@ describe("guia da extensão JW Hub", () => {
     expect(document.body.textContent).not.toContain("Instalar a extensão no computador");
   });
 
-  it("no aplicativo Android o botão da extensão não aparece", async () => {
+  it("no aplicativo Android o guia mostra o link do site e nunca busca o ZIP", async () => {
     (window as unknown as { Capacitor?: unknown }).Capacitor = { isNativePlatform: () => true };
     try {
       await act(async () => root.render(
         <ElderAllowList allowed={[]} devices={[]} needsApproval={false} fromCopy busy={null} onToggle={vi.fn()} onImport={vi.fn()} onAdd={vi.fn(async () => true)} onRemove={vi.fn()} />,
       ));
       expect(button("Importar arquivo")).toBeTruthy();
-      expect(button("Extensão JW Hub")).toBeUndefined();
+      await act(async () => button("Extensão JW Hub")!.click());
+      expect(document.body.textContent).toContain("https://visitasc.com.br");
+      expect(button("Baixar VisitaSC_JwHub")).toBeUndefined();
+      expect(fetchMock).not.toHaveBeenCalled();
+      await act(async () => button("Copiar link")!.click());
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith("https://visitasc.com.br");
     } finally {
       delete (window as unknown as { Capacitor?: unknown }).Capacitor;
     }

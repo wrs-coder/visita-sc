@@ -73,7 +73,7 @@ export function StudentsTab({ store, school, cls, classes, students, all, colors
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t("pioneerSchool.replies")}>
+      <div className="grid grid-cols-4 gap-1.5" role="group" data-guide="school-replies" aria-label={t("pioneerSchool.replies")}>
         {([["confirmed", "bg-primary/10 text-primary"], ["pending", "bg-warning/15 text-foreground"], ["declined", "bg-destructive/10 text-destructive"], ["lodging", "bg-muted text-foreground"]] as const).map(([f, tone]) => (
           <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(filter === f ? "all" : f)} className={cn("flex min-w-0 flex-col items-center rounded-2xl px-1 py-1.5", tone, filter === f && "ring-2 ring-primary")}>
             <span className="text-base font-semibold leading-tight tabular-nums">{count(f)}</span><span className="w-full truncate text-center text-[10px] leading-tight">{t(`pioneerSchool.filter.${f}`)}</span>
@@ -86,7 +86,7 @@ export function StudentsTab({ store, school, cls, classes, students, all, colors
         <Button variant={picking ? "secondary" : "outline"} className="h-10 rounded-full" disabled={!students.length} onClick={() => (picking ? stopPicking() : setPicking(true))}>{t(picking ? "pioneerSchool.done" : "pioneerSchool.select")}</Button>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" className="h-9 gap-1 rounded-full" onClick={() => setImporting(true)}><Upload className="h-4 w-4" />{t("pioneerSchool.import")}</Button>
+        <Button size="sm" className="h-9 gap-1 rounded-full" data-guide="school-import" onClick={() => setImporting(true)}><Upload className="h-4 w-4" />{t("pioneerSchool.import")}</Button>
         <Button size="sm" variant="outline" className="h-9 gap-1 rounded-full" onClick={() => setSheet("new")}><Plus className="h-4 w-4" />{t("pioneerSchool.addStudent")}</Button>
         {cls && students.length > 0 && <>
           {cls && <ListExport full={studentList(school.name, cls, students, r => r ? t(`pioneerSchool.reasons.${r}`, {defaultValue:r}) : "")} filtered={studentList(school.name, cls, shown, r => r ? t(`pioneerSchool.reasons.${r}`, {defaultValue:r}) : "")} />}

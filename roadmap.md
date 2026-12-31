@@ -496,3 +496,11 @@
 - [ ] Conferir notificação na área do Android físico (depende do aparelho do Wanderson); nenhum APK/AAB gerado e site não publicado.
 
 Arquivos envolvidos: use-pioneer-schools.ts → novo school-sync.ts (reutiliza local-sync, sem alterar arquivos protegidos); nova migração de avisos privados → activity-notifications.ts e ActivityNotifications.tsx → _app.tsx (montagem global) e _app.perfil.tsx (escolhas); event-reminders.ts (aviso nativo imediato separado dos lembretes), locales pt/en/es, Ajuda, versão e testes. A nuvem guarda os avisos e o aparelho guarda apenas suas escolhas/posição de leitura e cópia; nenhuma confirmação nem regra de aprovação é alterada.
+
+## Versão 7.5.0 para a Play Store (31/12, aprovado)
+- [x] Versão 7.5.0 / código 67 no aplicativo e no servidor; novidades só para o superintendente; texto da Play Store.
+- [x] Acesso guiado e Ajuda da Escola; explicação do JW Hub em Importar alunos.
+- [x] Guia da extensão no Android sem o ZIP, com o link do site (escolha do Wanderson, por cautela).
+- [x] Conferir testes, computador/celular, sem internet, servidor indisponível e telas do pacote Android.
+- [x] Correção encontrada no teste: Voltar/Escape com uma janela aberta fecha só a janela e mantém a escola aberta.
+- [ ] Android físico (guia, Enviar link, avisos, WhatsApp), AAB assinado, envio à Play Store e publicação do site: dependem do Wanderson.
