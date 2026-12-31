@@ -3271,6 +3271,8 @@
     "schoolName": "Nome da escola",
     "howConfirm": "Como os alunos confirmam",
     "linkPin": "Link único + PIN",
+    "pinModeHint": "Um link para a turma; cada pessoa digita seu PIN.",
+    "personalModeHint": "Cada pessoa recebe o seu link, sem digitar PIN.",
     "linkPersonal": "Link pessoal",
     "linkModeAsk": "Os convites já enviados deixarão de funcionar e precisarão ser reenviados. Continuar?",
     "letterTemplate": "Modelo de carta",

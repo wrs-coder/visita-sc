@@ -104,7 +104,7 @@ const OLD_SECTIONS: ReleaseSection[] = [
   },
 ];
 
-export const RELEASE_NOTES_VERSION = "7.2.0";
+export const RELEASE_NOTES_VERSION = "7.3.0";
 
 /**
  * Aviso automático "O que há de novo", respeitando o público da versão atual.
@@ -114,6 +114,27 @@ export const RELEASE_NOTES_VERSION = "7.2.0";
 export const WHATS_NEW_AUTO_SHOW = true;
 
 export const RELEASE_HISTORY: ReleaseEntry[] = [
+  {
+    version: "7.3.0",
+    subtitle: "Escola do Serviço de Pioneiro: turmas, convites e sessões de treino.",
+    sections: [
+      { title: "Escola do Serviço de Pioneiro", audience: ["super"], items: [
+        "Em Circuito → Grandes Eventos → Novo evento, escolha Escola do Serviço de Pioneiro. Crie várias turmas; a próxima copia local, Instrutor 1 e horários da anterior.",
+        "Importe alunos pelo arquivo próprio da extensão do JW Hub, Excel ou Word. Confira antes de aplicar: a lista fica por congregação, com marcas de irmão, ancião, servo, idoso e família.",
+        "Selecione um ou vários alunos para mover entre turmas ou marcar como família. Quem já respondeu precisa confirmar de novo quando muda de turma.",
+        "No modelo de carta, ligue Convite para Escola de Pioneiro. Exporte os PDFs por congregação em ZIP, com o quadro de datas, instrutores, horários e entrega do livro.",
+        "Envie link único com PIN ou link pessoal. O aluno confirma com telefone (ou não tenho), formato do livro e, se desejar, hospedagem e como quer ser chamado; também pode recusar.",
+        "O bloqueio de PIN errado é por aparelho, durante 15 minutos. Os demais alunos continuam entrando; muitas tentativas em vários aparelhos ativam a proteção contra ataque.",
+        "As listas abrem sem internet depois de baixadas. Mudanças feitas sem conexão ficam no aparelho para enviar depois. A escola é apagada 30 dias após a última turma.",
+      ] },
+      { title: "Sessões de treino da escola", audience: ["super"], items: [
+        "Cada turma começa com as 18 designações do arquivo enviado: dia, unidade, tempo, cena e instruções. Edite o que precisar; a próxima turma aproveita suas edições.",
+        "Importe um ZIP ou arquivos DOCX para atualizar as designações, conferindo as diferenças antes de aplicar. Participantes e respostas são mantidos.",
+        "Adicione pioneiro, publicador, morador ou outro participante em cada designação. Cada pessoa recebe seu próprio convite para confirmar ou recusar.",
+        "Use Partes para conferir dia e papel de cada aluno, fixo ou numa janela flutuante. Quem recusou ou saiu da turma aparece como Precisa substituir.",
+      ] },
+    ],
+  },
   {
     version: "7.2.0",
     subtitle: "Pauta com relógio único, e-mail de recuperação, lembretes do casal e acessos guiados.",

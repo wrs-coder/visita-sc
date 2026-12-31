@@ -3304,6 +3304,8 @@
     "schoolName": "School name",
     "howConfirm": "How students confirm",
     "linkPin": "Single link + PIN",
+    "pinModeHint": "One link for the class; each person enters their PIN.",
+    "personalModeHint": "Each person receives their own link, without a PIN.",
     "linkPersonal": "Personal link",
     "linkModeAsk": "Invitations already sent will stop working and must be sent again. Continue?",
     "letterTemplate": "Letter template",

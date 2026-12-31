@@ -81,7 +81,6 @@ let wired = false;
 /** Liga a fila ao app real (modo offline, sondagem da nuvem, funções). */
 async function wire(): Promise<void> {
   if (wired || typeof window === "undefined") return;
-  wired = true;
   const [mode, cloud] = await Promise.all([import("@/lib/connection-mode"), import("@/lib/cloud-status")]);
   const base = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -93,8 +92,10 @@ async function wire(): Promise<void> {
       if (!base || !key) return cloud.isCloudDown();
       try { return await cloud.probeCloud((u, i) => mode.rawFetch(u, i), base, key); } catch { return true; }
     },
-    loadRunners: async () => { await import("@/lib/action-runners"); },
+    loadRunners: async () => { const module = await import("@/lib/action-runners"); module.registerSchoolActions(registerAction); },
   };
+  // Só marca pronta depois das importações: gravações paralelas não podem usar os runners vazios.
+  wired = true;
 }
 
 const runners = new Map<string, ActionRunner>();

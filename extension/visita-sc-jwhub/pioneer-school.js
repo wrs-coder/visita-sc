@@ -402,5 +402,5 @@
     return new Uint8Array(CFB.write(cfb, { type: "array", fileType: "zip", compression: true }));
   }
 
-  root.VisitaScPioneerSchool = { parseDate, formatDate, addYears, evaluate, buildSchoolData, buildWorkbook, writeXlsx };
+  root.VisitaScPioneerSchool = { parseDate, formatDate, addYears, evaluate, buildSchoolData, buildSchoolFile, buildWorkbook, writeXlsx };
 })(globalThis);

@@ -9,6 +9,7 @@ export type TaskRow = Tables["pioneer_school_tasks"]["Row"];
 export type ParticipantRow = Tables["pioneer_school_participants"]["Row"];
 export interface SchoolData { schools: SchoolRow[]; classes: ClassRow[]; students: StudentRow[]; tasks: TaskRow[]; participants: ParticipantRow[] }
 
+export const SCHOOL_CODE_RE = /^[a-hj-km-np-z2-9]{8}$/;
 export const SCHOOL_EVENT_TYPE = "pioneer_school";
 export const BOOK_FORMATS = ["print", "digital", "both"] as const;
 export type BookFormat = (typeof BOOK_FORMATS)[number];

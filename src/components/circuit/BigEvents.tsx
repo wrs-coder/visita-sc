@@ -1006,7 +1006,7 @@ export function BigEvents({ elders, active = true }: { elders: Array<{ name: str
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>{dialog?.parts ? `Importar programa (${dialog.parts.length} partes)` : "Novo evento"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div><Label>Nome</Label><Input className="mt-1" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+            <div><Label htmlFor="big-event-name">{form.event_type === SCHOOL_EVENT_TYPE ? t("pioneerSchool.schoolName") : "Nome"}</Label><Input id="big-event-name" className="mt-1" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
             <div><Label>Tipo</Label>
               {!dialog?.parts && (
                 <button type="button" aria-pressed={form.event_type === SCHOOL_EVENT_TYPE} onClick={() => setForm({ ...form, event_type: SCHOOL_EVENT_TYPE, name: form.name || t("pioneerSchool.type") })}
@@ -1021,15 +1021,15 @@ export function BigEvents({ elders, active = true }: { elders: Array<{ name: str
               {form.event_type === SCHOOL_EVENT_TYPE && <p className="mt-1 text-xs text-muted-foreground">{t("pioneerSchool.typeHint")}</p>}
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <div><Label>{form.event_type === SCHOOL_EVENT_TYPE ? t("pioneerSchool.startLabel") : "Data"}</Label><Input className="mt-1" type="date" value={form.event_date} onChange={(e) => setForm({ ...form, event_date: e.target.value })} /></div>
-              <div><Label>Local</Label><Input className="mt-1" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} /></div>
+              <div><Label htmlFor="big-event-date">{form.event_type === SCHOOL_EVENT_TYPE ? t("pioneerSchool.startLabel") : "Data"}</Label><Input id="big-event-date" className="mt-1" type="date" value={form.event_date} onChange={(e) => setForm({ ...form, event_date: e.target.value })} /></div>
+              <div><Label htmlFor="big-event-location">Local</Label><Input id="big-event-location" className="mt-1" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} /></div>
             </div>
             <div><Label>{form.event_type === SCHOOL_EVENT_TYPE ? t("pioneerSchool.howConfirm") : "Como os oradores vão confirmar?"}</Label>
               <div className="mt-1 space-y-1">
                 {([["pin", "Link único + PIN", "Um link para todos; cada orador digita seu PIN."], ["personal", "Link pessoal", "Cada orador recebe o seu link, sem digitar PIN."]] as const).map(([v, l, d]) => (
                   <button key={v} type="button" onClick={() => setForm({ ...form, link_mode: v })}
                     className={`w-full rounded-lg border px-3 py-2 text-left text-sm ${form.link_mode === v ? "border-primary bg-primary/10" : "hover:bg-muted"}`}>
-                    <span className="block font-medium">{l}</span><span className="block text-xs text-muted-foreground">{d}</span>
+                    <span className="block font-medium">{l}</span><span className="block text-xs text-muted-foreground">{form.event_type === SCHOOL_EVENT_TYPE ? t(v === "pin" ? "pioneerSchool.pinModeHint" : "pioneerSchool.personalModeHint") : d}</span>
                   </button>
                 ))}
               </div>

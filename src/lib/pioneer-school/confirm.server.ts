@@ -2,8 +2,8 @@
 import { getCookie, setCookie } from "@tanstack/react-start/server";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { hashPin } from "@/lib/big-events/invite";
-import { SCHOOL_CODE_RE, type ParsedAnswer, type PublicClass, type PublicInvite, type SchoolReply } from "./confirm.functions";
-import { replyProblem, type ClassRow, type ParticipantRow, type SchoolRow, type StudentRow } from "./model";
+import type { ParsedAnswer, PublicClass, PublicInvite, SchoolReply } from "./confirm.functions";
+import { SCHOOL_CODE_RE, replyProblem, type ClassRow, type ParticipantRow, type SchoolRow, type StudentRow } from "./model";
 
 type Found = { table: "pioneer_school_students" | "pioneer_school_participants"; id: string; invite: PublicInvite };
 type Fail = { error: Extract<SchoolReply, { ok: false }>["error"] };
@@ -55,7 +55,7 @@ export async function resolveInvite(code: string, pin: string | undefined): Prom
   const classId = student?.class_id ?? participant?.class_id;
   if (!classId) return { error: "noclass" };
   const own = check(await db.from("pioneer_school_classes").select("*").eq("id", classId).maybeSingle());
-  if (!own) return { error: "noclass" };
+  if (!own || own.school_id !== school.id || own.superintendent_id !== school.superintendent_id) return { error: "noclass" };
   if (student) {
     return { table: "pioneer_school_students", id: student.id, invite: {
       kind: "student", school: school.name, cls: publicClass(own), name: student.full_name, congregation: student.congregation, phone: student.phone, no_phone: student.no_phone,
@@ -65,7 +65,7 @@ export async function resolveInvite(code: string, pin: string | undefined): Prom
   if (!participant) return { error: "notfound" };
   const p = participant;
   const task = check(await db.from("pioneer_school_tasks").select("*").eq("id", p.task_id).maybeSingle());
-  if (!task) return { error: "notfound" };
+  if (!task || task.class_id !== own.id || task.school_id !== school.id) return { error: "notfound" };
   // Telefones dos colegas ficam só na carta; aqui vão nome, congregação e papel.
   const partners = check(await db.from("pioneer_school_participants").select("id,name,congregation,role,role_other").eq("task_id", task.id).neq("status", "declined").order("sort_order")) ?? [];
   return { table: "pioneer_school_participants", id: p.id, invite: {
@@ -84,16 +84,18 @@ export async function saveAnswer(found: Found, a: ParsedAnswer): Promise<SchoolR
   const common = { status, responded_at: now, decline_reason: a.action === "decline" ? a.reason : null };
   if (found.table === "pioneer_school_participants") {
     check(await db.from("pioneer_school_participants").update(common).eq("id", found.id).eq("status", "pending"));
-    return { ok: true, invite: { ...invite, status } };
+    const saved = check(await db.from("pioneer_school_participants").select("status").eq("id", found.id).maybeSingle());
+    return saved ? { ok: true, invite: { ...invite, status: saved.status } } : { ok: false, error: "notfound" };
   }
   if (invite.kind !== "student") return { ok: false, error: "notfound" };
-  if (a.action === "decline") {
-    check(await db.from("pioneer_school_students").update(common).eq("id", found.id).eq("status", "pending"));
-    return { ok: true, invite: { ...invite, status } };
+  const patch: Partial<StudentRow> = { ...common };
+  if (a.action === "confirm") {
+    const problem = replyProblem(a);
+    if (problem) return { ok: false, error: problem };
+    Object.assign(patch, { phone: a.no_phone ? null : a.phone, no_phone: a.no_phone, book_format: a.book_format, lodging: a.lodging, nickname: a.nickname || null, invite_stale: false });
   }
-  const problem = replyProblem(a);
-  if (problem) return { ok: false, error: problem };
-  const fields = { phone: a.no_phone ? null : a.phone, no_phone: a.no_phone, book_format: a.book_format, lodging: a.lodging, nickname: a.nickname || null };
-  check(await db.from("pioneer_school_students").update({ ...common, ...fields, invite_stale: false }).eq("id", found.id).eq("status", "pending"));
-  return { ok: true, invite: { ...invite, ...fields, status } };
+  check(await db.from("pioneer_school_students").update(patch).eq("id", found.id).eq("status", "pending"));
+  // Dois aparelhos respondendo juntos: mostra a resposta que realmente ficou salva, nunca a tentativa que perdeu.
+  const saved = check(await db.from("pioneer_school_students").select("status,phone,no_phone,book_format,lodging,nickname").eq("id", found.id).maybeSingle());
+  return saved ? { ok: true, invite: { ...invite, ...saved } } : { ok: false, error: "notfound" };
 }

@@ -92,7 +92,7 @@ function StudentForm({ store, school, cls, student: s, all, onDone, onCancel }: 
     };
     setBusy(true);
     const notes = f.notes.trim() || null;
-    const ok = s ? await store.patch("students", s.id, { ...row, notes, ...(row.phone ? { no_phone: false } : {}) }) : await store.addStudents(school.id, [{ draft: { ...row, check_reason: null }, classId: cls?.id ?? null }]);
+    const ok = s ? await store.patch("students", s.id, { ...row, notes, ...(row.phone ? { no_phone: false } : {}) }) : await store.addStudents(school.id, [{ draft: { ...row, check_reason: null }, classId: cls?.id ?? null, notes }]);
     setBusy(false);
     if (ok) { toast.success(t("pioneerSchool.saved")); onDone(); }
   };

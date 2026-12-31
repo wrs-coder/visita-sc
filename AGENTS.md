@@ -45,3 +45,5 @@
 - Outline edit mode hides chrome; details in a dialog.
 - Site tools: public/ferramentas + ferramentas-testes (guarded); never edit src/ or version with them.
 - Ponte Rápida: Analisador payloads are encrypted on-device (6-digit code) and pass through /api/public/drop once, ≤10 min, because the server must never read them.
+
+- Pioneer schools use dedicated owner-only pioneer_school tables and validated write.functions.ts actions through action-queue; public /e/$code resolves only one student or task invite server-side with atomic device PIN limits. Classes copy the preceding class and ZIP/DOCX imports match tasks by number, because regular big events, existing assignments and offline copies must remain unchanged.

@@ -1,4 +1,10 @@
 # Roadmap
+## Escola do Serviço de Pioneiro (31/12)
+- [x] Turmas, importação de alunos, cartas e confirmação; 18 sessões editáveis, atualização ZIP/DOCX e controle de partes.
+- [x] Extensão 1.6.0 com arquivo próprio, listas offline autorizadas e gravações protegidas no servidor.
+- [x] Ajuda, versão 7.3.0 / Android 63 e novidades exclusivas do SC; suíte e tipos sem erros.
+- [x] Navegador: cópia de turma/edições, importação do ZIP original, alunos, cartas ZIP, PIN bloqueado só por aparelho, confirmação única e ao vivo, reabertura sem internet e envio da fila. Dados fictícios removidos.
+- [ ] Página real do JW Hub e aparelho Android físico: dependem da conferência pelo Wanderson.
 ## Conversor S-21 — Excel compacto (31/12)
 - [x] Leitor isolado dos cartões individuais, conferência e inventário offline v9; Analisador e exportadores intactos.
 - [x] Importação de dois anos, cancelamento, recusa de totais e download Hourglass no computador (1280×1800) e celular (393×687), também sem internet; 386 testes das ferramentas aprovados.
@@ -9,7 +15,7 @@
 - [x] Extensão 1.3.0: leitura exclusiva dos campos da escola, janela com data e Excel local; formatos atuais preservados.
 - [x] Regras e Excel real testados, download no navegador a 1280×1800 e 393×687, também sem rede após leitura; ZIP 1.3.0 conferido e isolamento Android preservado.
 - [ ] Página real do JW Hub: conferência pelo Wanderson após atualizar a extensão.
-- [ ] Grandes Eventos, convite/aceite e CSV: aguardam o próximo pedido do pacote Visita SC.
+- [x] Grandes Eventos e convite/aceite: incluídos no módulo Escola de Pioneiros; o arquivo específico é JSON (CSV não solicitado).
 ## JW Hub — extensão exclusiva e importação (29/12)
 - [x] Plano aprovado com leitura multilíngue, primeiro nome na frente, lista para acesso por código e criação de congregações após conferência.
 - [x] Amostra sanitizada do registro e do contador recebida; leitor testado com cópia fictícia da estrutura, sem dados pessoais.

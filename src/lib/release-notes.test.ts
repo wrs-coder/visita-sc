@@ -11,26 +11,27 @@ import { APP_VERSION_CODE, APP_VERSION } from "./app-update-check";
 import { shouldAutoOpenWhatsNew } from "./whats-new";
 import pkg from "../../package.json";
 
+const NOTES_720 = RELEASE_HISTORY.find((r) => r.version === "7.2.0")!.sections;
 const NOTES_615 = RELEASE_HISTORY.find((r) => r.version === "6.1.5")!.sections;
 const NOTES_700 = RELEASE_HISTORY.find((r) => r.version === "7.0.0")!.sections;
 const NOTES_620 = RELEASE_HISTORY.find((r) => r.version === "6.2.0")!.sections;
 const NOTES_616 = RELEASE_HISTORY.find((r) => r.version === "6.1.6")!.sections;
 
 describe("release notes por versão", () => {
-  it("app, notas, endpoint e Android na 7.2.0, código 62", () => {
-    expect(RELEASE_NOTES_VERSION).toBe("7.2.0");
-    expect(APP_VERSION).toBe("7.2.0");
-    expect(pkg.version).toBe("7.2.0");
+  it("app, notas, endpoint e Android na 7.3.0, código 63", () => {
+    expect(RELEASE_NOTES_VERSION).toBe("7.3.0");
+    expect(APP_VERSION).toBe("7.3.0");
+    expect(pkg.version).toBe("7.3.0");
     const gradle = readFileSync("android/app/build.gradle", "utf8");
-    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("62");
-    expect(APP_VERSION_CODE).toBe("62");
-    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("7.2.0");
+    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("63");
+    expect(APP_VERSION_CODE).toBe("63");
+    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("7.3.0");
     const login = readFileSync("src/components/auth/LoginForm.tsx", "utf8");
-    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("7.2.0");
+    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("7.3.0");
     const endpoint = readFileSync("src/routes/api/public/version.ts", "utf8");
-    expect(endpoint).toContain('LATEST_APP_VERSION = "7.2.0"');
+    expect(endpoint).toContain('LATEST_APP_VERSION = "7.3.0"');
   });
-  it("7.2.0 abre novidades uma vez após atualizar", () => {
+  it("7.3.0 abre novidades uma vez após atualizar", () => {
     expect(shouldAutoOpenWhatsNew(
       { installed: APP_VERSION, notesVersion: RELEASE_NOTES_VERSION, seen: "7.1.0", hadPreviousUse: true },
       WHATS_NEW_AUTO_SHOW,
@@ -51,16 +52,21 @@ describe("release notes por versão", () => {
     expect(shouldAutoOpenWhatsNew({ installed: "7.1.0", notesVersion: RELEASE_NOTES_VERSION, seen: null, hadPreviousUse: true }, true)).toBe(false);
   });
   it("a 7.2.0 mostra a cada público só o que o afeta", () => {
-    expect(releaseSectionsFor(RELEASE_NOTES, "wife").map((s) => s.title)).toEqual([
+    expect(releaseSectionsFor(NOTES_720, "wife").map((s) => s.title)).toEqual([
       "Lembretes de companhia do casal", "Avisos no seu idioma", "Acessos guiados nas telas",
     ]);
-    expect(releaseSectionsFor(RELEASE_NOTES, "elder").map((s) => s.title)).toEqual([
+    expect(releaseSectionsFor(NOTES_720, "elder").map((s) => s.title)).toEqual([
       "E-mail para recuperar a senha", "Guia inteligente em Meu Perfil", "Relógio único na Pauta", "Acesso guiado da Pauta", "Convite para importar a Bíblia", "Anotações mais limpas", "Avisos no seu idioma", "Resumo do Analisador na Pauta", "Acessos guiados nas telas",
     ]);
-    expect(releaseSectionsFor(RELEASE_NOTES, "super").map((s) => s.title)).toEqual([
+    expect(releaseSectionsFor(NOTES_720, "super").map((s) => s.title)).toEqual([
       "E-mail para recuperar a senha", "Tela cheia e modelo de Reuniões", "Relógio único na Pauta", "Pausar ou encerrar a reunião", "Tópico “Esboço da reunião”", "Lembretes de companhia do casal", "Relógio da reunião para todos", "Acesso guiado da Pauta", "Convite para importar a Bíblia", "Avisos no seu idioma", "Títulos dos cartões importados", "Resumo do Analisador na Pauta", "Acessos guiados nas telas",
     ]);
-    expect(hasReleaseForAudience(RELEASE_NOTES, null)).toBe(false);
+    expect(hasReleaseForAudience(NOTES_720, null)).toBe(false);
+  });
+  it("7.3.0 é exclusiva do superintendente", () => {
+    expect(releaseSectionsFor(RELEASE_NOTES, "super").map((s) => s.title)).toEqual(["Escola do Serviço de Pioneiro", "Sessões de treino da escola"]);
+    expect(releaseSectionsFor(RELEASE_NOTES, "wife")).toEqual([]);
+    expect(releaseSectionsFor(RELEASE_NOTES, "elder")).toEqual([]);
   });
   it("preserva a 7.1.0 sem repetir as novidades movidas para 7.2.0", () => {
     const previous = RELEASE_HISTORY.find((r) => r.version === "7.1.0")!;

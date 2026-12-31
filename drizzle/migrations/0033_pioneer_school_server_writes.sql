@@ -1,0 +1,1 @@
+REVOKE INSERT, UPDATE, DELETE ON public.pioneer_schools, public.pioneer_school_classes, public.pioneer_school_students, public.pioneer_school_tasks, public.pioneer_school_participants FROM authenticated;

@@ -8,8 +8,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { circuitForInsert, keepActiveRows } from "@/lib/circuits";
 import { describeError } from "@/lib/error-messages";
 import { appConfirm } from "@/components/ui/app-dialogs";
-import { offlineInsert, offlineUpdate } from "@/lib/offline-supabase";
-import { localDelete } from "@/lib/local-write";
+import { ACTION_QUEUE_EVENT, runOrQueue } from "@/lib/action-queue";
 import { generatePin, hashPin } from "@/lib/big-events/invite";
 import {
   bookDate, classFromPrevious, movePatch, newCode, schoolEnd,
@@ -27,17 +26,30 @@ const pinKey = (id: string) => `pioneerSchool.pin.${id}`;
 export const readSchoolPin = (id: string) => { try { return localStorage.getItem(pinKey(id)); } catch (err) { console.error("[Escola] PIN guardado:", err); return null; } };
 const writePin = (id: string, pin: string) => { try { localStorage.setItem(pinKey(id), pin); } catch (err) { console.error("[Escola] gravação do PIN:", err); } };
 
-async function loadAll(): Promise<SchoolData> {
-  const [s, c, st, t, p] = await Promise.all([
-    supabase.from("pioneer_schools").select("*").order("created_at"),
-    supabase.from("pioneer_school_classes").select("*").order("sort_order"),
-    supabase.from("pioneer_school_students").select("*").order("full_name").limit(1000),
-    supabase.from("pioneer_school_tasks").select("*").order("number").limit(1000),
-    supabase.from("pioneer_school_participants").select("*").order("sort_order").limit(1000),
-  ]);
-  const err = s.error ?? c.error ?? st.error ?? t.error ?? p.error;
-  if (err) throw err;
-  return { schools: s.data ?? [], classes: c.data ?? [], students: st.data ?? [], tasks: t.data ?? [], participants: p.data ?? [] };
+async function loadAll(uid: string): Promise<SchoolData> {
+  const { getRows, isTableComplete, markTableComplete, upsertRows } = await import("@/lib/local-db");
+  const { withNetworkWindow } = await import("@/lib/net-policy");
+  const read = async (kind: Kind) => {
+    const table = TABLES[kind];
+    const copy = await getRows<Record<string, unknown>>(table, (r) => r["superintendent_id"] === uid);
+    if (copy.length || await isTableComplete(table)) return copy;
+    // Sem cópia: baixa páginas pelo id; respostas curtas não encerram a leitura.
+    return withNetworkWindow(async () => {
+      const rows: Record<string, unknown>[] = [];
+      let offset = 0;
+      for (;;) {
+        const r = await supabase.from(table).select("*").eq("superintendent_id", uid).order("id").range(offset, offset + 249);
+        if (r.error) throw r.error;
+        if (!r.data?.length) break;
+        rows.push(...r.data); offset += r.data.length;
+      }
+      await upsertRows(table, rows, { advanceCursor: false });
+      await markTableComplete(table);
+      return rows;
+    });
+  };
+  const [schools, classes, students, tasks, participants] = await Promise.all((["schools", "classes", "students", "tasks", "participants"] as const).map(read));
+  return { schools: schools as SchoolRow[], classes: classes as ClassRow[], students: students as StudentRow[], tasks: tasks as TaskRow[], participants: participants as ParticipantRow[] };
 }
 
 export function usePioneerSchools() {
@@ -46,19 +58,7 @@ export function usePioneerSchools() {
   const qc = useQueryClient();
   const uid = user?.id ?? null;
   const key = useMemo(() => ["pioneer-schools", uid] as const, [uid]);
-  const q = useQuery({ queryKey: key, enabled: !!uid, queryFn: loadAll });
-  // As respostas chegam pelo link, fora deste aparelho: ao abrir, confere na nuvem com limite de tempo.
-  useQuery({
-    queryKey: ["pioneer-schools-sync", uid], enabled: !!uid, staleTime: 0, refetchOnMount: "always", retry: false,
-    queryFn: async () => {
-      if (typeof navigator !== "undefined" && !navigator.onLine) return 0;
-      const { syncTables, supabasePull, supabaseTombstones } = await import("@/lib/local-sync");
-      const r = await Promise.race([syncTables({ tables: Object.values(TABLES), pull: supabasePull, tombstones: supabaseTombstones }), new Promise<null>((res) => setTimeout(() => res(null), 8000))]);
-      if (r?.every((x) => x.ok)) await qc.invalidateQueries({ queryKey: key });
-      return Date.now();
-    },
-  });
-
+  const q = useQuery({ queryKey: key, enabled: !!uid, queryFn: () => loadAll(uid!) });
   const edit = useCallback((fn: (d: SchoolData) => SchoolData) => qc.setQueryData<SchoolData>(key, (d) => fn(d ?? EMPTY)), [qc, key]);
   const failed = useCallback((err: { message: string }) => {
     console.error("[Escola] gravação:", err);
@@ -81,18 +81,22 @@ export function usePioneerSchools() {
       .subscribe();
     const synced = () => void qc.invalidateQueries({ queryKey: key });
     window.addEventListener("visita-sc:screen-synced", synced);
-    return () => { void supabase.removeChannel(ch); window.removeEventListener("visita-sc:screen-synced", synced); };
+    window.addEventListener(ACTION_QUEUE_EVENT, synced);
+    return () => { void supabase.removeChannel(ch); window.removeEventListener("visita-sc:screen-synced", synced); window.removeEventListener(ACTION_QUEUE_EVENT, synced); };
   }, [uid, edit, qc, key]);
 
   const patch = useCallback(async <K extends Kind>(kind: K, id: string, p: Partial<RowOf[K]>): Promise<boolean> => {
     edit((d) => ({ ...d, [kind]: (d[kind] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...p } : x)) }));
-    const { error, queued } = await offlineUpdate(TABLES[kind], p as Record<string, unknown>, { id });
-    if (error) { failed(error); return false; }
-    // Com a nuvem, a cópia do aparelho já recebe a linha gravada; sem ela, a edição fica marcada como pendente.
-    if (queued) await import("@/lib/local-db").then(async (m) => {
-      const cur = (await m.getRow<Record<string, unknown>>(TABLES[kind], id)) ?? { id };
-      await m.upsertRows(TABLES[kind], [{ ...cur, ...p, id, updated_at: new Date().toISOString() }], { dirty: true });
-    }).catch((err) => console.error("[Escola] cópia local:", err));
+    const r = await runOrQueue("school.patch", { kind, id, patch: p }, { area: "schedule", queuedResult: { ok: true } as { ok: boolean; error?: string | null; rows?: Record<string, unknown>[] } });
+    if (!r.ok) { failed({ message: r.error ?? "Não foi possível salvar." }); return false; }
+    const db = await import("@/lib/local-db");
+    if (r.rows?.length) {
+      await db.upsertRows(TABLES[kind], r.rows, { advanceCursor: false });
+      edit((d) => ({ ...d, [kind]: (d[kind] as { id: string }[]).map((x) => r.rows?.find((v) => v["id"] === x.id) ?? x) }));
+    } else if (r.queued) {
+      const cur = (await db.getRow<Record<string, unknown>>(TABLES[kind], id)) ?? { id };
+      await db.upsertRows(TABLES[kind], [{ ...cur, ...p, id, updated_at: new Date().toISOString() }], { dirty: true });
+    }
     return true;
   }, [edit, failed]);
 
@@ -101,9 +105,9 @@ export function usePioneerSchools() {
     edit((d) => ({ ...d, [kind]: [...(d[kind] as unknown[]), ...rows] }));
     for (let i = 0; i < rows.length; i += 50) {
       const chunk = rows.slice(i, i + 50) as unknown as Record<string, unknown>[];
-      const { error, queued } = await offlineInsert(TABLES[kind], chunk);
-      if (error) { failed(error); return false; }
-      if (queued) await import("@/lib/local-db").then((m) => m.upsertRows(TABLES[kind], chunk as never, { dirty: true })).catch((err) => console.error("[Escola] cópia local:", err));
+      const r = await runOrQueue("school.insert", { kind, rows: chunk }, { area: "schedule", queuedResult: { ok: true } as { ok: boolean; error?: string | null; rows?: Record<string, unknown>[] } });
+      if (!r.ok) { failed({ message: r.error ?? "Não foi possível salvar." }); return false; }
+      await import("@/lib/local-db").then((m) => m.upsertRows(TABLES[kind], r.rows ?? chunk, { ...(r.queued ? { dirty: true } : {}), advanceCursor: false }));
     }
     return true;
   }, [edit, failed]);
@@ -122,8 +126,8 @@ export function usePioneerSchools() {
       students: cur.students.filter((x) => !drop.students.has(x.id)).map((x) => (x.class_id && drop.classes.has(x.class_id) ? { ...x, class_id: null } : x)),
       tasks: cur.tasks.filter((x) => !drop.tasks.has(x.id)), participants: cur.participants.filter((x) => !drop.participants.has(x.id)).map((x) => (x.student_id && drop.students.has(x.student_id) ? { ...x, student_id: null } : x)),
     }));
-    const { error } = await localDelete(TABLES[kind], { id });
-    if (error) { failed(error); return false; }
+    const r = await runOrQueue("school.delete", { kind, id }, { area: "schedule", queuedResult: { ok: true } as { ok: boolean; error?: string | null } });
+    if (!r.ok) { failed({ message: r.error ?? "Não foi possível apagar." }); return false; }
     try {
       const { markDeleted } = await import("@/lib/local-db");
       for (const k of Object.keys(TABLES) as Kind[]) if (drop[k].size) await markDeleted(TABLES[k], [...drop[k]]);
@@ -164,10 +168,10 @@ export function usePioneerSchools() {
     return school.id;
   }, [uid, insert, addClass]);
 
-  const addStudents = useCallback(async (schoolId: string, items: { draft: DraftStudent; classId: string | null }[]): Promise<boolean> => {
+  const addStudents = useCallback(async (schoolId: string, items: { draft: DraftStudent; classId: string | null; notes?: string | null }[]): Promise<boolean> => {
     if (!uid) return false;
-    return insert("students", items.map(({ draft, classId }) => ({
-      ...draft, id: crypto.randomUUID(), school_id: schoolId, class_id: classId, superintendent_id: uid, family_id: null, notes: null, code: newCode(), pin_hash: null,
+    return insert("students", items.map(({ draft, classId, notes }) => ({
+      ...draft, id: crypto.randomUUID(), school_id: schoolId, class_id: classId, superintendent_id: uid, family_id: null, notes: notes ?? null, code: newCode(), pin_hash: null,
       invite_sent: false, invite_stale: false, status: "pending", responded_at: null, decline_reason: null, no_phone: false, book_format: null, lodging: false, nickname: null, ...stamp(),
     })));
   }, [uid, insert]);

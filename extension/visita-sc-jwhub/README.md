@@ -41,7 +41,8 @@ No Visita SC, em **Congregações → Lista de anciãos**, toque em **Extensão 
 - Datas ausentes ou não reconhecidas vão para **Conferir**, com o motivo; data conhecida que não atende exclui a pessoa, mesmo que outro campo esteja ausente.
 - Quem não atende não entra no Excel: nem nome, congregação ou contatos. Só a quantidade aparece no Resumo.
 - O Excel da Escola inclui telefone e e-mail, como autorizado para comunicação. Nenhum contato é enviado para a nuvem nem guardado pela extensão ao fechá-la.
-- A importação em Grandes Eventos, os convites e o CSV ainda não fazem parte desta etapa.
+- **Arquivo para o Visita SC (.json)** gera a lista específica para importar em Grandes Eventos → Escola do Serviço de Pioneiro, com a prévia de conferência antes de salvar.
+- Sexo e designação da congregação acompanham a lista: ancião e servo são homens; o Visita SC sugere a marca pelo primeiro nome quando o JW Hub não a informa. Você pode corrigir a marca na ficha.
 
 ## Limites e privacidade
 

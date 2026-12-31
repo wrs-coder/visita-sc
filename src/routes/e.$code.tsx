@@ -104,7 +104,7 @@ function StudentCard({ invite: v, busy, error, setError, send }: CardProps<Publi
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState("");
   const c = v.cls;
-  const confirm = () => {
+  const confirmStudent = () => {
     const book_format: BookFormat | null = print && digital ? "both" : print ? "print" : digital ? "digital" : null;
     const problem = replyProblem({ phone, no_phone: noPhone, book_format });
     if (problem) { setError(p(problem === "phone" ? "errPhone" : "errBook")); return; }
@@ -128,7 +128,7 @@ function StudentCard({ invite: v, busy, error, setError, send }: CardProps<Publi
         <div className="grid grid-cols-2 gap-2"><Button type="button" variant="outline" className="h-11" onClick={() => { setDeclining(false); setError(null); }}>{p("back")}</Button><Button type="submit" className="h-11" disabled={busy}>{p("send")}</Button></div>
       </form>
     ) : (
-      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); confirm(); }}>
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); confirmStudent(); }}>
         <div className="space-y-2"><Label htmlFor="phone">{p("contact")} {req}</Label>
           <Input id="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={40} className="h-11" disabled={noPhone} value={noPhone ? "" : phone} onChange={(e) => setPhone(e.target.value.replace(/[^+\d\s().-]/g, ""))} />
           <label className="flex min-h-9 items-center gap-2 text-sm"><Checkbox className="h-5 w-5" checked={noPhone} onCheckedChange={(x) => setNoPhone(x === true)} />{p("noPhone")}</label></div>

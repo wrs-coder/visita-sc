@@ -322,6 +322,27 @@ const RAW_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "pioneer-school", title: "Escola do Serviço de Pioneiro", icon: "event", route: "/congregacoes", preview: "event-pills",
+    keywords: ["escola", "pioneiro", "turma", "aluno", "treino", "designacao", "zip", "docx", "xlsx", "jwhub", "familia", "livro", "hospedagem"],
+    steps: [
+      { before: "Em Circuito → Grandes Eventos → Novo evento, escolha ", labelKey: "pioneerSchool.type", after: ". A Turma 1 começa com 18 designações de treino." },
+      { before: "Toque em + ", labelKey: "pioneerSchool.class", after: " para criar outra turma. Ela copia o local, o Instrutor 1, os horários e as edições das sessões da anterior; preencha sua data e o Instrutor 2." },
+      { before: "Em ", labelKey: "pioneerSchool.details", after: ", ajuste datas, local, instrutores e horários. O fim acompanha o sábado e a entrega do livro fica 30 dias antes; você pode alterá-los. Se mudar os dados depois de enviar as cartas, os convites ficam marcados para reenviar." },
+      { before: "Em ", labelKey: "pioneerSchool.tab.students", after: ", use Importar alunos e escolha o arquivo próprio da extensão (.json), Excel (.xlsx) ou Word (.docx). A prévia deixa você conferir, corrigir e desmarcar antes de aplicar; quem já respondeu não é sobrescrito." },
+      { before: "Na extensão do JW Hub, com a lista completa carregada e o filtro Pioneiro regular, informe a data da escola e escolha Arquivo para o Visita SC (.json) ou Baixar Excel (.xlsx). Faça isso no computador.", webOnly: true },
+      { before: "A lista fica por congregação: nunca cursaram, já cursaram e a conferir. A marca de irmão vem do JW Hub ou do primeiro nome e pode ser removida na ficha; ancião e servo são sempre homens." },
+      { before: "Use ", labelKey: "pioneerSchool.select", after: " para mover vários alunos de turma ou marcar uma família. Ao mover quem já respondeu, o link e o PIN permanecem, mas a pessoa precisa confirmar de novo." },
+      { before: "Em Modelos de carta, ligue ", labelKey: "pioneerSchool.letterSwitch", after: ". Ajuste o texto e o timbre; a escola escolhe esse modelo em Detalhes da escola." },
+      { before: "Use ", labelKey: "pioneerSchool.exportLetters", after: " para baixar os PDFs em ZIP, organizados por congregação. Os nomes incluem primeiro e último nome, congregação e turma. Cada carta tem um quadro com datas, instrutores, local e horários." },
+      { before: "Escolha ", labelKey: "pioneerSchool.linkPin", after: " ou Link pessoal. Copie o convite ou envie por WhatsApp; PIN errado bloqueia só aquele aparelho por 15 minutos. Um número muito alto de tentativas em vários aparelhos ativa a proteção contra ataque." },
+      { before: "O aluno responde uma vez: telefone (ou não tenho) e formato do livro são obrigatórios; hospedagem e como quer ser chamado são opcionais. Pode confirmar ou recusar. Na ficha, Liberar nova resposta permite responder novamente." },
+      { before: "Em ", labelKey: "pioneerSchool.tab.sessions", after: ", abra cada designação e edite dia, unidade, tempo, cena e instruções. Importar designações aceita ZIP ou DOCX e mostra as diferenças antes de aplicar, sem apagar participantes e respostas." },
+      { before: "Adicione os participantes e escolha o papel de cada um: pioneiro, publicador, morador ou outro. O convite de cada designação permite confirmar ou recusar." },
+      { before: "Abra ", labelKey: "pioneerSchool.parts", after: " para conferir, por aluno, dia e papel nas sessões. Pode ficar fixo ou flutuante; recusas e alunos que saíram da turma ficam como Precisa substituir." },
+      { before: "Depois de baixadas, as listas abrem sem internet; as mudanças ficam guardadas no aparelho para envio. Links de confirmação precisam de internet. A escola e seus contatos são apagados 30 dias depois da última turma." },
+    ],
+  },
+  {
     id: "event-timer",
     title: "Controle de tempo do evento",
     icon: "event",
@@ -413,7 +434,7 @@ const RAW_TOPICS: HelpTopic[] = [
   },
 ];
 
-export const HELP_ORDER = ["profile", "visit-templates", "circuit", "dashboard", "outlines", "big-events", "bible", "private-notes", "visit-week", "meeting-timer", "board-program", "elder-agenda-sc", "reports-backup", "security", "faq"];
+export const HELP_ORDER = ["profile", "visit-templates", "circuit", "dashboard", "outlines", "big-events", "pioneer-school", "bible", "private-notes", "visit-week", "meeting-timer", "board-program", "elder-agenda-sc", "reports-backup", "security", "faq"];
 
 export const HELP_TOPICS: HelpTopic[] = HELP_ORDER.map((id) => RAW_TOPICS.find((t) => t.id === id)!).filter(Boolean);
 

@@ -57,7 +57,7 @@ function SchoolCard({ store, school, templates, ui, set, active }: { store: Scho
   };
 
   return (
-    <Card className="shadow-card">
+    <Card className="shadow-card" data-testid={`pioneer-school-${school.id}`}>
       <div className="flex items-center gap-1 pr-2">
         <button type="button" onClick={() => set({ open: !open })} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 px-4 py-3 text-left">
           <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", !open && "-rotate-90")} />

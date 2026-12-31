@@ -4,7 +4,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { BOOK_FORMATS, DECLINE_REASONS } from "./model";
 
-export const SCHOOL_CODE_RE = /^[a-hj-km-np-z2-9]{8}$/;
 const base = z.object({ code: z.string().max(40), pin: z.string().regex(/^\d{6}$/).optional() });
 
 export interface PublicClass {
