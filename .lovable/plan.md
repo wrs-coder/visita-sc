@@ -1,10 +1,10 @@
 # Ajustes da Escola de Pioneiros e do acesso dos anciãos
 
 ## Objetivo
-Atender aos sete pedidos em **duas etapas**, mantendo o visual iOS/One UI, as cores do aplicativo, as funções existentes e o uso sem internet. A execução começa somente após a aprovação deste plano e dos esboços. Nomes e datas nas prévias são fictícios.
+Atender aos sete pedidos em **duas etapas**, mantendo o visual iOS/One UI, as cores do aplicativo, as funções existentes e o uso sem internet. Aprovar o plano e esboços antes de executar. Exemplos fictícios.
 
 ## Proteção do modelo oficial
-Antes de alterar a exportação, comparar a designação atual com os DOCX oficiais enviados no ZIP. Não reescrever introdução, cena, instruções, duração ou estrutura oficial para acomodar o ensaio. Os dados do ensaio serão **informação complementar**, após a designação; se não couberem sem comprimir ou deslocar o modelo, usar página complementar identificada no mesmo PDF. Não substituir os arquivos oficiais importados. Diferenças preexistentes serão apresentadas ao Wanderson antes de mudanças no modelo.
+Antes de alterar a exportação, comparar a designação atual com os DOCX oficiais enviados no ZIP. Não reescrever introdução, cena, instruções, duração ou estrutura oficial para acomodar o ensaio. Os dados do ensaio serão **informação complementar**, após a designação; se não couberem sem comprimir ou deslocar o modelo, usar página complementar identificada no mesmo PDF. Preservar os arquivos oficiais; apresentar diferenças preexistentes antes de mudar o modelo.
 
 O anexo 01 orienta somente as informações da lista: não copiar seus nomes como alunos reais nem exigir diagramação idêntica.
 
@@ -20,25 +20,25 @@ Adicionar **Exportar lista** em Pioneiros Convidados e Sessões de treino, sem r
 
 **Prévia:** a tela mantém suas listas; uma janela reúne conteúdo e formato.
 ```text
-+----------------------------------+
++-------------------------------+
 | Escola de Pioneiros          ... |
-| (Turma 1) (Turma 2) (+ Turma)     |
-| (Convidados) (Sessoes de treino)  |
-| [Exportar lista] [Cartas PDF]     |
-| v Terca-feira                    |
-| 01 - Demonstracao - 4 min        |
-| Pioneiro: Carlos / Central       |
-| Morador: Paulo / Jardim          |
-+----------------------------------+
+| (Turma 1) (Turma 2) (+ Turma) |
+| (Convidados) (Sessoes de treino) |
+| [Exportar lista] [Cartas PDF] |
+| v Terca-feira |
+| 01 - Demonstracao - 4 min |
+| Pioneiro: Carlos / Central |
+| Morador: Paulo / Jardim |
++-------------------------------+
 
-+----------------------------------+
++-------------------------------+
 | Exportar lista                 X |
-| Turma 1 - Sessoes de treino       |
-| (*) Lista completa               |
-| ( ) Conforme os filtros          |
-| (PDF) (Word) (Excel)              |
-| [Cancelar]       [Gerar arquivo]  |
-+----------------------------------+
+| Turma 1 - Sessoes de treino |
+| (*) Lista completa |
+| ( ) Conforme os filtros |
+| (PDF) (Word) (Excel) |
+| [Cancelar]       [Gerar arquivo] |
++-------------------------------+
 ```
 
 ### 2. Timbre e entrega do livro
@@ -50,18 +50,18 @@ Dois modos para **Entrega do livro**:
 
 Não duplicar a entrega. Ocultar observações não apaga o texto salvo. Modelos antigos mantêm a apresentação anterior até salvar uma escolha.
 ```text
-+----------------------------------+
++-------------------------------+
 | Modelo de carta                X |
-| v Timbre                         |
-| Usar timbre de                   |
+| v Timbre |
+| Usar timbre de |
 | [Modelo de designacao         v] |
-| v Entrega do livro               |
-| (Na caixa) (Como topico)          |
-| Data e local: dados da turma      |
-| Observacoes [somente no topico]   |
-| [Texto das observacoes...]        |
+| v Entrega do livro |
+| (Na caixa) (Como topico) |
+| Data e local: dados da turma |
+| Observacoes [somente no topico] |
+| [Texto das observacoes...] |
 | [Previa]         [Salvar modelo] |
-+----------------------------------+
++-------------------------------+
 ```
 
 ### 3. Ensaio salvo por sessão
@@ -72,18 +72,18 @@ Adicionar seção recolhível **Ensaio**, com data, horário e local opcionais, 
 - Outra turma não herda datas antigas de ensaio.
 - Salvar no aparelho e enviar pela mesma fila da escola.
 ```text
-+----------------------------------+
++-------------------------------+
 | Editar sessao 01               X |
-| v Designacao oficial              |
-| Dia / Unidade / Tempo             |
-| Cena e instrucoes                 |
-| v Ensaio - informacao adicional   |
-| Data    [__/__/____]              |
-| Horario [__:__]                   |
-| Local   [____________________]    |
-| Nao modifica o modelo oficial.    |
+| v Designacao oficial |
+| Dia / Unidade / Tempo |
+| Cena e instrucoes |
+| v Ensaio - informacao adicional |
+| Data    [__/__/____] |
+| Horario [__:__] |
+| Local   [____________________] |
+| Nao modifica o modelo oficial. |
 | [Cancelar]              [Salvar] |
-+----------------------------------+
++-------------------------------+
 ```
 
 ### 4. PDF pelo WhatsApp
@@ -108,17 +108,17 @@ Saudação automática: bom dia 05:00–11:59; boa tarde 12:00–17:59; boa noit
 
 Compartilhamento manual, sem conta Business nem disparo automático. Preparar PDF e texto; o usuário escolhe WhatsApp e destinatário na tela de compartilhamento. Onde não for suportado, oferecer **Baixar PDF**, **Copiar mensagem** e **Abrir WhatsApp**, explicando como anexar. Não prometer escolha automática da conversa. Cancelar não conta como envio; abrir o WhatsApp não comprova entrega ou aceitação.
 ```text
-+----------------------------------+
++-------------------------------+
 | Enviar designacao              X |
-| Carlos Silva - Pioneiro           |
-| Pais [___] Telefone [_________]   |
-| Arquivo: 01 - Carlos Silva.pdf    |
-| [Bom dia! Espero que esteja...]   |
-| [Mensagem editavel            ]  |
-| [Copiar mensagem] [Baixar PDF]    |
-| [Compartilhar PDF e mensagem]    |
-| Escolha WhatsApp e destinatario.  |
-+----------------------------------+
+| Carlos Silva - Pioneiro |
+| Pais [___] Telefone [_________] |
+| Arquivo: 01 - Carlos Silva.pdf |
+| [Bom dia! Espero que esteja...] |
+| [Mensagem editavel            ] |
+| [Copiar mensagem] [Baixar PDF] |
+| [Compartilhar PDF e mensagem] |
+| Escolha WhatsApp e destinatario. |
++-------------------------------+
 ```
 
 ## Etapa 2 — Anciãos, nomes e títulos
@@ -134,21 +134,21 @@ Aplicar o plano guardado:
 - Bloqueados continuam barrados; recusar remove só o novo pedido. Não alterar acesso da esposa, login ou notas locais.
 - Espera consulta somente no toque em **Verificar agora**.
 ```text
-+----------------------------------+
-| Congregacoes                     |
-| v Aguardando aprovacao (1)        |
-| Carlos Silva - carlos.s           |
-| Outro aparelho: moto g84          |
-| Ja usa: Samsung A15               |
++-------------------------------+
+| Congregacoes |
+| v Aguardando aprovacao (1) |
+| Carlos Silva - carlos.s |
+| Outro aparelho: moto g84 |
+| Ja usa: Samsung A15 |
 | [Recusar]              [Aprovar] |
-+----------------------------------+
++-------------------------------+
 
-+----------------------------------+
-|      Aguardando aprovacao         |
-| Seu pedido foi enviado ao         |
-| superintendente de circuito.      |
-| [Verificar agora]                 |
-+----------------------------------+
++-------------------------------+
+|      Aguardando aprovacao |
+| Seu pedido foi enviado ao |
+| superintendente de circuito. |
+| [Verificar agora] |
++-------------------------------+
 ```
 
 ### 6. Nomes cadastrados e da Lista de anciãos
@@ -158,13 +158,13 @@ Aplicar o plano guardado:
 - Não mostrar usuários JW Hub, aparelhos ou pedidos pendentes. Anciãos só recebem nomes autorizados da própria congregação, nunca a lista privada de acessos do SC.
 - Cópia local para sugestões; sem cópia, digitação continua disponível.
 ```text
-+----------------------------------+
-| Quem faz                         |
-| [Carlos______________________]   |
-| Carlos Silva - Central           |
-| Carlos Souza - Jardim            |
-| Pode escrever outro nome.        |
-+----------------------------------+
++-------------------------------+
+| Quem faz |
+| [Carlos______________________] |
+| Carlos Silva - Central |
+| Carlos Souza - Jardim |
+| Pode escrever outro nome. |
++-------------------------------+
 ```
 
 ### 7. Rótulo e Enter nos títulos
@@ -172,32 +172,23 @@ Trocar **Acompanhante para estudos** por **Nome do(a) acompanhante** no mesmo ca
 
 Enter no título das anotações da esposa e do corpo de anciãos cria quebra, sem sair do título ou salvar prematuramente. Preservar quebras ao colar/reabrir, formatação, recolher/expandir, busca e backups antigos. Pesquisa pode usar texto normalizado; quebras visuais ficam na aparência salva. Nomes de arquivos continuam seguros. Conferir também os consumidores compartilhados do SC, sem modificar seu conteúdo.
 ```text
-+----------------------------------+
++-------------------------------+
 | <                         Salvar |
-| Minha anotacao                ^  |
-| Segunda linha do titulo          |
+| Minha anotacao                ^ |
+| Segunda linha do titulo |
 | -------------------------------- |
-| Texto da anotacao...              |
-| [B] [I] [U] [Tamanho] [...]       |
-+----------------------------------+
+| Texto da anotacao... |
+| [B] [I] [U] [Tamanho] [...] |
++-------------------------------+
 ```
 
-## Detalhes técnicos
-- Escola: `StudentsTab.tsx`, `SessionsTab.tsx`, `invites.ts`, gerador de listas; `letters.ts`, `task-letter.ts`, `model.ts`, `write-schema.ts`, `write.server.ts` e `use-pioneer-schools.ts`. Dados → lista/ensaio → PDF/mensagem → compartilhamento.
-- Cartas: `letter-template.ts`, normalizadores, `letter-render.ts`, `LetterTemplates.tsx` e prévias. Preferências opcionais no modelo, compatíveis com sincronização e arquivos antigos. Reutilizar pdf-lib, sem novo jspdf.
-- WhatsApp: módulo da escola reutiliza `share.ts`, `whatsapp-confirm.ts` e revisão; preservar mensagens da visita.
-- Aparelhos: `guest-access.functions.ts`, `guest-access.ts`, `visitante.identificar.tsx`, `CodeAccessList.tsx`; aprovação e pareamento no servidor.
-- Nomes: agregador e leitura autorizada; `congregations.functions.ts`, `_app.congregacoes.tsx`, `BigEvents.tsx`, `MeetingPanels.tsx`, `MeetingHub.tsx`.
-- Títulos/rótulo: `NoteTitleEditor.tsx`, `note-title.ts`, consumidores/exportadores e `visit-details.ts`.
-- Acrescentar somente data, horário e local do ensaio à tabela existente das sessões, como campos opcionais no Lovable Cloud. Verificar esquema/permissões antes e confirmar após aplicar; atualizar tipos, validação, criação/cópia/importação, fila e leitura local em conjunto. Manter dono exclusivo e ações validadas. Sem nova tabela para isso.
-- Não alterar arquivos protegidos da regra 29. Se necessário, explicar e pedir autorização antes.
-- PT/EN/ES, Ajuda com nomes reais, novidades por público e versão proposta 7.3.1; incrementar código Android após conferi-lo. Sem publicar nem gerar APK/AAB automaticamente.
-
-## Conferência antes de concluir
-Testes por regra: exportações completas e filtradas nos três formatos; recusas/pendências; participantes; timbre/modelos antigos; dois modos do livro; ensaio preservado ao reimportar e não herdado pela nova turma; saudação, papéis, assinatura e cancelamento.
-
-Aparelhos: primeiro/segundo/quarto, lista, bloqueio, QR/código, vinculação, Aprovar todos e concorrência. Nomes: duas fontes, homônimos, congregação/circuito, digitação e permissões. Títulos: Enter/colar, formatação, reabertura, recolher e exportação/backup sem perda.
-
-No navegador, computador e celular simulado: acionar downloads reais, inspecionar PDF/DOCX/XLSX e testar sem internet e servidor em erro. Comparar PDF oficial antes/depois; complemento não comprime o modelo. Rodar suíte completa com trabalhadores limitados e checagem de tipos; remover só dados fictícios de teste.
-
-WhatsApp real e Android físico precisam de conferência no aparelho; simulação não comprova envio.
+## Detalhes técnicos e conferência
+- Escola: `StudentsTab.tsx`, `SessionsTab.tsx`, `invites.ts`, gerador de listas, `letters.ts`, `task-letter.ts`, `model.ts`, `write-schema.ts`, `write.server.ts` e `use-pioneer-schools.ts`. Dados → listas/ensaio → PDF/mensagem → compartilhamento.
+- Cartas: `letter-template.ts`, normalizadores, `letter-render.ts` e `LetterTemplates.tsx`; preferências opcionais compatíveis com modelos antigos. Reutilizar pdf-lib e `share.ts`, sem novo jspdf.
+- Aparelhos: `guest-access.functions.ts`, `guest-access.ts`, `visitante.identificar.tsx`, `CodeAccessList.tsx`; todas as aprovações e pareamentos seguem a mesma regra no servidor.
+- Nomes: agregador e leitura autorizada, `congregations.functions.ts`, `_app.congregacoes.tsx`, `BigEvents.tsx`, `MeetingPanels.tsx`, `MeetingHub.tsx`. Títulos: `NoteTitleEditor.tsx`, `note-title.ts`, consumidores/exportadores; rótulo em `visit-details.ts` e traduções.
+- Somente data, horário e local do ensaio serão acrescentados como campos opcionais à tabela existente das sessões no Lovable Cloud. Conferir esquema/permissões antes e resultado depois; atualizar tipos, validação, cópia/importação, fila e leitura local em conjunto. Sem tabela nova. Manter dono exclusivo e ações validadas.
+- Não alterar arquivos protegidos da regra 29; se necessário, pedir autorização antes.
+- Atualizar PT/EN/ES, Ajuda e novidades por público. Versão proposta 7.3.1, código Android incrementado após conferência; sem publicar ou gerar APK/AAB automaticamente.
+- Testes por regra e navegador em computador/celular: downloads reais e inspeção PDF/DOCX/XLSX, modelo oficial, reimportação, ensaio, mensagens, aparelhos simultâneos/limites/QR, sugestões autorizadas e títulos com Enter/backup. Testar offline e servidor em erro; suíte completa com trabalhadores limitados e tipos sem erros; limpar somente dados fictícios.
+- Compartilhamento real com WhatsApp e Android físico depende de conferência no aparelho; simulação não comprova envio.
