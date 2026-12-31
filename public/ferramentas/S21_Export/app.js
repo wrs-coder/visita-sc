@@ -3,7 +3,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
 
-  async function readPdf(file) { return window.S21Review.read(file); }
+  async function readPdf(file) { return window.S21Review.read(file, /\.xlsx$/i.test(file.name) ? { excelSpecial: window.S21Excel.read } : undefined); }
 
   async function addFiles(files) {
     var incoming = [], bad = [];

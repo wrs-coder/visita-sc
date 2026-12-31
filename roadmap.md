@@ -1,4 +1,9 @@
 # Roadmap
+## Conversor S-21 — Excel compacto (31/12)
+- [x] Leitor isolado dos cartões individuais, conferência e inventário offline v9; Analisador e exportadores intactos.
+- [x] Importação de dois anos, cancelamento, recusa de totais e download Hourglass no computador (1280×1800) e celular (393×687), também sem internet; 386 testes das ferramentas aprovados.
+- [x] Tipos sem erros; 1.682 testes da suíte completa e 386 testes finais das ferramentas aprovados, incluindo Excel antigo e proteção dos PDFs.
+- [ ] Arquivo real da semana passada e aparelho físico: conferência pelo Wanderson após publicar; testes locais usaram planilhas fictícias do mesmo modelo.
 ## Escola de Pioneiros — extensão (30/12)
 - [x] Regras e três abas aprovadas; sem pessoas não elegíveis no arquivo.
 - [x] Extensão 1.3.0: leitura exclusiva dos campos da escola, janela com data e Excel local; formatos atuais preservados.
