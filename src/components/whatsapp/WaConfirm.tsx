@@ -390,3 +390,41 @@ function WaBatchSheet({ items, onClose }: { items: WaItem[]; onClose: () => void
     </Sheet>
   );
 }
+
+/* ---- Texto pronto (convites da Escola de Pioneiros): um ou vários, em fila ---- */
+export interface WaTextItem { id: string; name: string; phone: string; text: string }
+export function WaTextSheet({ items, onOpened, onClose }: { items: WaTextItem[]; onOpened: (id: string) => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  const [pos, setPos] = useState(0);
+  const [parts, setParts] = useState<Record<string, WaPhoneParts>>({});
+  const [edited, setEdited] = useState<Record<string, string>>({});
+  const cur = items[pos];
+  if (!cur) return null;
+  const phone = parts[cur.id] ?? initialParts(cur.phone), text = edited[cur.id] ?? cur.text;
+  const many = items.length > 1, last = pos + 1 >= items.length;
+  return (
+    <Sheet open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <SheetContent side="bottom" className="max-h-[90dvh] overflow-y-auto rounded-t-2xl">
+        <SheetHeader className="text-left">
+          <SheetTitle>{many ? t("waConfirm.ui.step", { n: String(pos + 1), total: String(items.length), name: cur.name }) : cur.name}</SheetTitle>
+          <SheetDescription>{t(many ? "waConfirm.ui.manyHint" : "waConfirm.ui.title")}</SheetDescription>
+        </SheetHeader>
+        <div className="mx-auto mt-3 flex w-full max-w-xl flex-col gap-3">
+          <WaPhoneField value={phone} onChange={(v) => setParts((m) => ({ ...m, [cur.id]: v }))} />
+          <Textarea aria-label={t("waConfirm.ui.message")} value={text} onChange={(e) => setEdited((m) => ({ ...m, [cur.id]: e.target.value }))} rows={10} className="text-sm leading-relaxed" />
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
+            <Button type="button" variant="outline" onClick={() => void copyText(text, t("waConfirm.ui.copied"), t("waConfirm.ui.copyFail")).then(() => onOpened(cur.id))}>
+              <Copy className="mr-1 h-4 w-4" />{t("waConfirm.ui.copy")}
+            </Button>
+            <OpenWhatsApp key={cur.id} phone={waDigits(phone)} text={text} onOpened={() => onOpened(cur.id)}>{t("waConfirm.ui.open")}</OpenWhatsApp>
+          </div>
+          {many && (
+            <Button type="button" variant="ghost" onClick={() => (last ? onClose() : setPos(pos + 1))}>
+              {last ? t("waConfirm.ui.finish") : t("waConfirm.ui.next")}{!last && <ChevronRight className="ml-1 h-4 w-4" />}
+            </Button>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

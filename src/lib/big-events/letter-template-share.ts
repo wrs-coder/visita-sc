@@ -38,6 +38,7 @@ export function parseLetterShareFile(raw: unknown, mine: LetterTemplate[], now =
     if (s.headerStyle === "classic" || s.headerStyle === "formal" || s.headerStyle === "institutional") t.headerStyle = s.headerStyle;
     if (s.colors && typeof s.colors === "object") t.colors = s.colors as LetterTemplate["colors"];
     const layout = sanitizeLayout(s.layout); if (layout) t.layout = layout;
+    if (s.kind === "pioneer_school") t.kind = "pioneer_school";
     if (s.boxes && typeof s.boxes === "object") t.boxes = s.boxes as LetterTemplate["boxes"];
     for (const k of PERSONAL) t[k] = own ? own[k] : "";
     if (names.has(t.name)) t.name = `${t.name} (importado)`.slice(0, 80);

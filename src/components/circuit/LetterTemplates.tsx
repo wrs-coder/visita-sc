@@ -1,6 +1,10 @@
 import { appConfirm } from "@/components/ui/app-dialogs";
 // Pílula "Modelos" de Grandes Eventos: modelos de carta convite (só no aparelho).
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Switch } from "@/components/ui/switch";
+import { asSchoolTemplate, SCHOOL_TEXTS } from "@/lib/pioneer-school/letters";
+import { eventTemplates } from "@/lib/big-events/letter-template";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, CloudDownload, CloudUpload, Copy, Download, Eye, MoreHorizontal, Plus, Share2, Star, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -167,6 +171,18 @@ export function LetterTemplates({ list, onChange, sync, cloud, onDownload, onUpl
   const run = async (k: "down" | "up", fn?: () => Promise<void>) => { if (!fn) return; setBusy(k); try { await fn(); } finally { setBusy(null); } };
   const fmt = (iso: string) => { const d = new Date(iso); return `${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`; };
   const [editing, setEditing] = useState<LetterTemplate | null>(null);
+  const { t: tr } = useTranslation();
+  /** Textos de antes da troca, para desligar a chave sem perder o que estava escrito. */
+  const before = useRef<LetterTemplate | null>(null);
+  const isSchool = editing?.kind === "pioneer_school";
+  const switchSchool = (on: boolean) => {
+    if (!editing) return;
+    if (on) { before.current = editing; setEditing(asSchoolTemplate(editing)); return; }
+    const prev = before.current, base = defaultTemplate();
+    const back: LetterTemplate = { ...editing };
+    for (const k of Object.keys(SCHOOL_TEXTS) as (keyof typeof SCHOOL_TEXTS)[]) back[k] = prev ? prev[k] : base[k];
+    delete back.kind; setEditing(back);
+  };
 
   const save = () => {
     if (!editing) return;
@@ -222,16 +238,20 @@ export function LetterTemplates({ list, onChange, sync, cloud, onDownload, onUpl
           <Label className="text-xs">Nome do modelo</Label>
           <Input value={editing.name} maxLength={80} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
         </Card>
-        <Card className="p-4 text-xs text-muted-foreground">
-          O quadro da designação (evento, data, local, orador, parte, horário, tema, próximo orador, link e PIN) é preenchido sozinho com os dados de cada evento. Nas caixas de texto use a barra para negrito, itálico, marcador, destaque, tamanho da letra e espaço.
+        <Card className="flex items-start gap-3 p-4">
+          <span className="min-w-0 flex-1"><Label htmlFor="letter-school" className="text-sm font-semibold">{tr("pioneerSchool.letterSwitch")}</Label><span className="mt-0.5 block text-xs text-muted-foreground">{tr("pioneerSchool.letterSwitchHint")}</span></span>
+          <Switch id="letter-school" checked={isSchool} onCheckedChange={switchSchool} />
         </Card>
+        {isSchool ? <Card className="p-4 text-xs text-muted-foreground">{tr("pioneerSchool.letterBox")}</Card> : <Card className="p-4 text-xs text-muted-foreground">
+          O quadro da designação (evento, data, local, orador, parte, horário, tema, próximo orador, link e PIN) é preenchido sozinho com os dados de cada evento. Nas caixas de texto use a barra para negrito, itálico, marcador, destaque, tamanho da letra e espaço.
+        </Card>}
         {GROUPS.map((g) => (
           <Card key={g.title} className="p-3">
           <CollapsibleSection id={`letter.${g.title}`} title={g.title} defaultOpen={false}>
           <div className="space-y-3 px-1 pt-1">
             {g.fields.map((f) => (
               LETTER_BOX_KEYS.includes(f.key as LetterBoxKey) ? (
-                <LetterBoxField key={f.key} tpl={editing} k={f.key as LetterBoxKey} label={f.label} rows={f.rows ?? 2} onChange={setEditing} />
+                <LetterBoxField key={f.key} tpl={editing} k={f.key as LetterBoxKey} label={isSchool && f.key === "rehearsal" ? tr("pioneerSchool.letterBook") : isSchool && f.key === "rehearsalNote" ? tr("pioneerSchool.letterBookNote") : f.label} rows={f.rows ?? 2} onChange={setEditing} />
               ) : (
               <div key={f.key} className="space-y-1">
                 <Label className="text-xs">{f.label}</Label>
@@ -281,7 +301,7 @@ export function LetterTemplates({ list, onChange, sync, cloud, onDownload, onUpl
             <DropdownMenuItem onClick={() => void importTemplates()}><Download className="mr-2 h-4 w-4" />Importar</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button size="sm" className="gap-1" onClick={() => setEditing({ ...(list[0] ?? defaultTemplate()), id: crypto.randomUUID(), name: "Novo modelo" })}><Plus className="h-3.5 w-3.5" />Novo</Button>
+        <Button size="sm" className="gap-1" onClick={() => setEditing({ ...(eventTemplates(list)[0] ?? defaultTemplate()), id: crypto.randomUUID(), name: "Novo modelo" })}><Plus className="h-3.5 w-3.5" />Novo</Button>
       </div>
       {onDownload && (
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -300,7 +320,7 @@ export function LetterTemplates({ list, onChange, sync, cloud, onDownload, onUpl
           <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setEditing({ ...t })}>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1 truncate font-semibold">{t.name}{i === 0 && <Star className="h-3.5 w-3.5 fill-current text-primary" aria-label="Padrão" />}</span>
-              <span className="block text-xs text-muted-foreground">{i === 0 ? "Padrão · " : ""}editado {new Date(t.updatedAt).toLocaleDateString("pt-BR")}</span>
+              <span className="block text-xs text-muted-foreground">{t.kind === "pioneer_school" ? `${tr("pioneerSchool.type")} · ` : i === 0 ? "Padrão · " : ""}editado {new Date(t.updatedAt).toLocaleDateString("pt-BR")}</span>
               {cloud && (cloud.localOnly.includes(t.id)
                 ? <span className="block text-[11px] font-medium text-warning">📱 Só neste aparelho</span>
                 : cloud.stamps[t.id] && <span className="block text-[11px] text-muted-foreground">☁ Atualizado: {fmt(cloud.stamps[t.id])}</span>)}

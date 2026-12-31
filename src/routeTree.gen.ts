@@ -50,6 +50,7 @@ import { Route as CadastroIndexRouteImport } from './routes/cadastro.index'
 import { Route as CadastroAnciaoRouteImport } from './routes/cadastro.anciao'
 import { Route as CadastroSuperintendenteRouteImport } from './routes/cadastro.superintendente'
 import { Route as ConfirmarTokenRouteImport } from './routes/confirmar.$token'
+import { Route as ECodeRouteImport } from './routes/e.$code'
 import { Route as FerramentasFerramentaRouteImport } from './routes/ferramentas.$ferramenta'
 import { Route as RelogioCodeRouteImport } from './routes/relogio.$code'
 import { Route as VisitanteIndexRouteImport } from './routes/visitante.index'
@@ -269,6 +270,11 @@ const ConfirmarTokenRoute = ConfirmarTokenRouteImport.update({
   path: '/confirmar/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ECodeRoute = ECodeRouteImport.update({
+  id: '/e/$code',
+  path: '/e/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FerramentasFerramentaRoute = FerramentasFerramentaRouteImport.update({
   id: '/ferramentas/$ferramenta',
   path: '/ferramentas/$ferramenta',
@@ -365,6 +371,7 @@ export interface FileRoutesByFullPath {
   '/cadastro/anciao': typeof CadastroAnciaoRoute
   '/cadastro/superintendente': typeof CadastroSuperintendenteRoute
   '/confirmar/$token': typeof ConfirmarTokenRoute
+  '/e/$code': typeof ECodeRoute
   '/ferramentas/$ferramenta': typeof FerramentasFerramentaRoute
   '/relogio/$code': typeof RelogioCodeRoute
   '/visitante/aguardando': typeof VisitanteAguardandoRoute
@@ -417,6 +424,7 @@ export interface FileRoutesByTo {
   '/cadastro/anciao': typeof CadastroAnciaoRoute
   '/cadastro/superintendente': typeof CadastroSuperintendenteRoute
   '/confirmar/$token': typeof ConfirmarTokenRoute
+  '/e/$code': typeof ECodeRoute
   '/ferramentas/$ferramenta': typeof FerramentasFerramentaRoute
   '/relogio/$code': typeof RelogioCodeRoute
   '/visitante/aguardando': typeof VisitanteAguardandoRoute
@@ -472,6 +480,7 @@ export interface FileRoutesById {
   '/cadastro/anciao': typeof CadastroAnciaoRoute
   '/cadastro/superintendente': typeof CadastroSuperintendenteRoute
   '/confirmar/$token': typeof ConfirmarTokenRoute
+  '/e/$code': typeof ECodeRoute
   '/ferramentas/$ferramenta': typeof FerramentasFerramentaRoute
   '/relogio/$code': typeof RelogioCodeRoute
   '/visitante/aguardando': typeof VisitanteAguardandoRoute
@@ -527,6 +536,7 @@ export interface FileRouteTypes {
     | '/cadastro/anciao'
     | '/cadastro/superintendente'
     | '/confirmar/$token'
+    | '/e/$code'
     | '/ferramentas/$ferramenta'
     | '/relogio/$code'
     | '/visitante/aguardando'
@@ -579,6 +589,7 @@ export interface FileRouteTypes {
     | '/cadastro/anciao'
     | '/cadastro/superintendente'
     | '/confirmar/$token'
+    | '/e/$code'
     | '/ferramentas/$ferramenta'
     | '/relogio/$code'
     | '/visitante/aguardando'
@@ -633,6 +644,7 @@ export interface FileRouteTypes {
     | '/cadastro/anciao'
     | '/cadastro/superintendente'
     | '/confirmar/$token'
+    | '/e/$code'
     | '/ferramentas/$ferramenta'
     | '/relogio/$code'
     | '/visitante/aguardando'
@@ -660,6 +672,7 @@ export interface RootRouteChildren {
   CadastroAnciaoRoute: typeof CadastroAnciaoRoute
   CadastroSuperintendenteRoute: typeof CadastroSuperintendenteRoute
   ConfirmarTokenRoute: typeof ConfirmarTokenRoute
+  ECodeRoute: typeof ECodeRoute
   FerramentasFerramentaRoute: typeof FerramentasFerramentaRoute
   RelogioCodeRoute: typeof RelogioCodeRoute
   CadastroIndexRoute: typeof CadastroIndexRoute
@@ -957,6 +970,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConfirmarTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/e/$code': {
+      id: '/e/$code'
+      path: '/e/$code'
+      fullPath: '/e/$code'
+      preLoaderRoute: typeof ECodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ferramentas/$ferramenta': {
       id: '/ferramentas/$ferramenta'
       path: '/ferramentas/$ferramenta'
@@ -1136,6 +1156,7 @@ const rootRouteChildren: RootRouteChildren = {
   CadastroAnciaoRoute: CadastroAnciaoRoute,
   CadastroSuperintendenteRoute: CadastroSuperintendenteRoute,
   ConfirmarTokenRoute: ConfirmarTokenRoute,
+  ECodeRoute: ECodeRoute,
   FerramentasFerramentaRoute: FerramentasFerramentaRoute,
   RelogioCodeRoute: RelogioCodeRoute,
   CadastroIndexRoute: CadastroIndexRoute,

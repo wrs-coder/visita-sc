@@ -788,7 +788,7 @@ function Page() {
 
 
       <div hidden={section !== "events"}>
-        <BigEvents elders={elders.map((e) => ({ name: e.full_name ?? "", congregation: list.find((c) => c.id === e.congregation_id)?.name ?? "" }))} />
+        <BigEvents active={section === "events"} elders={elders.map((e) => ({ name: e.full_name ?? "", congregation: list.find((c) => c.id === e.congregation_id)?.name ?? "" }))} />
       </div>
 
       {/* Edit elder dialog */}

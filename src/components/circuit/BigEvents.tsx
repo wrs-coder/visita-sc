@@ -29,11 +29,15 @@ import { letterCandidates, pickLetterParts, speakerChanged } from "@/lib/big-eve
 import { LetterTemplates } from "./LetterTemplates";
 import { assignableParts, matchSpeakers, partLabel, readSpeakerRows, retarget, type SpeakerMatch } from "@/lib/big-events/speaker-import";
 import { EventTimerFocus } from "./EventTimerFocus";
-import { buildLetterModel, letterFileBase, loadEventChoice, loadTemplates, saveEventChoice, templateForEvent, type LetterTemplate } from "@/lib/big-events/letter-template";
+import { buildLetterModel, eventTemplates, letterFileBase, loadEventChoice, loadTemplates, saveEventChoice, templateForEvent, type LetterTemplate } from "@/lib/big-events/letter-template";
 import { downloadAllTemplates, fetchLetterTemplates, pullTemplate, pushAllTemplates, pushTemplate, pushLetterTemplates, type TemplateCloud, startLetterAutoSync, type SyncState } from "@/lib/big-events/letter-template-sync";
 import type { Database } from "@/integrations/supabase/types";
 import { downloadAllEvents, forgetEventLocally, isExpiredBigEvent, mergeEvent, pullEvent, pushAllLocal, pushEvent } from "@/lib/big-events/cloud-sync";
 import { SwipeToSync } from "@/components/notes/SwipeToSync";
+import { useTranslation } from "react-i18next";
+import { SCHOOL_EVENT_TYPE } from "@/lib/pioneer-school/model";
+import { PioneerSchools } from "./pioneer-school/PioneerSchools";
+import { usePioneerSchools } from "./pioneer-school/use-pioneer-schools";
 
 type EventRow = Database["public"]["Tables"]["circuit_big_events"]["Row"];
 type PartRow = Database["public"]["Tables"]["circuit_big_event_parts"]["Row"];
@@ -45,8 +49,10 @@ const readPin = (id: string) => { try { return localStorage.getItem(pinKey(id));
 const writePin = (id: string, pin: string) => { try { localStorage.setItem(pinKey(id), pin); } catch { /* */ } };
 const origin = () => (typeof window !== "undefined" && /^https?:/.test(window.location.origin) ? window.location.origin : "https://visitasc.com.br");
 
-export function BigEvents({ elders }: { elders: Array<{ name: string; congregation: string }> }) {
+export function BigEvents({ elders, active = true }: { elders: Array<{ name: string; congregation: string }>; active?: boolean }) {
   const { user } = useAuth();
+  const { t } = useTranslation();
+  const schoolStore = usePioneerSchools();
   const [events, setEvents] = useState<EventRow[]>([]);
   const [parts, setParts] = useState<PartRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -215,6 +221,11 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
 
   const createEvent = async () => {
     if (!user || !form.name.trim()) { toast.error("Informe o nome do evento."); return; }
+    if (form.event_type === SCHOOL_EVENT_TYPE) {
+      const id = await schoolStore.createSchool({ name: form.name, start: form.event_date, location: form.location, link_mode: form.link_mode });
+      if (id) { setDialog(null); toast.success(t("pioneerSchool.created")); }
+      return;
+    }
     const { data: ev, error } = await supabase.from("circuit_big_events").insert({
       superintendent_id: user.id, name: form.name.trim().slice(0, 200), event_type: form.event_type,
       event_date: form.event_date || null, location: form.location.trim() || null, link_mode: form.link_mode, ...circuitForInsert(),
@@ -723,7 +734,7 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
             <Label className="shrink-0 text-xs">Modelo de carta</Label>
             <select className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm" value={templateForEvent(templates, tplChoice, ev.id).id}
               onChange={(e) => chooseTemplate(ev.id, e.target.value)} aria-label="Modelo de carta">
-              {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              {eventTemplates(templates).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </div>
             </div>
@@ -977,7 +988,9 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
         <Button size="sm" variant="outline" className="gap-1" data-guide="big-import" onClick={() => fileRef.current?.click()}><Upload className="h-3.5 w-3.5" />Importar programa</Button>
         <Button size="sm" className="gap-1" onClick={() => { setForm({ name: "", event_type: "special", event_date: "", location: "", link_mode: "pin" }); setDialog({ parts: null }); }}><Plus className="h-3.5 w-3.5" />Novo</Button>
       </div>
+      <PioneerSchools store={schoolStore} templates={templates} active={active && view === "events"} />
       {loading ? <p className="text-sm text-muted-foreground">Carregando…</p>
+        : !events.length && schoolStore.data.schools.length ? null
         : !events.length ? <Card className="p-6 text-center text-sm text-muted-foreground">Nenhum evento ainda. Importe o programa (.etim, .rtf, .json ou .csv) ou crie um evento.</Card>
         : <div className="space-y-2">{upcoming.map(renderEvent)}</div>}
       {past.length > 0 && (
@@ -995,18 +1008,23 @@ export function BigEvents({ elders }: { elders: Array<{ name: string; congregati
           <div className="space-y-3">
             <div><Label>Nome</Label><Input className="mt-1" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
             <div><Label>Tipo</Label>
+              {!dialog?.parts && (
+                <button type="button" aria-pressed={form.event_type === SCHOOL_EVENT_TYPE} onClick={() => setForm({ ...form, event_type: SCHOOL_EVENT_TYPE, name: form.name || t("pioneerSchool.type") })}
+                  className={`mt-1 w-full rounded-full border px-2 py-2 text-xs ${form.event_type === SCHOOL_EVENT_TYPE ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{t("pioneerSchool.type")}</button>
+              )}
               <div className="mt-1 flex gap-1">
                 {[["assembly", "Assembleia"], ["special", "Reunião especial"], ["other", "Outro"]].map(([v, l]) => (
-                  <button key={v} type="button" onClick={() => setForm({ ...form, event_type: v })}
+                  <button key={v} type="button" onClick={() => setForm({ ...form, event_type: v, name: form.name === t("pioneerSchool.type") ? "" : form.name })}
                     className={`flex-1 rounded-full border px-2 py-1 text-xs ${form.event_type === v ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{l}</button>
                 ))}
               </div>
+              {form.event_type === SCHOOL_EVENT_TYPE && <p className="mt-1 text-xs text-muted-foreground">{t("pioneerSchool.typeHint")}</p>}
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <div><Label>Data</Label><Input className="mt-1" type="date" value={form.event_date} onChange={(e) => setForm({ ...form, event_date: e.target.value })} /></div>
+              <div><Label>{form.event_type === SCHOOL_EVENT_TYPE ? t("pioneerSchool.startLabel") : "Data"}</Label><Input className="mt-1" type="date" value={form.event_date} onChange={(e) => setForm({ ...form, event_date: e.target.value })} /></div>
               <div><Label>Local</Label><Input className="mt-1" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} /></div>
             </div>
-            <div><Label>Como os oradores vão confirmar?</Label>
+            <div><Label>{form.event_type === SCHOOL_EVENT_TYPE ? t("pioneerSchool.howConfirm") : "Como os oradores vão confirmar?"}</Label>
               <div className="mt-1 space-y-1">
                 {([["pin", "Link único + PIN", "Um link para todos; cada orador digita seu PIN."], ["personal", "Link pessoal", "Cada orador recebe o seu link, sem digitar PIN."]] as const).map(([v, l, d]) => (
                   <button key={v} type="button" onClick={() => setForm({ ...form, link_mode: v })}

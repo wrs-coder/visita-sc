@@ -1,4 +1,5 @@
 // Ferramentas manuais da carta convite: barra de formatação por caixa, layout da página e contador de páginas.
+import { sampleSchoolLetter } from "@/lib/pioneer-school/letters";
 import { useEffect, useRef, useState } from "react";
 import { Bold, FileText, Highlighter, Italic, List, Minus, MoveVertical, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { toggleBullets, toggleWrap } from "@/lib/big-events/letter-markup";
 
 /** Carta de exemplo usada na Prévia e no contador de páginas. */
 export function sampleLetterModel(t: LetterTemplate): LetterModel {
+  if (t.kind === "pioneer_school") return sampleSchoolLetter(t);
   return buildLetterModel(t, { name: "Assembleia de circuito", event_date: new Date().toISOString().slice(0, 10), location: "Salão de Assembleias", extra_info: null, public_token: "exemplo", public_code: "exemplo1", link_mode: "pin" },
     { id: "x", sort_order: 0, part_time: "09:40", duration_min: 15, theme: "Tema de exemplo", outline_number: "7", instructions: null, part_type_label: "Discurso", assigned_to: "speaker", speaker_name: "Nome do orador", speaker_congregation: "Congregação", show_next_speaker: false },
     [], "123456");

@@ -162,16 +162,16 @@
 
   const ELIGIBLE_HEADERS = [
     "Nome completo", "Congregação", "Início como pioneiro regular", "Última Escola de Pioneiros",
-    "Telefone", "E-mail", "Idade estimada na escola", "Número",
+    "Telefone", "E-mail", "Idade estimada na escola", "Número", "Designação", "Sexo",
   ];
   const CHECK_HEADERS = [
     "Nome completo", "Congregação", "Idade estimada na escola", "Início como pioneiro regular",
-    "Telefone", "E-mail", "Última Escola de Pioneiros", "Motivo",
+    "Telefone", "E-mail", "Última Escola de Pioneiros", "Motivo", "Número", "Designação", "Sexo",
   ];
-  const ELIGIBLE_COLS = [34, 28, 26, 26, 20, 32, 24, 12];
-  const CHECK_COLS = [34, 28, 24, 26, 20, 32, 26, 64];
-  const ELIGIBLE_ALIGN = ["left", "left", "center", "center", "left", "left", "center", "center"];
-  const CHECK_ALIGN = ["left", "left", "center", "center", "left", "left", "center", "left"];
+  const ELIGIBLE_COLS = [34, 28, 26, 26, 20, 32, 24, 12, 22, 14];
+  const CHECK_COLS = [34, 28, 24, 26, 20, 32, 26, 64, 12, 22, 14];
+  const ELIGIBLE_ALIGN = ["left", "left", "center", "center", "left", "left", "center", "center", "left", "center"];
+  const CHECK_ALIGN = ["left", "left", "center", "center", "left", "left", "center", "left", "center", "left", "center"];
   const CONG_PALETTE = [
     "FFE8F4F8", "FFEAF6EE", "FFFEF6E4", "FFF3EEFA", "FFFDEEEF", "FFE6F5F3",
     "FFF4F6E6", "FFFFF0E6", "FFEEF1FA", "FFF7EEF4", "FFEAF2EC", "FFF5F1E8",
@@ -184,17 +184,45 @@
         : displayDate(person.lastSchool)
   );
 
+  const roleText = (person) => (person.role === "elder" ? "Ancião" : person.role === "ms" ? "Servo ministerial" : "");
+  const sexText = (person) => (person.sex === "m" || person.role === "elder" || person.role === "ms" ? "Masculino" : person.sex === "f" ? "Feminino" : "");
+
+  /** Arquivo próprio para importar no Visita SC: só Aptos e Conferir, como o Excel. */
+  function buildSchoolFile(data) {
+    const item = (status) => (person) => ({
+      status,
+      fullName: person.fullName,
+      congregation: person.congregation,
+      number: person.number ?? "",
+      role: person.role || "",
+      sex: person.sex || "",
+      age: person.projectedAge,
+      pioneerStart: displayDate(fieldText(person.pioneerStart)),
+      lastSchool: formatLastSchool(person),
+      phone: fieldText(person.phone),
+      email: fieldText(person.email),
+      reason: status === "check" ? person.reason : "",
+    });
+    return {
+      format: "visita-sc-jwhub-pioneer-school",
+      version: 1,
+      schoolDate: formatDate(data.schoolDate),
+      readAt: formatDate(data.readAt),
+      people: [...data.eligible.map(item("eligible")), ...data.check.map(item("check"))],
+    };
+  }
+
   function eligibleRow(person) {
     return [
       person.fullName, person.congregation, displayDate(fieldText(person.pioneerStart)), formatLastSchool(person),
-      fieldText(person.phone), fieldText(person.email), person.projectedAge ?? "", person.number ?? "",
+      fieldText(person.phone), fieldText(person.email), person.projectedAge ?? "", person.number ?? "", roleText(person), sexText(person),
     ];
   }
 
   function checkRow(person) {
     return [
       person.fullName, person.congregation, person.projectedAge ?? "", displayDate(fieldText(person.pioneerStart)),
-      fieldText(person.phone), fieldText(person.email), formatLastSchool(person), person.reason,
+      fieldText(person.phone), fieldText(person.email), formatLastSchool(person), person.reason, person.number ?? "", roleText(person), sexText(person),
     ];
   }
 
@@ -244,7 +272,7 @@
     for (const person of people) {
       const colorIndex = colorMap.get(congKey(person)) ?? 0;
       const values = rowFn(person);
-      grid.push(values.map((val, idx) => makeCell(val, congStyle(colorIndex, aligns[idx], wrapLast && idx === values.length - 1))));
+      grid.push(values.map((val, idx) => makeCell(val, congStyle(colorIndex, aligns[idx], wrapLast && headers[idx] === "Motivo"))));
       heights.push(wrapLast ? 28 : 22);
     }
     return makeSheet(grid, widths, { heights, freeze: 1, autofilter: true });

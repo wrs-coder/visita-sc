@@ -30,6 +30,7 @@
   const school = globalThis.VisitaScPioneerSchool;
   const schoolBox = document.getElementById("school");
   const schoolDate = document.getElementById("schoolDate");
+  const exportSchoolFile = document.getElementById("exportSchoolFile");
   const schoolCounts = document.getElementById("schoolCounts");
   const exportSchool = document.getElementById("exportSchool");
   const STORE_KEY = "analisadorBundleState";
@@ -92,7 +93,7 @@
       };
       return elders[result.eldersReason] || "Confira a lista antes de continuar.";
     }
-    if (dest === "visitasc" && kind === "school") return "Lista completa. Informe a data da escola. O Excel guardará só Aptos e Conferir, com telefone e e-mail.";
+    if (dest === "visitasc" && kind === "school") return "Lista completa. Informe a data da escola. Os arquivos guardarão só Aptos e Conferir, com telefone e e-mail.";
     return dest === "visitasc"
       ? "Lista completa. Gere o arquivo e confira tudo antes de salvar."
       : "Lista completa. Adicione ao Pacote do Analisador ou baixe só esta lista.";
@@ -159,6 +160,7 @@
     const isSchool = !isAn && kind === "school";
     schoolBox.hidden = !isSchool;
     exportSchool.hidden = !isSchool;
+    exportSchoolFile.hidden = !isSchool;
     schoolData = null;
     const schoolFieldsRead = Array.isArray(result?.schoolPeople);
     if (isSchool && !busy && ready && schoolFieldsRead && schoolDate.value) {
@@ -177,6 +179,7 @@
       schoolCounts.textContent = "Aplique o filtro Pioneiro regular no JW Hub e toque em Conferir novamente.";
     }
     exportSchool.disabled = busy || !ready || !schoolFieldsRead || !schoolData || filterMismatch;
+    exportSchoolFile.disabled = exportSchool.disabled;
     exportAnalisador.disabled = busy || !ready || !isAn || !kind;
     exportVisita.disabled = busy || !ready || isAn || kind !== "elder" || !result.canExportElders;
     exportVisita.hidden = isSchool;
@@ -280,6 +283,16 @@
     }
   }
 
+  function downloadSchoolFile() {
+    if (exportSchoolFile.disabled || !schoolData) return;
+    try {
+      triggerJsonDownload(school.buildSchoolFile(schoolData), `escola-pioneiros-${schoolDate.value}.json`, "Arquivo criado. No Visita SC, abra Grandes Eventos, a Escola de Pioneiros e toque em Importar alunos. Guarde com cuidado: ele contém contatos pessoais.");
+    } catch (error) {
+      console.error("[Visita SC Escola] Falha ao gerar arquivo:", error);
+      message.textContent = "Não foi possível gerar o arquivo. Confira a data e tente novamente.";
+    }
+  }
+
   async function downloadSchool() {
     if (exportSchool.disabled || !schoolData) return;
     busy = true;
@@ -322,6 +335,7 @@
   bundleExport.addEventListener("click", downloadBundle);
   bundleClear.addEventListener("click", () => { bundle = {}; void saveSession(); render(); message.textContent = "Pacote limpo."; });
   schoolDate.addEventListener("input", render);
+  exportSchoolFile.addEventListener("click", downloadSchoolFile);
   exportSchool.addEventListener("click", () => { void downloadSchool(); });
   anRadios.forEach((radio) => radio.addEventListener("change", () => { kindHint.textContent = ""; render(); }));
   vsRadios.forEach((radio) => radio.addEventListener("change", () => { if (selectedVsKind() === "school" && !current?.schoolPeople) void scan(); else render(); }));

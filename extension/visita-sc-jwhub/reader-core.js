@@ -165,6 +165,13 @@
     return "";
   }
 
+  /** Sexo só quando a página do JW Hub mostra o campo; vazio nos demais casos. */
+  function sexOf(raw) {
+    const text = fold(raw);
+    if (/^(m|masculino|homem|male|man|varon|hombre)$/.test(text)) return "m";
+    return /^(f|feminino|femenino|mulher|female|woman|mujer)$/.test(text) ? "f" : "";
+  }
+
   /** Campos exclusivos da Escola de Pioneiros; não entram nos arquivos antigos. */
   function schoolFields(card) {
     const pairs = Array.from(card.querySelectorAll("dl.data .data__pair"));
@@ -181,6 +188,7 @@
       lastSchool: pick((label) => /data da escola.*pioneiro|most recent pioneer service school|latest pioneer service school|fecha.*escuela.*precursor/.test(label)),
       lastSchoolKnown: fields.some((field) => /data da escola.*pioneiro|most recent pioneer service school|latest pioneer service school|fecha.*escuela.*precursor/.test(field.label)),
       phone: pick((label) => ["celular", "telefone", "telefone celular", "mobile", "mobile phone", "cell phone", "telefono", "movil", "telefono movil"].includes(label)),
+      sex: sexOf(pick((label) => ["sexo", "genero", "sex", "gender"].includes(label))),
       email: pick((label) => ["e-mail", "email", "correo electronico"].includes(label)),
     };
   }
@@ -243,7 +251,7 @@
       if (read.roles.length) withRoles++;
       const pioneerStart = pioneerStartOf(card);
       group.people.push({ name, fullName, jwUsername: user, roles: read.roles, ...(pioneerStart ? { pioneerStart } : {}) });
-      if (options?.includeSchool) schoolPeople.push({ fullName, ...congregation, ...schoolFields(card) });
+      if (options?.includeSchool) schoolPeople.push({ fullName, ...congregation, ...schoolFields(card), role: read.roles.includes("elder") ? "elder" : read.roles.includes("ms") ? "ms" : "" });
       if (!user) missingUser++;
       total++;
     }

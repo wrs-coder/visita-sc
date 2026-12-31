@@ -295,7 +295,9 @@ async function renderLetter(m: LetterModel, bytes: LetterFontBytes | null, lv: F
   });
   const pinLines = m.pinLine ? wrapP(m.pinLine, F.serif, 9, CW - PADX * 2, clean) : [];
   const bh = 20;
-  const boxH = PADY + titleLines.length * 15 + 6 + rows.reduce((a, r) => a + (r.stacked ? STACK_H : 0) + r.lines.length * RL + 1, 0) + 6 + bh + (pinLines.length ? 4 + pinLines.length * 12 : 0) + PADY;
+  // Horários lado a lado (só no convite da escola); sem eles, o quadro é o de sempre.
+  const cells = m.cells ?? [], CELLH = cells.length ? 27 : 0;
+  const boxH = CELLH + PADY + titleLines.length * 15 + 6 + rows.reduce((a, r) => a + (r.stacked ? STACK_H : 0) + r.lines.length * RL + 1, 0) + 6 + bh + (pinLines.length ? 4 + pinLines.length * 12 : 0) + PADY;
   ensure(boxH);
   const top = y;
   page.drawSvgPath(roundRect(CW, boxH, 8), { x: M, y: top, ...(pal.boxFill ? { color: C(pal.boxFill) } : {}), borderColor: GOLD, borderWidth: 0.8 });
@@ -309,9 +311,19 @@ async function renderLetter(m: LetterModel, bytes: LetterFontBytes | null, lv: F
     for (const l of r.lines) { page.drawText(l.text, { x: vx, y: y - VS, size: VS, font: F.serifBold, color: INK }); y -= RL; }
     y -= 1;
   }
+  if (cells.length) {
+    const cw = FULLW / cells.length;
+    cells.forEach((c, i) => {
+      const cx = M + PADX + i * cw, val = clean(c.value);
+      let vs: number = VS; while (vs > 7 && F.serifBold.widthOfTextAtSize(val, vs) > cw - 6) vs -= 0.25;
+      page.drawText(clean(c.label.toUpperCase()), { x: cx, y: y - 9.5, size: LS, font: F.serifBold, color: MUTED });
+      page.drawText(val, { x: cx, y: y - 21.5, size: vs, font: F.serifBold, color: INK });
+    });
+    y -= CELLH;
+  }
   y -= 6;
   const label = "Clique aqui!", bw = F.serifBold.widthOfTextAtSize(label, 10.5) + 32;
-  const prompt = "Para aceitar ou recusar a designação:";
+  const prompt = m.prompt ?? "Para aceitar ou recusar a designação:";
   const pw = F.serif.widthOfTextAtSize(clean(prompt), 9.5);
   const rowW = pw + 10 + bw, px = M + (CW - rowW) / 2, bx = px + pw + 10;
   page.drawText(clean(prompt), { x: px, y: y - bh / 2 - 3.5, size: 9.5, font: F.serif, color: INK });

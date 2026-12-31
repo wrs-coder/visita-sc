@@ -121,6 +121,32 @@
   --sidebar-accent-foreground: oklch(0.99 0 0);
   --sidebar-border: oklch(0.42 0.13 264);
   --sidebar-ring: oklch(0.7 0.04 257);
+
+  /* Escola de Pioneiros: uma cor suave por congregação (fundo e filete). */
+  --school-cong-1: oklch(0.945 0.035 215);
+  --school-cong-2: oklch(0.945 0.035 155);
+  --school-cong-3: oklch(0.945 0.035 90);
+  --school-cong-4: oklch(0.945 0.035 300);
+  --school-cong-5: oklch(0.945 0.035 15);
+  --school-cong-6: oklch(0.945 0.035 185);
+  --school-cong-7: oklch(0.945 0.035 110);
+  --school-cong-8: oklch(0.945 0.035 50);
+  --school-cong-9: oklch(0.945 0.035 265);
+  --school-cong-10: oklch(0.945 0.035 340);
+  --school-cong-11: oklch(0.945 0.035 135);
+  --school-cong-12: oklch(0.945 0.035 75);
+  --school-edge-1: oklch(0.68 0.12 215);
+  --school-edge-2: oklch(0.68 0.12 155);
+  --school-edge-3: oklch(0.68 0.12 90);
+  --school-edge-4: oklch(0.68 0.12 300);
+  --school-edge-5: oklch(0.68 0.12 15);
+  --school-edge-6: oklch(0.68 0.12 185);
+  --school-edge-7: oklch(0.68 0.12 110);
+  --school-edge-8: oklch(0.68 0.12 50);
+  --school-edge-9: oklch(0.68 0.12 265);
+  --school-edge-10: oklch(0.68 0.12 340);
+  --school-edge-11: oklch(0.68 0.12 135);
+  --school-edge-12: oklch(0.68 0.12 75);
 }
 
 .dark {
@@ -154,6 +180,18 @@
   --timer-ok: oklch(0.75 0.16 155);
   --timer-warn: oklch(0.82 0.15 80);
   --timer-over: oklch(0.7 0.2 25);
+  --school-cong-1: oklch(0.34 0.055 215);
+  --school-cong-2: oklch(0.34 0.055 155);
+  --school-cong-3: oklch(0.34 0.055 90);
+  --school-cong-4: oklch(0.34 0.055 300);
+  --school-cong-5: oklch(0.34 0.055 15);
+  --school-cong-6: oklch(0.34 0.055 185);
+  --school-cong-7: oklch(0.34 0.055 110);
+  --school-cong-8: oklch(0.34 0.055 50);
+  --school-cong-9: oklch(0.34 0.055 265);
+  --school-cong-10: oklch(0.34 0.055 340);
+  --school-cong-11: oklch(0.34 0.055 135);
+  --school-cong-12: oklch(0.34 0.055 75);
 }
 
 /* Preto puro (OLED) — opcional, só junto com .dark. */

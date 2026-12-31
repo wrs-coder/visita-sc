@@ -60,23 +60,24 @@
       <fieldset id="kindsVisita" class="kinds">
         <legend>O que deseja gerar:</legend>
         <label><input type="radio" name="vsKind" value="elder" checked> Lista de anciãos (acesso)</label>
-        <label><input type="radio" name="vsKind" value="school"> Escola de Pioneiros (Excel)</label>
+        <label><input type="radio" name="vsKind" value="school"> Escola de Pioneiros</label>
       </fieldset>
       <section id="school" class="school" hidden>
         <label for="schoolDate">Data da próxima escola</label>
         <input id="schoolDate" type="date" required>
         <p id="schoolCounts" class="details" aria-live="polite">Informe a data e confira a lista.</p>
-        <p class="hint">O Excel leva só Aptos e Conferir. Menores de 18 anos ficam em Conferir: só podem cursar com os pais.</p>
+        <p class="hint">Os dois arquivos levam só Aptos e Conferir. Menores de 18 anos ficam em Conferir: só podem cursar com os pais.</p>
       </section>
       <div class="actions">
         <button id="exportVisita" type="button" class="primary" disabled>Arquivo para o Visita SC (.json)</button>
-        <button id="exportSchool" type="button" class="primary" hidden disabled>Baixar Excel (.xlsx)</button>
+        <button id="exportSchoolFile" type="button" class="primary" hidden disabled>Arquivo para o Visita SC (.json)</button>
+        <button id="exportSchool" type="button" class="secondary" hidden disabled>Baixar Excel (.xlsx)</button>
       </div>
     </section>
     <div class="actions actions--foot">
       <button id="again" type="button" class="secondary">Conferir novamente</button>
     </div>
-    <p class="privacy">A leitura acontece só nesta página, depois que você abre a extensão. O arquivo é criado no computador; o do Analisador leva nome, congregação, designações e (em Pioneiros regulares) a data de início — sem telefone nem e-mail. Só o Excel da Escola inclui contatos.</p>
+    <p class="privacy">A leitura acontece só nesta página, depois que você abre a extensão. O arquivo é criado no computador; o do Analisador leva nome, congregação, designações e (em Pioneiros regulares) a data de início — sem telefone nem e-mail. Só os arquivos da Escola incluem contatos.</p>
   </main>
   <script src="reader-core.js"></script>
   <script src="xlsx.full.min.js"></script>

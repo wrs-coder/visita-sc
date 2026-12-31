@@ -8,8 +8,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { circuitForInsert, keepActiveRows } from "@/lib/circuits";
 import { describeError } from "@/lib/error-messages";
 import { appConfirm } from "@/components/ui/app-dialogs";
-import { offlineInsert } from "@/lib/offline-supabase";
-import { localDelete, localUpdate } from "@/lib/local-write";
+import { offlineInsert, offlineUpdate } from "@/lib/offline-supabase";
+import { localDelete } from "@/lib/local-write";
 import { generatePin, hashPin } from "@/lib/big-events/invite";
 import {
   bookDate, classFromPrevious, movePatch, newCode, schoolEnd,
@@ -52,8 +52,8 @@ export function usePioneerSchools() {
     queryKey: ["pioneer-schools-sync", uid], enabled: !!uid, staleTime: 0, refetchOnMount: "always", retry: false,
     queryFn: async () => {
       if (typeof navigator !== "undefined" && !navigator.onLine) return 0;
-      const { syncTables, supabasePull } = await import("@/lib/local-sync");
-      const r = await Promise.race([syncTables({ tables: Object.values(TABLES), pull: supabasePull }), new Promise<null>((res) => setTimeout(() => res(null), 8000))]);
+      const { syncTables, supabasePull, supabaseTombstones } = await import("@/lib/local-sync");
+      const r = await Promise.race([syncTables({ tables: Object.values(TABLES), pull: supabasePull, tombstones: supabaseTombstones }), new Promise<null>((res) => setTimeout(() => res(null), 8000))]);
       if (r?.every((x) => x.ok)) await qc.invalidateQueries({ queryKey: key });
       return Date.now();
     },
@@ -86,8 +86,13 @@ export function usePioneerSchools() {
 
   const patch = useCallback(async <K extends Kind>(kind: K, id: string, p: Partial<RowOf[K]>): Promise<boolean> => {
     edit((d) => ({ ...d, [kind]: (d[kind] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...p } : x)) }));
-    const { error } = await localUpdate(TABLES[kind], p as Record<string, unknown>, { id });
+    const { error, queued } = await offlineUpdate(TABLES[kind], p as Record<string, unknown>, { id });
     if (error) { failed(error); return false; }
+    // Com a nuvem, a cópia do aparelho já recebe a linha gravada; sem ela, a edição fica marcada como pendente.
+    if (queued) await import("@/lib/local-db").then(async (m) => {
+      const cur = (await m.getRow<Record<string, unknown>>(TABLES[kind], id)) ?? { id };
+      await m.upsertRows(TABLES[kind], [{ ...cur, ...p, id, updated_at: new Date().toISOString() }], { dirty: true });
+    }).catch((err) => console.error("[Escola] cópia local:", err));
     return true;
   }, [edit, failed]);
 

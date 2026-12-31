@@ -28,6 +28,8 @@ export interface LetterTemplate {
   layout?: LetterLayout;
   /** Ajustes por caixa de texto: letra (pt) e espaço acima/abaixo (pt). */
   boxes?: Partial<Record<LetterBoxKey, LetterBoxStyle>>;
+  /** Convite para a Escola de Pioneiros (ausente = designação de evento). */
+  kind?: "pioneer_school";
   updatedAt: string;
 }
 
@@ -208,8 +210,11 @@ export function loadEventChoice(userId: string): Record<string, string> {
 export function saveEventChoice(userId: string, map: Record<string, string>) {
   try { localStorage.setItem(choiceKey(userId), JSON.stringify(map)); } catch { /* */ }
 }
+/** Modelos dos eventos de sempre: os convites da Escola de Pioneiros ficam de fora. */
+export const eventTemplates = (list: LetterTemplate[]) => list.filter((t) => t.kind !== "pioneer_school");
 export function templateForEvent(list: LetterTemplate[], choice: Record<string, string>, eventId: string): LetterTemplate {
-  return list.find((t) => t.id === choice[eventId]) ?? list[0] ?? defaultTemplate();
+  const own = eventTemplates(list);
+  return own.find((t) => t.id === choice[eventId]) ?? own[0] ?? defaultTemplate();
 }
 
 export interface LetterModel {
@@ -220,6 +225,9 @@ export interface LetterModel {
   box: string[];           // linhas do quadro (automáticas)
   linkUrl: string;
   pinLine: string | null;
+  /** Escola de Pioneiros: horários lado a lado no quadro e frase própria do botão. */
+  cells?: { label: string; value: string }[];
+  prompt?: string;
 }
 
 const withCong = (name: string, cong?: string | null) => (cong?.trim() ? `${name} — ${cong.trim()}` : name);
