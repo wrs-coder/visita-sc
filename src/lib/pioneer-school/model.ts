@@ -5,7 +5,7 @@ type Tables = Database["public"]["Tables"];
 export type SchoolRow = Tables["pioneer_schools"]["Row"];
 export type ClassRow = Tables["pioneer_school_classes"]["Row"];
 export type StudentRow = Tables["pioneer_school_students"]["Row"];
-export type TaskRow = Tables["pioneer_school_tasks"]["Row"];
+export type TaskRow = Omit<Tables["pioneer_school_tasks"]["Row"], "rehearsal_date" | "rehearsal_time" | "rehearsal_location" | "rehearsal_notes"> & Partial<Pick<Tables["pioneer_school_tasks"]["Row"], "rehearsal_date" | "rehearsal_time" | "rehearsal_location" | "rehearsal_notes">>;
 export type ParticipantRow = Tables["pioneer_school_participants"]["Row"];
 export interface SchoolData { schools: SchoolRow[]; classes: ClassRow[]; students: StudentRow[]; tasks: TaskRow[]; participants: ParticipantRow[] }
 
@@ -178,4 +178,15 @@ export function classFromPrevious(prev: ClassRow | null): Pick<ClassRow, "locati
     week_start: base.week_start, week_end: base.week_end, saturday_start: base.saturday_start, saturday_end: base.saturday_end,
     lunch_start: base.lunch_start, lunch_end: base.lunch_end, break_1: base.break_1, break_2: base.break_2,
   };
+}
+
+/** Pioneiros primeiro, mantendo a ordem dentro de cada papel. */
+export function orderedParticipants(list: ParticipantRow[]): ParticipantRow[] {
+  return [...list].sort((a, b) => Number(b.role === "pioneer") - Number(a.role === "pioneer") || a.sort_order - b.sort_order);
+}
+export function rehearsalText(task: TaskRow): string {
+  return [task.rehearsal_date, task.rehearsal_time, task.rehearsal_location, task.rehearsal_notes].filter((x) => x?.trim()).join(" · ");
+}
+export function selectTaskRecipients(list: ParticipantRow[], mode: "all" | "pioneers", ids?: ReadonlySet<string>): ParticipantRow[] {
+  return list.filter((p) => (!ids || ids.has(p.id)) && (mode === "all" || p.role === "pioneer"));
 }

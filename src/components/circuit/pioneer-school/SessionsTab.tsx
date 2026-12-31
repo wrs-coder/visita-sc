@@ -1,3 +1,5 @@
+import { ListExport } from "./ListExport";
+import { sessionList } from "@/lib/pioneer-school/list-export";
 // "Sessões de treino": as 18 designações, participantes com papel e resposta, e o controle de partes por aluno.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -92,6 +94,7 @@ export function SessionsTab({ store, school, cls, students, all, invites, visibl
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <input ref={file} type="file" multiple className="hidden" data-testid="school-tasks-file" onChange={(e) => void openFiles(e.target.files)} />
+        <ListExport full={sessionList(school.name,cls,tasks,people,students)} filtered={sessionList(school.name,cls,tasks,people,students)} />
         <Button size="sm" variant="outline" className="h-9 gap-1 rounded-full" onClick={() => file.current?.click()}><Upload className="h-4 w-4" />{t("pioneerSchool.importTasks")}</Button>
         <Button size="sm" variant="outline" className="h-9 gap-1 rounded-full" disabled={invites.busy || !people.length} onClick={() => void invites.exportTaskLetters(people.filter((p) => !needsReplacement(p, byId)), `Designações ${school.name} - ${cls.name}`)}><Download className="h-4 w-4" />{t(invites.busy ? "pioneerSchool.working" : "pioneerSchool.exportTasks")}</Button>
         <Button size="sm" variant="outline" className="h-9 gap-1 rounded-full" disabled={invites.busy || !people.some((p) => p.status === "pending" && !needsReplacement(p, byId))} onClick={() => void invites.openWa("participants", people.filter((p) => p.status === "pending" && !needsReplacement(p, byId)))}><MessageCircle className="h-4 w-4" />{t("pioneerSchool.remind", { count: people.filter((p) => p.status === "pending" && !needsReplacement(p, byId)).length })}</Button>
@@ -210,15 +213,16 @@ function AddParticipant({ task, taken, students, uses, text, onAdd, onClose }: {
 function EditTask({ task, onSave, onClose }: { task: TaskRow; onSave: (p: Partial<TaskRow>) => Promise<void>; onClose: () => void }) {
   const { t } = useTranslation();
   const labels = useSchoolLabels();
-  const [f, setF] = useState({ weekday: String(task.weekday), unit: task.unit, title: task.title, duration: task.duration, scene: task.scene, instructions: task.instructions });
+  const [f, setF] = useState({ weekday: String(task.weekday), unit: task.unit, title: task.title, duration: task.duration, scene: task.scene, instructions: task.instructions, rehearsal_date: task.rehearsal_date ?? "", rehearsal_time: task.rehearsal_time ?? "", rehearsal_location: task.rehearsal_location ?? "", rehearsal_notes: task.rehearsal_notes ?? "" });
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-h-[92dvh] max-w-lg overflow-y-auto">
         <DialogHeader className="text-left"><DialogTitle>{t("pioneerSchool.editTask", { n: task.number })}</DialogTitle><DialogDescription>{t("pioneerSchool.editTaskHint")}</DialogDescription></DialogHeader>
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (!f.title.trim()) return; void onSave({ weekday: Number(f.weekday), unit: f.unit.trim(), title: f.title.trim(), duration: f.duration.trim(), scene: f.scene.trim(), instructions: f.instructions.trim() }); }}>
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (!f.title.trim()) return; void onSave({ weekday: Number(f.weekday), unit: f.unit.trim(), title: f.title.trim(), duration: f.duration.trim(), scene: f.scene.trim(), instructions: f.instructions.trim(), rehearsal_date: f.rehearsal_date || null, rehearsal_time: f.rehearsal_time || null, rehearsal_location: f.rehearsal_location.trim() || null, rehearsal_notes: f.rehearsal_notes.trim() || null }); }}>
           <div className="space-y-1"><p className="text-xs font-medium">{t("pioneerSchool.taskField.weekday")}</p><Pills label={t("pioneerSchool.taskField.weekday")} value={f.weekday} onChange={(v) => setF({ ...f, weekday: v })} options={[1, 2, 3, 4, 5, 6].map((n) => [String(n), labels.day(n)] as const)} /></div>
           {(["unit", "title", "duration", "scene", "instructions"] as const).map((k) => <div key={k} className="space-y-1"><Label htmlFor={`task-${k}`} className="text-xs">{t(`pioneerSchool.taskField.${k}`)}</Label>
             {k === "instructions" || k === "scene" ? <Textarea id={`task-${k}`} rows={k === "scene" ? 2 : 9} maxLength={6000} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /> : <Input id={`task-${k}`} maxLength={300} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />}</div>)}
+          <details className="rounded-xl border p-3"><summary>{t("schoolChanges.rehearsal")}</summary><div className="space-y-2 pt-2">{(["rehearsal_date", "rehearsal_time", "rehearsal_location", "rehearsal_notes"] as const).map((k) => <div key={k}><Label htmlFor={k}>{t(`schoolChanges.${k}`)}</Label><Input id={k} type={k === "rehearsal_date" ? "date" : k === "rehearsal_time" ? "time" : "text"} maxLength={k === "rehearsal_notes" ? 1000 : 160} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>)}</div></details>
           <div className="grid grid-cols-2 gap-2"><Button type="button" variant="outline" className="h-11" onClick={onClose}>{t("common.cancel")}</Button><Button type="submit" className="h-11">{t("common.save")}</Button></div>
         </form>
       </DialogContent>

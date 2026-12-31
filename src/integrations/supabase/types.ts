@@ -2489,6 +2489,10 @@ export type Database = {
           instructions: string
           notes: string
           number: number
+          rehearsal_date: string | null
+          rehearsal_location: string | null
+          rehearsal_notes: string | null
+          rehearsal_time: string | null
           scene: string
           school_id: string
           superintendent_id: string
@@ -2506,6 +2510,10 @@ export type Database = {
           instructions?: string
           notes?: string
           number: number
+          rehearsal_date?: string | null
+          rehearsal_location?: string | null
+          rehearsal_notes?: string | null
+          rehearsal_time?: string | null
           scene?: string
           school_id: string
           superintendent_id: string
@@ -2522,6 +2530,10 @@ export type Database = {
           instructions?: string
           notes?: string
           number?: number
+          rehearsal_date?: string | null
+          rehearsal_location?: string | null
+          rehearsal_notes?: string | null
+          rehearsal_time?: string | null
           scene?: string
           school_id?: string
           superintendent_id?: string

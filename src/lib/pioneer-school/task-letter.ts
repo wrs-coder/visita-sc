@@ -4,7 +4,7 @@ import fontkit from "@pdf-lib/fontkit";
 import { loadLetterFonts, winAnsi, type LetterFontBytes } from "@/lib/big-events/letter-render";
 import { resolveLetterColors, type LetterTemplate } from "@/lib/big-events/letter-template";
 import { waPhone, waUrl } from "@/lib/whatsapp-confirm";
-import { periodLabel, type ClassRow, type ParticipantRow, type SchoolRow, type TaskRow } from "./model";
+import { orderedParticipants, rehearsalText, periodLabel, type ClassRow, type ParticipantRow, type SchoolRow, type TaskRow } from "./model";
 import { roleLabelPt, schoolLink, taskDay } from "./letters";
 
 const W = 595, H = 842, M = 48, CW = W - M * 2;
@@ -44,13 +44,14 @@ export async function taskLetterPdf(o: { tpl: LetterTemplate; school: SchoolRow;
   row("Dia:", taskDay(cls, task)); row("Unidade:", task.unit); row("Designação:", task.title); row("Tempo:", task.duration); row("Cena:", task.scene); row("Instruções:", task.instructions);
   y -= 4; ensure(40);
   page.drawText("Participante(s):", { x: M, y: y - 10.5, size: 10.5, font: b, color: ACCENT });
-  const active = all.filter((p) => p.status !== "declined" || p.id === me.id);
+  const active = orderedParticipants(all.filter((p) => p.status !== "declined" || p.id === me.id));
   active.forEach((p, i) => {
     ensure(30);
     const top = y, wa = waPhone(p.phone);
-    text(`${String.fromCharCode(97 + i)}. ${p.name} — ${roleLabelPt(p)}`, M + 86, CW - 86 - 96, b);
+    text(`[${roleLabelPt(p)}]`, M + 86, CW - 86 - 96, b, 9, ACCENT);
+    text(`${String.fromCharCode(97 + i)}. ${p.name}`, M + 86, CW - 86 - 96, b);
     text([p.congregation, p.phone ? `Tel. ${p.phone}` : ""].filter(Boolean).join(" · "), M + 99, CW - 99 - 96, f, 9, MUTED);
-    if (wa && p.id !== me.id) { const s = "[Enviar WhatsApp]", w = b.widthOfTextAtSize(s, 8.5), x = W - M - w; page.drawText(s, { x, y: top - 10, size: 8.5, font: b, color: GREEN }); link(x, top - 13, w, 13, waUrl(wa, "")); }
+    if (wa) { const s = "[Enviar WhatsApp]", w = b.widthOfTextAtSize(s, 8.5), x = W - M - w; page.drawText(s, { x, y: top - 10, size: 8.5, font: b, color: GREEN }); link(x, top - 13, w, 13, waUrl(wa, "")); }
     y -= 3;
   });
   row("Observações:", task.notes); y -= 6;
@@ -61,6 +62,8 @@ export async function taskLetterPdf(o: { tpl: LetterTemplate; school: SchoolRow;
   link(bx, y - 24, bw, 24, schoolLink(school, cls, me)); y -= 32;
   if (pin) center(`PIN: ${pin}`, b, 10.5);
   y -= 6; text(tpl.signoff || "Seu irmão,", M + CW / 2, CW / 2); text(tpl.signature || cls.instructor_1 || "", M + CW / 2, CW / 2, it, 12.5, ACCENT);
+  const rehearsal = rehearsalText(task);
+  if (rehearsal) { y -= 12; text("Nota:", M, CW, b); text(`Ensaio: ${rehearsal}`, M, CW); }
   for (const [p, l] of links) p.node.set(PDFName.of("Annots"), doc.context.obj(l as never[]));
   return doc.save({ useObjectStreams: false });
 }

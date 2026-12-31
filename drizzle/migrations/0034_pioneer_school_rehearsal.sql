@@ -1,0 +1,1 @@
+ALTER TABLE public.pioneer_school_tasks ADD COLUMN rehearsal_date date, ADD COLUMN rehearsal_time text CHECK (rehearsal_time IS NULL OR rehearsal_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'), ADD COLUMN rehearsal_location text, ADD COLUMN rehearsal_notes text;

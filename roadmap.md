@@ -475,3 +475,9 @@
 - [x] Inativo fica só em Inativos: fora de Irregulares e dos demais cartões do Geral e da linha Irregulares dos Totais mensais.
 - [x] Versão 55; 328 testes das ferramentas; arquivo enviado relido numa cópia local (4 irregulares, 3 inativos, 40 batizados no Geral).
 - [ ] Publicar o site e atualizar o Analisador para a versão 55 (ação do Wanderson).
+
+## Ajustes aprovados — Escola e anciãos (31/12)
+- [ ] Etapa 1: listas PDF/DOCX/XLSX, timbre/livro, ensaio/selos, escolha de cartas e WhatsApp.
+- [ ] Criação sem duplicação e detalhe de um evento por vez.
+- [ ] Etapa 2: segundo aparelho, sugestões de nomes e Enter/rótulo.
+- [ ] Ajuda, versão e testes/navegador; WhatsApp real depende do aparelho.

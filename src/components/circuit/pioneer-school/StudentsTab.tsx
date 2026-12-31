@@ -1,3 +1,5 @@
+import { ListExport } from "./ListExport";
+import { studentList } from "@/lib/pioneer-school/list-export";
 // "Pioneiros Convidados": congregações com cor própria, nunca cursaram → já cursaram, e "A conferir" no fim.
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -86,6 +88,7 @@ export function StudentsTab({ store, school, cls, classes, students, all, colors
         <Button size="sm" className="h-9 gap-1 rounded-full" onClick={() => setImporting(true)}><Upload className="h-4 w-4" />{t("pioneerSchool.import")}</Button>
         <Button size="sm" variant="outline" className="h-9 gap-1 rounded-full" onClick={() => setSheet("new")}><Plus className="h-4 w-4" />{t("pioneerSchool.addStudent")}</Button>
         {cls && students.length > 0 && <>
+          {cls && <ListExport full={studentList(school.name, cls, students, r => r ? t(`pioneerSchool.declineReason.${r}`, {defaultValue:r}) : "")} filtered={studentList(school.name, cls, shown, r => r ? t(`pioneerSchool.declineReason.${r}`, {defaultValue:r}) : "")} />}
           <Button size="sm" variant="outline" className="h-9 gap-1 rounded-full" disabled={invites.busy} onClick={() => void invites.exportLetters(students.filter((s) => s.status !== "declined"), `Convites ${zipBase}`, true)}><Download className="h-4 w-4" />{t(invites.busy ? "pioneerSchool.working" : "pioneerSchool.exportLetters")}</Button>
           <Button size="sm" variant="outline" className="h-9 gap-1 rounded-full" disabled={invites.busy || !pending.length} onClick={() => void invites.openWa("students", pending)}><BellRing className="h-4 w-4" />{t("pioneerSchool.remind", { count: pending.length })}</Button>
         </>}

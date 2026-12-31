@@ -239,6 +239,13 @@
       "when": 1798726082329,
       "tag": "0033_pioneer_school_server_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798733452461,
+      "tag": "0034_pioneer_school_rehearsal",
+      "breakpoints": true
     }
   ]
 }
