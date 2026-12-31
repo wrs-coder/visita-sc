@@ -3,7 +3,7 @@
 ## Objetivo e proteção do que já existe
 Atender aos sete pedidos em **duas etapas**, mantendo o visual iOS/One UI, as cores do aplicativo, o funcionamento sem internet e os dados já preenchidos. Nenhuma mudança será feita antes da aprovação deste plano e dos esboços abaixo.
 
-As designações da escola são modelos oficiais. Antes de alterar sua exportação, comparar o PDF atual com os DOCX originais enviados no ZIP. Não reescrever introdução, cena, instruções, duração ou estrutura oficial para acomodar o ensaio. Os dados do ensaio entrarão como **informação complementar**, após a designação; se não couberem sem comprimir ou deslocar o modelo, usar página complementar claramente identificada no mesmo PDF. Não substituir os arquivos oficiais importados. Eventuais diferenças preexistentes serão apresentadas ao Wanderson antes de mudanças no modelo.
+As designações da escola são modelos oficiais. Antes de alterar sua exportação, comparar o PDF atual com os DOCX originais enviados no ZIP. Não reescrever introdução, cena, instruções, duração ou estrutura oficial para acomodar o ensaio. Os dados do ensaio entrarão como **informação complementar**, após a designação; se não couberem sem comprimir ou deslocar o modelo, usar página complementar claramente identificada no mesmo PDF. Não substituir os arquivos oficiais importados. Diferenças preexistentes serão apresentadas antes de mudanças no modelo.
 
 O anexo 01 serve apenas de referência das informações da lista, não exige copiar cores, diagramação ou nomes. Nomes e datas nos esboços abaixo são fictícios.
 
@@ -211,13 +211,13 @@ Unificar as sugestões das duas fontes, sem criar cadastros novos ao selecionar 
 ## Detalhes técnicos e dependências
 
 ### Arquivos e impacto
-1. Escola: `StudentsTab.tsx`, `SessionsTab.tsx`, `invites.ts`; novo gerador de listas em `src/lib/pioneer-school`; `letters.ts`, `task-letter.ts`, `model.ts`, `write-schema.ts`, `write.server.ts` e `use-pioneer-schools.ts`. Fluxo: dados da turma → listas/ensaio → PDF/mensagem → compartilhamento.
-2. Modelos: `letter-template.ts`, normalizadores de importação/compartilhamento, `letter-render.ts`, `LetterTemplates.tsx` e prévias. Novas preferências opcionais no conteúdo do modelo, com compatibilidade antiga e sincronização existente; sem tabela extra para timbre.
-3. Compartilhamento: módulo específico da escola reutilizando `share.ts`, `whatsapp-confirm.ts` e controles de revisão, sem alterar mensagens de refeições/transporte/companhia. Reutilizar pdf-lib e os recursos instalados; não acrescentar jspdf.
-4. Segundo aparelho: `guest-access.functions.ts`, regras puras em `guest-access.ts`, `visitante.identificar.tsx`, `CodeAccessList.tsx`. Conferir todas as rotas de aprovação/pareamento e limites no servidor; nenhuma mudança prevista nas tabelas para esse fluxo.
-5. Nomes: agregador específico, `congregations.functions.ts` e leitura autorizada necessária, `_app.congregacoes.tsx`, `BigEvents.tsx`, `MeetingPanels.tsx` e `MeetingHub.tsx`. Usar espelhos/cache existentes sem modificar arquivos protegidos da regra 29; se a execução demonstrar necessidade de um deles, explicar e pedir autorização antes.
-6. Títulos/rótulo: `NoteTitleEditor.tsx`, `note-title.ts`, consumidores e exportadores de títulos; `visit-details.ts` e locais de exibição identificados por busca de consumidores.
-7. Entrega: traduções PT/EN/ES, Ajuda com nomes reais, novidades por público e versionamento conjunto. Proposta de versão 7.3.1, com código Android incrementado a partir do valor encontrado na execução. Não gerar APK/AAB nem publicar automaticamente.
+- Escola: `StudentsTab.tsx`, `SessionsTab.tsx`, `invites.ts`, novo gerador de listas; `letters.ts`, `task-letter.ts`, `model.ts`, `write-schema.ts`, `write.server.ts` e `use-pioneer-schools.ts`. Dados da turma → listas/ensaio → PDF/mensagem → compartilhamento.
+- Cartas: `letter-template.ts`, normalizadores, `letter-render.ts`, `LetterTemplates.tsx` e prévias; preferências opcionais compatíveis com modelos antigos e sincronização existente. Reutilizar pdf-lib, sem jspdf novo.
+- Compartilhamento: módulo da escola reutiliza `share.ts`, `whatsapp-confirm.ts` e revisão; preservar as mensagens de visita.
+- Aparelhos: `guest-access.functions.ts`, `guest-access.ts`, `visitante.identificar.tsx`, `CodeAccessList.tsx`; aprovação e pareamento seguem a mesma regra no servidor.
+- Nomes: agregador, leitura autorizada, `congregations.functions.ts`, `_app.congregacoes.tsx`, `BigEvents.tsx`, `MeetingPanels.tsx` e `MeetingHub.tsx`; cópias existentes, sem mexer nos arquivos protegidos da regra 29. Se necessário, pedir autorização antes.
+- Títulos/rótulo: `NoteTitleEditor.tsx`, `note-title.ts`, consumidores/exportadores e `visit-details.ts`.
+- Entrega: PT/EN/ES, Ajuda, novidades por público e versão proposta 7.3.1, com código Android incrementado a partir do valor conferido na execução. Sem publicar nem gerar APK/AAB automaticamente.
 
 ### Única ampliação de dados prevista
 Adicionar **data, horário e local do ensaio** como campos opcionais na tabela existente das sessões, por alteração aditiva no Lovable Cloud. Verificar primeiro esquema, permissões e comportamento real de gravação; confirmar os campos após aplicar. Manter acesso exclusivo do dono da escola e gravação pelas ações validadas. Atualizar tipos, validação, criação/cópia/importação, fila e leitura local em conjunto. Não há necessidade de nova tabela nem alteração no conteúdo oficial importado.
