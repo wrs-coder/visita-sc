@@ -2058,6 +2058,40 @@ export type Database = {
           },
         ]
       }
+      owner_activity_notifications: {
+        Row: {
+          context_name: string
+          created_at: string
+          id: number
+          kind: string
+          person_name: string
+          source_id: string
+          source_table: string
+          superintendent_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          context_name?: string
+          created_at?: string
+          id?: never
+          kind: string
+          person_name?: string
+          source_id: string
+          source_table: string
+          superintendent_id: string
+        }
+        Update: {
+          context_name?: string
+          created_at?: string
+          id?: never
+          kind?: string
+          person_name?: string
+          source_id?: string
+          source_table?: string
+          superintendent_id?: string
+        }
+        Relationships: []
+      }
       personal_outlines: {
         Row: {
           content_json: NonNullable<Json>

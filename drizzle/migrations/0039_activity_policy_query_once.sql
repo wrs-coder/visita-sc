@@ -1,0 +1,1 @@
+ALTER POLICY owner_read_notifications ON public.owner_activity_notifications USING (superintendent_id = (select auth.uid()) AND EXISTS(SELECT 1 FROM public.user_roles r WHERE r.user_id=(select auth.uid()) AND r.role='superintendent'));

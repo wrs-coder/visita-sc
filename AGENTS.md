@@ -49,3 +49,5 @@
 - Pioneer schools use dedicated owner-only pioneer_school tables and validated write.functions.ts actions through action-queue; public /e/$code resolves only one student or task invite server-side with atomic device PIN limits. Classes copy the preceding class and ZIP/DOCX imports match tasks by number, because regular big events, existing assignments and offline copies must remain unchanged.
 
 - School rehearsals belong to classes (legacy task values retained for review), assignment-letter settings belong to the school, and participant order is saved atomically through an owner-checked RPC called only by the server; all use the school action queue, because class isolation and pioneer-first order must hold offline. Event creation keeps its stable request identity to avoid duplicates.
+
+- Owner activity alerts use a trigger-written, owner-only feed; the app shell reads it with Query on open/focus/reconnect and filtered Realtime, while per-device display choices/cursors stay local and agenda reminders remain independent, because every signed-in screen must catch up without background push.

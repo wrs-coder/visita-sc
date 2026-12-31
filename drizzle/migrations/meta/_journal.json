@@ -267,6 +267,20 @@
       "when": 1798742000287,
       "tag": "0037_school_class_rehearsal_and_participant_order",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798744568441,
+      "tag": "0038_owner_activity_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798744634976,
+      "tag": "0039_activity_policy_query_once",
+      "breakpoints": true
     }
   ]
 }

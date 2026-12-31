@@ -3617,5 +3617,20 @@
     "ownHeader": "This template letterhead",
     "otherDevice": "Another device",
     "deviceLimit": "Three-device limit. Remove one before approving."
-}
+},
+  "activityNotifications": {
+    "title": "Notifications",
+    "description": "Get alerts while the app is open and catch up when reopening with internet.",
+    "confirmation": "Acceptances in Major Events and School",
+    "access": "Elder access requests by code",
+    "deviceHint": "Enable on each device that should alert you. No alerts while the app is closed; agenda reminders remain separate. Only new alerts are shown after enabling.",
+    "inAppOnly": "Alerts still appear inside the app. Allow notifications in your phone settings to also see them in the notification area.",
+    "saveError": "Could not save this choice on the device.",
+    "confirmationCount_one": "New invitation or assignment acceptance",
+    "confirmationCount_other": "{{count}} new invitation or assignment acceptances",
+    "accessCount_one": "New elder access request",
+    "accessCount_other": "{{count}} new elder access requests",
+    "seeDetails": "Open Major Events or access requests in Congregations to review.",
+    "view": "View"
+  }
 }

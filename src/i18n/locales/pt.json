@@ -3584,5 +3584,20 @@
     "ownHeader": "Timbre deste modelo",
     "otherDevice": "Outro aparelho",
     "deviceLimit": "Limite de três aparelhos. Remova um antes de aprovar."
-}
+},
+  "activityNotifications": {
+    "title": "Notificações",
+    "description": "Receba avisos com o app aberto e veja o que chegou ao abrir novamente com internet.",
+    "confirmation": "Aceites em Grandes Eventos e Escola",
+    "access": "Solicitações de acesso de anciãos por código",
+    "deviceHint": "Ative em cada aparelho que deve avisar. Não há avisos com o app fechado; os lembretes da agenda continuam independentes. Ao ativar, apenas novos avisos serão mostrados.",
+    "inAppOnly": "Os avisos continuam dentro do app. Para receber também na área de notificações, permita as notificações nas configurações do celular.",
+    "saveError": "Não foi possível guardar esta escolha no aparelho.",
+    "confirmationCount_one": "Novo aceite de convite ou designação",
+    "confirmationCount_other": "{{count}} novos aceites de convites ou designações",
+    "accessCount_one": "Novo pedido de acesso de ancião",
+    "accessCount_other": "{{count}} novos pedidos de acesso de anciãos",
+    "seeDetails": "Abra Grandes Eventos ou os pedidos de acesso em Congregações para conferir.",
+    "view": "Ver"
+  }
 }

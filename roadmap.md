@@ -488,3 +488,11 @@
 - [x] Pacote 2: editor de carta para todas as turmas, participantes alinhados, Exportar unificado, Ajuda/novidades e versão 7.3.2 (65).
 - [x] 1.742 testes; downloads reais PDF/DOCX/XLSX e ZIP de cartas, PDF com nomes longos e três páginas, computador/celular, salvamento sem internet e com serviço indisponível; escola fictícia removida.
 - [ ] Conferir compartilhamento WhatsApp e gestos no Android físico (aparelho do Wanderson); site não publicado e nenhum APK/AAB gerado.
+
+## Sincronização da Escola e notificações (31/12, aprovado)
+- [x] Sincronizar a Escola ao abrir/retornar com internet sem bloquear a cópia local; manter fila e confirmações.
+- [x] Avisos globais opcionais em Meu Perfil para novos aceites (incluindo Escola) e pedidos de acesso por código, com recuperação ao abrir e sem repetição por aparelho.
+- [x] Conferir permissões reais (responsável/outro responsável/visitante), testes, computador/celular, modo offline e serviço indisponível; Ajuda e novidades na 7.3.3 (66). Avisos fictícios gerados por todos os gatilhos e removidos.
+- [ ] Conferir notificação na área do Android físico (depende do aparelho do Wanderson); nenhum APK/AAB gerado e site não publicado.
+
+Arquivos envolvidos: use-pioneer-schools.ts → novo school-sync.ts (reutiliza local-sync, sem alterar arquivos protegidos); nova migração de avisos privados → activity-notifications.ts e ActivityNotifications.tsx → _app.tsx (montagem global) e _app.perfil.tsx (escolhas); event-reminders.ts (aviso nativo imediato separado dos lembretes), locales pt/en/es, Ajuda, versão e testes. A nuvem guarda os avisos e o aparelho guarda apenas suas escolhas/posição de leitura e cópia; nenhuma confirmação nem regra de aprovação é alterada.

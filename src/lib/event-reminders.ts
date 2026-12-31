@@ -353,3 +353,11 @@ export async function sendTestReminder(): Promise<boolean> {
   });
   return true;
 }
+
+/** Immediate activity alert; never changes, cancels or reschedules agenda reminders. */
+export async function sendActivityNotification(title: string, body: string): Promise<boolean> {
+  const LN = await plugin();
+  if (!LN || (await LN.checkPermissions()).display !== "granted") return false;
+  await LN.schedule({ notifications: [{ id: 1900000000 + Math.floor(Math.random() * 1000000), title, body, extra: { route: "/congregacoes" } }] });
+  return true;
+}

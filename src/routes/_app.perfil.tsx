@@ -12,6 +12,7 @@ import { GuestDataDialog } from "@/components/guest-workspace/GuestDataDialog";
 import { LAST_BACKUP_KEY } from "@/components/guest-workspace/GuestWorkspace";
 import { wsUserKey } from "@/lib/guest-workspace-store";
 import { CheckCircle2, Circle, ArrowRight } from "lucide-react";
+import { ActivityNotificationSettings } from "@/components/reminders/ActivityNotifications";
 import { ReminderSettingsCard } from "@/components/reminders/EventReminders";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -52,7 +53,7 @@ import { getActiveLibrary, type BibleLibrary } from "@/lib/bible-notes-store";
 
 import { useTranslation } from "react-i18next";
 
-export const Route = createFileRoute("/_app/perfil")({ component: Page });
+export const Route = createFileRoute("/_app/perfil")({ head: () => ({ meta: [{ title: "Meu Perfil — Visita SC" }, { name: "description", content: "Dados pessoais, preferências, notificações e aparelhos do Visita SC." }, { property: "og:title", content: "Meu Perfil — Visita SC" }, { property: "og:description", content: "Dados pessoais e preferências do Visita SC." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }), component: Page });
 
 function WelcomeCard({ circuitOk, nameOk, onGoFeatures }: { circuitOk: boolean; nameOk: boolean; onGoFeatures: () => void }) {
   const nav = useNavigate();
@@ -572,6 +573,7 @@ function Page() {
       <SyncStatusCard />
         </TabsContent>
         <TabsContent value="settings" forceMount className="space-y-4 mt-0 data-[state=inactive]:hidden">
+      {user && role === "superintendent" && <ActivityNotificationSettings uid={user.id} />}
       {user && <ReminderSettingsCard scope={user.id} role={role === "elder" ? "elder" : "superintendent"} />}
       <Card className="shadow-card">
         <CardHeader>

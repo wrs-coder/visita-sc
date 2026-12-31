@@ -1,3 +1,4 @@
+import { ActivityNotificationHost } from "@/components/reminders/ActivityNotifications";
 import { startLiveSync } from "@/lib/live-sync";
 import { useQueryClient } from "@tanstack/react-query";
 import { VISIT_PROGRAM_PATHS } from "@/components/visit-week/VisitProgramTabs";
@@ -519,6 +520,7 @@ function AppLayout() {
       {role === "superintendent" && user && <Suspense fallback={null}><MeetingFloatHost userId={user.id} /></Suspense>}
       <VisitTemplateReminder userId={user?.id ?? null} enabled={role === "superintendent"} />
       {role === "superintendent" && <VisitUpdateHost />}
+      <ActivityNotificationHost />
       <DeviceHeartbeat />
       <EmailConfirmSync />
       <ProfileGuideAuto />

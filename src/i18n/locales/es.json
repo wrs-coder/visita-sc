@@ -3617,5 +3617,20 @@
     "ownHeader": "Membrete de este modelo",
     "otherDevice": "Otro dispositivo",
     "deviceLimit": "Límite de tres dispositivos. Quite uno antes de aprobar."
-}
+},
+  "activityNotifications": {
+    "title": "Notificaciones",
+    "description": "Reciba avisos con la app abierta y vea las novedades al volver a abrir con internet.",
+    "confirmation": "Aceptaciones en Grandes Eventos y Escuela",
+    "access": "Solicitudes de acceso de ancianos por código",
+    "deviceHint": "Active en cada dispositivo que deba avisar. No hay avisos con la app cerrada; los recordatorios de agenda siguen separados. Solo se muestran nuevos avisos después de activar.",
+    "inAppOnly": "Los avisos siguen dentro de la app. Permita las notificaciones en los ajustes del teléfono para verlas también en el área de notificaciones.",
+    "saveError": "No se pudo guardar esta opción en el dispositivo.",
+    "confirmationCount_one": "Nueva aceptación de invitación o asignación",
+    "confirmationCount_other": "{{count}} nuevas aceptaciones de invitaciones o asignaciones",
+    "accessCount_one": "Nueva solicitud de acceso de anciano",
+    "accessCount_other": "{{count}} nuevas solicitudes de acceso de ancianos",
+    "seeDetails": "Abra Grandes Eventos o solicitudes de acceso en Congregaciones para revisar.",
+    "view": "Ver"
+  }
 }

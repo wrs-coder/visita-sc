@@ -104,7 +104,7 @@ const OLD_SECTIONS: ReleaseSection[] = [
   },
 ];
 
-export const RELEASE_NOTES_VERSION = "7.3.2";
+export const RELEASE_NOTES_VERSION = "7.3.3";
 
 /**
  * Aviso automático "O que há de novo", respeitando o público da versão atual.
@@ -114,6 +114,9 @@ export const RELEASE_NOTES_VERSION = "7.3.2";
 export const WHATS_NEW_AUTO_SHOW = true;
 
 export const RELEASE_HISTORY: ReleaseEntry[] = [
+  { version: "7.3.3", subtitle: "Escola sincronizada e avisos no Perfil.", sections: [
+    { title: "Confirmações e pedidos de acesso", audience: ["super"], items: ["Em Meu Perfil → Notificações, ative novos aceites de Grandes Eventos e Escola e novos pedidos de acesso de anciãos por código, em cada aparelho.", "Receba avisos com o app aberto e ao abrir com internet, sem repetir no mesmo aparelho. Os lembretes da agenda continuam independentes.", "A Escola abre com os dados do aparelho e atualiza silenciosamente suas confirmações ao abrir ou retornar com internet."] }
+  ] },
   { version: "7.3.2", subtitle: "Sessões de treino e cartas da escola.", sections: [
     {title:"Escola do Serviço de Pioneiro",audience:["super"],items:["Ensaio em Detalhes da escola, por turma; edite os textos da carta uma vez para todas as turmas da escola.","Participantes alinhados, sem letras e com Pioneiros primeiro; reordene com setas e use Exportar para listas ou designações.","Alunos já designados ficam destacados no fim; Partes mostra congregação e Adicionar participante indica quem não tem telefone.","Cabeçalho da escola recolhe sem sair do evento; o primeiro toque nos três pontinhos só abre as opções."]}
   ]},

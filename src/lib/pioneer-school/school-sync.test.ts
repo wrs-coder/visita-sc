@@ -1,0 +1,10 @@
+import { beforeEach, expect, it, vi } from "vitest";
+const m=vi.hoisted(()=>({ offline:false,sync:vi.fn() }));
+vi.mock("@/lib/connection-mode",()=>({isOfflineMode:()=>m.offline}));
+vi.mock("@/lib/local-sync",()=>({syncTables:m.sync,supabasePull:vi.fn(),supabaseTombstones:vi.fn()}));
+vi.mock("@/integrations/supabase/client",()=>({supabase:{from:vi.fn()}}));
+import { refreshSchoolCopy, SCHOOL_SYNC_TABLES } from "./school-sync";
+beforeEach(()=>{m.offline=false;m.sync.mockReset();});
+it("escola inteira inclui confirmações de alunos e participantes",async()=>{m.sync.mockResolvedValue([{ok:true}]);expect(await refreshSchoolCopy("owner")).toBe(true);expect(m.sync).toHaveBeenCalledWith(expect.objectContaining({tables:SCHOOL_SYNC_TABLES}));expect(SCHOOL_SYNC_TABLES).toContain("pioneer_school_participants");expect(SCHOOL_SYNC_TABLES).toContain("pioneer_school_students");});
+it("sem internet intencional preserva a cópia e não consulta",async()=>{m.offline=true;expect(await refreshSchoolCopy("owner")).toBe(false);expect(m.sync).not.toHaveBeenCalled();});
+it("nuvem indisponível não afirma que atualizou",async()=>{m.sync.mockResolvedValue([{ok:false,error:"503"}]);expect(await refreshSchoolCopy("owner")).toBe(false);});

@@ -16,6 +16,8 @@ import {
 } from "@/lib/pioneer-school/model";
 import type { DraftStudent, StudentMatch } from "@/lib/pioneer-school/student-import";
 import { emptyRehearsal } from "@/lib/pioneer-school/task-settings";
+import { refreshSchoolCopy } from "@/lib/pioneer-school/school-sync";
+import { useConnectionMode } from "@/lib/connection-mode";
 import type { TaskChange, TaskModel } from "@/lib/pioneer-school/session-import";
 
 const TABLES = { schools: "pioneer_schools", classes: "pioneer_school_classes", students: "pioneer_school_students", tasks: "pioneer_school_tasks", participants: "pioneer_school_participants" } as const;
@@ -60,6 +62,14 @@ export function usePioneerSchools() {
   const uid = user?.id ?? null;
   const key = useMemo(() => ["pioneer-schools", uid] as const, [uid]);
   const q = useQuery({ queryKey: key, enabled: !!uid, queryFn: () => loadAll(uid!) });
+  const connectionMode = useConnectionMode();
+  const refresh = useCallback(async () => {
+    const updated = await refreshSchoolCopy(uid!);
+    if (updated) await qc.invalidateQueries({ queryKey: key });
+    return updated;
+  }, [qc, key]);
+  useQuery({ queryKey: ["school-background-refresh", uid], enabled: !!uid && connectionMode !== "offline",
+    queryFn: refresh, retry: false, staleTime: 0, refetchOnMount: "always", refetchOnWindowFocus: "always", refetchOnReconnect: "always" });
   const edit = useCallback((fn: (d: SchoolData) => SchoolData) => qc.setQueryData<SchoolData>(key, (d) => fn(d ?? EMPTY)), [qc, key]);
   const failed = useCallback((err: { message: string }) => {
     console.error("[Escola] gravação:", err);
@@ -77,9 +87,9 @@ export function usePioneerSchools() {
       edit((d) => ({ ...d, [kind]: (d[kind] as { id: string }[]).map((x) => (x.id === row.id ? { ...x, ...payload.new } : x)) }));
     };
     const ch = supabase.channel(`school-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: TABLES.students }, on("students"))
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: TABLES.participants }, on("participants"))
-      .subscribe();
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: TABLES.students, filter: `superintendent_id=eq.${uid}` }, on("students"))
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: TABLES.participants, filter: `superintendent_id=eq.${uid}` }, on("participants"))
+      .subscribe(status => { if (status === "SUBSCRIBED") void qc.invalidateQueries({ queryKey: ["school-background-refresh", uid] }); });
     const synced = () => void qc.invalidateQueries({ queryKey: key });
     window.addEventListener("visita-sc:screen-synced", synced);
     window.addEventListener(ACTION_QUEUE_EVENT, synced);
