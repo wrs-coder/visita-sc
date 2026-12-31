@@ -4,7 +4,7 @@
 Atender aos pedidos em **duas etapas**, incluindo os ajustes adicionais de criação e navegação dos eventos. Manter iOS/One UI, cores, funções existentes e uso sem internet. Aprovar antes de executar. Exemplos fictícios.
 
 ## Proteção do modelo oficial
-Antes de alterar a exportação, comparar a designação atual com os DOCX oficiais enviados no ZIP. Não reescrever introdução, cena, instruções, duração ou estrutura oficial. O ensaio entra em **“Nota:” após a assinatura do superintendente**, com selo discreto indicando o papel do destinatário, sem cobrir o texto oficial. Se não couber, continuar a Nota em página complementar no mesmo PDF, sem comprimir o modelo. Preservar originais; apresentar diferenças preexistentes antes de mudar o modelo.
+Antes de alterar a exportação, comparar a designação atual com os DOCX oficiais enviados no ZIP. Não reescrever introdução, cena, instruções, duração ou estrutura oficial. O ensaio entra em **“Nota:” após a assinatura do superintendente**. Selos de papel ficam em **Participante(s)**, nunca na Nota. Se não couber, continuar a Nota em página complementar no mesmo PDF, sem comprimir o modelo. Preservar originais; apresentar diferenças preexistentes antes de mudar o modelo.
 
 Anexo 01: referência das informações, sem copiar alunos nem exigir layout idêntico.
 
@@ -54,7 +54,8 @@ Não duplicar a entrega. Ocultar observações não apaga o texto salvo. Modelos
 
 ### 3. Ensaio salvo por sessão
 Adicionar seção recolhível **Ensaio**, com data, horário, local e observações opcionais, separados dos campos oficiais.
-- No PDF, “Nota:” após a assinatura apresenta somente os dados preenchidos. Um selo discreto perto da identificação mostra Pioneiro, Morador, Publicador ou o papel personalizado. Não interfere nos campos oficiais.
+- No PDF, “Nota:” após a assinatura apresenta somente os dados preenchidos do ensaio, sem selos.
+- Em **Participante(s):**, cada pessoa mostra selo discreto do papel, nome, congregação, telefone e botão/link do WhatsApp quando houver número, inclusive na linha do destinatário. Todos os Pioneiros vêm primeiro; depois os demais, preservando a ordem dentro de cada grupo. Permitir vários alunos no mesmo papel, sem escolher um único Pioneiro.
 - Usar os mesmos dados na mensagem, incluindo observações quando preenchidas.
 - Sem dados, a revisão informa “Ensaio ainda não informado”; não inventar horários.
 - Reimportar ZIP/DOCX preserva ensaio, participantes e respostas, atualizando apenas os campos oficiais reconhecidos.
@@ -75,13 +76,19 @@ Adicionar seção recolhível **Ensaio**, com data, horário, local e observaç�
 +-------------------------------+
 ```
 
-**Prévia da carta:** papel destacado sem modificar instruções; Nota após a assinatura.
+**Prévia da carta:** selos na lista de participantes; Nota separada após a assinatura.
 ```text
 +----------------------------------+
 | DESIGNACAO DA SESSAO DE TREINO    |
 | Destinatario: Carlos Silva        |
-| [ PAPEL: PIONEIRO ]               |
 | ...conteudo oficial preservado... |
+| Participante(s):                  |
+| [Pioneiro] Carlos Silva           |
+| Central - Tel. ... [WhatsApp]     |
+| [Pioneiro] Ana Souza              |
+| Jardim - Tel. ... [WhatsApp]      |
+| [Morador] Paulo Santos            |
+| Central - Tel. ... [WhatsApp]     |
 | Seu irmao,                        |
 | Assinatura do superintendente     |
 |                                  |
@@ -93,6 +100,19 @@ Adicionar seção recolhível **Ensaio**, com data, horário, local e observaç�
 
 ### 4. PDF pelo WhatsApp
 Adicionar **Enviar PDF pelo WhatsApp** por participante com telefone. Manter a ação de texto; permitir corrigir país/número e revisar a mensagem.
+
+**Destinatários das cartas:** antes da exportação em lote, escolher **Todos**, **Somente Pioneiros** ou **Escolher participantes**. Selecionar todos os Pioneiros quando houver mais de um; permitir marcar/desmarcar individualmente. Uma carta selecionada gera PDF; várias geram ZIP. Não gerar cartas dos desmarcados, mas manter os participantes da sessão na lista interna de cada carta. Nenhuma mudança em designações ou respostas. A exportação individual continua disponível, inclusive para quem não tem telefone.
+```text
++----------------------------------+
+| Exportar cartas                X |
+| (Todos) (So Pioneiros) (Escolher)  |
+| [x] Carlos Silva - Pioneiro       |
+| [x] Ana Souza - Pioneiro          |
+| [ ] Paulo Santos - Morador        |
+| 2 cartas selecionadas             |
+| [Cancelar]          [Gerar cartas]|
++----------------------------------+
+```
 
 Mensagem com as quebras solicitadas:
 > Bom dia! Espero que esteja tudo bem.
@@ -109,7 +129,7 @@ Mensagem com as quebras solicitadas:
 > Seu irmão,
 > [Nome do superintendente]
 
-Saudação automática: bom dia 05:00–11:59; boa tarde 12:00–17:59; boa noite nos demais horários. Pioneiro: pedir contato rápido com os demais para confirmar todos e aviso imediato ao SC se alguém não aceitar. Morador/publicador/outro: pedir contato com o irmão(ã) que faz o pioneiro e confirmação da participação. Usar seu nome quando disponível, sem adivinhar gênero.
+Saudação automática: bom dia 05:00–11:59; boa tarde 12:00–17:59; boa noite nos demais horários. Pioneiro: pedir contato rápido com os demais para confirmar todos e aviso imediato ao SC se alguém não aceitar. Morador/publicador/outro: pedir contato com quem faz o Pioneiro e confirmação da participação. Se houver vários Pioneiros, mencionar todos com redação plural, sem escolher um arbitrariamente nem adivinhar gênero.
 
 Compartilhamento manual: você escolhe WhatsApp e destinatário. Sem suporte, oferecer **Baixar PDF**, **Copiar mensagem** e **Abrir WhatsApp**, explicando como anexar. Não enviar automaticamente. Cancelar ou abrir WhatsApp não comprova envio, entrega ou aceitação.
 ```text
@@ -226,5 +246,5 @@ Enter cria quebra no título das anotações da esposa e dos anciãos, sem sair 
 - Não alterar arquivos protegidos da regra 29 sem autorização.
 - PT/EN/ES, Ajuda, novidades por público; versão proposta 7.3.1 e incremento do código Android após conferência. Sem publicar ou gerar APK/AAB automaticamente.
 - Testes por regra e navegador computador/celular: downloads reais PDF/DOCX/XLSX, modelo oficial, reimportação/ensaio, mensagens, aprovação simultânea/limites/QR, nomes autorizados, Enter e backup. Offline e servidor em erro; suíte completa com trabalhadores limitados, tipos sem erros; limpar somente dados fictícios.
-- Conferir cliques rápidos/repetidos e falha de comunicação durante criação, conclusão parcial, importação com partes, e retorno lista/detalhe preservando rascunhos. Inspecionar selo do papel e Nota após a assinatura, incluindo observações longas e participantes com papel personalizado.
+- Conferir cliques rápidos/repetidos e falha de comunicação durante criação, conclusão parcial, importação com partes, e retorno lista/detalhe preservando rascunhos. Inspecionar selos em Participante(s), todos os Pioneiros primeiro, links WhatsApp e Nota após a assinatura. Testar exportação Todos/Somente Pioneiros/individual, vários alunos no mesmo papel, seleção vazia e participantes sem telefone; nenhuma carta desmarcada deve ser gerada.
 - WhatsApp e Android reais exigem conferência no aparelho; simulação não comprova envio.
