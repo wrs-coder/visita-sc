@@ -166,7 +166,7 @@ Para a escola abrir sem internet, preciso incluir as novas listas em `mirror-tab
 - Um link nunca mostra dados de outro aluno.
 - Grandes Eventos e cartas atuais continuam passando nos testes.
 
-O plano do **segundo aparelho dos anciãos** está guardado no histórico, pronto para depois.
+O plano do **segundo aparelho dos anciãos** continua guardado na memória do projeto; basta pedir "mostre o plano do segundo aparelho".
 
 ## Detalhes técnicos
 - Cinco tabelas novas: `pioneer_schools`, `pioneer_school_classes`, `pioneer_school_students`, `pioneer_school_tasks`, `pioneer_school_participants`. Acesso só do superintendente dono (RLS + GRANT), `circuit_id`, `updated_at` e registro de exclusão. `circuit_big_events` e suas partes não mudam.
