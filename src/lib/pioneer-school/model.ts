@@ -2,8 +2,8 @@
 import type { Database } from "@/integrations/supabase/types";
 
 type Tables = Database["public"]["Tables"];
-export type SchoolRow = Tables["pioneer_schools"]["Row"];
-export type ClassRow = Tables["pioneer_school_classes"]["Row"];
+export type SchoolRow = Omit<Tables["pioneer_schools"]["Row"], "task_letter_settings"> & Partial<Pick<Tables["pioneer_schools"]["Row"], "task_letter_settings">>;
+export type ClassRow = Omit<Tables["pioneer_school_classes"]["Row"], "rehearsal_date" | "rehearsal_time" | "rehearsal_location" | "rehearsal_notes"> & Partial<Pick<Tables["pioneer_school_classes"]["Row"], "rehearsal_date" | "rehearsal_time" | "rehearsal_location" | "rehearsal_notes">>;
 export type StudentRow = Tables["pioneer_school_students"]["Row"];
 export type TaskRow = Omit<Tables["pioneer_school_tasks"]["Row"], "rehearsal_date" | "rehearsal_time" | "rehearsal_location" | "rehearsal_notes"> & Partial<Pick<Tables["pioneer_school_tasks"]["Row"], "rehearsal_date" | "rehearsal_time" | "rehearsal_location" | "rehearsal_notes">>;
 export type ParticipantRow = Tables["pioneer_school_participants"]["Row"];
@@ -184,10 +184,17 @@ export function classFromPrevious(prev: ClassRow | null): Pick<ClassRow, "locati
 export function orderedParticipants(list: ParticipantRow[]): ParticipantRow[] {
   return [...list].sort((a, b) => Number(b.role === "pioneer") - Number(a.role === "pioneer") || a.sort_order - b.sort_order);
 }
-export function rehearsalText(task: TaskRow): string {
+export function rehearsalText(task: Partial<Pick<ClassRow, "rehearsal_date" | "rehearsal_time" | "rehearsal_location" | "rehearsal_notes">>): string {
   const date=task.rehearsal_date?.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1");
   return [date, task.rehearsal_time, task.rehearsal_location, task.rehearsal_notes].filter((x) => x?.trim()).join(" · ");
 }
 export function selectTaskRecipients(list: ParticipantRow[], mode: "all" | "pioneers", ids?: ReadonlySet<string>): ParticipantRow[] {
   return list.filter((p) => (!ids || ids.has(p.id)) && (mode === "all" || p.role === "pioneer"));
+}
+
+/** Move only within the pioneer group or the remaining participants, without mutating input. */
+export function moveParticipant(list: ParticipantRow[], index: number, delta: number): ParticipantRow[] {
+ const next=[...list],a=next[index],b=next[index+delta];
+ if(a&&b&&(a.role==="pioneer")===(b.role==="pioneer")){next[index]=b;next[index+delta]=a;}
+ return next;
 }

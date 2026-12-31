@@ -63,7 +63,7 @@ function Stepper({ label, value, display, onChange, step, min, max }: { label: s
 const cm = (pt: number) => `${(pt / 28.35).toFixed(1).replace(".", ",")} cm`;
 
 /** Layout da página: Automático (6 níveis) ou Manual (letra, margens, espaçamento). */
-export function LayoutEditor({ value, onChange }: { value?: LetterLayout; onChange: (l: LetterLayout | undefined) => void }) {
+export function LayoutEditor({ value, onChange, autoHint }: { value?: LetterLayout; autoHint?:string; onChange: (l: LetterLayout | undefined) => void }) {
   const manual = sanitizeLayout(value);
   const L = LAYOUT_LIMITS;
   const upd = (p: Partial<LetterLayout>) => onChange({ ...(manual ?? DEFAULT_MANUAL_LAYOUT), ...p, mode: "manual" });
@@ -77,7 +77,7 @@ export function LayoutEditor({ value, onChange }: { value?: LetterLayout; onChan
         ))}
       </div>
       {!manual ? (
-        <p className="text-xs text-muted-foreground">O app reduz espaços, margens e letra (até 11 pt) para a carta caber em 1 página.</p>
+        <p className="text-xs text-muted-foreground">{autoHint??"O app reduz espaços, margens e letra (até 11 pt) para a carta caber em 1 página."}</p>
       ) : (
         <div className="space-y-2">
           <Stepper label="Letra" value={manual.size} display={`${String(manual.size).replace(".", ",")} pt`} step={0.25} min={L.size[0]} max={L.size[1]} onChange={(size) => upd({ size })} />
@@ -130,7 +130,7 @@ export function LetterBoxField({ tpl, k, label, rows, onChange }: { tpl: LetterT
           <span className="mx-1 h-5 w-px shrink-0 bg-border" />
           <Button type="button" size="icon" variant="ghost" className={cn(tb, (st.above || st.below) && "text-primary")} aria-label="Espaço acima e abaixo" onClick={() => setSpaceOpen(true)}><MoveVertical className="h-4 w-4" /></Button>
         </div>
-        <Textarea ref={ref} rows={rows} maxLength={4000} value={value} className="rounded-none border-0 focus-visible:ring-0" onChange={(e) => onChange({ ...tpl, [k]: e.target.value })} />
+        <Textarea ref={ref} aria-label={label} rows={rows} maxLength={4000} value={value} className="rounded-none border-0 focus-visible:ring-0" onChange={(e) => onChange({ ...tpl, [k]: e.target.value })} />
       </div>
       <Drawer open={spaceOpen} onOpenChange={setSpaceOpen}>
         <DrawerContent>

@@ -104,7 +104,7 @@ const OLD_SECTIONS: ReleaseSection[] = [
   },
 ];
 
-export const RELEASE_NOTES_VERSION = "7.3.1";
+export const RELEASE_NOTES_VERSION = "7.3.2";
 
 /**
  * Aviso automático "O que há de novo", respeitando o público da versão atual.
@@ -114,6 +114,9 @@ export const RELEASE_NOTES_VERSION = "7.3.1";
 export const WHATS_NEW_AUTO_SHOW = true;
 
 export const RELEASE_HISTORY: ReleaseEntry[] = [
+  { version: "7.3.2", subtitle: "Sessões de treino e cartas da escola.", sections: [
+    {title:"Escola do Serviço de Pioneiro",audience:["super"],items:["Ensaio em Detalhes da escola, por turma; edite os textos da carta uma vez para todas as turmas da escola.","Participantes alinhados, sem letras e com Pioneiros primeiro; reordene com setas e use Exportar para listas ou designações.","Alunos já designados ficam destacados no fim; Partes mostra congregação e Adicionar participante indica quem não tem telefone.","Cabeçalho da escola recolhe sem sair do evento; o primeiro toque nos três pontinhos só abre as opções."]}
+  ]},
   { version: "7.3.1", subtitle: "Listas da escola, cartas e acesso por aparelho.", sections: [
     {title:"Escola e Grandes Eventos",audience:["super"],items:["Exporte convidados e sessões em PDF, Word e Excel; escolha cartas de todos, só Pioneiros ou participantes individuais.","Guarde o ensaio: Nota após assinatura, selos de papel e Pioneiros primeiro na lista. Revise PDF e mensagem para WhatsApp.","Reutilize timbre e escolha Entrega do livro na caixa ou como tópico. Criar mostra andamento; um evento por vez com Voltar aos eventos."]},
     {title:"Segundo aparelho dos anciãos",audience:["super","elder"],items:["Identificação no segundo aparelho pede aprovação, inclusive para quem está na lista; primeiro continua funcionando. QR/código permanece, limite de três aprovados.","Nomes cadastrados e da lista da congregação ficam disponíveis nas designações de reuniões; digitação manual continua."]},

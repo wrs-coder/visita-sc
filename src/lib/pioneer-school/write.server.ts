@@ -59,3 +59,8 @@ async function validParents(uid: string, r: Record<string, unknown>) {
   }
   return true;
 }
+
+export async function reorderParticipants(uid: string, taskId: string, ids: string[]) {
+ const saved = check(await db.rpc("reorder_school_participants", {_owner:uid,_task:taskId,_ids:ids}));
+ return {ok:true,rows:saved as ParticipantRow[]};
+}

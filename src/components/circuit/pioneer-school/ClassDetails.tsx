@@ -8,18 +8,22 @@ import type { LetterTemplate } from "@/lib/big-events/letter-template";
 import { schoolTemplate } from "@/lib/pioneer-school/letters";
 import { datesForStart, periodLabel, type ClassRow, type SchoolRow } from "@/lib/pioneer-school/model";
 import type { SchoolStore } from "./use-pioneer-schools";
+import { RehearsalFields } from "./RehearsalFields";
+import { REHEARSAL_KEYS } from "@/lib/pioneer-school/task-settings";
 import { Fold, Pills } from "./parts";
 
 export function ClassDetails({ store, school, cls, templates, open, onToggle }: { store: SchoolStore; school: SchoolRow; cls: ClassRow; templates: LetterTemplate[]; open: boolean; onToggle: () => void }) {
   const { t } = useTranslation();
   /** Mudou data, local ou horário depois de enviar: a carta antiga fica marcada para reenviar. */
   const save = async (p: Partial<ClassRow>) => {
-    if (Object.entries(p).every(([k, v]) => cls[k as keyof ClassRow] === v)) return;
-    if (!(await store.patch("classes", cls.id, p)) || Object.keys(p).every((k) => k === "name")) return;
+    if (Object.entries(p).every(([k, v]) => cls[k as keyof ClassRow] === v)) return true;
+    if (!(await store.patch("classes", cls.id, p))) return false;
+    if (Object.keys(p).every((k) => k === "name" || REHEARSAL_KEYS.some(field=>field===k))) return true;
     const sent = store.data.students.filter((s) => s.class_id === cls.id && s.invite_sent && !s.invite_stale && s.status !== "declined");
-    if (!sent.length) return;
-    for (const s of sent) if (!(await store.patch("students", s.id, { invite_stale: true }))) return;
+    if (!sent.length) return true;
+    for (const s of sent) if (!(await store.patch("students", s.id, { invite_stale: true }))) return false;
     toast.info(t("pioneerSchool.resendAfterChange", { count: sent.length }));
+    return true;
   };
   const text = (k: "location" | "instructor_1" | "instructor_2" | "book_location", label: string, placeholder = "") => (
     <div className="min-w-0 space-y-1"><Label htmlFor={`${k}-${cls.id}`} className="text-xs">{label}</Label>
@@ -73,6 +77,7 @@ export function ClassDetails({ store, school, cls, templates, open, onToggle }: 
             <Input id={`book-${cls.id}`} type="date" key={cls.book_date ?? ""} defaultValue={cls.book_date ?? ""} onBlur={(e) => void save({ book_date: e.target.value || null })} /></div>
           {text("book_location", t("pioneerSchool.bookLocation"), cls.location ?? "")}
         </div>
+        <div className="md:col-span-2"><RehearsalFields cls={cls} tasks={store.data.tasks} onSave={save}/></div>
         <div className="space-y-3 border-t border-border/60 pt-3 md:col-span-2">
           <p className="text-xs text-muted-foreground">{t("pioneerSchool.allClasses")}</p>
           <div className="space-y-1"><Label htmlFor={`school-${school.id}`} className="text-xs">{t("pioneerSchool.schoolName")}</Label>

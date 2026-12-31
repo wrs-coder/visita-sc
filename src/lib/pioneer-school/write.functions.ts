@@ -2,7 +2,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { schoolWriteSchema, schoolPatchSchema, KINDS } from "./write-schema";
+import { schoolWriteSchema, schoolPatchSchema, schoolReorderSchema, KINDS } from "./write-schema";
 
 export const writeSchoolRows = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => schoolWriteSchema.parse(d))
@@ -28,3 +28,12 @@ export const deleteSchoolRow = createServerFn({ method: "POST" }).middleware([re
     const { deleteRow } = await import("./write.server");
     return deleteRow(context.userId, data.kind, data.id);
   });
+
+export const reorderSchoolParticipants = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+ .inputValidator((d: unknown) => schoolReorderSchema.parse(d))
+ .handler(async ({data,context})=>{
+  const role=await context.supabase.from("user_roles").select("id").eq("user_id",context.userId).eq("role","superintendent").limit(1);
+  if(role.error||!role.data?.length) return {ok:false,error:"Somente o superintendente gerencia a escola."};
+  const {reorderParticipants}=await import("./write.server");
+  return reorderParticipants(context.userId,data.task_id,data.ids);
+ });

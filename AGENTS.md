@@ -48,4 +48,4 @@
 
 - Pioneer schools use dedicated owner-only pioneer_school tables and validated write.functions.ts actions through action-queue; public /e/$code resolves only one student or task invite server-side with atomic device PIN limits. Classes copy the preceding class and ZIP/DOCX imports match tasks by number, because regular big events, existing assignments and offline copies must remain unchanged.
 
-- School rehearsal fields are optional task metadata, preserved on reimport; role badges stay in the participant list and rehearsal notes after the signature. Event creation uses a stable request identity through a role-checked server function, because retries must not duplicate events or overwrite answers.
+- School rehearsals belong to classes (legacy task values retained for review), assignment-letter settings belong to the school, and participant order is saved atomically through an owner-checked RPC called only by the server; all use the school action queue, because class isolation and pioneer-first order must hold offline. Event creation keeps its stable request identity to avoid duplicates.

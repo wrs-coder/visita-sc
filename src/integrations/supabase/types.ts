@@ -2156,6 +2156,10 @@ export type Database = {
           lunch_end: string | null
           lunch_start: string | null
           name: string
+          rehearsal_date: string | null
+          rehearsal_location: string | null
+          rehearsal_notes: string | null
+          rehearsal_time: string | null
           saturday_end: string | null
           saturday_start: string | null
           school_id: string
@@ -2182,6 +2186,10 @@ export type Database = {
           lunch_end?: string | null
           lunch_start?: string | null
           name: string
+          rehearsal_date?: string | null
+          rehearsal_location?: string | null
+          rehearsal_notes?: string | null
+          rehearsal_time?: string | null
           saturday_end?: string | null
           saturday_start?: string | null
           school_id: string
@@ -2207,6 +2215,10 @@ export type Database = {
           lunch_end?: string | null
           lunch_start?: string | null
           name?: string
+          rehearsal_date?: string | null
+          rehearsal_location?: string | null
+          rehearsal_notes?: string | null
+          rehearsal_time?: string | null
           saturday_end?: string | null
           saturday_start?: string | null
           school_id?: string
@@ -2569,6 +2581,7 @@ export type Database = {
           link_mode: string
           name: string
           superintendent_id: string
+          task_letter_settings: Json | null
           updated_at: string
         }
         ComputedFields: never
@@ -2581,6 +2594,7 @@ export type Database = {
           link_mode?: string
           name: string
           superintendent_id: string
+          task_letter_settings?: Json | null
           updated_at?: string
         }
         Update: {
@@ -2592,6 +2606,7 @@ export type Database = {
           link_mode?: string
           name?: string
           superintendent_id?: string
+          task_letter_settings?: Json | null
           updated_at?: string
         }
         Relationships: []
@@ -3407,6 +3422,37 @@ export type Database = {
       pioneer_school_pin_ok: {
         Args: { _device_id: string; _school_id: string }
         Returns: undefined
+      }
+      reorder_school_participants: {
+        Args: { _ids: string[]; _owner: string; _task: string }
+        Returns: {
+          class_id: string
+          code: string
+          congregation: string | null
+          created_at: string
+          decline_reason: string | null
+          id: string
+          invite_sent: boolean
+          name: string
+          phone: string | null
+          pin_hash: string | null
+          responded_at: string | null
+          role: string
+          role_other: string | null
+          school_id: string
+          sort_order: number
+          status: string
+          student_id: string | null
+          superintendent_id: string
+          task_id: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "pioneer_school_participants"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       revoke_account_sessions: {
         Args: { _session_ids: string[]; _user_id: string }

@@ -1,3 +1,4 @@
+import { taskTemplate } from "@/lib/pioneer-school/task-settings";
 // Convites da escola: PIN/link, textos para WhatsApp, cartas em PDF e ZIP por congregação.
 import { useState } from "react";
 import { toast } from "sonner";
@@ -108,7 +109,7 @@ export function useSchoolInvites(store: SchoolStore, school: SchoolRow, template
     const p = await pins("participants", rows);
     if (!p) return;
     const [{ taskLetterPdf }, { loadLetterFonts }] = await Promise.all([import("@/lib/pioneer-school/task-letter"), import("@/lib/big-events/letter-render")]);
-    const fonts = await loadLetterFonts(), base = schoolTemplate(templates, school.letter_template_id), tpl={...base,signature:base.signature||sender.scName};
+    const fonts = await loadLetterFonts(), base = schoolTemplate(templates, school.letter_template_id), tpl=taskTemplate(school,base,sender.scName);
     const zip = new JSZip(), used = new Set<string>();
     let last: { name: string; bytes: Uint8Array } | null = null;
     for (const r of rows) {
@@ -126,9 +127,9 @@ export function useSchoolInvites(store: SchoolStore, school: SchoolRow, template
     const cls=classOf(r.class_id), task=data.tasks.find(x=>x.id===r.task_id); if(!cls||!task||!r.phone)return;
     const p=await pins("participants",[r]);if(!p)return;
     const {taskLetterPdf}=await import("@/lib/pioneer-school/task-letter");
-    const base=schoolTemplate(templates,school.letter_template_id), tpl={...base,signature:base.signature||sender.scName}, all=data.participants.filter(x=>x.task_id===task.id);
+    const base=schoolTemplate(templates,school.letter_template_id), tpl=taskTemplate(school,base,sender.scName), all=data.participants.filter(x=>x.task_id===task.id);
     const bytes=await taskLetterPdf({tpl,school,cls,task,participant:r,all,pin:p.get(r.id)??null});
-    setPdfShare({file:new File([bytes as BlobPart], `${cleanFile(`${task.number} - ${r.name}`)}.pdf`, {type:PDF}),phone:r.phone,text:taskMessage(task,r,all,sender.scName||tpl.signature||cls.instructor_1||"")});
+    setPdfShare({file:new File([bytes as BlobPart], `${cleanFile(`${task.number} - ${r.name}`)}.pdf`, {type:PDF}),phone:r.phone,text:taskMessage(task,r,all,tpl.signature||sender.scName||cls.instructor_1||"",new Date().getHours(),cls)});
   });
   return { pdfShare, closePdfShare:()=>setPdfShare(null), shareTask, busy, wa, closeWa: () => setWa(null), openWa, copy, renew, markSent, exportLetters, exportTaskLetters };
 }

@@ -70,6 +70,7 @@ export function taskText(school: SchoolRow, cls: ClassRow, task: TaskRow, p: Par
     `${school.name} — ${cls.name}`, `Olá, ${p.name}!`, "Gostaríamos que você cumprisse esta designação na semana da escola:",
     `Dia: ${taskDay(cls, task)}`, `Unidade: ${task.unit}`, `Designação: ${task.title}`, `Tempo: ${task.duration}`, `Você será: ${roleLabelPt(p)}`,
     others.length ? `Com: ${others.map((o) => `${o.name} (${roleLabelPt(o)})${o.phone ? ` — ${o.phone}` : ""}`).join("; ")}` : "", "",
+    rehearsalText(cls) ? `O ensaio será: ${rehearsalText(cls)}` : "",
     `Veja as instruções e confirme aqui: ${schoolLink(school, cls, p)}`, pin ? `PIN: ${pin}` : "",
   ].filter((l, i) => l || i === 9).join("\n");
 }
@@ -83,9 +84,9 @@ export function sampleSchoolLetter(tpl: LetterTemplate): LetterModel {
   return studentLetter(tpl, school, cls, s, "123456");
 }
 
-export function taskMessage(task: TaskRow, p: ParticipantRow, all: ParticipantRow[], sender: string, hour = new Date().getHours()): string {
+export function taskMessage(task: TaskRow, p: ParticipantRow, all: ParticipantRow[], sender: string, hour = new Date().getHours(), rehearsal: ClassRow | TaskRow = task): string {
  const hello = hour >= 5 && hour < 12 ? "Bom dia!" : hour >= 12 && hour < 18 ? "Boa tarde!" : "Boa noite!";
  const pioneers=all.filter(x=>x.role === "pioneer" && x.status !== "declined").map(x=>x.name);
  const direction=p.role === "pioneer" ? "sendo assim, por favor, o mais rápido possível, entre em contato com os demais participantes para confirmar a participação de todos. Se algum participante designado com você não aceitar participar da demonstração, por favor, informe-me imediatamente." : `sendo assim, por favor, o mais rápido possível, entre em contato com ${pioneers.length > 1 ? "os participantes que estão como pioneiros" : "o irmão(ã) que está como pioneiro"}${pioneers.length ? ` (${pioneers.join(", ")})` : ""} nesta designação e confirme sua participação.`;
- return [`${hello} Espero que esteja tudo bem.`, "Segue sua designação para uma demonstração na Escola de Serviço de Pioneiro.", "Dê atenção às informações abaixo:", `- Você é o ${roleLabelPt(p).toLowerCase()} da demonstração, ${direction}`, `- O ensaio será: ${rehearsalText(task) || "Ensaio ainda não informado"}`, "Boa continuação e votos de boa saúde.", `Seu irmão,\n${sender}`].join("\n\n");
+ return [`${hello} Espero que esteja tudo bem.`, "Segue sua designação para uma demonstração na Escola de Serviço de Pioneiro.", "Dê atenção às informações abaixo:", `- Você é o ${roleLabelPt(p).toLowerCase()} da demonstração, ${direction}`, `- O ensaio será: ${rehearsalText(rehearsal) || "Ensaio ainda não informado"}`, "Boa continuação e votos de boa saúde.", `Seu irmão,\n${sender}`].join("\n\n");
 }

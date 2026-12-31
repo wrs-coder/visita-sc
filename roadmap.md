@@ -482,3 +482,8 @@
 - [x] Etapa 2: segundo aparelho, sugestões de nomes e Enter/rótulo; navegador confirmou aprovação até três aparelhos e título salvo/reaberto.
 - [x] Ajuda, novidades por público e versão 7.3.1 (64); 1.729 testes passaram e build OK. Downloads reais e PDF com selos/links conferidos; registros fictícios removidos.
 - [ ] Conferir WhatsApp/compartilhamento, QR e teclado no Android físico (depende do aparelho do Wanderson); nenhum APK/AAB gerado e site não publicado.
+
+## Sessões de treino — plano aprovado (31/12, 18:32)
+- [ ] Pacote 1: ensaio por turma sem perda, alunos destacados/congregação/sem telefone, menu seguro, recolhimento e reordenação persistente.
+- [ ] Pacote 2: editor de carta para todas as turmas, participantes alinhados, Exportar unificado, Ajuda/novidades e versão.
+- [ ] Conferir testes, downloads reais/PDF, computador/celular, salvamento sem internet e limpeza de dados fictícios.

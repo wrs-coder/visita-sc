@@ -15,6 +15,7 @@ import {
   type ClassRow, type ParticipantRow, type SchoolData, type SchoolRow, type StudentRow, type TaskRow,
 } from "@/lib/pioneer-school/model";
 import type { DraftStudent, StudentMatch } from "@/lib/pioneer-school/student-import";
+import { emptyRehearsal } from "@/lib/pioneer-school/task-settings";
 import type { TaskChange, TaskModel } from "@/lib/pioneer-school/session-import";
 
 const TABLES = { schools: "pioneer_schools", classes: "pioneer_school_classes", students: "pioneer_school_students", tasks: "pioneer_school_tasks", participants: "pioneer_school_participants" } as const;
@@ -86,6 +87,7 @@ export function usePioneerSchools() {
   }, [uid, edit, qc, key]);
 
   const patch = useCallback(async <K extends Kind>(kind: K, id: string, p: Partial<RowOf[K]>): Promise<boolean> => {
+    await qc.cancelQueries({queryKey:key});
     edit((d) => ({ ...d, [kind]: (d[kind] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...p } : x)) }));
     const r = await runOrQueue("school.patch", { kind, id, patch: p }, { area: "schedule", queuedResult: { ok: true } as { ok: boolean; error?: string | null; rows?: Record<string, unknown>[] } });
     if (!r.ok) { failed({ message: r.error ?? "Não foi possível salvar." }); return false; }
@@ -96,21 +98,43 @@ export function usePioneerSchools() {
     } else if (r.queued) {
       const cur = (await db.getRow<Record<string, unknown>>(TABLES[kind], id)) ?? { id };
       await db.upsertRows(TABLES[kind], [{ ...cur, ...p, id, updated_at: new Date().toISOString() }], { dirty: true });
+      await qc.cancelQueries({queryKey:key});
+      edit(d=>({...d,[kind]:(d[kind] as {id:string}[]).map(x=>x.id===id?{...x,...p}:x)}));
     }
     return true;
-  }, [edit, failed]);
+  }, [edit, failed, qc, key]);
+
+  const reorder = useCallback(async (taskId: string, ids: string[]): Promise<boolean> => {
+    await qc.cancelQueries({queryKey:key});
+    const before = (qc.getQueryData<SchoolData>(key) ?? EMPTY).participants.filter(p=>p.task_id===taskId);
+    const rows=ids.flatMap((id,i)=>{const p=before.find(x=>x.id===id);return p?[{...p,sort_order:i}]:[];});
+    if(rows.length!==before.length || new Set(ids).size!==ids.length) return false;
+    edit(d=>({...d,participants:d.participants.map(p=>rows.find(r=>r.id===p.id)??p)}));
+    try {
+      const r=await runOrQueue("school.reorder",{task_id:taskId,ids},{area:"schedule",queuedResult:{ok:true} as {ok:boolean;error?:string;rows?:ParticipantRow[]}});
+      if(!r.ok) {edit(d=>({...d,participants:d.participants.map(p=>before.find(r=>r.id===p.id)??p)}));failed({message:r.error??"Não foi possível salvar."});return false;}
+      const saved=r.rows??rows;
+      await import("@/lib/local-db").then(db=>db.upsertRows(TABLES.participants,saved,{...(r.queued?{dirty:true}:{}),advanceCursor:false}));
+      edit(d=>({...d,participants:d.participants.map(p=>saved.find(r=>r.id===p.id)??p)}));
+      return true;
+    } catch(err) {edit(d=>({...d,participants:d.participants.map(p=>before.find(r=>r.id===p.id)??p)}));failed({message:err instanceof Error?err.message:String(err)});return false;}
+  },[qc,key,edit,failed]);
 
   const insert = useCallback(async <K extends Kind>(kind: K, rows: RowOf[K][]): Promise<boolean> => {
     if (!rows.length) return true;
+    await qc.cancelQueries({queryKey:key});
     edit((d) => ({ ...d, [kind]: [...(d[kind] as {id:string}[]).filter(x=>!rows.some(r=>r.id===x.id)), ...rows] }));
     for (let i = 0; i < rows.length; i += 50) {
       const chunk = rows.slice(i, i + 50) as unknown as Record<string, unknown>[];
       const r = await runOrQueue("school.insert", { kind, rows: chunk }, { area: "schedule", queuedResult: { ok: true } as { ok: boolean; error?: string | null; rows?: Record<string, unknown>[] } });
       if (!r.ok) { failed({ message: r.error ?? "Não foi possível salvar." }); return false; }
       await import("@/lib/local-db").then((m) => m.upsertRows(TABLES[kind], r.rows ?? chunk, { ...(r.queued ? { dirty: true } : {}), advanceCursor: false }));
+      await qc.cancelQueries({queryKey:key});
+      const saved=r.rows??chunk;
+      edit(d=>({...d,[kind]:[...(d[kind] as {id:string}[]).filter(x=>!saved.some(row=>row["id"]===x.id)),...saved]}));
     }
     return true;
-  }, [edit, failed]);
+  }, [edit, failed, qc, key]);
 
   /** Apaga e tira da tela (e do aparelho) o que depende da linha; no servidor sai em cascata. */
   const remove = useCallback(async (kind: Kind, id: string): Promise<boolean> => {
@@ -148,7 +172,7 @@ export function usePioneerSchools() {
     const cls: ClassRow = classAttempts.current.get(school.id) ?? {
       id: crypto.randomUUID(), school_id: school.id, superintendent_id: uid, name: `Turma ${(prev?.sort_order ?? 0) + 1}`, sort_order: (prev?.sort_order ?? 0) + 1,
       start_date: start, end_date: start ? schoolEnd(start) : null, ...from, location: opts?.location ?? from.location,
-      book_date: start ? bookDate(start) : null, code: newCode(), ...stamp(),
+      book_date: start ? bookDate(start) : null, code: newCode(), ...emptyRehearsal(), ...stamp(),
     };
     classAttempts.current.set(school.id,cls);
     if (!(await insert("classes", [cls]))) return null;
@@ -241,7 +265,7 @@ export function usePioneerSchools() {
   const data = q.data ?? EMPTY;
   return {
     uid, data: { ...data, schools: keepActiveRows(data.schools) }, loading: q.isPending && !!uid, error: q.isError,
-    patch, insert, remove, addClass, createSchool, addStudents, applyImport, moveStudents, applyTasks, addParticipant, setPin, ensurePin,
+    patch, reorder, insert, remove, addClass, createSchool, addStudents, applyImport, moveStudents, applyTasks, addParticipant, setPin, ensurePin,
   };
 }
 export type SchoolStore = ReturnType<typeof usePioneerSchools>;

@@ -18,18 +18,18 @@ const NOTES_620 = RELEASE_HISTORY.find((r) => r.version === "6.2.0")!.sections;
 const NOTES_616 = RELEASE_HISTORY.find((r) => r.version === "6.1.6")!.sections;
 
 describe("release notes por versão", () => {
-  it("app, notas, endpoint e Android na 7.3.1, código 64", () => {
-    expect(RELEASE_NOTES_VERSION).toBe("7.3.1");
-    expect(APP_VERSION).toBe("7.3.1");
-    expect(pkg.version).toBe("7.3.1");
+  it("app, notas, endpoint e Android na 7.3.2, código 65", () => {
+    expect(RELEASE_NOTES_VERSION).toBe("7.3.2");
+    expect(APP_VERSION).toBe("7.3.2");
+    expect(pkg.version).toBe("7.3.2");
     const gradle = readFileSync("android/app/build.gradle", "utf8");
-    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("64");
-    expect(APP_VERSION_CODE).toBe("64");
-    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("7.3.1");
+    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("65");
+    expect(APP_VERSION_CODE).toBe("65");
+    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("7.3.2");
     const login = readFileSync("src/components/auth/LoginForm.tsx", "utf8");
-    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("7.3.1");
+    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("7.3.2");
     const endpoint = readFileSync("src/routes/api/public/version.ts", "utf8");
-    expect(endpoint).toContain('LATEST_APP_VERSION = "7.3.1"');
+    expect(endpoint).toContain('LATEST_APP_VERSION = "7.3.2"');
   });
   it("7.3.0 abre novidades uma vez após atualizar", () => {
     expect(shouldAutoOpenWhatsNew(

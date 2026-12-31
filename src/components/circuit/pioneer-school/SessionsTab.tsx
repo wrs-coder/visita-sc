@@ -1,3 +1,8 @@
+import { TaskLetterEditor } from "./TaskLetterEditor";
+import type { LetterTemplate } from "@/lib/big-events/letter-template";
+import { ReorderParticipants } from "./ReorderParticipants";
+import { sortAvailableStudents, studentHasNoPhone } from "@/lib/pioneer-school/task-settings";
+import { SchoolMenu } from "./SchoolMenu";
 import { TaskRecipients } from "./TaskRecipients";
 import { ListExport } from "./ListExport";
 import { sessionList } from "@/lib/pioneer-school/list-export";
@@ -15,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { appConfirm } from "@/components/ui/app-dialogs";
 import { FloatingDock } from "@/components/notes/FloatingDock";
 import { cn } from "@/lib/utils";
-import { ROLES, byName, congLabel, dateOfWeekday, foldName, needsReplacement, partsByStudent, type ClassRow, type ParticipantRow, type PartUse, type Role, type SchoolRow, type StudentRow, type TaskRow } from "@/lib/pioneer-school/model";
+import { ROLES, orderedParticipants, byName, congLabel, dateOfWeekday, foldName, needsReplacement, partsByStudent, type ClassRow, type ParticipantRow, type PartUse, type Role, type SchoolRow, type StudentRow, type TaskRow } from "@/lib/pioneer-school/model";
 import { readTaskFiles, taskChanges, type TaskChange } from "@/lib/pioneer-school/session-import";
 import type { SchoolStore } from "./use-pioneer-schools";
 import type { SchoolInvites } from "./invites";
@@ -23,16 +28,18 @@ import { Fold, Pills, StatusIcon, useSchoolLabels } from "./parts";
 import { useFileError } from "./ImportStudents";
 
 const FLOAT_KEY = "pioneerSchool.partsFloat";
-interface Props { store: SchoolStore; school: SchoolRow; cls: ClassRow; students: StudentRow[]; all: StudentRow[]; invites: SchoolInvites; visible: boolean }
+interface Props { store: SchoolStore; school: SchoolRow; cls: ClassRow; students: StudentRow[]; all: StudentRow[]; invites: SchoolInvites; templates:LetterTemplate[]; visible: boolean }
 
-export function SessionsTab({ store, school, cls, students, all, invites, visible }: Props) {
+export function SessionsTab({ store, school, cls, students, all, invites, templates, visible }: Props) {
   const { t } = useTranslation();
   const labels = useSchoolLabels();
   const fail = useFileError();
   const file = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [adding, setAdding] = useState<TaskRow | null>(null);
+  const [exportList,setExportList]=useState(false),[letterEditor,setLetterEditor]=useState(false);
   const [recipients,setRecipients]=useState(false);
+  const [reordering,setReordering]=useState<TaskRow|null>(null);
   const [editing, setEditing] = useState<TaskRow | null>(null);
   const [review, setReview] = useState<TaskChange[] | null>(null);
   const [float, setFloat] = useState(false);
@@ -61,22 +68,19 @@ export function SessionsTab({ store, school, cls, students, all, invites, visibl
   const release = async (p: ParticipantRow) => { if (await appConfirm(t("pioneerSchool.releaseAsk", { name: p.name }))) await store.patch("participants", p.id, { status: "pending", responded_at: null, decline_reason: null }); };
   const drop = async (p: ParticipantRow) => { if (await appConfirm({ description: t("pioneerSchool.removeParticipantAsk", { name: p.name }), destructive: true })) await store.remove("participants", p.id); };
 
-  const person = (p: ParticipantRow, i: number) => {
+  const person = (p: ParticipantRow) => {
     const bad = needsReplacement(p, byId);
     return (
       <li key={p.id} className="flex items-start gap-2 py-2">
-        <span className="w-4 shrink-0 text-sm font-semibold text-muted-foreground">{String.fromCharCode(97 + i)}.</span>
         <span className="min-w-0 flex-1 text-sm">
-          <span className="block break-words font-medium">{p.name} <span className="font-normal text-muted-foreground">· {labels.role(p)}</span></span>
+          <span className="block break-words font-medium"><span className="mr-1 inline-block rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-xs font-medium text-primary">{labels.role(p)}</span>{p.name}</span>
           <span className="block break-words text-xs text-muted-foreground">{[p.congregation, p.phone].filter(Boolean).join(" · ")}</span>
           {bad && <span className="mt-1 inline-block rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">{t("pioneerSchool.replace")}</span>}
           {p.status === "declined" && p.decline_reason && <span className="block text-xs text-muted-foreground">{p.decline_reason}</span>}
         </span>
         <span className="pt-0.5"><StatusIcon status={p.status} /></span>
         <Button size="icon" variant="ghost" className="h-8 w-8 text-success" disabled={invites.busy} aria-label={t("pioneerSchool.waTo", { name: p.name })} onClick={() => void invites.openWa("participants", [p])}><MessageCircle className="h-4 w-4" /></Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="h-8 w-8" aria-label={t("pioneerSchool.optionsOf", { name: p.name })}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+        <SchoolMenu label={t("pioneerSchool.optionsOf", { name: p.name })}>
             {p.phone && <DropdownMenuItem onClick={()=>void invites.shareTask(p)}>{t("schoolChanges.sendPdf")}</DropdownMenuItem>}
             <DropdownMenuItem onClick={() => void invites.copy("participants", [p])}><Copy className="mr-2 h-4 w-4" />{t("pioneerSchool.copyInvite")}</DropdownMenuItem>
             <DropdownMenuItem onClick={() => void invites.exportTaskLetters([p], p.name)}><Download className="mr-2 h-4 w-4" />{t("pioneerSchool.taskPdf")}</DropdownMenuItem>
@@ -84,8 +88,7 @@ export function SessionsTab({ store, school, cls, students, all, invites, visibl
             {p.status !== "pending" && <DropdownMenuItem onClick={() => void release(p)}><RotateCcw className="mr-2 h-4 w-4" />{t("pioneerSchool.release")}</DropdownMenuItem>}
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-destructive" onClick={() => void drop(p)}><Trash2 className="mr-2 h-4 w-4" />{t("pioneerSchool.remove")}</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </SchoolMenu>
       </li>
     );
   };
@@ -97,11 +100,13 @@ export function SessionsTab({ store, school, cls, students, all, invites, visibl
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <input ref={file} type="file" multiple className="hidden" data-testid="school-tasks-file" onChange={(e) => void openFiles(e.target.files)} />
-        <ListExport full={sessionList(school.name,cls,tasks,people,students)} filtered={sessionList(school.name,cls,tasks,people,students)} />
+        <SchoolMenu showLabel label={t("schoolChanges.export")}><DropdownMenuItem onClick={()=>setExportList(true)}>{t("schoolChanges.exportList")}</DropdownMenuItem><DropdownMenuItem disabled={invites.busy||!people.length} onClick={()=>setRecipients(true)}>{t("pioneerSchool.exportTasks")}</DropdownMenuItem></SchoolMenu>
         <Button size="sm" variant="outline" className="h-9 gap-1 rounded-full" onClick={() => file.current?.click()}><Upload className="h-4 w-4" />{t("pioneerSchool.importTasks")}</Button>
-        <Button size="sm" variant="outline" className="h-9 gap-1 rounded-full" disabled={invites.busy || !people.length} onClick={() => setRecipients(true)}><Download className="h-4 w-4" />{t(invites.busy ? "pioneerSchool.working" : "pioneerSchool.exportTasks")}</Button>
+        <Button size="sm" variant="outline" className="h-11 gap-1 rounded-full" onClick={()=>setLetterEditor(true)}><Pencil className="h-4 w-4"/>{t("schoolChanges.editLetter")}</Button>
         <Button size="sm" variant="outline" className="h-9 gap-1 rounded-full" disabled={invites.busy || !people.some((p) => p.status === "pending" && !needsReplacement(p, byId))} onClick={() => void invites.openWa("participants", people.filter((p) => p.status === "pending" && !needsReplacement(p, byId)))}><MessageCircle className="h-4 w-4" />{t("pioneerSchool.remind", { count: people.filter((p) => p.status === "pending" && !needsReplacement(p, byId)).length })}</Button>
       </div>
+      <ListExport controlledOpen={exportList} onOpenChange={setExportList} full={sessionList(school.name,cls,tasks,people,students)} filtered={sessionList(school.name,cls,tasks,people,students)}/>
+      {letterEditor&&<TaskLetterEditor store={store} school={school} cls={cls} templates={templates} onClose={()=>setLetterEditor(false)}/>}
       {recipients && <TaskRecipients people={people.filter(p=>!needsReplacement(p,byId))} busy={invites.busy} onClose={()=>setRecipients(false)} onExport={rows=>invites.exportTaskLetters(rows,`Designações ${school.name} - ${cls.name}`)} />}
       {replace > 0 && <p className="rounded-xl bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">{t("pioneerSchool.replaceCount", { count: replace })}</p>}
       {!float && (
@@ -122,7 +127,7 @@ export function SessionsTab({ store, school, cls, students, all, invites, visibl
       </DialogContent></Dialog>}
 
       {tasks.map((task) => {
-        const list = people.filter((p) => p.task_id === task.id), isOpen = open.has(task.id), date = dateOfWeekday(cls.start_date, task.weekday);
+        const list = orderedParticipants(people.filter((p) => p.task_id === task.id)), isOpen = open.has(task.id), date = dateOfWeekday(cls.start_date, task.weekday);
         const head = `${task.weekday}|${task.unit}`, first = head !== unit;
         unit = head;
         return (
@@ -137,6 +142,7 @@ export function SessionsTab({ store, school, cls, students, all, invites, visibl
                 <Instructions text={task.instructions} />
                 <ul className="divide-y divide-border/60">{list.map(person)}</ul>
                 <Button variant="outline" className="h-11 w-full gap-1 rounded-2xl" onClick={() => setAdding(task)}><Plus className="h-4 w-4" />{t("pioneerSchool.addParticipant")}</Button>
+                {list.length>1&&<Button variant="outline" className="h-11 w-full rounded-2xl" onClick={()=>setReordering(task)}>{t("schoolChanges.reorder")}</Button>}
                 <div className="space-y-1"><Label htmlFor={`notes-${task.id}`} className="text-xs">{t("pioneerSchool.taskNotes")}</Label>
                   <Textarea id={`notes-${task.id}`} key={task.notes} rows={2} maxLength={1000} defaultValue={task.notes} onBlur={(e) => { const v = e.target.value.trim(); if (v !== task.notes) void store.patch("tasks", task.id, { notes: v }); }} /></div>
               </div>
@@ -145,6 +151,7 @@ export function SessionsTab({ store, school, cls, students, all, invites, visibl
         );
       })}
       {adding && <AddParticipant task={adding} taken={people.filter((p) => p.task_id === adding.id)} students={active} uses={uses} text={useText} onAdd={async (p) => { const ok = await store.addParticipant(adding, p); if (ok) setAdding(null); return ok; }} onClose={() => setAdding(null)} />}
+      {reordering&&<ReorderParticipants people={people.filter(p=>p.task_id===reordering.id)} onSave={ids=>store.reorder(reordering.id,ids)} onClose={()=>setReordering(null)}/>}
       {editing && <EditTask task={editing} onSave={async (p) => { if (await store.patch("tasks", editing.id, p)) { setEditing(null); toast.success(t("pioneerSchool.saved")); } }} onClose={() => setEditing(null)} />}
       {review && <Dialog open onOpenChange={(o) => { if (!o) setReview(null); }}><DialogContent className="flex max-h-[90dvh] max-w-md flex-col overflow-hidden">
         <DialogHeader className="text-left"><DialogTitle>{t("pioneerSchool.importTasks")}</DialogTitle><DialogDescription>{t("pioneerSchool.importTasksHint")}</DialogDescription></DialogHeader>
@@ -164,11 +171,11 @@ function Instructions({ text }: { text: string }) {
 /** Quem ainda não recebeu nada vem primeiro. */
 function PartsList({ students, uses, text }: { students: StudentRow[]; uses: Map<string, PartUse[]>; text: (u: PartUse) => string }) {
   const { t } = useTranslation();
-  const list = [...students].sort((a, b) => (uses.get(a.id)?.length ?? 0) - (uses.get(b.id)?.length ?? 0) || byName(a, b));
+  const list = sortAvailableStudents(students,uses);
   if (!list.length) return <p className="p-4 text-center text-sm text-muted-foreground">{t("pioneerSchool.emptyStudents")}</p>;
   return <ul className="divide-y divide-border/60">{list.map((s) => { const u = uses.get(s.id) ?? []; return (
-    <li key={s.id} className="flex items-start gap-2 px-3 py-2"><span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums", u.length ? "bg-primary/15 text-primary" : "bg-warning/25 text-foreground")}>{u.length}</span>
-      <span className="min-w-0 flex-1 text-sm"><span className="block break-words font-medium">{s.full_name}</span><span className="block break-words text-xs text-muted-foreground">{u.length ? u.map(text).join(" · ") : t("pioneerSchool.noPart")}</span></span></li>
+    <li key={s.id} className={cn("flex items-start gap-2 px-3 py-2",u.length&&"bg-primary/5")}><span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums", u.length ? "bg-primary/15 text-primary" : "bg-warning/25 text-foreground")}>{u.length}</span>
+      <span className="min-w-0 flex-1 text-sm"><span className={cn("block break-words font-medium",u.length&&"text-primary")}>{s.full_name}</span><span className="block break-words text-xs text-muted-foreground">{congLabel(s)}</span><span className="block break-words text-xs text-muted-foreground">{u.length ? u.map(text).join(" · ") : t("pioneerSchool.noPart")}</span></span></li>
   ); })}</ul>;
 }
 
@@ -188,7 +195,7 @@ function AddParticipant({ task, taken, students, uses, text, onAdd, onClose }: {
     await onAdd({ ...p, name: p.name.trim(), congregation: p.congregation?.trim() || null, phone: p.phone?.trim() || null, role, role_other: role === "other" ? other.trim() : null });
     setBusy(false);
   };
-  const list = students.filter((s) => !taken.some((p) => p.student_id === s.id) && foldName(`${s.full_name} ${s.congregation}`).includes(foldName(q))).sort((a, b) => (uses.get(a.id)?.length ?? 0) - (uses.get(b.id)?.length ?? 0) || byName(a, b));
+  const list = sortAvailableStudents(students.filter((s) => !taken.some((p) => p.student_id === s.id) && foldName(`${s.full_name} ${s.congregation}`).includes(foldName(q))),uses);
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="flex max-h-[92dvh] max-w-md flex-col overflow-hidden">
@@ -200,7 +207,7 @@ function AddParticipant({ task, taken, students, uses, text, onAdd, onClose }: {
         {who === "student" ? <>
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("pioneerSchool.search")} aria-label={t("pioneerSchool.search")} />
           <ul className="min-h-0 flex-1 divide-y overflow-y-auto rounded-2xl bg-muted/40">
-            {list.map((s) => { const u = uses.get(s.id) ?? []; return <li key={s.id}><button type="button" disabled={busy} onClick={() => void add({ name: s.full_name, congregation: congLabel(s), phone: s.phone, student_id: s.id })} className="flex min-h-12 w-full items-center gap-2 px-3 py-2 text-left active:bg-accent/40"><span className="min-w-0 flex-1"><span className="block break-words text-sm font-medium">{s.full_name}<span className="font-normal text-muted-foreground"> · {s.congregation}</span></span><span className="block break-words text-xs text-muted-foreground">{u.length ? `${t("pioneerSchool.partsCount", { count: u.length })}: ${u.map(text).join(" · ")}` : t("pioneerSchool.noPart")}</span></span><Plus className="h-4 w-4 shrink-0 text-primary" /></button></li>; })}
+            {list.map((s) => { const u = uses.get(s.id) ?? []; return <li key={s.id}><button type="button" disabled={busy} onClick={() => void add({ name: s.full_name, congregation: congLabel(s), phone: s.phone, student_id: s.id })} className={cn("flex min-h-12 w-full items-center gap-2 px-3 py-2 text-left active:bg-accent/40",u.length&&"bg-primary/5")}><span className="min-w-0 flex-1"><span className={cn("block break-words text-sm font-medium",u.length&&"text-primary")}>{s.full_name}{studentHasNoPhone(s)&&<span className="ml-1" role="img" aria-label={t("schoolChanges.noPhone")} title={t("schoolChanges.noPhone")}>📵</span>}<span className="font-normal text-muted-foreground"> · {s.congregation}</span></span><span className="block break-words text-xs text-muted-foreground">{u.length ? `${t("pioneerSchool.partsCount", { count: u.length })}: ${u.map(text).join(" · ")}` : t("pioneerSchool.noPart")}</span></span><Plus className="h-4 w-4 shrink-0 text-primary" /></button></li>; })}
             {!list.length && <li className="p-4 text-center text-sm text-muted-foreground">{t("pioneerSchool.nothing")}</li>}
           </ul>
         </> : (
@@ -217,16 +224,15 @@ function AddParticipant({ task, taken, students, uses, text, onAdd, onClose }: {
 function EditTask({ task, onSave, onClose }: { task: TaskRow; onSave: (p: Partial<TaskRow>) => Promise<void>; onClose: () => void }) {
   const { t } = useTranslation();
   const labels = useSchoolLabels();
-  const [f, setF] = useState({ weekday: String(task.weekday), unit: task.unit, title: task.title, duration: task.duration, scene: task.scene, instructions: task.instructions, rehearsal_date: task.rehearsal_date ?? "", rehearsal_time: task.rehearsal_time ?? "", rehearsal_location: task.rehearsal_location ?? "", rehearsal_notes: task.rehearsal_notes ?? "" });
+  const [f, setF] = useState({ weekday: String(task.weekday), unit: task.unit, title: task.title, duration: task.duration, scene: task.scene, instructions: task.instructions });
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-h-[92dvh] max-w-lg overflow-y-auto">
         <DialogHeader className="text-left"><DialogTitle>{t("pioneerSchool.editTask", { n: task.number })}</DialogTitle><DialogDescription>{t("pioneerSchool.editTaskHint")}</DialogDescription></DialogHeader>
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (!f.title.trim()) return; void onSave({ weekday: Number(f.weekday), unit: f.unit.trim(), title: f.title.trim(), duration: f.duration.trim(), scene: f.scene.trim(), instructions: f.instructions.trim(), rehearsal_date: f.rehearsal_date || null, rehearsal_time: f.rehearsal_time || null, rehearsal_location: f.rehearsal_location.trim() || null, rehearsal_notes: f.rehearsal_notes.trim() || null }); }}>
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (!f.title.trim()) return; void onSave({ weekday: Number(f.weekday), unit: f.unit.trim(), title: f.title.trim(), duration: f.duration.trim(), scene: f.scene.trim(), instructions: f.instructions.trim() }); }}>
           <div className="space-y-1"><p className="text-xs font-medium">{t("pioneerSchool.taskField.weekday")}</p><Pills label={t("pioneerSchool.taskField.weekday")} value={f.weekday} onChange={(v) => setF({ ...f, weekday: v })} options={[1, 2, 3, 4, 5, 6].map((n) => [String(n), labels.day(n)] as const)} /></div>
           {(["unit", "title", "duration", "scene", "instructions"] as const).map((k) => <div key={k} className="space-y-1"><Label htmlFor={`task-${k}`} className="text-xs">{t(`pioneerSchool.taskField.${k}`)}</Label>
             {k === "instructions" || k === "scene" ? <Textarea id={`task-${k}`} rows={k === "scene" ? 2 : 9} maxLength={6000} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /> : <Input id={`task-${k}`} maxLength={300} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />}</div>)}
-          <details className="rounded-xl border p-3"><summary>{t("schoolChanges.rehearsal")}</summary><div className="space-y-2 pt-2">{(["rehearsal_date", "rehearsal_time", "rehearsal_location", "rehearsal_notes"] as const).map((k) => <div key={k}><Label htmlFor={k}>{t(`schoolChanges.${k}`)}</Label><Input id={k} type={k === "rehearsal_date" ? "date" : k === "rehearsal_time" ? "time" : "text"} maxLength={k === "rehearsal_notes" ? 1000 : 160} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>)}</div></details>
           <div className="grid grid-cols-2 gap-2"><Button type="button" variant="outline" className="h-11" onClick={onClose}>{t("common.cancel")}</Button><Button type="submit" className="h-11">{t("common.save")}</Button></div>
         </form>
       </DialogContent>

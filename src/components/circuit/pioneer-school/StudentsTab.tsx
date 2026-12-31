@@ -1,3 +1,4 @@
+import { SchoolMenu } from "./SchoolMenu";
 import { ListExport } from "./ListExport";
 import { studentList } from "@/lib/pioneer-school/list-export";
 // "Pioneiros Convidados": congregações com cor própria, nunca cursaram → já cursaram, e "A conferir" no fim.
@@ -101,15 +102,12 @@ export function StudentsTab({ store, school, cls, classes, students, all, colors
           title={<span className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate font-semibold">{g.label}</span><span className="text-xs tabular-nums">{g.all.filter((s) => s.status === "confirmed").length}/{g.all.length}</span></span>}
           right={<>
             {picking && <Checkbox className="h-5 w-5" checked={g.all.every((s) => picked.has(s.id))} onCheckedChange={(v) => pick(g.all.map((s) => s.id), v === true)} aria-label={t("pioneerSchool.selectName", { name: g.label })} />}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="h-9 w-9" aria-label={t("pioneerSchool.optionsOf", { name: g.label })}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+            <SchoolMenu label={t("pioneerSchool.optionsOf", { name: g.label })}>
                 <DropdownMenuItem disabled={!cls || invites.busy} onClick={() => void invites.exportLetters(g.all.filter((s) => s.status !== "declined"), `${g.label} - ${zipBase}`, true)}><Download className="mr-2 h-4 w-4" />{t("pioneerSchool.congZip")}</DropdownMenuItem>
                 <DropdownMenuItem disabled={!cls} onClick={() => void invites.openWa("students", g.all.filter((s) => s.status === "pending"))}><MessageCircle className="mr-2 h-4 w-4" />{t("pioneerSchool.congWa")}</DropdownMenuItem>
                 <DropdownMenuItem disabled={!cls} onClick={() => void invites.copy("students", g.all.filter((s) => s.status === "pending"))}><Copy className="mr-2 h-4 w-4" />{t("pioneerSchool.congCopy")}</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setMoving(g.all)}><Users className="mr-2 h-4 w-4" />{t("pioneerSchool.congMove")}</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              </SchoolMenu>
           </>}>
           {g.never.length > 0 && <><p className="px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("pioneerSchool.never")}</p><ul>{g.never.map((s) => row(s))}</ul></>}
           {g.attended.length > 0 && <><p className="border-t border-border/50 px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("pioneerSchool.attended")}</p><ul>{g.attended.map((s) => row(s))}</ul></>}

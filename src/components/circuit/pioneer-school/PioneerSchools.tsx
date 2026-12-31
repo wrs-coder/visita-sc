@@ -1,3 +1,4 @@
+import { SchoolMenu } from "./SchoolMenu";
 import { TaskShare } from "./TaskShare";
 // Cartões "Escola do Serviço de Pioneiro" em Grandes Eventos: turmas, detalhes, alunos e sessões de treino.
 import { useEffect, useMemo, useState } from "react";
@@ -32,7 +33,7 @@ export function PioneerSchools({ store, templates, active, selected, onSelect }:
     return n;
   });
   if (store.error && !store.data.schools.length) return <Card className="p-4 text-sm text-muted-foreground">{t("pioneerSchool.loadError")}</Card>;
-  return <>{store.data.schools.map((s) => <div key={s.id} hidden={!!selected && selected!==s.id}><SchoolCard key={s.id} store={store} school={s} templates={templates} ui={{...ui[s.id], open:selected===s.id}} set={(p) => {if(p.open)onSelect(s.id);set(s.id,p);}} active={active} /></div>)}</>;
+  return <>{store.data.schools.map((s) => <div key={s.id} hidden={!!selected && selected!==s.id}><SchoolCard key={s.id} store={store} school={s} templates={templates} ui={{...ui[s.id], open:selected===s.id ? (ui[s.id]?.open ?? true) : false}} set={(p) => {if(p.open)onSelect(s.id);set(s.id,p);}} active={active} /></div>)}</>;
 }
 
 function SchoolCard({ store, school, templates, ui, set, active }: { store: SchoolStore; school: SchoolRow; templates: LetterTemplate[]; ui: UiState[string]; set: (p: UiState[string]) => void; active: boolean }) {
@@ -68,13 +69,10 @@ function SchoolCard({ store, school, templates, ui, set, active }: { store: Scho
             <span className="block text-xs text-muted-foreground">{t("pioneerSchool.summary", { classes: classes.length, students: students.length, confirmed })}</span>
           </span>
         </button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="h-10 w-10" aria-label={t("pioneerSchool.schoolOptions")}><MoreHorizontal className="h-5 w-5" /></Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+        <SchoolMenu label={t("pioneerSchool.schoolOptions")}>
             {cls && <DropdownMenuItem onClick={() => void deleteClass()}><Trash2 className="mr-2 h-4 w-4" />{t("pioneerSchool.deleteClass", { name: cls.name })}</DropdownMenuItem>}
             <DropdownMenuItem className="text-destructive" onClick={() => void deleteSchool()}><Trash2 className="mr-2 h-4 w-4" />{t("pioneerSchool.deleteSchool")}</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </SchoolMenu>
       </div>
       <div hidden={!open} className="space-y-3 px-3 pb-4 sm:px-4">
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label={t("pioneerSchool.classes")}>
@@ -100,7 +98,7 @@ function SchoolCard({ store, school, templates, ui, set, active }: { store: Scho
           ))}
         </div>
         <div hidden={tab !== "students"}><StudentsTab key={cls?.id ?? "none"} store={store} school={school} cls={cls} classes={classes} students={inClass} all={students} colors={colors} invites={invites} /></div>
-        <div hidden={tab !== "sessions"}>{cls ? <SessionsTab key={cls.id} store={store} school={school} cls={cls} students={inClass} all={students} invites={invites} visible={active && open && tab === "sessions"} /> : <p className="p-4 text-center text-sm text-muted-foreground">{t("pioneerSchool.pickClass")}</p>}</div>
+        <div hidden={tab !== "sessions"}>{cls ? <SessionsTab key={cls.id} store={store} school={school} cls={cls} students={inClass} all={students} invites={invites} templates={templates} visible={active && open && tab === "sessions"} /> : <p className="p-4 text-center text-sm text-muted-foreground">{t("pioneerSchool.pickClass")}</p>}</div>
       </div>
       {invites.pdfShare && <TaskShare {...invites.pdfShare} onClose={invites.closePdfShare} />}
       {invites.wa && <WaTextSheet items={invites.wa.items} onOpened={(id) => invites.wa && invites.markSent(invites.wa.kind, id)} onClose={invites.closeWa} />}

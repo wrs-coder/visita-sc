@@ -41,11 +41,13 @@ registerAction<In<typeof setVisitFeatureOverrides>>("features.visit", (data) => 
 registerAction<In<typeof setTemplateRequestedFields>>("features.requested", (data) => setTemplateRequestedFields({ data }));
 
 // Escola do Serviço de Pioneiro: gravações próprias sem alterar as dos demais eventos.
-import { writeSchoolRows, patchSchoolRow, deleteSchoolRow } from "@/lib/pioneer-school/write.functions";
-import type { SchoolWriteInput, SchoolPatchInput, SchoolKind } from "@/lib/pioneer-school/write-schema";
+import { writeSchoolRows, patchSchoolRow, deleteSchoolRow, reorderSchoolParticipants } from "@/lib/pioneer-school/write.functions";
+import type { SchoolWriteInput, SchoolPatchInput, SchoolKind, SchoolReorderInput } from "@/lib/pioneer-school/write-schema";
+import { schoolRequest } from "@/lib/pioneer-school/request";
 import { mirrorSchoolResult } from "@/lib/pioneer-school/write-mirror";
 export function registerSchoolActions(register: typeof registerAction) {
-register<SchoolWriteInput>("school.insert", async (data) => { const r = await writeSchoolRows({ data }); if (r.ok && "rows" in r) await mirrorSchoolResult(data.kind, r.rows); return r; });
-register<SchoolPatchInput>("school.patch", async (data) => { const r = await patchSchoolRow({ data }); if (r.ok && "rows" in r) await mirrorSchoolResult(data.kind, r.rows); return r; });
-register<{ kind: SchoolKind; id: string }>("school.delete", async (data) => { const r = await deleteSchoolRow({ data }); if (r.ok) await mirrorSchoolResult(data.kind, [], data.id); return r; });
+register<SchoolReorderInput>("school.reorder", async (data) => { const r=await schoolRequest(()=>reorderSchoolParticipants({data})); if(r.ok && "rows" in r) await mirrorSchoolResult("participants",r.rows); return r; });
+register<SchoolWriteInput>("school.insert", async (data) => { const r = await schoolRequest(()=>writeSchoolRows({ data })); if (r.ok && "rows" in r) await mirrorSchoolResult(data.kind, r.rows); return r; });
+register<SchoolPatchInput>("school.patch", async (data) => { const r = await schoolRequest(()=>patchSchoolRow({ data })); if (r.ok && "rows" in r) await mirrorSchoolResult(data.kind, r.rows); return r; });
+register<{ kind: SchoolKind; id: string }>("school.delete", async (data) => { const r = await schoolRequest(()=>deleteSchoolRow({ data })); if (r.ok) await mirrorSchoolResult(data.kind, [], data.id); return r; });
 }
