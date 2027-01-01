@@ -1,4 +1,8 @@
 # Roadmap
+## Seleção de participantes da Escola (01/01)
+- [x] Cartões de informações e participantes, várias seleções, remoção protegida, navegação e filtros.
+- [x] Ajuda e três idiomas; 1.790 testes (229 arquivos) aprovados, conferência na janela real a 393×687 e 1280×1800, filtros, remoção protegida, falha, cópia e fila sem rede.
+- [ ] Aplicativo instalado em aparelho físico: depende da conferência do Wanderson no próximo AAB; versão e pacote não foram alterados.
 ## Links de confirmação da Escola (31/12)
 - [x] Simplificar os dois links, incluir relato obrigatório dos Pioneiros e escolha dos dois livros.
 - [x] Respostas antigas preservadas, relato ao SC e Ajuda atualizados; 1.775 testes passaram, links e painel conferidos em computador/celular com dados fictícios isolados e falha de rede.

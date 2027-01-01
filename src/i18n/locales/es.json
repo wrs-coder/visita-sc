@@ -3286,6 +3286,32 @@
     "schoolNewText": "Toque “Novo” y elija “Escuela del Servicio de Precursor”. El primer grupo ya viene con 18 asignaciones de práctica."
   },
   "pioneerSchool": {
+    "picker": {
+      "hint": "La marca indica participación en esta parte, no aceptación de la invitación. Los cambios se guardan con cada selección.",
+      "participants": "Participantes de esta parte ({{count}})",
+      "info": "Información de la asignación",
+      "number": "N.º {{n}}",
+      "total": "{{count}} asignación(es) en esta clase",
+      "nextRole": "Papel para la próxima selección",
+      "filters": "Filtrar alumnos",
+      "filter": {
+        "all": "Todos",
+        "privilege": "Ancianos y siervos ministeriales",
+        "men": "Hombres",
+        "elderly": "Mayores",
+        "assigned": "Ya asignados"
+      },
+      "select": "Asignar a {{name}} a esta parte",
+      "unselect": "Deshacer la asignación de {{name}}",
+      "currentRole": "En esta parte: {{role}}",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "done": "Finalizar",
+      "position": "Asignación {{current}} de {{total}}",
+      "removeTitle": "¿Eliminar participante?",
+      "removeAsk": "¿Eliminar a {{name}} de esta asignación? Su enlace dejará de funcionar y se eliminará su respuesta a esta asignación. Las otras asignaciones y el registro del alumno se conservarán.",
+      "failed": "No se pudo completar el cambio. Inténtelo de nuevo."
+    },
     "type": "Escuela del Servicio de Precursor",
     "typeHint": "Luego puede crear más grupos. El Grupo 1 ya trae las 18 asignaciones.",
     "startLabel": "Inicio del Grupo 1",

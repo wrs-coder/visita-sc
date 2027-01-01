@@ -3253,6 +3253,32 @@
     "schoolNewText": "Toque em “Novo” e escolha “Escola do Serviço de Pioneiro”. A primeira turma já vem com 18 designações de treino."
   },
   "pioneerSchool": {
+    "picker": {
+      "hint": "O visto indica participação nesta parte, não o aceite do convite. As alterações são salvas a cada toque.",
+      "participants": "Participantes desta parte ({{count}})",
+      "info": "Informações da designação",
+      "number": "Nº {{n}}",
+      "total": "{{count}} designação(ões) na turma",
+      "nextRole": "Papel para a próxima seleção",
+      "filters": "Filtrar alunos",
+      "filter": {
+        "all": "Todos",
+        "privilege": "Anciãos e Servo",
+        "men": "Homens",
+        "elderly": "Idosos",
+        "assigned": "Já designados"
+      },
+      "select": "Designar {{name}} nesta parte",
+      "unselect": "Desfazer designação de {{name}}",
+      "currentRole": "Nesta parte: {{role}}",
+      "previous": "Anterior",
+      "next": "Próxima",
+      "done": "Concluir",
+      "position": "Designação {{current}} de {{total}}",
+      "removeTitle": "Remover participante?",
+      "removeAsk": "Remover {{name}} desta designação? O link deixará de funcionar e a resposta desta participação será removida. As outras designações e o cadastro do aluno permanecem.",
+      "failed": "Não foi possível concluir a alteração. Tente novamente."
+    },
     "type": "Escola do Serviço de Pioneiro",
     "typeHint": "Você cria as turmas depois. A Turma 1 já vem com as 18 designações.",
     "startLabel": "Início da Turma 1",
