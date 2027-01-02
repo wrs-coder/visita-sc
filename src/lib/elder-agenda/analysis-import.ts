@@ -5,7 +5,7 @@ export type AnalysisBlock =
   | { t: "tiles"; items: AnalysisTile[]; duo?: string[][] }
   | { t: "list"; title: string; items: AnalysisListItem[] }
   | { t: "table"; head: string[]; rows: string[][] }
-  | { t: "text"; title: string; text: string }
+  | { t: "text"; title: string; text: string; s303?: AnalysisS303 }
   | { t: "potentials"; title: string; data: AnalysisPotentials };
 export interface AnalysisPerson { name: string; detail: string; ref: string }
 /** Linha de lista; com `ref` o nome abre o cartão S-21 (arquivos antigos não trazem `ref`). */
@@ -16,6 +16,8 @@ export const MAX_ANALYSIS_PEOPLE = 300;
 export interface AnalysisTile { key?: string; label: string; value: string; hint?: string; people?: AnalysisPerson[]; related?: { label: string; people: AnalysisPerson[] } }
 /** Um único cartão de Potenciais; as páginas são as três pílulas já conhecidas. */
 export interface AnalysisPotentials { total: string; counts: string[]; pages: AnalysisPage[] }
+/** S-303 da última visita: só texto, redesenhado na tela (S303Official). `text` do bloco é a versão corrida para apps antigos. */
+export interface AnalysisS303 { number: string; dates: string; name: string; city: string; state: string; sc: string; circuit: string; body: string; form: string; links: { text: string; url: string }[] }
 export interface AnalysisPage { label: string; blocks: AnalysisBlock[] }
 export interface AnalysisSection { key: string; title: string; congregation: string; period: string; createdAt: string; pages: AnalysisPage[]; s21?: Record<string, AnalysisS21> }
 export interface AnalysisS21Row { m: string; p: boolean; s: string; a: boolean; h: string; c: string }
@@ -45,9 +47,14 @@ export function renameAnalysis(section: AnalysisSection, value: string): Analysi
   const title = analysisTitle(value);
   return title ? { ...section, title } : null;
 }
+/** Nomes automáticos da seção do Progresso: ela pode trazer só o S-303, só o Progresso ou os dois. */
+const AUTO_PROGRESS = ["Progresso das visitas", "S-303 da última visita"];
 /** A chave identifica a reimportação; o título escolhido pelo SC não é sobrescrito. */
 export function importTitles(file: AnalysisFile, existing: AnalysisSection[]): Record<string, string> {
-  return Object.fromEntries(file.sections.map((s) => [s.key, existing.find((a) => a.key === s.key)?.title ?? s.title]));
+  return Object.fromEntries(file.sections.map((s) => {
+    const old = existing.find((a) => a.key === s.key)?.title;
+    return [s.key, old == null || (s.key === "progress" && AUTO_PROGRESS.includes(old)) ? s.title : old];
+  }));
 }
 
 function normPeople(raw: unknown): AnalysisPerson[] {
@@ -77,13 +84,32 @@ function normBlock(raw: unknown): AnalysisBlock | null {
   }
   if (r.t === "list") return { t: "list", title: plain(r.title, 120), items: arr(r.items, 400).map((x) => { const ref = plain(o(x).ref, 120); return { name: plain(o(x).name, 120), detail: plain(o(x).detail, 300), ...(ref ? { ref } : {}) }; }).filter((x) => x.name) };
   if (r.t === "table") return { t: "table", head: arr(r.head, 20).map((x) => plain(x, 40)), rows: arr(r.rows, 300).map((row) => arr(row, 20).map((x) => plain(x, 80))) };
-  if (r.t === "text") return { t: "text", title: plain(r.title, 120), text: plain(r.text, 5000) };
+  if (r.t === "text") {
+    const s303 = normS303(r.s303);
+    return { t: "text", title: plain(r.title, 120), text: plain(r.text, 5000), ...(s303 ? { s303 } : {}) };
+  }
   if (r.t === "potentials") {
     const d = o(r.data), pages = arr(d.pages, 3).map(normPage).filter((p) => p.blocks.length);
     if (!pages.length) return null;
     return { t: "potentials", title: plain(r.title, 120) || "Potenciais designações", data: { total: plain(d.total, 20), counts: arr(d.counts, 3).map((x) => plain(x, 20)), pages } };
   }
   return null;
+}
+/** Só endereços oficiais (https, jw.org) viram link; o resto continua como texto. */
+export function officialUrl(v: unknown): string {
+  try {
+    const u = new URL(plain(v, 500));
+    return u.protocol === "https:" && !u.username && !u.password && /(^|\.)jw\.org$/.test(u.hostname) ? u.href : "";
+  } catch { return ""; }
+}
+function normS303(raw: unknown): AnalysisS303 | null {
+  const r = o(raw), body = plain(r.body, 5000).trim();
+  if (!body) return null;
+  return {
+    number: plain(r.number, 120), dates: plain(r.dates, 120), name: plain(r.name, 120), city: plain(r.city, 120), state: plain(r.state, 120),
+    sc: plain(r.sc, 120), circuit: plain(r.circuit, 120), body, form: plain(r.form, 24),
+    links: arr(r.links, 20).map((x) => ({ text: plain(o(x).text, 200), url: officialUrl(o(x).url) })).filter((x) => x.text && x.url),
+  };
 }
 function normPage(raw: unknown): AnalysisPage {
   const r = o(raw);

@@ -1,10 +1,15 @@
 # Roadmap
+## S-303 na Pauta e janelas transparentes do Analisador (02/01)
+- [x] Fundo sólido em "Enviar para a Pauta" e "Consideração especial"; todas as janelas de menu medidas nos temas claro e escuro.
+- [x] Leitura dos quatro modelos de S-303, conferência editável, Back-up e opção ao enviar para a Pauta (Analisador versão 63).
+- [x] S-303 desenhado como formulário na Pauta, Ajuda atualizada; fluxo conferido a 393×687 e 1280×1800.
+- [ ] Android: o desenho do formulário entra no próximo AAB; aparelho físico depende do Wanderson.
 ## Avisos de vídeos e cópia na Pauta (02/01)
 - [x] Aviso opcional de novo vídeo só para SC (Início e Perfil), chave em Notificações, sem repetir o vídeo dispensado.
 - [x] Copiar cartão do Analisador somente para outro tópico (limite de 12 mantido) e lembrete de tempo retirado dos anciãos e da prévia.
 - [x] Ajuda e três idiomas; 1.806 testes aprovados; janela de cópia e aviso conferidos a 393×687 e 1280×1800 com dados fictícios isolados, inclusive falha de gravação.
 - [x] Primeiro vídeo ligado ao aviso (youtu.be/IwYSaH_fRB4).
-- [ ] Título do aviso: está genérico ("Novo tutorial do Visita SC"); depende do título real informado pelo Wanderson.
+- [x] Título do aviso: "Visão Geral — Analisador de Congregações".
 - [ ] Android: aviso de vídeo, cópia e lembrete só entram no próximo AAB; versão e pacote não foram alterados.
 ## Seleção de participantes da Escola (01/01)
 - [x] Cartões de informações e participantes, várias seleções, remoção protegida, navegação e filtros.
