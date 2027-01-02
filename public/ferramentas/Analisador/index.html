@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Analisador SC">
 <link rel="apple-touch-icon" href="/ferramentas/Analisador/icon-192.png">
 <link rel="icon" href="/ferramentas/Analisador/icon-192.png">
-  <link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=62">
-  <link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=62">
+  <link rel="stylesheet" href="/ferramentas/S21_Export/style.css?v=63">
+  <link rel="stylesheet" href="/ferramentas/Analisador/style.css?v=63">
 <link rel="stylesheet" href="/ferramentas/S21_Export/document-review.css?v=7">
 </head>
 <body>
@@ -115,6 +115,7 @@
   <input type="file" id="docsIn" accept="application/pdf,.pdf,.xlsx" multiple hidden>
   <input type="file" id="pdfOne" accept="application/pdf,.pdf,.xlsx,.png,.jpg,.jpeg" hidden>
   <input type="file" id="openFile" accept="application/json,.json" hidden>
+  <input type="file" id="s303In" accept="application/pdf,.pdf,.png,.jpg,.jpeg" aria-label="Arquivo do S-303" hidden>
   <input type="file" id="progIn" accept="application/json,.json" multiple hidden>
 </main>
 <nav class="bottombar" id="bottomBar" aria-label="Atalhos">
@@ -131,13 +132,14 @@
     <button class="mitem" id="importData" type="button">⬆ Arquivo .json ou .xml<small>TSWin, Hourglass e listas da extensão JW Hub</small></button>
     <button class="mitem" id="open" type="button">📂 Abrir análise salva<small>Arquivo .json salvo pelo Back-up</small></button>
     <button class="mitem" id="dropIn" type="button">📡 Receber sem fio<small>Código ou QR Code gerado em outro aparelho (precisa de internet)</small></button>
-    <p class="muted small">ℹ Também aceita cartões S-21, S-21 de totais, S-1 (jwhub) e S-88 em PDF. No computador, pode arrastar tudo para cá.</p>
+    <p class="muted small">ℹ Também aceita cartões S-21, S-21 de totais, S-1 (jwhub), S-88 e S-303 em PDF. No computador, pode arrastar tudo para cá.</p>
   </div>
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
 </dialog>
 <dialog class="menu" id="menuPautaDlg" aria-label="Enviar para a Pauta">
   <div class="menuhead">🔄 Enviar para a Pauta</div>
   <label class="pautaopt"><input type="checkbox" id="pautaDesig"><span>Incluir cartão Potenciais designações<small>Um cartão no resumo, com as três pílulas e os filtros ao abrir</small></span></label>
+  <div class="pautavisit"><label class="pautaopt"><input type="checkbox" id="pautaS303"><span>Incluir S-303 da última visita<small id="s303Sub"></small></span></label><div class="pautavacts"><button class="link" id="s303Edit" type="button">Ver ou corrigir</button><button class="link" id="s303Pick" type="button">Trocar</button></div></div>
   <button class="mitem" id="pautaFile" type="button">⬇ Baixar arquivo .visitasc<small>Tudo da análise em um único arquivo</small></button>
   <button class="mitem" id="dropOut" type="button">📡 Enviar sem fio ›<small>QR Code e código para o celular ou tablet</small></button>
   <button class="mitem" id="shareOut" type="button">📲 Compartilhar neste aparelho ›<small>Abre o menu do sistema para enviar ao app</small></button>
@@ -163,7 +165,7 @@
   <div class="menuhead">🛠 Ferramentas</div>
   <button class="mitem" id="recalc" type="button">⟳ Recalcular dados<small>Também acontece sozinho ao atualizar a página (F5)</small></button>
   <button class="mitem" id="mergePeople" type="button">🔗 Unir publicadores<small>Vincule anos com nomes parecidos e a mesma data de nascimento</small></button>
-  <button class="mitem" id="updCheck" type="button" data-keep aria-describedby="buildInfo">⬇ Buscar atualização<small id="buildInfo" role="status" aria-live="polite">Versão 62</small></button>
+  <button class="mitem" id="updCheck" type="button" data-keep aria-describedby="buildInfo">⬇ Buscar atualização<small id="buildInfo" role="status" aria-live="polite">Versão 63</small></button>
   <button class="mitem danger" id="clear" type="button">🗑 Limpar tudo<small>Apaga grupos, cartões e anotações deste aparelho</small></button>
   <button class="mcancel" type="button" data-mclose>Cancelar</button>
 </dialog>
@@ -212,25 +214,26 @@
   <p class="muted small">Vale apenas para os anos marcados. Não altera horas nem totais.</p>
   <div class="confirmbtns"><button class="soft" id="considerationCancel" type="button">Cancelar</button><button class="primary" id="considerationApply" type="button">Aplicar</button></div>
 </dialog>
-<script src="/ferramentas/S21_Export/converter.js?v=62"></script>
-<script src="/ferramentas/Analisador/qrcode.min.js?v=62"></script>
-<script src="/ferramentas/Analisador/analyzer.js?v=62"></script>
-<script src="/ferramentas/S21_Export/document-reader.js?v=8"></script>
-<script src="/ferramentas/S21_Export/document-review.js?v=7"></script>
-<script src="/ferramentas/Analisador/excel-special-reader.js?v=62"></script>
-<script src="/ferramentas/Analisador/s1-reader.js?v=62"></script>
-<script src="/ferramentas/Analisador/a2-reader.js?v=62"></script>
-<script src="/ferramentas/Analisador/jwhub-list.js?v=62"></script>
-<script src="/ferramentas/Analisador/pdf-export.js?v=62"></script>
-<script src="/ferramentas/Analisador/pauta-export.js?v=62"></script>
-<script src="/ferramentas/Analisador/drop.js?v=62"></script>
-<script src="/ferramentas/Analisador/progress.js?v=62"></script>
-<script src="/ferramentas/Analisador/docs.js?v=62"></script>
-<script src="/ferramentas/Analisador/import.js?v=62"></script>
-<script src="/ferramentas/Analisador/app.js?v=62"></script>
+<script src="/ferramentas/S21_Export/converter.js?v=63"></script>
+<script src="/ferramentas/Analisador/qrcode.min.js?v=63"></script>
+<script src="/ferramentas/Analisador/analyzer.js?v=63"></script>
+<script src="/ferramentas/S21_Export/document-reader.js?v=9"></script>
+<script src="/ferramentas/S21_Export/document-review.js?v=8"></script>
+<script src="/ferramentas/Analisador/excel-special-reader.js?v=63"></script>
+<script src="/ferramentas/Analisador/s1-reader.js?v=63"></script>
+<script src="/ferramentas/Analisador/a2-reader.js?v=63"></script>
+<script src="/ferramentas/Analisador/s303-reader.js?v=63"></script>
+<script src="/ferramentas/Analisador/jwhub-list.js?v=63"></script>
+<script src="/ferramentas/Analisador/pdf-export.js?v=63"></script>
+<script src="/ferramentas/Analisador/pauta-export.js?v=63"></script>
+<script src="/ferramentas/Analisador/drop.js?v=63"></script>
+<script src="/ferramentas/Analisador/progress.js?v=63"></script>
+<script src="/ferramentas/Analisador/docs.js?v=63"></script>
+<script src="/ferramentas/Analisador/import.js?v=63"></script>
+<script src="/ferramentas/Analisador/app.js?v=63"></script>
 <script>
 (function(){ // guarda de versão: a página e os arquivos dela precisam ter o mesmo número; nunca apaga análises, só a cópia do programa
-  var BUILD=62, FROM="analisador.updFrom", WANT="analisador.updWant", AUTO="analisador.autoTries", PAGE="/ferramentas/Analisador/", bar=document.getElementById("updBar"), txt=document.getElementById("updText"), go=document.getElementById("updGo"), info=document.getElementById("buildInfo");
+  var BUILD=63, FROM="analisador.updFrom", WANT="analisador.updWant", AUTO="analisador.autoTries", PAGE="/ferramentas/Analisador/", bar=document.getElementById("updBar"), txt=document.getElementById("updText"), go=document.getElementById("updGo"), info=document.getElementById("buildInfo");
   var BUSY="O site ainda está terminando de publicar. Vou tentar de novo sozinho por até 3 minutos.", OFF="⚠ Sem internet agora. Nada foi alterado";
   function get(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }
   function put(k,v){ try{ if(v==null) sessionStorage.removeItem(k); else sessionStorage.setItem(k,String(v)); return true; }catch(e){ return false; } }

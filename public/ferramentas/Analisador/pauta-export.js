@@ -102,6 +102,12 @@
           { label: "Tabela", blocks: [{ t: "table", head: [""].concat(sh).concat(["%"]), rows: pc.rows.map(function (r) { return [r.label].concat(r.values.map(function (y) { return pFmt(y, r.dec); })).concat([(P_ICON[r.trend] || "") + " " + pPct(r.pct)]); }) }] }
         ] });
       }
+      // S-303 da última visita: só texto, na mesma seção do Progresso. "text" serve às versões que ainda não desenham o formulário.
+      var visit = opts.includeS303 === true ? root.AnalisadorS303.clean(host.state.s303) : null;
+      if (visit) {
+        var vp = { label: "S-303", blocks: [{ t: "text", title: "S-303 · Relatório da visita", text: root.AnalisadorS303.plainText(visit), s303: visit }] }, prog = secs.filter(function (s) { return s.key === "progress"; })[0];
+        if (prog) prog.pages.push(vp); else secs.push({ key: "progress", title: "S-303 da última visita", pages: [vp] });
+      }
       return { app: "visitasc-analise", version: 1, congregation: host.state.congregation, period: periodLabel(), createdAt: new Date().toISOString(), sections: secs, recs: recs };
     }
     return { pautaExport: pautaExport, s21Of: s21Of };

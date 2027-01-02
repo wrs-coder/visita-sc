@@ -1,7 +1,7 @@
 // Conversor: cópia local própria, nunca inclui arquivos do Visita SC.
-const CACHE = 's21-conversor-v9';
+const CACHE = 's21-conversor-v10';
 const PAGE = '/ferramentas/S21_Export/';
-const FILES = ['style.css','pdf-lib.min.js','xlsx.full.min.js','converter.js?v=7','app.js?v=9','document-reader.js?v=8','excel-compact-reader.js?v=9','document-review.js?v=7','document-review.css?v=7','vendor/pdf.min.mjs','vendor/pdf.worker.min.mjs','vendor/jszip.min.js','vendor/tesseract.min.js','vendor/ocr-worker.min.js'];
+const FILES = ['style.css','pdf-lib.min.js','xlsx.full.min.js','converter.js?v=7','app.js?v=9','document-reader.js?v=9','excel-compact-reader.js?v=9','document-review.js?v=8','document-review.css?v=7','vendor/pdf.min.mjs','vendor/pdf.worker.min.mjs','vendor/jszip.min.js','vendor/tesseract.min.js','vendor/ocr-worker.min.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll([PAGE].concat(FILES.map(f => PAGE + f)))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('s21-conversor-') && k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim();})()));
 self.addEventListener('fetch', e => {

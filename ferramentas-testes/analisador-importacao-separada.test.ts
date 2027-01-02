@@ -103,7 +103,7 @@ describe("Analisador — importação em arquivo próprio", () => {
 describe("Analisador — análise só com documentos também é protegida", () => {
   const app = read("app.js");
   it("a cópia de recuperação e os avisos usam a mesma regra de 'tem trabalho'", () => {
-    expect(app).toContain("function noData() { return !state.cards.length && !hasTotals() && !hasS1() && !a2Has() && !Object.keys(state.s88 || {}).length; }");
+    expect(app).toContain("function noData() { return !state.cards.length && !hasTotals() && !hasS1() && !a2Has() && !state.s303 && !Object.keys(state.s88 || {}).length; }");
     const protect = app.slice(app.indexOf("function protect(reason)"), app.indexOf("function readRecovery("));
     expect(protect).toContain("if (noData()) return;");
     expect(app).toContain('if (dirty && !noData()) { askConfirm("Abrir outra análise?');

@@ -1,6 +1,6 @@
 (function () {
-  window.ANALISADOR_BUILD = 62;
-  var A = window.Analisador, S = window.S21;
+  window.ANALISADOR_BUILD = 63;
+  var A = window.Analisador, S = window.S21, S303 = window.AnalisadorS303;
   var sheetControls = {};
   ["sheetTools", "navPrev", "navNext", "navPos"].forEach(function (id) { sheetControls[id] = document.getElementById(id); });
   var $ = function (id) { return sheetControls[id] || document.getElementById(id); };
@@ -9,7 +9,7 @@
   function uid(prefix) { seq++; return prefix + Date.now().toString(36) + seq; }
 
   var state = blank(), dirty = false, addTo = null, replaceId = null, openAreas = {}, openYear = {}, openPeople = {};
-  function blank() { return { congregation: "", period: { from: "", to: "" }, studyRule: "last", year: null, preset: "6m", active: "all", groups: [], pioneersNote: "", notes: "", done: {}, prDecisions: {}, notInactive: {}, confirm: {}, desigFilters: A.desigDefaults(), desigDecisions: { ms: {}, el: {} }, totals: { pub: {}, aux: {}, rp: {} }, s88: {}, s1: {}, obsChoice: {}, a2: { list: [], links: {}, date: "" }, recs: {}, reviewed: {}, route: [], importIssues: null, progress: [], progressAuto: { periods: null }, cards: [] }; }
+  function blank() { return { congregation: "", period: { from: "", to: "" }, studyRule: "last", year: null, preset: "6m", active: "all", groups: [], pioneersNote: "", notes: "", done: {}, prDecisions: {}, notInactive: {}, confirm: {}, desigFilters: A.desigDefaults(), desigDecisions: { ms: {}, el: {} }, totals: { pub: {}, aux: {}, rp: {} }, s88: {}, s1: {}, obsChoice: {}, a2: { list: [], links: {}, date: "" }, s303: null, recs: {}, reviewed: {}, route: [], importIssues: null, progress: [], progressAuto: { periods: null }, cards: [] }; }
   var INFO = {}, view = [], pend = {}, DOCS_NAME = "S-21 Totais, S-1 e S-88";
   function touch() { dirty = true; noteChange(); scheduleSave(); }
   function effArea(p) { var i = INFO[p.id]; return i && i.inactive ? "in" : p.area; }
@@ -45,6 +45,7 @@
   /** S-88 e S-21 de totais não viram pessoas: ficam guardados à parte, mês a mês (reimportar atualiza). */
   function placeSpecial(rd) {
     if (rd.special === "s88") { state.s88 = state.s88 || {}; Object.keys(rd.data).forEach(function (k) { state.s88[k] = Object.assign({}, state.s88[k] || {}, rd.data[k]); }); importInfo.push("S-88 (assistência)"); return; }
+    if (rd.special === "s303") { state.s303 = S303.clean(rd.data); s303Off = false; importInfo.push("S-303 da visita" + (state.s303 && state.s303.name ? " (" + state.s303.name + ")" : "")); return; }
     if (rd.special === "a2") {
       // Lista nova substitui a anterior; os vínculos feitos à mão continuam valendo para os mesmos nomes.
       state.a2 = A.a2Clean({ list: rd.data.list, links: A.a2Clean(state.a2).links, date: rd.data.date }); a2Cache = null;
@@ -62,6 +63,7 @@
   function noteIssues(bad) { var had = !!state.importIssues; state.importIssues = bad && bad.length ? cleanIssues({ at: today(), items: bad }) : null; if (had || state.importIssues) touch(); }
   /** Confirma a importação: só aqui a análise muda, depois da cópia de recuperação. */
   function applyImport() {
+    if (Import.blocked()) { var bad303 = $("sheetBody").querySelector(".s303err:not([hidden])"); if (bad303) bad303.scrollIntoView({ block: "center" }); return; }
     var job = Import.takeStaged(); if (!job) { if ($("sheet").open) $("sheet").close(); say(STALE_IMPORT); return; }
     if ($("sheet").open) $("sheet").close();
     protect("importação"); importWarns = []; importInfo = [];
@@ -92,7 +94,9 @@
       if (job.st.notes && job.st.notes.length) parts.push("⚠ " + job.st.notes.length + (job.st.notes.length === 1 ? " aviso da importação" : " avisos da importação") + " (veja em Pendências)");
       if (importInfo.length) parts.push("lidos à parte: " + importInfo.filter(function (x, i) { return importInfo.indexOf(x) === i; }).join(", "));
       if (importWarns.length) parts.push("⚠ " + importWarns.join(" · "));
-      say(parts.join(", ")); render();
+      var onlyVisit = !job.items.length && !job.st.bad.length && job.st.specials.length === 1 && job.st.specials[0].special === "s303";
+      say(onlyVisit ? "S-303 guardado. Ele vai junto ao enviar para a Pauta." : parts.join(", ")); render();
+      if (onlyVisit && s303Back) openMenu("menuPautaDlg"); s303Back = false;
       if (pendingJwAfterImport && pendingJwAfterImport.length) { var queued = pendingJwAfterImport; pendingJwAfterImport = null; Jwhub.stage(queued, 0); }
     });
   }
@@ -489,7 +493,7 @@
   function shortM(k) { return A.label(k).split(" ")[0].toLowerCase() + " " + k.slice(2, 4); }
   function dash(v) { return v == null ? "—" : String(v).replace(".", ","); }
   function hasS1() { return Object.keys(state.s1 || {}).length > 0; }
-  function noData() { return !state.cards.length && !hasTotals() && !hasS1() && !a2Has() && !Object.keys(state.s88 || {}).length; }
+  function noData() { return !state.cards.length && !hasTotals() && !hasS1() && !a2Has() && !state.s303 && !Object.keys(state.s88 || {}).length; }
   function hasTotals() { var t = state.totals || {}; return ["pub", "aux", "rp"].some(function (k) { return t[k] && Object.keys(t[k]).length; }); }
 
   // ---------- pioneiros regulares: meta anual ----------
@@ -916,7 +920,7 @@
     if (pt) pt.textContent = personCardsNow().reduce(function (sum, q) { return sum + q.months.reduce(function (n, m) { return n + (A.inPeriod(m.month, state.period) ? Number(m.hours) || 0 : 0); }, 0); }, 0) || "";
     markDirty();
   }
-  $("sheetBody").addEventListener("input", function (e) { if (e.target.dataset.sk) editMonth(e.target); });
+  $("sheetBody").addEventListener("input", function (e) { if (Import.onInput(e.target)) return; if (e.target.dataset.sk) editMonth(e.target); });
   $("edgeBody").addEventListener("input", function (e) { if (e.target.dataset.sk) editMonth(e.target); });
   $("saveEdits").addEventListener("click", saveEdits);
   $("sheet").addEventListener("close", function () { $("saveBar").hidden = true; if ($("edgeDlg").open) $("edgeDlg").close(); if (flushEdits()) say("Mudanças aplicadas. Os números foram recalculados."); });
@@ -1070,6 +1074,8 @@
     if (el.closest("[data-linkkeep]")) { concludeLink(false); return; }
     if (el.closest("[data-linkgo]")) { concludeLink(true); return; }
     if (Import.onClick(el)) return;
+    if (el.closest("[data-s303close]")) { $("sheet").close(); return; }
+    if (el.closest("[data-s303save]")) { var fix = Import.takeDraft(); if (!fix) return; state.s303 = S303.clean(fix); touch(); render(); $("sheet").close(); say("S-303 corrigido."); openMenu("menuPautaDlg"); return; }
     if (el.closest("[data-stcancel]")) { $("sheet").close(); return; }
     if (el.closest("[data-stgo]")) { applyImport(); return; }
   });
@@ -1526,7 +1532,7 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
   $("save").addEventListener("click", function () {
-    if (noData()) { say("Adicione cartões, assistência, totais ou a lista A-2 antes de salvar."); return; }
+    if (noData()) { say("Adicione cartões, assistência, totais, S-303 ou a lista A-2 antes de salvar."); return; }
     var data = Object.assign(snapshot(), { savedAt: new Date().toISOString() });
     download(JSON.stringify(data), "analise-" + slug(state.congregation) + "-" + today() + ".json", "application/json;charset=utf-8");
     dirty = false; say("");
@@ -1563,7 +1569,7 @@
       state = { congregation: String(d.congregation || ""), period: d.period || { from: "", to: "" }, studyRule: d.studyRule || "last", year: yr, preset: d.preset || (d.period && d.period.from ? "custom" : "6m"), active: "all", groups: groups, pioneersNote: String(d.pioneersNote || ""), notes: String(d.notes || ""), done: d.done && typeof d.done === "object" ? d.done : {}, prDecisions: d.prDecisions && typeof d.prDecisions === "object" ? d.prDecisions : {}, notInactive: d.notInactive && typeof d.notInactive === "object" ? d.notInactive : {}, confirm: d.confirm && typeof d.confirm === "object" ? d.confirm : {}, desigFilters: Object.assign(A.desigDefaults(), d.desigFilters && typeof d.desigFilters === "object" ? d.desigFilters : {}), desigDecisions: Object.assign({ ms: {}, el: {} }, d.desigDecisions && typeof d.desigDecisions === "object" ? d.desigDecisions : {}), totals: Object.assign({ pub: {}, aux: {}, rp: {} }, d.totals && typeof d.totals === "object" ? d.totals : {}), s88: d.s88 && typeof d.s88 === "object" ? d.s88 : {}, decMeta: d.decMeta && typeof d.decMeta === "object" ? d.decMeta : {}, recs: d.recs && typeof d.recs === "object" ? d.recs : {}, progress: cleanProgress(d.progress), progressAuto: cleanAuto(d.progressAuto), cards: cards };
       state.reviewed = d.reviewed && typeof d.reviewed === "object" ? d.reviewed : {};
       state.s1 = A.pruneS1(d.s1 && typeof d.s1 === "object" ? d.s1 : {}); state.obsChoice = d.obsChoice && typeof d.obsChoice === "object" ? d.obsChoice : {};
-      state.a2 = A.a2Clean(d.a2); state.jwhub = A.jwhubClean(d.jwhub);
+      state.a2 = A.a2Clean(d.a2); state.s303 = S303.clean(d.s303); state.jwhub = A.jwhubClean(d.jwhub);
       dropAutoEmpty();
       state.route = A.routeClean(d.route); state.importIssues = cleanIssues(d.importIssues);
       if (d.active) state.active = String(d.active);
@@ -1586,7 +1592,7 @@
     function tx(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction("kv", mode), st = t.objectStore("kv"), q = fn(st); t.oncomplete = function () { res(q && q.result); }; t.onerror = function () { rej(t.error); }; }); }); }
     return { get: function (k) { return tx("readonly", function (s) { return s.get(k || "state"); }); }, put: function (v, k) { return tx("readwrite", function (s) { s.put(v, k || "state"); }); }, del: function (k) { return tx("readwrite", function (s) { s.delete(k || "state"); }); } };
   })();
-  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, confirm: state.confirm || {}, reviewed: state.reviewed || {}, route: A.routeClean(state.route), importIssues: cleanIssues(state.importIssues), desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, s1: state.s1 || {}, obsChoice: state.obsChoice || {}, a2: A.a2Clean(state.a2), jwhub: A.jwhubClean(state.jwhub), recs: state.recs, progress: state.progress || [], progressAuto: cleanAuto(state.progressAuto), cards: state.cards }; }
+  function snapshot() { return { app: "visitasc-analisador", version: 1, congregation: state.congregation, period: state.period, preset: state.preset, year: state.year, studyRule: state.studyRule, active: state.active, groups: state.groups, done: state.done, pioneersNote: state.pioneersNote, notes: state.notes, prDecisions: state.prDecisions, notInactive: state.notInactive, confirm: state.confirm || {}, reviewed: state.reviewed || {}, route: A.routeClean(state.route), importIssues: cleanIssues(state.importIssues), desigFilters: state.desigFilters, desigDecisions: state.desigDecisions, decMeta: state.decMeta || {}, totals: state.totals, s88: state.s88, s1: state.s1 || {}, obsChoice: state.obsChoice || {}, a2: A.a2Clean(state.a2), s303: S303.clean(state.s303), jwhub: A.jwhubClean(state.jwhub), recs: state.recs, progress: state.progress || [], progressAuto: cleanAuto(state.progressAuto), cards: state.cards }; }
   /** Cópia guardada no aparelho leva a hora da gravação (rev), para abrir sempre a mais recente. Arquivos de back-up não levam. */
   function stamped() { return Object.assign(snapshot(), { rev: Date.now() }); }
   // Só mostra "Guardado" depois que a gravação terminou; se os dois meios falharem, avisa e oferece o Back-up.
@@ -1706,15 +1712,27 @@
     download(JSON.stringify(S.toCircuit(state.cards, { name: c.name, number: c.number, country: c.country, today: new Date(), groupOf: groupOf })), "hourglass-export.json", "application/json;charset=utf-8");
     $("sheet").close(); say("Arquivo do Circuit Manager gerado.");
   });
+  /** Escolhas da janela "Enviar para a Pauta"; iguais no arquivo, no envio sem fio e no compartilhar. */
+  function pautaOpts() { return { includeDesig: $("pautaDesig").checked, includeS303: !!state.s303 && $("pautaS303").checked }; }
+  var s303Back = false, s303Off = false;
+  function renderPautaS303() {
+    var d = state.s303, box = $("pautaS303"); box.disabled = !d; box.checked = !!d && !s303Off;
+    $("s303Sub").textContent = d ? [d.name, d.dates].filter(Boolean).join(" · ") || "Importado" : "Nenhum S-303 importado ainda";
+    $("s303Edit").hidden = !d; $("s303Pick").textContent = d ? "Trocar" : "＋ Importar S-303";
+  }
+  $("pautaS303").addEventListener("change", function () { s303Off = !this.checked; });
+  $("s303Edit").addEventListener("click", function () { Import.editS303(); });
+  $("s303Pick").addEventListener("click", function () { s303Back = true; $("s303In").click(); });
+  $("s303In").addEventListener("change", function (e) { var f = Array.from(e.target.files); e.target.value = ""; if (f.length) addFiles(f, null); });
   $("pautaFile").addEventListener("click", function () {
     if (!state.cards.length) { say("Adicione cartões antes de enviar para a Pauta."); return; }
-    download(JSON.stringify(pautaExport({ includeDesig: $("pautaDesig").checked })), "pauta-" + slug(state.congregation) + "-" + today() + ".visitasc", "application/json");
+    download(JSON.stringify(pautaExport(pautaOpts())), "pauta-" + slug(state.congregation) + "-" + today() + ".visitasc", "application/json");
     say("Arquivo gerado. No Visita SC, abra a Pauta › Preparar › Importar do Analisador.");
   });
 
   // ---------- Ponte Rápida (enviar/receber sem fio) — mesmo formato de src/lib/transfer-drop.ts ----------
   var Drop = window.AnalisadorDrop(host);
-  function dropPayload(kind) { return kind === "visitasc" ? JSON.stringify(pautaExport({ includeDesig: $("pautaDesig").checked })) : JSON.stringify(Object.assign(snapshot(), { savedAt: new Date().toISOString() })); }
+  function dropPayload(kind) { return kind === "visitasc" ? JSON.stringify(pautaExport(pautaOpts())) : JSON.stringify(Object.assign(snapshot(), { savedAt: new Date().toISOString() })); }
   function sheetOpen(title, html) { Drop.stopTimer(); $("sheetTitle").textContent = title; $("sheetBody").innerHTML = html; showSheet(); }
   // O "close" do <dialog> chega atrasado: se a janela já reabriu para a etapa seguinte, a etapa nova não pode ser cancelada por ele.
   $("sheet").addEventListener("close", function () { if ($("sheet").open) return; Drop.stop(); finishClosedLink(); cancelStaged(); });
@@ -1726,7 +1744,7 @@
   }
 
   // ---------- topo fixo e menus ----------
-  function openMenu(id) { var d = $(id); if (d.open) return; if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
+  function openMenu(id) { if (id === "menuPautaDlg") renderPautaS303(); var d = $(id); if (d.open) return; if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
   function closeMenu(d) { if (d.close) d.close(); else d.removeAttribute("open"); }
   document.addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b && $(b.dataset.go)) $(b.dataset.go).click(); });
   [["menuNew", "menuNewDlg"], ["pautaOut", "menuPautaDlg"], ["menuBackup", "menuBackupDlg"], ["menuPdf", "menuPdfDlg"], ["toolsBtn", "toolsDlg"]].forEach(function (m) { $(m[0]).addEventListener("click", function () { openMenu(m[1]); }); });
