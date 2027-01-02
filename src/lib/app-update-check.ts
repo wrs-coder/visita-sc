@@ -102,6 +102,35 @@ export async function getInstalledVersion(): Promise<string> {
   return APP_VERSION;
 }
 
+export type VersionPayload = { latest?: string; minSupported?: string; notes?: unknown; tutorial?: unknown };
+let versionRequest: Promise<VersionPayload | null> | null = null;
+let lastPayload: { at: number; value: VersionPayload } | null = null;
+/** Share the existing public response; no extra request when both notices open together. */
+export async function fetchVersionPayload(): Promise<VersionPayload | null> {
+  if (typeof window === "undefined") return null;
+  if (typeof navigator !== "undefined" && !navigator.onLine) return null;
+  if (lastPayload && Date.now() - lastPayload.at < CHECK_INTERVAL_MS) return lastPayload.value;
+  if (versionRequest) return versionRequest;
+  versionRequest = (async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    try {
+      const url = resolveApiUrl("/api/public/version");
+      let response: Response;
+      if (isNativeApp()) {
+        const { nativeHttpRequest } = await import("@/lib/native-http");
+        response = (await nativeHttpRequest(url, { method: "GET", cache: "no-store", signal: controller.signal })).response;
+      } else response = await fetch(url, { cache: "no-store", signal: controller.signal });
+      if (!response.ok) return null;
+      const payload = await response.json() as VersionPayload;
+      lastPayload = { at: Date.now(), value: payload };
+      return payload;
+    } catch (err) { console.warn("[Avisos] Não foi possível consultar a publicação:", err); return null; }
+    finally { clearTimeout(timer); }
+  })();
+  try { return await versionRequest; } finally { versionRequest = null; }
+}
+
 /**
  * Consulta o endpoint de versão. Retorna null quando não é app instalado,
  * está offline, a última checagem foi recente ou a rede falhou — nunca lança.
@@ -115,28 +144,8 @@ export async function checkForAppUpdate(opts?: { force?: boolean }): Promise<Upd
     if (Date.now() - last < CHECK_INTERVAL_MS) return null;
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const url = resolveApiUrl("/api/public/version");
-    type VersionPayload = { latest?: string; minSupported?: string; notes?: unknown };
-    let payload: VersionPayload | null = null;
-
-    if (isNativeApp()) {
-      const { nativeHttpRequest } = await import("@/lib/native-http");
-      const { response } = await nativeHttpRequest(url, {
-        method: "GET",
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      if (!response.ok) return null;
-      payload = (await response.json()) as VersionPayload;
-    } else {
-      const response = await fetch(url, { cache: "no-store", signal: controller.signal });
-      if (!response.ok) return null;
-      payload = (await response.json()) as VersionPayload;
-    }
-
+    const payload = await fetchVersionPayload();
     const latest = typeof payload?.latest === "string" ? payload.latest : null;
     const minSupported =
       typeof payload?.minSupported === "string" ? payload.minSupported : "0.0.0";
@@ -155,8 +164,6 @@ export async function checkForAppUpdate(opts?: { force?: boolean }): Promise<Upd
     };
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 

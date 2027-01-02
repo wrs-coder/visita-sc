@@ -1,4 +1,9 @@
 # Roadmap
+## Avisos de vídeos e cópia na Pauta (02/01)
+- [ ] Aviso opcional só para SC; conteúdo inicial depende do link/título do Wanderson.
+- [ ] Copiar Analisador somente para outro tópico e retirar lembrete de tempo dos anciãos.
+- [ ] Ajuda, três idiomas, testes e conferência em celular/computador.
+- Escopo: app-update-check.ts → api/public/version.ts + AppUpdatePrompt.tsx + TutorialVideoPrompt.tsx; activity-notifications.ts → ActivityNotifications.tsx; analysis-copy.ts → AnalysisCopySheet.tsx → ElderAgendaView.tsx; AgendaTopicPill.tsx → ElderAgendaFullscreen.tsx. Testes ao lado, help-content.ts e locales. Sem mudança de banco; cópia usa a gravação/fila atual, aviso e preferência ficam por aparelho.
 ## Seleção de participantes da Escola (01/01)
 - [x] Cartões de informações e participantes, várias seleções, remoção protegida, navegação e filtros.
 - [x] Ajuda e três idiomas; 1.790 testes (229 arquivos) aprovados, conferência na janela real a 393×687 e 1280×1800, filtros, remoção protegida, falha, cópia e fila sem rede.

@@ -50,6 +50,9 @@ import { AnalysisCard, S21Thumbs } from "./AnalysisCard";
 import { groupAnalysisCards } from "@/lib/elder-agenda/analysis-group";
 import { AnalysisTitleDialog } from "./AnalysisTitleDialog";
 import { renameAnalysis } from "@/lib/elder-agenda/analysis-import";
+import { copyAnalysisCard } from "@/lib/elder-agenda/analysis-copy";
+import { AnalysisCopySheet } from "./AnalysisCopySheet";
+import { Copy } from "lucide-react";
 import { AnalysisImportDialog } from "./AnalysisImportDialog";
 import { BarChart3, CircleHelp, FileUp } from "lucide-react";
 import { EditorResizeHandle } from "@/components/outlines/EditorResizeHandle";
@@ -166,6 +169,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
   const setBuilding = (v: boolean | ((x: boolean) => boolean)) => setMode((m) => ((typeof v === "function" ? v(m === "build") : v) ? "build" : "prepare"));
   const [tplOpen, setTplOpen] = useState(false);
   const [titleEdit, setTitleEdit] = useState<{ id: string; title: string } | null>(null);
+  const [copyFrom, setCopyFrom] = useState<{ blockId: string; cardId: string; title: string } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   // QR da Ponte Rápida lido pela câmera do sistema: /pauta-ancioes?receber=123456 abre a importação já com o código.
   const [dropCode] = useState(() => (typeof window === "undefined" ? "" : /[?&]receber=(\d{6})/.exec(window.location.search)?.[1] ?? ""));
@@ -706,6 +710,10 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
         ) : null}
         <span className="flex-1" />
         {c.type === "eldersInfo" ? <ElderInfoQuestionsEditor card={c} onChange={(next) => patchCard(c.id, next)} /> : null}
+        {isSc && !demo && c.type === "analysis" && c.analysis ? <button type="button"
+          onClick={() => setCopyFrom({ blockId: b.id, cardId: c.id, title: c.analysis!.title })}
+          aria-label={i18n.t("agendaAnalysis.copy.title")} title={i18n.t("agendaAnalysis.copy.title")}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary active:bg-primary/10"><Copy className="h-4 w-4" /></button> : null}
         <button type="button" onClick={() => moveCard(b, i, -1)} disabled={i === 0} aria-label="Subir cartão" className="p-1.5 text-muted-foreground disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
         <button type="button" onClick={() => moveCard(b, i, 1)} disabled={i === b.cards.length - 1} aria-label="Descer cartão" className="p-1.5 text-muted-foreground disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
         <button type="button" onClick={() => removeCard(b, c)} aria-label="Tirar cartão" className="p-1.5 text-destructive"><Trash2 className="h-4 w-4" /></button>
@@ -1140,6 +1148,14 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
         if (!titleEditable || !c?.analysis) return false;
         const analysis = renameAnalysis(c.analysis, value);
         return analysis ? persist(withCard(p, c.id, { analysis }), i18n.t("agendaAnalysis.saved")) : false;
+      }} /> : null}
+      {isSc && !demo && copyFrom ? <AnalysisCopySheet title={copyFrom.title} sourceId={copyFrom.blockId} blocks={p.blocks} onClose={() => setCopyFrom(null)} onCopy={async targetId => {
+        const next = copyAnalysisCard(p, copyFrom.blockId, copyFrom.cardId, targetId);
+        if (!next) { toast.error(i18n.t("agendaAnalysis.copy.unavailable")); return false; }
+        const ok = await persist(next, i18n.t("agendaAnalysis.copy.done", { title: p.blocks.find(b => b.id === targetId)?.title ?? "" }));
+        // A failed save leaves the copy in the draft. Close so retrying never adds a duplicate.
+        if (!ok) setCopyFrom(null);
+        return ok;
       }} /> : null}
       {isSc && importOpen ? (
         <AnalysisImportDialog initialCode={dropCode} open={importOpen} onOpenChange={setImportOpen} visitId={data.visitId} payload={p} recommendations={data.auto.recommendations}

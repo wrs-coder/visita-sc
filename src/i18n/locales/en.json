@@ -1,5 +1,15 @@
 {
   "agendaAnalysis": {
+    "copy": {
+      "title": "Copy to another topic",
+      "choose": "Choose the destination topic",
+      "to": "Copy to {{title}}",
+      "full": "Full ({{max}}/{{max}})",
+      "count": "{{count}}/{{max}} cards",
+      "noTargets": "Create another topic to receive the copy.",
+      "unavailable": "Unable to copy. Check the card and the topic limit.",
+      "done": "Copied to {{title}}"
+    },
     "editTitle": "Edit title",
     "title": "Title",
     "editFor": "Edit title: {{title}}",
@@ -3689,6 +3699,7 @@
     "deviceLimit": "Three-device limit. Remove one before approving."
   },
   "activityNotifications": {
+    "videos": "New tutorial videos",
     "title": "Notifications",
     "description": "Get alerts while the app is open and catch up when reopening with internet.",
     "confirmation": "Acceptances in Major Events and School",
@@ -3702,5 +3713,11 @@
     "accessCount_other": "{{count}} new elder access requests",
     "seeDetails": "Open Major Events or access requests in Congregations to review.",
     "view": "View"
+  },
+  "tutorialNotice": {
+    "title": "New tutorial video",
+    "watch": "Watch",
+    "later": "Not now",
+    "offline": "You need an internet connection to watch the video."
   }
 }

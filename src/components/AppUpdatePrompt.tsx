@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, X, AlertTriangle } from "lucide-react";
 
+import { TutorialVideoPrompt } from "@/components/reminders/TutorialVideoPrompt";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouterState } from "@tanstack/react-router";
@@ -56,12 +57,16 @@ export function AppUpdatePrompt() {
     };
   }, []);
 
-  if (!result || dismissed) return null;
+  const tutorial = <TutorialVideoPrompt uid={role === "superintendent" ? user?.id ?? null : null} role={role}
+    enabled={(!result || dismissed) && (pathname === "/dashboard" || pathname === "/perfil")} />;
+  if (!result || dismissed) return tutorial;
 
   const firm = result.belowMinimum;
   const notes = releaseSectionsFor(result.notes, viewer);
 
   return (
+    <>
+    {tutorial}
     <div
       role="alert"
       className="fixed inset-x-0 bottom-0 z-[140] border-t border-border bg-card/95 px-4 pt-3 pb-safe backdrop-blur"
@@ -144,5 +149,6 @@ export function AppUpdatePrompt() {
         </DialogContent>
       </Dialog>
     </div>
+    </>
   );
 }

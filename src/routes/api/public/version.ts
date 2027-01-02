@@ -4,6 +4,7 @@
 // o bump em package.json / android/app/build.gradle / LoginForm.
 import { createFileRoute } from "@tanstack/react-router";
 
+import { LATEST_TUTORIAL } from "@/lib/tutorials";
 import { RELEASE_NOTES } from "@/lib/release-notes";
 import { corsHeaders, isAllowedOrigin } from "@/lib/cors";
 
@@ -36,6 +37,7 @@ export const Route = createFileRoute("/api/public/version")({
             latest: LATEST_APP_VERSION,
             minSupported: MIN_SUPPORTED_APP_VERSION,
             notes: RELEASE_NOTES,
+            tutorial: LATEST_TUTORIAL,
           }),
           { status: 200, headers: headersFor(request) },
         ),

@@ -7,6 +7,7 @@ export const activityKinds = ["confirmation", "access"] as const;
 export type ActivityKind = typeof activityKinds[number];
 export const activityPrefsSchema = z.object({
   confirmation: z.boolean().default(false), access: z.boolean().default(false),
+  videos: z.boolean().default(true), tutorialSeen: z.string().default(""),
   confirmationSince: z.string().default(""), accessSince: z.string().default(""),
   confirmationCursor: z.number().nonnegative().default(0), accessCursor: z.number().nonnegative().default(0),
 });

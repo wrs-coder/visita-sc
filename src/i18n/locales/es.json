@@ -1,5 +1,15 @@
 {
   "agendaAnalysis": {
+    "copy": {
+      "title": "Copiar a otro tema",
+      "choose": "Elija el tema de destino",
+      "to": "Copiar a {{title}}",
+      "full": "Lleno ({{max}}/{{max}})",
+      "count": "{{count}}/{{max}} tarjetas",
+      "noTargets": "Cree otro tema para recibir la copia.",
+      "unavailable": "No se pudo copiar. Revise la tarjeta y el límite del tema.",
+      "done": "Copiado a {{title}}"
+    },
     "editTitle": "Editar título",
     "title": "Título",
     "editFor": "Editar título: {{title}}",
@@ -3689,6 +3699,7 @@
     "deviceLimit": "Límite de tres dispositivos. Quite uno antes de aprobar."
   },
   "activityNotifications": {
+    "videos": "Nuevos videos tutoriales",
     "title": "Notificaciones",
     "description": "Reciba avisos con la app abierta y vea las novedades al volver a abrir con internet.",
     "confirmation": "Aceptaciones en Grandes Eventos y Escuela",
@@ -3702,5 +3713,11 @@
     "accessCount_other": "{{count}} nuevas solicitudes de acceso de ancianos",
     "seeDetails": "Abra Grandes Eventos o solicitudes de acceso en Congregaciones para revisar.",
     "view": "Ver"
+  },
+  "tutorialNotice": {
+    "title": "Nuevo video tutorial",
+    "watch": "Ver",
+    "later": "Ahora no",
+    "offline": "Necesita internet para ver el video."
   }
 }

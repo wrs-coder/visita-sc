@@ -121,11 +121,12 @@ export function AgendaClockSettings({ open, onOpenChange, canSend }: { open: boo
 
 const iconBtn = "flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-background/60 disabled:opacity-30";
 
-export function AgendaTopicRow({ visitId, list, onGoTopic, className, force, fullscreen, canSend }: {
+export function AgendaTopicRow({ visitId, list, onGoTopic, className, force, fullscreen, canSend, allowReminder = true }: {
   visitId: string; list: NumberedBlock[]; onGoTopic?: (id: string) => void; className?: string;
   /** Mostra mesmo com o botão do relógio desligado (tela cheia e folha do flutuante). */ force?: boolean;
   /** Tela cheia: liga o aviso "esqueceu de iniciar". */ fullscreen?: boolean;
   /** Superintendente: mostra a chave "Enviar aos anciãos". */ canSend?: boolean;
+  /** Elder access never receives the start reminder, even before a live snapshot. */ allowReminder?: boolean;
 }) {
   const { t } = useTranslation();
   const [on] = useTopicRowPref();
@@ -143,12 +144,12 @@ export function AgendaTopicRow({ visitId, list, onGoTopic, className, force, ful
   const [dismissed, setDismissed] = useState(false);
   const idle = !c.following && !c.running && !c.totals.started && !c.paused && !c.ended;
   useEffect(() => {
-    if (!fullscreen || !prefs.remind || !idle || dismissed) { setRemind(false); return; }
+    if (!allowReminder || !fullscreen || !prefs.remind || !idle || dismissed) { setRemind(false); return; }
     if (!openedAt.current) openedAt.current = Date.now();
     const left = Math.max(0, REMIND_MS - (Date.now() - openedAt.current));
     const tm = window.setTimeout(() => setRemind(true), left);
     return () => window.clearTimeout(tm);
-  }, [fullscreen, prefs.remind, idle, dismissed]);
+  }, [allowReminder, fullscreen, prefs.remind, idle, dismissed]);
 
   // Tela cheia: só a parte dos tópicos recolhe (apresentação, nada é guardado); o tempo geral fica sempre à vista.
   const [collapsed, setCollapsed] = useState(false);

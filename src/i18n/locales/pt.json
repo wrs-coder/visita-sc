@@ -1,5 +1,15 @@
 {
   "agendaAnalysis": {
+    "copy": {
+      "title": "Copiar para outro tópico",
+      "choose": "Escolha o tópico de destino",
+      "to": "Copiar para {{title}}",
+      "full": "Cheio ({{max}}/{{max}})",
+      "count": "{{count}}/{{max}} cartões",
+      "noTargets": "Crie outro tópico para receber a cópia.",
+      "unavailable": "Não foi possível copiar. Confira o cartão e o limite do tópico.",
+      "done": "Copiado para {{title}}"
+    },
     "editTitle": "Editar título",
     "title": "Título",
     "editFor": "Editar título: {{title}}",
@@ -3656,6 +3666,7 @@
     "deviceLimit": "Limite de três aparelhos. Remova um antes de aprovar."
   },
   "activityNotifications": {
+    "videos": "Novos vídeos tutoriais",
     "title": "Notificações",
     "description": "Receba avisos com o app aberto e veja o que chegou ao abrir novamente com internet.",
     "confirmation": "Aceites em Grandes Eventos e Escola",
@@ -3669,5 +3680,11 @@
     "accessCount_other": "{{count}} novos pedidos de acesso de anciãos",
     "seeDetails": "Abra Grandes Eventos ou os pedidos de acesso em Congregações para conferir.",
     "view": "Ver"
+  },
+  "tutorialNotice": {
+    "title": "Novo vídeo tutorial",
+    "watch": "Assistir",
+    "later": "Agora não",
+    "offline": "Precisa de internet para assistir ao vídeo."
   }
 }
