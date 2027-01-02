@@ -1149,7 +1149,7 @@ export function ElderAgendaView({ data, save, onRefresh, onPublish, stickyNav }:
         const analysis = renameAnalysis(c.analysis, value);
         return analysis ? persist(withCard(p, c.id, { analysis }), i18n.t("agendaAnalysis.saved")) : false;
       }} /> : null}
-      {isSc && !demo && copyFrom ? <AnalysisCopySheet title={copyFrom.title} sourceId={copyFrom.blockId} blocks={p.blocks} onClose={() => setCopyFrom(null)} onCopy={async targetId => {
+      {isSc && !demo && copyFrom ? <AnalysisCopySheet title={copyFrom.title} sourceId={copyFrom.blockId} blocks={p.blocks} numbers={numbered} onClose={() => setCopyFrom(null)} onCopy={async targetId => {
         const next = copyAnalysisCard(p, copyFrom.blockId, copyFrom.cardId, targetId);
         if (!next) { toast.error(i18n.t("agendaAnalysis.copy.unavailable")); return false; }
         const ok = await persist(next, i18n.t("agendaAnalysis.copy.done", { title: p.blocks.find(b => b.id === targetId)?.title ?? "" }));

@@ -2,8 +2,15 @@
 export const TUTORIALS_URL = "https://www.youtube.com/playlist?list=PLDZHSUoC8A3g";
 
 
-/** Public announcement, updated with the site; null until the owner supplies a real video. */
-export const LATEST_TUTORIAL: TutorialVideo | null = null;
+/** Public announcement, updated with the site; null shows no notice. */
+export const LATEST_TUTORIAL: TutorialVideo | null = {
+  // A new id makes the notice appear again for everyone who dismissed the previous one.
+  id: "IwYSaH_fRB4",
+  title: "Novo tutorial do Visita SC",
+  description: "",
+  url: "https://youtu.be/IwYSaH_fRB4",
+  publishedAt: "2027-01-02T00:00:00Z",
+};
 
 export type TutorialVideo = { id: string; title: string; description: string; url: string; publishedAt: string };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeTutorial, shouldShowTutorial } from "./tutorials";
+import { LATEST_TUTORIAL, normalizeTutorial, shouldShowTutorial } from "./tutorials";
 import { activityPrefsSchema } from "./activity-notifications";
 const video = { id: "v1", title: "Pauta", description: "Como usar", url: "https://www.youtube.com/watch?v=abc", publishedAt: "2027-01-01T00:00:00Z" };
 describe("avisos de vídeos", () => {
@@ -23,5 +23,8 @@ describe("avisos de vídeos", () => {
   });
   it("preferências antigas ganham vídeos ligados sem mudar aceites/acessos", () => {
     expect(activityPrefsSchema.parse({ confirmation: true, access: false })).toMatchObject({ confirmation: true, access: false, videos: true, tutorialSeen: "" });
+  });
+  it("o aviso publicado é válido e passa inteiro pela conferência do aparelho", () => {
+    if (LATEST_TUTORIAL) expect(normalizeTutorial(LATEST_TUTORIAL)).toEqual(LATEST_TUTORIAL);
   });
 });

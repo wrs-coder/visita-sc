@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { MAX_CARDS, type AgendaBlock } from "@/lib/elder-agenda/agenda";
 
-export function AnalysisCopySheet({ title, sourceId, blocks, onCopy, onClose }: {
-  title: string; sourceId: string; blocks: AgendaBlock[]; onCopy: (targetId: string) => Promise<boolean>; onClose: () => void;
+export function AnalysisCopySheet({ title, sourceId, blocks, numbers, onCopy, onClose }: {
+  title: string; sourceId: string; blocks: AgendaBlock[]; /** Same topic numbers the agenda shows. */ numbers: Map<string, number>; onCopy: (targetId: string) => Promise<boolean>; onClose: () => void;
 }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
@@ -23,7 +23,7 @@ export function AnalysisCopySheet({ title, sourceId, blocks, onCopy, onClose }: 
             try { if (await onCopy(b.id)) onClose(); } finally { setBusy(false); }
           }} aria-label={t("agendaAnalysis.copy.to", { title: b.title })}
             className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-left disabled:opacity-50">
-            <span className="min-w-0"><span className="block break-words text-sm font-medium">{blocks.indexOf(b) + 1}. {b.title}</span>
+            <span className="min-w-0"><span className="block break-words text-sm font-medium">{numbers.has(b.id) ? `${numbers.get(b.id)}. ` : ""}{b.title}</span>
               <span className="block text-xs text-muted-foreground">{full ? t("agendaAnalysis.copy.full", { max: MAX_CARDS }) : t("agendaAnalysis.copy.count", { count: b.cards.length, max: MAX_CARDS })}</span></span>
             <ChevronRight className="size-4 shrink-0" aria-hidden />
           </button>;
