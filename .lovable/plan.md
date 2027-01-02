@@ -1,4 +1,4 @@
-# S-303 da última visita: do Analisador para a Pauta
+# S-303 na Pauta e janelas transparentes do Analisador
 
 ## O que muda para você
 
@@ -101,7 +101,30 @@ com o botão "＋ Importar S-303".
 
 No computador e no tablet, os campos ficam lado a lado, como na folha original. Nos modos escuros, as cores acompanham o app.
 
-## Como vai funcionar
+## Correção: janelas transparentes do Analisador
+
+**Causa confirmada:** essas janelas não têm fundo próprio; cada parte precisa trazer o seu. Algumas partes ficaram sem, e a página aparece por trás. Medi todas as janelas do Analisador nos temas claro e escuro. O problema está em duas:
+
+- **Enviar para a Pauta:** a opção "Incluir cartão Potenciais designações".
+- **Consideração especial:** os anos, o texto explicativo e a área dos botões Cancelar e Aplicar.
+
+```text
+ANTES                     DEPOIS
+┌────────────────────┐    ┌────────────────────┐
+│ Consideração esp.  │    │ Consideração esp.  │
+├────────────────────┤    ├────────────────────┤
+ ☐ Ano 2026 ░página░      │ ☐ Ano de serviço   │
+ ☐ Ano 2027 ░atrás░░      │   2026             │
+ Vale apenas… ░░░░░░      │ ☐ Ano de serviço   │
+ ░░░░░░░░░░░░░░░░░░░      │   2027             │
+ [Cancelar][Aplicar]      │ Vale apenas…       │
+                          │ [Cancelar][Aplicar]│
+                          └────────────────────┘
+```
+
+As duas ganham o mesmo fundo sólido das outras janelas. A nova opção do S-303 já nasce assim. As funções dos botões não mudam.
+
+## Como o S-303 vai funcionar
 
 - **Peso:** só texto, cerca de 2 a 3 KB. Os PDFs enviados têm de 50 a 340 KB.
 - **Uma visita só:** o Analisador guarda um S-303. Importar outro pergunta antes de trocar. Ele entra no Back-up, funciona sem internet depois de preparado o leitor de imagens e sai em "Limpar tudo".
@@ -114,7 +137,7 @@ No computador e no tablet, os campos ficam lado a lado, como na folha original. 
 
 ## Ordem de execução (dois pacotes)
 
-**Pacote 1: Analisador.** Leitura dos quatro modelos, conferência, opção ao enviar, Back-up e atualização da cópia sem internet.
+**Pacote 1: Analisador.** Correção das janelas transparentes, leitura dos quatro modelos, conferência, opção ao enviar, Back-up e atualização da cópia sem internet.
 
 **Pacote 2: Visita SC.** Pílula e formulário S-303 na Pauta, Ajuda atualizada e testes.
 
@@ -129,10 +152,11 @@ No computador e no tablet, os campos ficam lado a lado, como na folha original. 
 - `pauta-export.js`: página "S-303" na seção `progress`, com bloco `{ t: "text", title, text, s303: {...} }`. O `text` garante a leitura nas versões antigas.
 - `analysis-import.ts`: valida `s303` em texto puro com limites. Links só `https` de `jw.org` e `wol.jw.org`.
 - Novo `S303Official.tsx`, irmão de `S21Official.tsx`, chamado pelo bloco de texto em `AnalysisCard.tsx`. Cores só pelos tokens existentes; links por `external-link.ts`.
+- `style.css`: fundo `var(--card)` em `.pautaopt` e nas partes de `#considerationDlg`, com cantos e divisórias iguais aos de `.mitem`.
 - Versão 62 → 63 em todos os pontos do Analisador e a mesma versão nos scripts compartilhados da cópia sem internet das duas ferramentas.
 - Sem alteração de banco, permissões ou importação de S-21.
 
-**Testes:** os quatro modelos com dados fictícios, troca e cancelamento, congregação diferente, Back-up antigo e novo, envio com e sem Progresso, arquivo `.visitasc` antigo, salvar e reabrir a Pauta, copiar o cartão para outro tópico, isolamento do Conversor e conferência em celular (393×687) e computador. Os testes não usam os seus PDFs reais no projeto.
+**Testes:** nenhuma parte das janelas sem fundo nos temas claro e escuro, os quatro modelos com dados fictícios, troca e cancelamento, congregação diferente, Back-up antigo e novo, envio com e sem Progresso, arquivo `.visitasc` antigo, salvar e reabrir a Pauta, copiar o cartão para outro tópico, isolamento do Conversor e conferência em celular (393×687) e computador. Os testes não usam os seus PDFs reais no projeto.
 
 ## Ideia opcional (fora deste plano)
 
