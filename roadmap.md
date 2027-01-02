@@ -1,4 +1,9 @@
 # Roadmap
+## Preparação Play Store — 7.5.1 (68), 02/01
+- [x] Versões das telas, servidor, Android e data da tela de entrada alinhadas, sem novas novidades internas.
+- [x] Texto da Play Store em até 500 caracteres.
+- [x] 32 testes de versão aprovados, build OK e endpoint da prévia respondendo 7.5.1; histórico e tutorial preservados.
+- [ ] Publicar o site e gerar/enviar o AAB 7.5.1 (68): dependem da publicação e do ambiente Android do Wanderson.
 ## S-303 na Pauta e janelas transparentes do Analisador (02/01)
 - [x] Fundo sólido em "Enviar para a Pauta" e "Consideração especial"; todas as janelas de menu medidas nos temas claro e escuro.
 - [x] Leitura dos quatro modelos de S-303, conferência editável, Back-up e opção ao enviar para a Pauta (Analisador versão 63).

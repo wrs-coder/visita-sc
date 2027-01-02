@@ -3,16 +3,16 @@ import { beforeEach, afterEach, expect, it, vi } from "vitest";
 const env = vi.hoisted(() => ({ native: false, request: vi.fn() }));
 vi.mock("@/lib/api-origin", () => ({ isNativeApp: () => env.native, resolveApiUrl: () => "/api/public/version" }));
 vi.mock("@/lib/native-http", () => ({ nativeHttpRequest: env.request }));
-vi.mock("@capacitor/app", () => ({ App: { getInfo: async () => ({ version: "7.5.0" }) } }));
+vi.mock("@capacitor/app", () => ({ App: { getInfo: async () => ({ version: "7.5.1" }) } }));
 beforeEach(() => { vi.resetModules(); env.native = false; env.request.mockReset(); localStorage.clear(); });
 afterEach(() => vi.unstubAllGlobals());
-const payload = { latest: "7.5.0", minSupported: "4.2.0", notes: [], tutorial: null };
-it("vídeo e aviso de versão compartilham uma única consulta nativa, compatível com 7.5", async () => {
+const payload = { latest: "7.5.1", minSupported: "4.2.0", notes: [], tutorial: null };
+it("vídeo e aviso de versão compartilham uma única consulta nativa, compatível com 7.5.1", async () => {
   env.native = true; env.request.mockResolvedValue({ response: Response.json(payload) });
   const { checkForAppUpdate, fetchVersionPayload } = await import("./app-update-check");
   const [update, video] = await Promise.all([checkForAppUpdate({ force: true }), fetchVersionPayload()]);
   expect(env.request).toHaveBeenCalledOnce(); expect(video).toEqual(payload);
-  expect(update).toMatchObject({ current: "7.5.0", updateAvailable: false, belowMinimum: false });
+  expect(update).toMatchObject({ current: "7.5.1", updateAvailable: false, belowMinimum: false });
 });
 it("site consulta o mesmo endereço e reaproveita a resposta; não oferece Play Store", async () => {
   const request = vi.fn(async () => Response.json(payload)); vi.stubGlobal("fetch", request);

@@ -8,7 +8,7 @@ import { LATEST_TUTORIAL } from "@/lib/tutorials";
 import { RELEASE_NOTES } from "@/lib/release-notes";
 import { corsHeaders, isAllowedOrigin } from "@/lib/cors";
 
-export const LATEST_APP_VERSION = "7.5.0";
+export const LATEST_APP_VERSION = "7.5.1";
 export const MIN_SUPPORTED_APP_VERSION = "4.2.0";
 
 export { RELEASE_NOTES };

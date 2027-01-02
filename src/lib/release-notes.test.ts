@@ -18,24 +18,24 @@ const NOTES_620 = RELEASE_HISTORY.find((r) => r.version === "6.2.0")!.sections;
 const NOTES_616 = RELEASE_HISTORY.find((r) => r.version === "6.1.6")!.sections;
 
 describe("release notes por versão", () => {
-  it("app, notas, endpoint e Android na 7.5.0, código 67", () => {
+  it("app, endpoint e Android na 7.5.1, código 68; histórico mantido na 7.5.0", () => {
     expect(RELEASE_NOTES_VERSION).toBe("7.5.0");
-    expect(APP_VERSION).toBe("7.5.0");
-    expect(pkg.version).toBe("7.5.0");
+    expect(APP_VERSION).toBe("7.5.1");
+    expect(pkg.version).toBe("7.5.1");
     const gradle = readFileSync("android/app/build.gradle", "utf8");
-    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("67");
-    expect(APP_VERSION_CODE).toBe("67");
-    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("7.5.0");
+    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe("68");
+    expect(APP_VERSION_CODE).toBe("68");
+    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe("7.5.1");
     const login = readFileSync("src/components/auth/LoginForm.tsx", "utf8");
-    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("7.5.0");
+    expect(login.match(/const APP_VERSION = "([^"]+)"/)?.[1]).toBe("7.5.1");
     const endpoint = readFileSync("src/routes/api/public/version.ts", "utf8");
-    expect(endpoint).toContain('LATEST_APP_VERSION = "7.5.0"');
+    expect(endpoint).toContain('LATEST_APP_VERSION = "7.5.1"');
   });
-  it("7.3.0 abre novidades uma vez após atualizar", () => {
+  it("7.5.1 não cria nem abre novas novidades internas", () => {
     expect(shouldAutoOpenWhatsNew(
       { installed: APP_VERSION, notesVersion: RELEASE_NOTES_VERSION, seen: "7.1.0", hadPreviousUse: true },
       WHATS_NEW_AUTO_SHOW,
-    )).toBe(true);
+    )).toBe(false);
     expect(shouldAutoOpenWhatsNew(
       { installed: APP_VERSION, notesVersion: RELEASE_NOTES_VERSION, seen: APP_VERSION, hadPreviousUse: true }, true,
     )).toBe(false);
