@@ -82,15 +82,15 @@
   }
   async function pdfLayout(buffer) {
     var o = await openPdf(buffer, 'documento'), loading = o.loading;
-    var loaded = o.loaded, texts = [], flds = [];
+    var loaded = o.loaded, texts = [], flds = [], links = [];
     try {
       for (var i = 1; i <= Math.min(loaded.numPages, 4); i++) {
         var page = await loaded.getPage(i), tc = await page.getTextContent(), an = await page.getAnnotations();
-        tc.items.forEach(function (it) { if (it.str && it.transform) texts.push({ page: i, str: it.str, x: it.transform[4], y: it.transform[5] }); });
-        an.forEach(function (a) { if (a.fieldName && a.rect) flds.push({ page: i, name: a.fieldName, y: Math.max(a.rect[1], a.rect[3]) }); });
+        tc.items.forEach(function (it) { if (it.str && it.transform) texts.push({ page: i, str: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0, h: it.height || Math.abs(it.transform[3]) || 0 }); });
+        an.forEach(function (a) { if (a.fieldName && a.rect) flds.push({ page: i, name: a.fieldName, y: Math.max(a.rect[1], a.rect[3]) }); else if (a.subtype === 'Link' && a.url && a.rect) links.push({ page: i, url: a.url, rect: a.rect }); });
       }
     } finally { await loading.destroy(); }
-    return { texts: texts, fields: flds };
+    return { texts: texts, fields: flds, links: links };
   }
   function itemCard(fields, file, origin, review) {
     var p = root.S21.fromFields(fields, file); p.source = origin;
@@ -140,7 +140,7 @@
         // PDF de texto sem campos: o Analisador pode reconhecer quadros de totais (S-1); aqui nunca viram cartão individual.
         var lines = [];
         for (var t = 1; t <= loaded.numPages; t++) { var tc = await (await loaded.getPage(t)).getTextContent(), line = ''; tc.items.forEach(function (it) { line += it.str || ''; if (it.hasEOL) { lines.push(line); line = ''; } }); if (line) lines.push(line); }
-        var sp = opts && opts.specialText ? opts.specialText(lines) : null; if (sp) return [sp];
+        var sp = opts && opts.specialText ? await opts.specialText(lines, { fields: fields.all, layout: function () { return pdfLayout(buffer); } }) : null; cancelled(opts); if (sp) return [sp];
         if (/\(s-1\)/i.test(lines.join('\n'))) throw new Error('Este PDF é um S-1 de totais, não um cartão individual');
       }
       for (var i = 1; i <= loaded.numPages; i++) {
@@ -281,6 +281,8 @@
     var abort = function () { worker.terminate(); }; if (opts && opts.signal) opts.signal.addEventListener('abort', abort, { once: true });
     try {
       await worker.setParameters({ tessedit_pageseg_mode: '11' }); var data = (await worker.recognize(canvas)).data; cancelled(opts);
+      // Documento à parte lido por imagem (S-303): só quem passa o gancho recebe; sem ele segue como cartão.
+      var side = opts && opts.specialOcr ? opts.specialOcr(data) : null; if (side) return side;
       var lines = data.lines || [], words = data.words || [], boxes = squares(canvas), width = canvas.width, height = canvas.height;
       var items = words.map(function (t) { return { text: t.text, x: t.bbox.x0, y: (t.bbox.y0 + t.bbox.y1) / 2 }; });
       var months = root.S21.MONTHS.map(norm), rows = months.map(function (m) { return items.find(function (t) { return norm(t.text).replace(/[^a-z]/g, '') === m && t.x < width * .22; }); });

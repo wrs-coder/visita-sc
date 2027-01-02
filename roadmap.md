@@ -1,4 +1,28 @@
 # Roadmap
+## Preparação Play Store — 7.5.1 (68), 02/01
+- [x] Versões das telas, servidor, Android e data da tela de entrada alinhadas, sem novas novidades internas.
+- [x] Texto da Play Store em até 500 caracteres.
+- [x] 32 testes de versão aprovados, build OK e endpoint da prévia respondendo 7.5.1; histórico e tutorial preservados.
+- [ ] Publicar o site e gerar/enviar o AAB 7.5.1 (68): dependem da publicação e do ambiente Android do Wanderson.
+## S-303 na Pauta e janelas transparentes do Analisador (02/01)
+- [x] Fundo sólido em "Enviar para a Pauta" e "Consideração especial"; todas as janelas de menu medidas nos temas claro e escuro.
+- [x] Leitura dos quatro modelos de S-303, conferência editável, Back-up e opção ao enviar para a Pauta (Analisador versão 63).
+- [x] S-303 desenhado como formulário na Pauta, Ajuda atualizada; fluxo conferido a 393×687 e 1280×1800.
+- [ ] Android: o desenho do formulário entra no próximo AAB; aparelho físico depende do Wanderson.
+## Avisos de vídeos e cópia na Pauta (02/01)
+- [x] Aviso opcional de novo vídeo só para SC (Início e Perfil), chave em Notificações, sem repetir o vídeo dispensado.
+- [x] Copiar cartão do Analisador somente para outro tópico (limite de 12 mantido) e lembrete de tempo retirado dos anciãos e da prévia.
+- [x] Ajuda e três idiomas; 1.806 testes aprovados; janela de cópia e aviso conferidos a 393×687 e 1280×1800 com dados fictícios isolados, inclusive falha de gravação.
+- [x] Primeiro vídeo ligado ao aviso (youtu.be/IwYSaH_fRB4).
+- [x] Título do aviso: "Visão Geral — Analisador de Congregações".
+- [ ] Android: aviso de vídeo, cópia e lembrete só entram no próximo AAB; versão e pacote não foram alterados.
+## Seleção de participantes da Escola (01/01)
+- [x] Cartões de informações e participantes, várias seleções, remoção protegida, navegação e filtros.
+- [x] Ajuda e três idiomas; 1.790 testes (229 arquivos) aprovados, conferência na janela real a 393×687 e 1280×1800, filtros, remoção protegida, falha, cópia e fila sem rede.
+- [ ] Aplicativo instalado em aparelho físico: depende da conferência do Wanderson no próximo AAB; versão e pacote não foram alterados.
+## Links de confirmação da Escola (31/12)
+- [x] Simplificar os dois links, incluir relato obrigatório dos Pioneiros e escolha dos dois livros.
+- [x] Respostas antigas preservadas, relato ao SC e Ajuda atualizados; 1.775 testes passaram, links e painel conferidos em computador/celular com dados fictícios isolados e falha de rede.
 ## Escola do Serviço de Pioneiro (31/12)
 - [x] Turmas, importação de alunos, cartas e confirmação; 18 sessões editáveis, atualização ZIP/DOCX e controle de partes.
 - [x] Extensão 1.6.0 com arquivo próprio, listas offline autorizadas e gravações protegidas no servidor.

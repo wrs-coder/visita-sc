@@ -12,7 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { getSchoolInvite, respondSchoolInvite, type PublicInvite, type PublicStudent, type PublicTask, type SchoolAnswer } from "@/lib/pioneer-school/confirm.functions";
-import { DECLINE_REASONS, dateOfWeekday, replyProblem, type BookFormat } from "@/lib/pioneer-school/model";
+import { DECLINE_REASONS, dateOfWeekday, replyProblem } from "@/lib/pioneer-school/model";
+import { participantReportProblem, schoolPeriod, selectedBookFormat } from "@/lib/pioneer-school/public-answer";
 
 // Página pública da Escola do Serviço de Pioneiro: convite do aluno e designações das sessões de treino.
 export const Route = createFileRoute("/e/$code")({
@@ -92,8 +93,7 @@ function Done({ ok, text }: { ok: boolean; text: string }) {
 interface CardProps<T> { invite: T; busy: boolean; error: string | null; setError: (e: string | null) => void; send: (a: SchoolAnswer) => Promise<void> }
 
 function StudentCard({ invite: v, busy, error, setError, send }: CardProps<PublicStudent>) {
-  const { t } = useTranslation();
-  const date = useDate();
+  const { t, i18n } = useTranslation();
   const p = (k: string) => t(`pioneerSchool.public.${k}`);
   const [phone, setPhone] = useState(v.phone ?? "");
   const [noPhone, setNoPhone] = useState(v.no_phone);
@@ -105,7 +105,7 @@ function StudentCard({ invite: v, busy, error, setError, send }: CardProps<Publi
   const [reason, setReason] = useState("");
   const c = v.cls;
   const confirmStudent = () => {
-    const book_format: BookFormat | null = print && digital ? "both" : print ? "print" : digital ? "digital" : null;
+    const book_format = selectedBookFormat(print, digital);
     const problem = replyProblem({ phone, no_phone: noPhone, book_format });
     if (problem) { setError(p(problem === "phone" ? "errPhone" : "errBook")); return; }
     void send({ action: "confirm", phone: noPhone ? "" : phone, no_phone: noPhone, book_format, lodging, nickname });
@@ -114,9 +114,7 @@ function StudentCard({ invite: v, busy, error, setError, send }: CardProps<Publi
   return <>
     <div><h1 className="text-lg font-semibold">{p("title")}</h1><p className="text-base font-medium">{v.name}</p><p className="text-sm text-muted-foreground">{v.congregation}</p></div>
     <div className="space-y-1 rounded-2xl bg-muted/50 p-3 text-sm">
-      <Line label={p("date")} value={[date(c.start_date), date(c.end_date)].filter(Boolean).join(" – ")} /><Line label={p("place")} value={c.location} /><Line label={p("instructors")} value={c.instructors.join(" / ")} />
-      <Line label={t("pioneerSchool.week")} value={c.week} /><Line label={t("pioneerSchool.saturday")} value={c.saturday} /><Line label={t("pioneerSchool.lunch")} value={c.lunch} /><Line label={t("pioneerSchool.breaks")} value={c.breaks} />
-      <Line label={p("book")} value={[date(c.book_date, true), c.book_location ?? c.location].filter(Boolean).join(" · ")} />
+      <Line label={p("date")} value={schoolPeriod(c.start_date, c.end_date, i18n.language)} /><Line label={p("place")} value={c.location} />
     </div>
     {v.status !== "pending" ? <Done ok={v.status === "confirmed"} text={p(v.status === "confirmed" ? "done" : "doneNot")} /> : declining ? (
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (!reason) { setError(p("errReason")); return; } void send({ action: "decline", reason }); }}>
@@ -133,7 +131,8 @@ function StudentCard({ invite: v, busy, error, setError, send }: CardProps<Publi
           <Input id="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={40} className="h-11" disabled={noPhone} value={noPhone ? "" : phone} onChange={(e) => setPhone(e.target.value.replace(/[^+\d\s().-]/g, ""))} />
           <label className="flex min-h-9 items-center gap-2 text-sm"><Checkbox className="h-5 w-5" checked={noPhone} onCheckedChange={(x) => setNoPhone(x === true)} />{p("noPhone")}</label></div>
         <fieldset className="space-y-1"><legend className="text-sm font-medium">{p("bookFormat")} {req}</legend>
-          <div className="grid grid-cols-2 gap-2 pt-1">{([["print", print, setPrint], ["digital", digital, setDigital]] as const).map(([k, on, set]) => <label key={k} className={cn("flex min-h-12 items-center gap-2 rounded-2xl border px-3 text-sm", on && "border-primary bg-primary/10")}><Checkbox className="h-5 w-5" checked={on} onCheckedChange={(x) => set(x === true)} />{p(k)}</label>)}</div></fieldset>
+          <div className="grid grid-cols-2 gap-2 pt-1">{([["print", print, setPrint], ["digital", digital, setDigital]] as const).map(([k, on, set]) => <label key={k} className={cn("flex min-h-12 items-center gap-2 rounded-2xl border px-3 text-sm", on && "border-primary bg-primary/10")}><Checkbox className="h-5 w-5" checked={on} onCheckedChange={(x) => set(x === true)} />{p(k)}</label>)}</div>
+          <label className={cn("flex min-h-12 items-center gap-2 rounded-2xl border px-3 text-sm", print && digital && "border-primary bg-primary/10")}><Checkbox className="h-5 w-5" checked={print && digital} onCheckedChange={(x) => { setPrint(x === true); setDigital(x === true); }} />{p("bothFormats")}</label></fieldset>
         <label className="flex min-h-9 items-center gap-2 text-sm"><Checkbox className="h-5 w-5" checked={lodging} onCheckedChange={(x) => setLodging(x === true)} /><span>{p("lodging")} {opt}</span></label>
         <div className="space-y-2"><Label htmlFor="nick">{p("nickname")} {opt}</Label><Input id="nick" maxLength={60} className="h-11" value={nickname} onChange={(e) => setNickname(e.target.value)} /></div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -149,22 +148,36 @@ function TaskCard({ invite: v, busy, error, setError, send }: CardProps<PublicTa
   const p = (k: string) => t(`pioneerSchool.public.${k}`);
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState("");
+  const [allAccepted, setAllAccepted] = useState<boolean | null>(v.all_participants_accepted ?? null);
+  const [notAccepted, setNotAccepted] = useState<string[]>(v.not_accepted_participant_ids ?? []);
+  const confirmTask = () => {
+    const report = v.role === "pioneer" ? { all_participants_accepted: allAccepted, not_accepted_participant_ids: allAccepted === false ? notAccepted : [] } : {};
+    const problem = participantReportProblem(v.role, v.partners.map(x => x.id), report);
+    if (problem) { setError(p(problem)); return; }
+    void send({ action: "confirm", ...report });
+  };
   const role = (x: { role: string; role_other: string | null }) => (x.role === "other" ? x.role_other || t("pioneerSchool.roles.other") : t(`pioneerSchool.roles.${x.role}`));
   const day = dateOfWeekday(v.cls.start_date, v.weekday);
   const f = (k: string) => t(`pioneerSchool.taskField.${k}`);
   return <>
     <div><h1 className="text-lg font-semibold">{p("title")}</h1><p className="text-base font-medium">{v.name}</p><p className="text-sm text-muted-foreground">{p("youAre")}: <b>{role(v)}</b></p></div>
     <div className="space-y-1.5 rounded-2xl bg-muted/50 p-3 text-sm">
-      <Line label={f("weekday")} value={day ? date(day, true) : t(`pioneerSchool.days.${v.weekday}`)} /><Line label={p("place")} value={v.cls.location} /><Line label={f("unit")} value={v.unit} /><Line label={f("title")} value={v.title} /><Line label={f("duration")} value={v.duration} />
-      <Line label={f("scene")} value={v.scene} /><Line label={f("instructions")} value={v.instructions} /><Line label={f("notes")} value={v.notes} />
+      <Line label={f("weekday")} value={day ? date(day, true) : t(`pioneerSchool.days.${v.weekday}`)} /><Line label={p("place")} value={v.cls.location} /><Line label={f("unit")} value={v.unit} /><Line label={f("title")} value={v.title} />
+      <Line label={f("notes")} value={v.notes} />
       <Line label={p("partners")} value={v.partners.map((x) => `${x.name}${x.congregation ? ` — ${x.congregation}` : ""} (${role(x)})`).join("\n")} />
     </div>
-    {v.status !== "pending" ? <Done ok={v.status === "confirmed"} text={p(v.status === "confirmed" ? "taskDone" : "doneNot")} /> : declining ? (
+    {v.status !== "pending" ? <><Done ok={v.status === "confirmed"} text={p(v.status === "confirmed" ? "taskDone" : "doneNot")} />{v.role === "pioneer" && v.all_participants_accepted != null && <p className="text-sm text-muted-foreground">{p(v.all_participants_accepted ? "reportAll" : "reportNot")}{!v.all_participants_accepted && ` ${v.partners.filter(x => v.not_accepted_participant_ids.includes(x.id)).map(x => x.name).join(", ")}`}</p>}</> : declining ? (
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (!reason.trim()) { setError(p("errTaskReason")); return; } void send({ action: "decline", reason: reason.trim() }); }}>
         <Label htmlFor="reason">{p("taskWhy")}</Label><Textarea id="reason" rows={4} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div className="grid grid-cols-2 gap-2"><Button type="button" variant="outline" className="h-11" onClick={() => { setDeclining(false); setError(null); }}>{p("back")}</Button><Button type="submit" className="h-11" disabled={busy}>{p("send")}</Button></div>
       </form>
-    ) : <div className="space-y-2">{error && <p role="alert" className="text-sm text-destructive">{error}</p>}<Button className="h-12 w-full rounded-2xl text-base" disabled={busy} onClick={() => void send({ action: "confirm" })}>{p("accept")}</Button><Button variant="outline" className="h-12 w-full rounded-2xl" disabled={busy} onClick={() => { setDeclining(true); setError(null); }}>{p("refuse")}</Button></div>}
+    ) : <div className="space-y-3">
+      {v.role === "pioneer" && <fieldset className="space-y-3"><legend className="text-sm font-medium">{p("allAccepted")} <span className="font-normal text-muted-foreground">({p("required")})</span></legend>
+        <div role="radiogroup" aria-label={p("allAccepted")} className="grid grid-cols-2 gap-2">{([true, false] as const).map(value => <button key={String(value)} type="button" role="radio" aria-checked={allAccepted === value} disabled={busy} onClick={() => { setAllAccepted(value); setError(null); }} className={cn("min-h-12 rounded-2xl border text-sm", allAccepted === value && "border-primary bg-primary/10 font-medium")}>{p(value ? "yes" : "no")}</button>)}</div>
+        {!v.partners.length && <p className="text-xs text-muted-foreground">{p("noPartners")}</p>}
+        <div hidden={allAccepted !== false} className="space-y-2"><p className="text-sm font-medium">{p("whichParticipants")}</p>{v.partners.map(x => <label key={x.id} className="flex min-h-12 items-center gap-3 rounded-2xl border px-3 py-2 text-sm"><Checkbox className="h-5 w-5 shrink-0" checked={notAccepted.includes(x.id)} disabled={busy} onCheckedChange={on => { setNotAccepted(ids => on === true ? [...ids.filter(id => id !== x.id), x.id] : ids.filter(id => id !== x.id)); setError(null); }} /><span>{x.name}{x.congregation && ` — ${x.congregation}`}</span></label>)}</div>
+      </fieldset>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}<Button className="h-12 w-full rounded-2xl text-base" disabled={busy} onClick={confirmTask}>{p("accept")}</Button><Button variant="outline" className="h-12 w-full rounded-2xl" disabled={busy} onClick={() => { setDeclining(true); setError(null); }}>{p("refuse")}</Button></div>}
   </>;
 }

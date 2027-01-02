@@ -13,8 +13,8 @@ import { Switch } from "@/components/ui/switch";
 import { ACTIVITY_PREFS_EVENT, activityKinds, advanceActivity, defaultActivityPrefs, fetchActivity, readActivityPrefs, saveActivityPrefs, toggleActivity, unreadActivity, type ActivityPrefs } from "@/lib/activity-notifications";
 import { requestReminderPermission, isRemindersSupported, sendActivityNotification } from "@/lib/event-reminders";
 
-function useActivityPrefs(uid: string | null) {
-  const [prefs, setPrefs] = useState<ActivityPrefs>(defaultActivityPrefs);
+export function useActivityPrefs(uid: string | null) {
+  const [prefs, setPrefs] = useState<ActivityPrefs>(() => ({ ...defaultActivityPrefs(), videos: false }));
   useEffect(() => {
     const read = () => setPrefs(uid ? readActivityPrefs(uid) : defaultActivityPrefs());
     read(); window.addEventListener(ACTIVITY_PREFS_EVENT, read);
@@ -85,6 +85,13 @@ export function ActivityNotificationSettings({ uid }: { uid: string }) {
             } catch (err) { console.error("[Avisos] Preferências:", err); toast.error(t("activityNotifications.saveError")); }
           }}/>
         </label>)}
+        <label className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-3">
+          <span className="min-w-0 text-sm">{t("activityNotifications.videos")}</span>
+          <Switch aria-label={t("activityNotifications.videos")} checked={prefs.videos} onCheckedChange={on => {
+            try { saveActivityPrefs(uid, { ...readActivityPrefs(uid), videos: on }); }
+            catch (err) { console.error("[Avisos] Preferências de vídeos:", err); toast.error(t("activityNotifications.saveError")); }
+          }} />
+        </label>
       </div>
       <p className="text-xs text-muted-foreground">{t("activityNotifications.deviceHint")}</p>
     </CardContent></CollapseBody>

@@ -1,16 +1,17 @@
 import { TaskLetterEditor } from "./TaskLetterEditor";
 import type { LetterTemplate } from "@/lib/big-events/letter-template";
 import { ReorderParticipants } from "./ReorderParticipants";
-import { sortAvailableStudents, studentHasNoPhone } from "@/lib/pioneer-school/task-settings";
+import { PARTICIPANT_FILTERS, matchesParticipantFilter, type ParticipantFilter, sortAvailableStudents, studentHasNoPhone } from "@/lib/pioneer-school/task-settings";
 import { SchoolMenu } from "./SchoolMenu";
 import { TaskRecipients } from "./TaskRecipients";
 import { ListExport } from "./ListExport";
 import { sessionList } from "@/lib/pioneer-school/list-export";
 // "Sessões de treino": as 18 designações, participantes com papel e resposta, e o controle de partes por aluno.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ChevronDown, Copy, Download, KeyRound, MessageCircle, MoreHorizontal, Pencil, Pin, PinOff, Plus, RotateCcw, Trash2, Upload, Users } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ChevronDown, Copy, Download, KeyRound, MessageCircle, MoreHorizontal, Pencil, Pin, PinOff, Plus, RotateCcw, Trash2, Upload, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -20,7 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { appConfirm } from "@/components/ui/app-dialogs";
 import { FloatingDock } from "@/components/notes/FloatingDock";
 import { cn } from "@/lib/utils";
-import { ROLES, orderedParticipants, byName, congLabel, dateOfWeekday, foldName, needsReplacement, partsByStudent, type ClassRow, type ParticipantRow, type PartUse, type Role, type SchoolRow, type StudentRow, type TaskRow } from "@/lib/pioneer-school/model";
+import { ROLES, orderedParticipants, byName, congLabel, dateOfWeekday, foldName, needsReplacement, partsByStudent, type ClassRow, type ParticipantRow, type PartUse, type Role, type SchoolData, type SchoolRow, type StudentRow, type TaskRow } from "@/lib/pioneer-school/model";
 import { readTaskFiles, taskChanges, type TaskChange } from "@/lib/pioneer-school/session-import";
 import type { SchoolStore } from "./use-pioneer-schools";
 import type { SchoolInvites } from "./invites";
@@ -33,6 +34,7 @@ interface Props { store: SchoolStore; school: SchoolRow; cls: ClassRow; students
 export function SessionsTab({ store, school, cls, students, all, invites, templates, visible }: Props) {
   const { t } = useTranslation();
   const labels = useSchoolLabels();
+  const qc = useQueryClient();
   const fail = useFileError();
   const file = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -65,7 +67,7 @@ export function SessionsTab({ store, school, cls, students, all, invites, templa
     } catch (err) { fail(err); }
   };
   const flip = (id: string) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const release = async (p: ParticipantRow) => { if (await appConfirm(t("pioneerSchool.releaseAsk", { name: p.name }))) await store.patch("participants", p.id, { status: "pending", responded_at: null, decline_reason: null }); };
+  const release = async (p: ParticipantRow) => { if (await appConfirm(t("pioneerSchool.releaseAsk", { name: p.name }))) await store.patch("participants", p.id, { status: "pending", responded_at: null, decline_reason: null, all_participants_accepted: null, not_accepted_participant_ids: [] }); };
   const drop = async (p: ParticipantRow) => { if (await appConfirm({ description: t("pioneerSchool.removeParticipantAsk", { name: p.name }), destructive: true })) await store.remove("participants", p.id); };
 
   const person = (p: ParticipantRow) => {
@@ -76,6 +78,9 @@ export function SessionsTab({ store, school, cls, students, all, invites, templa
           <span className="block break-words font-medium"><span className="mr-1 inline-block rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-xs font-medium text-primary">{labels.role(p)}</span>{p.name}</span>
           <span className="block break-words text-xs text-muted-foreground">{[p.congregation, p.phone].filter(Boolean).join(" · ")}</span>
           {bad && <span className="mt-1 inline-block rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">{t("pioneerSchool.replace")}</span>}
+          {p.role === "pioneer" && p.all_participants_accepted != null && <span className={cn("mt-1 block text-xs", p.all_participants_accepted ? "text-muted-foreground" : "text-destructive")}>
+            {t(p.all_participants_accepted ? "pioneerSchool.public.reportAll" : "pioneerSchool.public.reportNot")}{!p.all_participants_accepted && ` ${(p.not_accepted_participant_ids ?? []).map(id => people.find(x => x.id === id && x.task_id === p.task_id)?.name ?? t("pioneerSchool.public.removedParticipant")).join(", ")}`}
+          </span>}
           {p.status === "declined" && p.decline_reason && <span className="block text-xs text-muted-foreground">{p.decline_reason}</span>}
         </span>
         <span className="pt-0.5"><StatusIcon status={p.status} /></span>
@@ -93,6 +98,7 @@ export function SessionsTab({ store, school, cls, students, all, invites, templa
     );
   };
 
+  const currentAdding = adding ? tasks.find(task => task.id === adding.id) : null;
   const counter = <PartsList students={active} uses={uses} text={useText} />;
   const covered = active.filter((s) => uses.get(s.id)?.length).length;
   let unit = "";
@@ -150,7 +156,23 @@ export function SessionsTab({ store, school, cls, students, all, invites, templa
           </div>
         );
       })}
-      {adding && <AddParticipant task={adding} taken={people.filter((p) => p.task_id === adding.id)} students={active} uses={uses} text={useText} onAdd={async (p) => { const ok = await store.addParticipant(adding, p); if (ok) setAdding(null); return ok; }} onClose={() => setAdding(null)} />}
+      {adding && currentAdding && <AddParticipant task={currentAdding} tasks={tasks} participants={people} cls={cls} elderlyAge={school.elderly_age} students={active} uses={uses} text={useText}
+        onNavigate={setAdding} onAdd={async (p) => {
+          const before = new Set(people.map(person => person.id));
+          let ok = false;
+          try { ok = await store.addParticipant(adding, p); return ok; }
+          finally { if (!ok) qc.setQueryData<SchoolData>(["pioneer-schools", store.uid], data => data && ({ ...data, participants: data.participants.filter(person => before.has(person.id) || person.task_id !== adding.id || (p.student_id ? person.student_id !== p.student_id : person.name !== p.name)) })); }
+        }} onRemove={async (p) => {
+          let ok = false;
+          try { ok = await store.remove("participants", p.id); return ok; }
+          finally {
+            if (ok) {
+              // A fila pode invalidar a consulta antes de a remoção terminar na cópia local.
+              await qc.cancelQueries({ queryKey: ["pioneer-schools", store.uid] });
+              qc.setQueryData<SchoolData>(["pioneer-schools", store.uid], data => data && ({ ...data, participants: data.participants.filter(person => person.id !== p.id) }));
+            } else qc.setQueryData<SchoolData>(["pioneer-schools", store.uid], data => data && ({ ...data, participants: data.participants.some(person => person.id === p.id) ? data.participants : [...data.participants, p] }));
+          }
+        }} onClose={() => setAdding(null)} />}
       {reordering&&<ReorderParticipants people={people.filter(p=>p.task_id===reordering.id)} onSave={ids=>store.reorder(reordering.id,ids)} onClose={()=>setReordering(null)}/>}
       {editing && <EditTask task={editing} onSave={async (p) => { if (await store.patch("tasks", editing.id, p)) { setEditing(null); toast.success(t("pioneerSchool.saved")); } }} onClose={() => setEditing(null)} />}
       {review && <Dialog open onOpenChange={(o) => { if (!o) setReview(null); }}><DialogContent className="flex max-h-[90dvh] max-w-md flex-col overflow-hidden">
@@ -180,42 +202,119 @@ function PartsList({ students, uses, text }: { students: StudentRow[]; uses: Map
 }
 
 type NewParticipant = Pick<ParticipantRow, "name" | "congregation" | "phone" | "role" | "role_other" | "student_id">;
-function AddParticipant({ task, taken, students, uses, text, onAdd, onClose }: { task: TaskRow; taken: ParticipantRow[]; students: StudentRow[]; uses: Map<string, PartUse[]>; text: (u: PartUse) => string; onAdd: (p: NewParticipant) => Promise<boolean>; onClose: () => void }) {
+interface ParticipantDraft { who: "student" | "guest"; role: Role; other: string; guest: { name: string; congregation: string; phone: string } }
+interface AddParticipantProps {
+  task: TaskRow; tasks: TaskRow[]; participants: ParticipantRow[]; cls: ClassRow; elderlyAge: number;
+  students: StudentRow[]; uses: Map<string, PartUse[]>; text: (u: PartUse) => string;
+  onAdd: (p: NewParticipant) => Promise<boolean>; onRemove: (p: ParticipantRow) => Promise<boolean>;
+  onNavigate: (task: TaskRow) => void; onClose: () => void;
+}
+export function AddParticipant({ task, tasks, participants, cls, elderlyAge, students, uses, text, onAdd, onRemove, onNavigate, onClose }: AddParticipantProps) {
   const { t } = useTranslation();
-  const [who, setWho] = useState<"student" | "guest">("student");
-  const [role, setRole] = useState<Role>(taken.some((p) => p.role === "pioneer") ? "householder" : "pioneer");
-  const [other, setOther] = useState("");
-  const [q, setQ] = useState("");
-  const [g, setG] = useState({ name: "", congregation: "", phone: "" });
+  const labels = useSchoolLabels();
+  const taken = orderedParticipants(participants.filter(person => person.task_id === task.id));
+  const initialIds = useRef(new Set(participants.map(person => person.id)));
+  const newKeys = useRef(new Set<string>());
+  const locked = useRef(false);
   const [busy, setBusy] = useState(false);
-  const add = async (p: Pick<NewParticipant, "name" | "congregation" | "phone" | "student_id">) => {
-    if (role === "other" && !other.trim()) { toast.error(t("pioneerSchool.needRole")); return; }
-    if (p.name.trim().length < 3) { toast.error(t("pioneerSchool.needName")); return; }
-    setBusy(true);
-    await onAdd({ ...p, name: p.name.trim(), congregation: p.congregation?.trim() || null, phone: p.phone?.trim() || null, role, role_other: role === "other" ? other.trim() : null });
-    setBusy(false);
+  const [drafts, setDrafts] = useState<Record<string, ParticipantDraft>>({});
+  const draft = drafts[task.id] ?? { who: "student", role: taken.some(person => person.role === "pioneer") ? "householder" : "pioneer", other: "", guest: { name: "", congregation: "", phone: "" } };
+  const update = (patch: Partial<ParticipantDraft>) => setDrafts(current => ({ ...current, [task.id]: { ...draft, ...patch } }));
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<ParticipantFilter>("all");
+  const [participantsOpen, setParticipantsOpen] = useState(true);
+  const [infoOpen, setInfoOpen] = useState(true);
+  const keyOf = (person: Pick<ParticipantRow, "student_id" | "name" | "congregation" | "phone" | "role" | "role_other">) => JSON.stringify([task.id, person.student_id || [person.name, person.congregation, person.phone, person.role, person.role_other]]);
+  const perform = async (operation: () => Promise<void>) => {
+    if (locked.current) return;
+    locked.current = true; setBusy(true);
+    try { await operation(); }
+    catch (err) { console.error("[Escola] seleção de participante:", err); toast.error(t("pioneerSchool.picker.failed")); }
+    finally { locked.current = false; setBusy(false); }
   };
-  const list = sortAvailableStudents(students.filter((s) => !taken.some((p) => p.student_id === s.id) && foldName(`${s.full_name} ${s.congregation}`).includes(foldName(q))),uses);
+  const add = (person: Pick<NewParticipant, "name" | "congregation" | "phone" | "student_id">) => perform(async () => {
+    if (person.student_id && taken.some(current => current.student_id === person.student_id)) return;
+    if (draft.role === "other" && !draft.other.trim()) { toast.error(t("pioneerSchool.needRole")); return; }
+    if (person.name.trim().length < 3) { toast.error(t("pioneerSchool.needName")); return; }
+    const row: NewParticipant = { ...person, name: person.name.trim(), congregation: person.congregation?.trim() || null, phone: person.phone?.trim() || null, role: draft.role, role_other: draft.role === "other" ? draft.other.trim() : null };
+    update({});
+    const key = keyOf(row);
+    newKeys.current.add(key);
+    try {
+      if (!await onAdd(row)) { newKeys.current.delete(key); return; }
+      if (!person.student_id) update({ guest: { name: "", congregation: "", phone: "" } });
+    } catch (err) { newKeys.current.delete(key); throw err; }
+  });
+  const remove = (person: ParticipantRow) => perform(async () => {
+    if (initialIds.current.has(person.id) || !newKeys.current.has(keyOf(person)) || person.invite_sent || person.status !== "pending" || person.responded_at) {
+      if (!await appConfirm({ title: t("pioneerSchool.picker.removeTitle"), description: t("pioneerSchool.picker.removeAsk", { name: person.name }), destructive: true, confirmLabel: t("pioneerSchool.remove") })) return;
+    }
+    if (await onRemove(person)) newKeys.current.delete(keyOf(person));
+  });
+  const list = sortAvailableStudents(students.filter(student => matchesParticipantFilter(student, filter, task.id, elderlyAge, uses) && foldName(`${student.full_name} ${congLabel(student)}`).includes(foldName(q))), uses);
+  const index = tasks.findIndex(current => current.id === task.id);
+  const date = dateOfWeekday(cls.start_date, task.weekday);
   return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="flex max-h-[92dvh] max-w-md flex-col overflow-hidden">
-        <DialogHeader className="text-left"><DialogTitle>{t("pioneerSchool.addParticipant")}</DialogTitle><DialogDescription>{task.title}</DialogDescription></DialogHeader>
-        <div className="space-y-1"><p className="text-xs font-medium">{t("pioneerSchool.role")}</p>
-          <Pills label={t("pioneerSchool.role")} value={role} onChange={setRole} options={ROLES.map((r) => [r, t(`pioneerSchool.roles.${r}`)] as const)} />
-          {role === "other" && <Input value={other} maxLength={60} onChange={(e) => setOther(e.target.value)} placeholder={t("pioneerSchool.roleOther")} aria-label={t("pioneerSchool.roleOther")} />}</div>
-        <div className="flex gap-1 rounded-full bg-muted p-1" role="tablist">{(["student", "guest"] as const).map((v) => <button key={v} type="button" role="tab" aria-selected={who === v} onClick={() => setWho(v)} className={cn("min-h-9 flex-1 rounded-full text-sm font-medium", who === v ? "bg-background shadow-sm" : "text-muted-foreground")}>{t(`pioneerSchool.who.${v}`)}</button>)}</div>
-        {who === "student" ? <>
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("pioneerSchool.search")} aria-label={t("pioneerSchool.search")} />
-          <ul className="min-h-0 flex-1 divide-y overflow-y-auto rounded-2xl bg-muted/40">
-            {list.map((s) => { const u = uses.get(s.id) ?? []; return <li key={s.id}><button type="button" disabled={busy} onClick={() => void add({ name: s.full_name, congregation: congLabel(s), phone: s.phone, student_id: s.id })} className={cn("flex min-h-12 w-full items-center gap-2 px-3 py-2 text-left active:bg-accent/40",u.length&&"bg-primary/5")}><span className="min-w-0 flex-1"><span className={cn("block break-words text-sm font-medium",u.length&&"text-primary")}>{s.full_name}{studentHasNoPhone(s)&&<span className="ml-1" role="img" aria-label={t("schoolChanges.noPhone")} title={t("schoolChanges.noPhone")}>📵</span>}<span className="font-normal text-muted-foreground"> · {s.congregation}</span></span><span className="block break-words text-xs text-muted-foreground">{u.length ? `${t("pioneerSchool.partsCount", { count: u.length })}: ${u.map(text).join(" · ")}` : t("pioneerSchool.noPart")}</span></span><Plus className="h-4 w-4 shrink-0 text-primary" /></button></li>; })}
-            {!list.length && <li className="p-4 text-center text-sm text-muted-foreground">{t("pioneerSchool.nothing")}</li>}
-          </ul>
-        </> : (
-          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void add({ ...g, student_id: null }); }}>
-            {(["name", "congregation", "phone"] as const).map((k) => <div key={k} className="space-y-1"><Label htmlFor={`guest-${k}`} className="text-xs">{t(`pioneerSchool.${k === "name" ? "fullName" : k}`)}</Label><Input id={`guest-${k}`} value={g[k]} maxLength={k === "phone" ? 40 : 160} type={k === "phone" ? "tel" : "text"} onChange={(e) => setG({ ...g, [k]: e.target.value })} /></div>)}
+    <Dialog open onOpenChange={open => { if (!open && !locked.current) onClose(); }}>
+      <DialogContent className="flex max-h-[92dvh] max-w-lg flex-col gap-3 overflow-hidden" onEscapeKeyDown={event => { if (locked.current) event.preventDefault(); }} onInteractOutside={event => { if (locked.current) event.preventDefault(); }}>
+        <DialogHeader className="shrink-0 text-left"><DialogTitle>{t("pioneerSchool.addParticipant")}</DialogTitle><DialogDescription>{t("pioneerSchool.picker.hint")}</DialogDescription></DialogHeader>
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain" data-testid="school-picker-scroll">
+          <Fold open={participantsOpen} onToggle={() => setParticipantsOpen(open => !open)} title={t("pioneerSchool.picker.participants", { count: taken.length })} className="bg-card ring-1 ring-border">
+            <ul className="divide-y divide-border/60 border-t" data-testid="school-picker-participants">
+              {taken.map(person => <li key={person.id} className="flex items-center gap-2 px-3 py-2">
+                <span className="min-w-0 flex-1"><span className="block break-words text-sm font-medium">{person.name}</span><span className="block break-words text-xs text-muted-foreground">{person.congregation || "—"}</span>
+                  <span className="mr-1 inline-block rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-xs text-primary">{labels.role(person)}</span>
+                  {person.student_id && <span className="text-xs text-muted-foreground">{t("pioneerSchool.picker.total", { count: uses.get(person.student_id)?.length ?? 0 })}</span>}
+                </span>
+                <Button type="button" size="icon" variant="ghost" className="h-11 w-11 shrink-0 text-primary" disabled={busy} aria-label={t("pioneerSchool.picker.unselect", { name: person.name })} onClick={() => void remove(person)}><Check className="h-5 w-5" /></Button>
+              </li>)}
+              {!taken.length && <li className="p-3 text-sm text-muted-foreground">{t("pioneerSchool.noParticipants")}</li>}
+            </ul>
+          </Fold>
+          <Fold open={infoOpen} onToggle={() => setInfoOpen(open => !open)} title={t("pioneerSchool.picker.info")} className="bg-card ring-1 ring-border">
+            <div className="space-y-2 border-t p-3" data-testid="school-picker-info">
+              <p className="text-xs font-medium text-primary">{labels.day(task.weekday)}{date ? ` ${date.slice(8)}/${date.slice(5, 7)}` : ""} · {task.unit} · {t("pioneerSchool.picker.number", { n: task.number })}</p>
+              <p className="break-words text-sm font-semibold">{task.title}</p>
+              {task.duration && <p className="text-sm"><b>{t("pioneerSchool.taskField.duration")}:</b> {task.duration}</p>}
+              {task.scene && <p className="whitespace-pre-wrap break-words text-sm"><b>{t("pioneerSchool.scene")}:</b> {task.scene}</p>}
+              {task.instructions && <Instructions key={task.id} text={task.instructions} />}
+              {task.notes && <p className="whitespace-pre-wrap break-words text-sm"><b>{t("pioneerSchool.taskNotes")}:</b> {task.notes}</p>}
+            </div>
+          </Fold>
+          <div className="space-y-1"><p className="text-xs font-medium">{t("pioneerSchool.picker.nextRole")}</p>
+            <Pills label={t("pioneerSchool.role")} value={draft.role} onChange={role => update({ role })} options={ROLES.map(role => [role, t(`pioneerSchool.roles.${role}`)] as const)} />
+            {draft.role === "other" && <Input value={draft.other} maxLength={60} onChange={event => update({ other: event.target.value })} placeholder={t("pioneerSchool.roleOther")} aria-label={t("pioneerSchool.roleOther")} />}
+          </div>
+          <div className="flex gap-1 rounded-full bg-muted p-1" role="tablist">{(["student", "guest"] as const).map(who => <button key={who} type="button" role="tab" aria-selected={draft.who === who} onClick={() => update({ who })} className={cn("min-h-11 flex-1 rounded-full text-sm font-medium", draft.who === who ? "bg-background shadow-sm" : "text-muted-foreground")}>{t(`pioneerSchool.who.${who}`)}</button>)}</div>
+          <div hidden={draft.who !== "student"} className="space-y-2">
+            <Input value={q} onChange={event => setQ(event.target.value)} placeholder={t("pioneerSchool.search")} aria-label={t("pioneerSchool.search")} />
+            <div role="radiogroup" aria-label={t("pioneerSchool.picker.filters")} className="flex gap-1.5 overflow-x-auto pb-1">
+              {PARTICIPANT_FILTERS.map(value => <button key={value} type="button" role="radio" aria-checked={filter === value} onClick={() => setFilter(value)} className={cn("min-h-11 shrink-0 rounded-full border px-3 text-xs font-medium", filter === value ? "border-primary bg-primary text-primary-foreground" : "bg-background text-foreground")}>{t(`pioneerSchool.picker.filter.${value}`)}</button>)}
+            </div>
+            <ul className="divide-y overflow-hidden rounded-2xl bg-muted/40" data-testid="school-picker-students">
+              {list.map(student => { const u = uses.get(student.id) ?? [], selected = taken.find(person => person.student_id === student.id); return <li key={student.id} className={cn("flex min-h-12 items-center gap-2 px-3 py-2", u.length && "bg-primary/5")}>
+                <span className="min-w-0 flex-1"><span className={cn("block break-words text-sm font-medium", u.length && "text-primary")}>{student.full_name}{studentHasNoPhone(student) && <span className="ml-1" role="img" aria-label={t("schoolChanges.noPhone")} title={t("schoolChanges.noPhone")}>📵</span>}</span>
+                  <span className="block break-words text-xs text-muted-foreground">{congLabel(student)}</span><span className="block break-words text-xs text-muted-foreground">{u.length ? `${t("pioneerSchool.partsCount", { count: u.length })}: ${u.map(text).join(" · ")}` : t("pioneerSchool.noPart")}</span>
+                  {selected && <span className="block text-xs font-medium text-primary">{t("pioneerSchool.picker.currentRole", { role: labels.role(selected) })}</span>}
+                </span>
+                <Button type="button" size="icon" variant="ghost" disabled={busy} aria-pressed={!!selected} aria-label={t(selected ? "pioneerSchool.picker.unselect" : "pioneerSchool.picker.select", { name: student.full_name })} className="h-11 w-11 shrink-0 text-primary" onClick={() => void (selected ? remove(selected) : add({ name: student.full_name, congregation: congLabel(student), phone: student.phone, student_id: student.id }))}>{selected ? <Check className="h-5 w-5" /> : <Plus className="h-5 w-5" />}</Button>
+              </li>; })}
+              {!list.length && <li className="p-4 text-center text-sm text-muted-foreground">{t("pioneerSchool.nothing")}</li>}
+            </ul>
+          </div>
+          <form hidden={draft.who !== "guest"} className="space-y-3" onSubmit={event => { event.preventDefault(); void add({ ...draft.guest, student_id: null }); }}>
+            {(["name", "congregation", "phone"] as const).map(field => <div key={field} className="space-y-1"><Label htmlFor={`guest-${field}`} className="text-xs">{t(`pioneerSchool.${field === "name" ? "fullName" : field}`)}</Label><Input id={`guest-${field}`} value={draft.guest[field]} maxLength={field === "phone" ? 40 : 160} type={field === "phone" ? "tel" : "text"} onChange={event => update({ guest: { ...draft.guest, [field]: event.target.value } })} /></div>)}
             <Button type="submit" className="h-11 w-full" disabled={busy}>{t("pioneerSchool.add")}</Button>
           </form>
-        )}
+        </div>
+        <div className="shrink-0 space-y-2 border-t pt-3">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <Button type="button" variant="outline" className="h-11 gap-1 rounded-full px-2" disabled={busy || index <= 0} onClick={() => { const previous = tasks[index - 1]; if (previous && !locked.current) onNavigate(previous); }}><ChevronLeft className="h-4 w-4 shrink-0" />{t("pioneerSchool.picker.previous")}</Button>
+            <span className="text-xs tabular-nums text-muted-foreground" aria-label={t("pioneerSchool.picker.position", { current: index + 1, total: tasks.length })}>{index + 1}/{tasks.length}</span>
+            <Button type="button" variant="outline" className="h-11 gap-1 rounded-full px-2" disabled={busy || index < 0 || index >= tasks.length - 1} onClick={() => { const next = tasks[index + 1]; if (next && !locked.current) onNavigate(next); }}>{t("pioneerSchool.picker.next")}<ChevronRight className="h-4 w-4 shrink-0" /></Button>
+          </div>
+          <Button type="button" className="h-11 w-full rounded-full" disabled={busy} onClick={onClose}>{t("pioneerSchool.picker.done")}</Button>
+        </div>
       </DialogContent>
     </Dialog>
   );

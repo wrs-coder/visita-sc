@@ -24,9 +24,9 @@ import { guestLogin } from "@/lib/guest-login";
 import { localDbStats } from "@/lib/local-db";
 import { runFullSync } from "@/lib/local-auto-sync";
 
-const APP_VERSION = "7.5.0";
-const APP_BUILD = "2026.12.27";
-const APP_UPDATED_AT = "27/12/2026";
+const APP_VERSION = "7.5.1";
+const APP_BUILD = "2027.01.02";
+const APP_UPDATED_AT = "02/01/2027";
 
 const PIN_PROMPT_SKIP_KEY = "visita-sc:pin-prompt-skipped-at";
 const PIN_PROMPT_SKIP_MS = 7 * 24 * 60 * 60 * 1000;

@@ -281,6 +281,13 @@
       "when": 1798744634976,
       "tag": "0039_activity_policy_query_once",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798754066677,
+      "tag": "0040_school_participant_acceptance_report",
+      "breakpoints": true
     }
   ]
 }

@@ -25,7 +25,9 @@ button.link{background:none;color:var(--accent);font-weight:600;padding:8px 4px;
 .half{display:flex;flex:1;flex-direction:column;justify-content:center;gap:1px;text-align:left;min-width:0;min-height:0;padding:5px 10px;background:none;color:var(--text);font:inherit;cursor:pointer;border:0;border-radius:0;overflow-wrap:anywhere}
 .half+.half{border-top:1px solid var(--line)}
 .half b{font-size:17px;line-height:1.1}.half span{font-size:11px;line-height:1.2}.half small{font-size:10px;line-height:1.2}
-.pautaopt{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;cursor:pointer}
+.pautaopt{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;cursor:pointer;background:var(--card);border-bottom:1px solid var(--line)}
+.pautavisit{background:var(--card);border-bottom:1px solid var(--line)}.pautavisit .pautaopt{border-bottom:0;padding-bottom:2px}.pautavisit input:disabled+span{color:var(--muted)}.pautavacts{display:flex;flex-wrap:wrap;gap:4px 18px;padding:0 16px 4px 46px}
+.s303form{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:10px 0}.s303form label{font-size:13px;color:var(--muted);min-width:0}.s303form .wide{grid-column:1/-1}.s303form textarea{min-height:220px;line-height:1.5}.s303pick{display:block;min-height:44px;font-weight:600}.s303pick input{width:20px;height:20px;min-height:0;vertical-align:middle}.s303pick small{display:block;color:var(--muted);font-weight:400}
 .pautaopt input{width:20px;height:20px;min-width:20px;margin:2px 0 0}
 .pautaopt span{font-size:14px;font-weight:600}
 .pautaopt small{display:block;margin-top:3px;color:var(--muted);font-size:11px;font-weight:400;line-height:1.3}
@@ -438,7 +440,7 @@ dialog.menu .savestate{font-weight:600;color:var(--ok);text-align:center}dialog.
 @media (min-width:640px){.docsbox{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.docsbox>h2,.docsbox>p,.docsbox>.sheetbtns,.docsbox>.docpend{grid-column:1/-1}.dtable input{max-width:140px}}
 
 /* versão dos arquivos (conferida pela página) e faixa de atualização */
-:root{--an-build:62}
+:root{--an-build:63}
 .updbar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:8px 12px 0;padding:8px 12px;border-radius:12px;background:var(--card);border-left:4px solid var(--accent);font-size:14px;position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgb(0 0 0 / .18)}
 .updbar[hidden]{display:none}
 .updbar span{min-width:0;flex:1}
@@ -480,6 +482,7 @@ dialog.menu .savestate{font-weight:600;color:var(--ok);text-align:center}dialog.
 .sechead{flex-wrap:wrap}.sechead h2{flex:1 0 100%}.sechead>button{flex:none;margin:0;min-height:44px}
 #routeBox .routebox{margin-top:8px}#routeBox .routebox>summary{border:1px solid var(--line);border-radius:999px;padding:10px 14px;min-height:44px}
 .considerationyears{padding:8px 12px}.considerationyears .chk{min-height:44px}
+#considerationDlg .considerationyears,#considerationDlg>p,#considerationDlg .confirmbtns{background:var(--card)}#considerationDlg>p{margin:0;padding:4px 16px 8px}#considerationDlg .confirmbtns{display:flex;gap:10px;margin:0;padding:8px 16px 14px;border-radius:0 0 14px 14px}#considerationDlg>p:nth-last-child(2){border-radius:0}
 #considerationDlg{padding:14px;max-height:calc(100dvh - 48px);overflow:auto}
 /* Duas linhas: anos + navegação; notas + conferência. Só os anos excedentes deslizam. */
 .s21navigation{flex-wrap:nowrap;gap:4px}

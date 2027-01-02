@@ -2275,6 +2275,7 @@ export type Database = {
       }
       pioneer_school_participants: {
         Row: {
+          all_participants_accepted: boolean | null
           class_id: string
           code: string
           congregation: string | null
@@ -2283,6 +2284,7 @@ export type Database = {
           id: string
           invite_sent: boolean
           name: string
+          not_accepted_participant_ids: string[]
           phone: string | null
           pin_hash: string | null
           responded_at: string | null
@@ -2298,6 +2300,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          all_participants_accepted?: boolean | null
           class_id: string
           code?: string
           congregation?: string | null
@@ -2306,6 +2309,7 @@ export type Database = {
           id?: string
           invite_sent?: boolean
           name: string
+          not_accepted_participant_ids?: string[]
           phone?: string | null
           pin_hash?: string | null
           responded_at?: string | null
@@ -2320,6 +2324,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          all_participants_accepted?: boolean | null
           class_id?: string
           code?: string
           congregation?: string | null
@@ -2328,6 +2333,7 @@ export type Database = {
           id?: string
           invite_sent?: boolean
           name?: string
+          not_accepted_participant_ids?: string[]
           phone?: string | null
           pin_hash?: string | null
           responded_at?: string | null
@@ -3460,6 +3466,7 @@ export type Database = {
       reorder_school_participants: {
         Args: { _ids: string[]; _owner: string; _task: string }
         Returns: {
+          all_participants_accepted: boolean | null
           class_id: string
           code: string
           congregation: string | null
@@ -3468,6 +3475,7 @@ export type Database = {
           id: string
           invite_sent: boolean
           name: string
+          not_accepted_participant_ids: string[]
           phone: string | null
           pin_hash: string | null
           responded_at: string | null

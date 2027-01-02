@@ -119,6 +119,15 @@ describe("relógio da Pauta na tela", () => {
     expect(q('[data-testid="agenda-clock-time"]')!.textContent).toBe("faltam 12:40");
     expect(host.textContent).toContain("Sem sinal — contando neste aparelho");
   });
+  it("ancião e prévia nunca recebem o lembrete, mas contagem e comandos existentes continuam", async () => {
+    await render(<AgendaTopicRow visitId="v1" list={list} force fullscreen allowReminder={false} />);
+    await act(async () => { vi.advanceTimersByTime(61_000); });
+    expect(q('[role="alert"]')).toBeNull();
+    await click(byLabel("Iniciar tempo do tópico"));
+    await act(async () => { vi.advanceTimersByTime(30_000); });
+    expect(q('[data-testid="agenda-clock-total"]')!.textContent).toBe("00:00:30");
+    expect(byLabel("Pausar tempo do tópico")).not.toBeNull();
+  });
 });
 
 describe("Pauta no Resumo da semana (demonstração)", () => {

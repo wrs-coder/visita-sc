@@ -5,6 +5,7 @@ import { BarChart3, Pencil, ChevronDown, ChevronLeft, ChevronRight, FileUser } f
 import i18n from "@/i18n";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { S21Official } from "./S21Official";
+import { S303Official } from "./S303Official";
 import type { AnalysisBlock, AnalysisListItem, AnalysisPerson, AnalysisPotentials, AnalysisS21, AnalysisSection, AnalysisTile } from "@/lib/elder-agenda/analysis-import";
 
 const KEY = "visita-sc:agenda-analysis-closed";
@@ -118,6 +119,7 @@ function Block({ b, onTile, onPerson, onPotentials }: BlockProps) {
       </table>
     </div>
   );
+  if (b.s303) return <S303Official d={b.s303} />;
   return (
     <section className="space-y-1">
       {b.title ? <h4 className="text-xs font-semibold uppercase tracking-wide text-primary">{b.title}</h4> : null}

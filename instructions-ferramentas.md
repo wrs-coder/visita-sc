@@ -200,3 +200,8 @@ Este arquivo vale só para as ferramentas do site. O aplicativo VisitaSC segue o
 - Ao voltar mostra "✓ Atualizado · Versão N" ou "✓ Baixado do site agora · Versão N" e segue procurando por até 3 minutos.
 - O aviso procura sozinho ao abrir, a cada 5 minutos com a tela visível, ao voltar para a aba (no máximo 1 vez por minuto) e quando a internet volta; vale o maior número entre a página e `version.json`.
 - Com análise ou janela aberta só mostra a faixa **Atualizar**. Com a tela vazia atualiza sozinho, no máximo 2 tentativas por versão.
+
+### Analisador — S-303 da última visita (02/01/2027)
+- Aceita o S-303 em quatro modelos: formulário oficial preenchido, PDF do navegador, PDF do Circuit Manager e "Imprimir em PDF" (lido como imagem no aparelho). Sempre passa por conferência editável; só o texto fica guardado, um S-303 por análise, e vai no Back-up.
+- Em "Enviar para a Pauta", a opção "Incluir S-303 da última visita" coloca o relatório junto do Progresso das visitas; sem comparação, vai num cartão próprio. Nunca altera cartões, totais ou classificações.
+- Congregação diferente da análise só avisa; texto vazio ou acima de 4.500 letras não é importado até corrigir.

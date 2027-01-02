@@ -1,5 +1,15 @@
 {
   "agendaAnalysis": {
+    "copy": {
+      "title": "Copy to another topic",
+      "choose": "Choose the destination topic",
+      "to": "Copy to {{title}}",
+      "full": "Full ({{max}}/{{max}})",
+      "count": "{{count}}/{{max}} cards",
+      "noTargets": "Create another topic to receive the copy.",
+      "unavailable": "Unable to copy. Check the card and the topic limit.",
+      "done": "Copied to {{title}}"
+    },
     "editTitle": "Edit title",
     "title": "Title",
     "editFor": "Edit title: {{title}}",
@@ -3286,6 +3296,32 @@
     "schoolNewText": "Tap “Novo” and choose “Pioneer Service School”. The first class already comes with 18 training assignments."
   },
   "pioneerSchool": {
+    "picker": {
+      "hint": "A check means assigned to this part, not that the invitation was accepted. Changes are saved with each selection.",
+      "participants": "Participants in this part ({{count}})",
+      "info": "Assignment information",
+      "number": "No. {{n}}",
+      "total": "{{count}} assignment(s) in this class",
+      "nextRole": "Role for the next selection",
+      "filters": "Filter students",
+      "filter": {
+        "all": "All",
+        "privilege": "Elders and ministerial servants",
+        "men": "Men",
+        "elderly": "Older students",
+        "assigned": "Already assigned"
+      },
+      "select": "Assign {{name}} to this part",
+      "unselect": "Remove the assignment of {{name}}",
+      "currentRole": "In this part: {{role}}",
+      "previous": "Previous",
+      "next": "Next",
+      "done": "Done",
+      "position": "Assignment {{current}} of {{total}}",
+      "removeTitle": "Remove participant?",
+      "removeAsk": "Remove {{name}} from this assignment? Their link will stop working and their response to this assignment will be removed. Other assignments and the student record will remain.",
+      "failed": "Could not complete the change. Please try again."
+    },
     "type": "Pioneer Service School",
     "typeHint": "You add more classes later. Class 1 already comes with the 18 assignments.",
     "startLabel": "Class 1 start",
@@ -3545,6 +3581,17 @@
     "letterBookNote": "Notes",
     "letterBox": "The box (school dates, instructors, place, schedule, link and PIN) and the book delivery are filled in from each class.",
     "public": {
+      "bothFormats": "I want both formats",
+      "allAccepted": "Have all participants accepted the assignment?",
+      "yes": "Yes",
+      "no": "No",
+      "whichParticipants": "Which participants did not accept?",
+      "noPartners": "There are no other participants in this assignment. Select Yes to continue.",
+      "errParticipants": "Answer whether all participants accepted the assignment.",
+      "errParticipantNames": "Select at least one participant in this assignment who did not accept.",
+      "reportAll": "Pioneer report: all participants accepted.",
+      "reportNot": "Pioneer report — did not accept:",
+      "removedParticipant": "Removed participant",
       "title": "Pioneer Service School",
       "enterPin": "Enter the PIN you received in the message",
       "continue": "Continue",
@@ -3652,6 +3699,7 @@
     "deviceLimit": "Three-device limit. Remove one before approving."
   },
   "activityNotifications": {
+    "videos": "New tutorial videos",
     "title": "Notifications",
     "description": "Get alerts while the app is open and catch up when reopening with internet.",
     "confirmation": "Acceptances in Major Events and School",
@@ -3665,5 +3713,11 @@
     "accessCount_other": "{{count}} new elder access requests",
     "seeDetails": "Open Major Events or access requests in Congregations to review.",
     "view": "View"
+  },
+  "tutorialNotice": {
+    "title": "New tutorial video",
+    "watch": "Watch",
+    "later": "Not now",
+    "offline": "You need an internet connection to watch the video."
   }
 }

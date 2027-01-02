@@ -1,5 +1,15 @@
 {
   "agendaAnalysis": {
+    "copy": {
+      "title": "Copiar para outro tópico",
+      "choose": "Escolha o tópico de destino",
+      "to": "Copiar para {{title}}",
+      "full": "Cheio ({{max}}/{{max}})",
+      "count": "{{count}}/{{max}} cartões",
+      "noTargets": "Crie outro tópico para receber a cópia.",
+      "unavailable": "Não foi possível copiar. Confira o cartão e o limite do tópico.",
+      "done": "Copiado para {{title}}"
+    },
     "editTitle": "Editar título",
     "title": "Título",
     "editFor": "Editar título: {{title}}",
@@ -3253,6 +3263,32 @@
     "schoolNewText": "Toque em “Novo” e escolha “Escola do Serviço de Pioneiro”. A primeira turma já vem com 18 designações de treino."
   },
   "pioneerSchool": {
+    "picker": {
+      "hint": "O visto indica participação nesta parte, não o aceite do convite. As alterações são salvas a cada toque.",
+      "participants": "Participantes desta parte ({{count}})",
+      "info": "Informações da designação",
+      "number": "Nº {{n}}",
+      "total": "{{count}} designação(ões) na turma",
+      "nextRole": "Papel para a próxima seleção",
+      "filters": "Filtrar alunos",
+      "filter": {
+        "all": "Todos",
+        "privilege": "Anciãos e Servo",
+        "men": "Homens",
+        "elderly": "Idosos",
+        "assigned": "Já designados"
+      },
+      "select": "Designar {{name}} nesta parte",
+      "unselect": "Desfazer designação de {{name}}",
+      "currentRole": "Nesta parte: {{role}}",
+      "previous": "Anterior",
+      "next": "Próxima",
+      "done": "Concluir",
+      "position": "Designação {{current}} de {{total}}",
+      "removeTitle": "Remover participante?",
+      "removeAsk": "Remover {{name}} desta designação? O link deixará de funcionar e a resposta desta participação será removida. As outras designações e o cadastro do aluno permanecem.",
+      "failed": "Não foi possível concluir a alteração. Tente novamente."
+    },
     "type": "Escola do Serviço de Pioneiro",
     "typeHint": "Você cria as turmas depois. A Turma 1 já vem com as 18 designações.",
     "startLabel": "Início da Turma 1",
@@ -3512,6 +3548,17 @@
     "letterBookNote": "Observações",
     "letterBox": "O quadro (data da escola, instrutores, local, horários, link e PIN) e a entrega do livro são preenchidos sozinhos com os dados de cada turma.",
     "public": {
+      "bothFormats": "Quero os dois formatos",
+      "allAccepted": "Todos os participantes aceitaram a designação?",
+      "yes": "Sim",
+      "no": "Não",
+      "whichParticipants": "Quais participantes não aceitaram?",
+      "noPartners": "Não há outros participantes nesta designação. Marque Sim para continuar.",
+      "errParticipants": "Responda se todos os participantes aceitaram a designação.",
+      "errParticipantNames": "Indique pelo menos um participante desta designação que não aceitou.",
+      "reportAll": "Relato do Pioneiro: todos os participantes aceitaram.",
+      "reportNot": "Relato do Pioneiro — não aceitaram:",
+      "removedParticipant": "Participante removido",
       "title": "Escola do Serviço de Pioneiro",
       "enterPin": "Digite o PIN que você recebeu na mensagem",
       "continue": "Continuar",
@@ -3619,6 +3666,7 @@
     "deviceLimit": "Limite de três aparelhos. Remova um antes de aprovar."
   },
   "activityNotifications": {
+    "videos": "Novos vídeos tutoriais",
     "title": "Notificações",
     "description": "Receba avisos com o app aberto e veja o que chegou ao abrir novamente com internet.",
     "confirmation": "Aceites em Grandes Eventos e Escola",
@@ -3632,5 +3680,11 @@
     "accessCount_other": "{{count}} novos pedidos de acesso de anciãos",
     "seeDetails": "Abra Grandes Eventos ou os pedidos de acesso em Congregações para conferir.",
     "view": "Ver"
+  },
+  "tutorialNotice": {
+    "title": "Novo vídeo tutorial",
+    "watch": "Assistir",
+    "later": "Agora não",
+    "offline": "Precisa de internet para assistir ao vídeo."
   }
 }

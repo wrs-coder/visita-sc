@@ -92,7 +92,7 @@ describe("planilha S-21 em modelo compacto (colunas sem título, ano na célula,
     const html = readFileSync(join(base, "S21_Export/index.html"), "utf8");
     const sw = readFileSync(join(base, "S21_Export/sw.js"), "utf8");
     expect(html.indexOf("excel-compact-reader.js?v=9")).toBeLessThan(html.indexOf("app.js?v=9"));
-    expect(sw).toContain("s21-conversor-v9"); expect(sw).toContain("excel-compact-reader.js?v=9"); expect(sw).toContain("app.js?v=9");
+    expect(sw).toContain("s21-conversor-v10"); expect(sw).toContain("excel-compact-reader.js?v=9"); expect(sw).toContain("app.js?v=9");
     expect(readFileSync(join(base, "S21_Export/app.js"), "utf8")).toContain("excelSpecial: window.S21Excel.read");
   });
   it("PDFs e imagens continuam passando pela leitura anterior sem liberar totais", async () => {

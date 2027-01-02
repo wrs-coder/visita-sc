@@ -1,5 +1,15 @@
 {
   "agendaAnalysis": {
+    "copy": {
+      "title": "Copiar a otro tema",
+      "choose": "Elija el tema de destino",
+      "to": "Copiar a {{title}}",
+      "full": "Lleno ({{max}}/{{max}})",
+      "count": "{{count}}/{{max}} tarjetas",
+      "noTargets": "Cree otro tema para recibir la copia.",
+      "unavailable": "No se pudo copiar. Revise la tarjeta y el límite del tema.",
+      "done": "Copiado a {{title}}"
+    },
     "editTitle": "Editar título",
     "title": "Título",
     "editFor": "Editar título: {{title}}",
@@ -3286,6 +3296,32 @@
     "schoolNewText": "Toque “Novo” y elija “Escuela del Servicio de Precursor”. El primer grupo ya viene con 18 asignaciones de práctica."
   },
   "pioneerSchool": {
+    "picker": {
+      "hint": "La marca indica participación en esta parte, no aceptación de la invitación. Los cambios se guardan con cada selección.",
+      "participants": "Participantes de esta parte ({{count}})",
+      "info": "Información de la asignación",
+      "number": "N.º {{n}}",
+      "total": "{{count}} asignación(es) en esta clase",
+      "nextRole": "Papel para la próxima selección",
+      "filters": "Filtrar alumnos",
+      "filter": {
+        "all": "Todos",
+        "privilege": "Ancianos y siervos ministeriales",
+        "men": "Hombres",
+        "elderly": "Mayores",
+        "assigned": "Ya asignados"
+      },
+      "select": "Asignar a {{name}} a esta parte",
+      "unselect": "Deshacer la asignación de {{name}}",
+      "currentRole": "En esta parte: {{role}}",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "done": "Finalizar",
+      "position": "Asignación {{current}} de {{total}}",
+      "removeTitle": "¿Eliminar participante?",
+      "removeAsk": "¿Eliminar a {{name}} de esta asignación? Su enlace dejará de funcionar y se eliminará su respuesta a esta asignación. Las otras asignaciones y el registro del alumno se conservarán.",
+      "failed": "No se pudo completar el cambio. Inténtelo de nuevo."
+    },
     "type": "Escuela del Servicio de Precursor",
     "typeHint": "Luego puede crear más grupos. El Grupo 1 ya trae las 18 asignaciones.",
     "startLabel": "Inicio del Grupo 1",
@@ -3545,6 +3581,17 @@
     "letterBookNote": "Notas",
     "letterBox": "El recuadro (fechas, instructores, lugar, horarios, enlace y PIN) y la entrega del libro se completan con los datos de cada grupo.",
     "public": {
+      "bothFormats": "Quiero los dos formatos",
+      "allAccepted": "¿Todos los participantes aceptaron la asignación?",
+      "yes": "Sí",
+      "no": "No",
+      "whichParticipants": "¿Qué participantes no aceptaron?",
+      "noPartners": "No hay otros participantes en esta asignación. Seleccione Sí para continuar.",
+      "errParticipants": "Responda si todos los participantes aceptaron la asignación.",
+      "errParticipantNames": "Indique al menos un participante de esta asignación que no aceptó.",
+      "reportAll": "Informe del precursor: todos los participantes aceptaron.",
+      "reportNot": "Informe del precursor — no aceptaron:",
+      "removedParticipant": "Participante eliminado",
       "title": "Escuela del Servicio de Precursor",
       "enterPin": "Escriba el PIN que recibió en el mensaje",
       "continue": "Continuar",
@@ -3652,6 +3699,7 @@
     "deviceLimit": "Límite de tres dispositivos. Quite uno antes de aprobar."
   },
   "activityNotifications": {
+    "videos": "Nuevos videos tutoriales",
     "title": "Notificaciones",
     "description": "Reciba avisos con la app abierta y vea las novedades al volver a abrir con internet.",
     "confirmation": "Aceptaciones en Grandes Eventos y Escuela",
@@ -3665,5 +3713,11 @@
     "accessCount_other": "{{count}} nuevas solicitudes de acceso de ancianos",
     "seeDetails": "Abra Grandes Eventos o solicitudes de acceso en Congregaciones para revisar.",
     "view": "Ver"
+  },
+  "tutorialNotice": {
+    "title": "Nuevo video tutorial",
+    "watch": "Ver",
+    "later": "Ahora no",
+    "offline": "Necesita internet para ver el video."
   }
 }

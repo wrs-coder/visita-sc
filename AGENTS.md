@@ -51,3 +51,6 @@
 - School rehearsals belong to classes (legacy task values retained for review), assignment-letter settings belong to the school, and participant order is saved atomically through an owner-checked RPC called only by the server; all use the school action queue, because class isolation and pioneer-first order must hold offline. Event creation keeps its stable request identity to avoid duplicates.
 
 - Owner activity alerts use a trigger-written, owner-only feed; the app shell reads it with Query on open/focus/reconnect and filtered Realtime, while per-device display choices/cursors stay local and agenda reminders remain independent, because every signed-in screen must catch up without background push.
+
+- The tutorial-video notice is an optional `tutorial` field in /api/public/version (LATEST_TUTORIAL in tutorials.ts, YouTube https only), read through the shared fetchVersionPayload and shown only to superintendents, with the switch and last dismissed id in the device activity prefs, because new videos must need only a site publish and older app versions ignore the field.
+- A copied Analisador card (analysis-copy.ts) gets a new card id and its own section key (copy-<id>), only into another topic and within MAX_CARDS, because re-importing replaces sections by key and must never remove the copy.

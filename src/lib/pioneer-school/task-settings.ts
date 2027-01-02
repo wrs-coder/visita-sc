@@ -35,3 +35,16 @@ export function sortAvailableStudents(students: StudentRow[], uses: ReadonlyMap<
  return [...students].sort((a,b)=>(uses.get(a.id)?.length??0)-(uses.get(b.id)?.length??0)||a.full_name.localeCompare(b.full_name,"pt-BR",{sensitivity:"base"}));
 }
 export const studentHasNoPhone = (s: Pick<StudentRow,"phone"|"no_phone">) => s.no_phone || !s.phone?.trim();
+
+/** Filtros locais da seleção; a contagem continua sendo a de Partes por aluno. */
+export const PARTICIPANT_FILTERS = ["all", "privilege", "men", "elderly", "assigned"] as const;
+export type ParticipantFilter = typeof PARTICIPANT_FILTERS[number];
+export function matchesParticipantFilter(student: StudentRow, filter: ParticipantFilter, taskId: string, elderlyAge: number, uses: ReadonlyMap<string, PartUse[]>): boolean {
+ switch (filter) {
+  case "privilege": return student.privilege === "elder" || student.privilege === "ms";
+  case "men": return student.sex === "m" || student.privilege === "elder" || student.privilege === "ms";
+  case "elderly": return student.age != null && student.age >= elderlyAge;
+  case "assigned": return (uses.get(student.id) ?? []).some(use => use.task.id !== taskId);
+  default: return true;
+ }
+}
