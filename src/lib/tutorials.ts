@@ -6,7 +6,7 @@ export const TUTORIALS_URL = "https://www.youtube.com/playlist?list=PLDZHSUoC8A3
 export const LATEST_TUTORIAL: TutorialVideo | null = {
   // A new id makes the notice appear again for everyone who dismissed the previous one.
   id: "IwYSaH_fRB4",
-  title: "Novo tutorial do Visita SC",
+  title: "Visão Geral — Analisador de Congregações",
   description: "",
   url: "https://youtu.be/IwYSaH_fRB4",
   publishedAt: "2027-01-02T00:00:00Z",
