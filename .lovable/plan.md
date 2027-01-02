@@ -1,5 +1,9 @@
 # Conheça o Visita SC
 
+## Situação
+
+Plano guardado e execução adiada em 02/01/2027, a pedido de Wanderson, por preocupação com o orçamento de 19 créditos. Não iniciar nenhum dos pacotes sem novo pedido explícito.
+
 ## Objetivo e escolha aprovada
 
 Criar uma apresentação ilustrada dos recursos do Visita SC, fácil de consultar, no estilo do guia da extensão.
